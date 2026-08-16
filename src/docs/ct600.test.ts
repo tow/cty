@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { compute } from "../engine/compute.ts";
+import { buildIRenvelope } from "./ct600.ts";
+import { serializeDocument } from "../xml/builder.ts";
+import type { ReturnInput } from "../model/types.ts";
+
+function sampleInput(): ReturnInput {
+  const zero = { total: 0, disallowable: 0 };
+  return {
+    schemaVersion: 1,
+    company: {
+      name: 'Smith & Jones "Testing" Ltd',
+      registrationNumber: "12345678",
+      utr: "1234567890",
+      periodStart: "2024-04-01",
+      periodEnd: "2025-03-31",
+      associatedCompanies: 0,
+      directorName: "Jane Doe",
+      averageEmployees: 2,
+    },
+    income: { turnover: 150_000_00, otherIncome: 250_00 },
+    expenses: {
+      costOfSales: { total: 20_000_00, disallowable: 0 },
+      staffCosts: { total: 30_000_00, disallowable: 0 },
+      premisesCosts: { ...zero },
+      repairsAndMaintenance: { ...zero },
+      generalAdmin: { total: 5_000_00, disallowable: 500_00 },
+      motorAndTravel: { ...zero },
+      advertising: { ...zero },
+      legalAndProfessional: { ...zero },
+      bankChargesAndInterest: { ...zero },
+      depreciationAndDisposalLosses: 2_000_00,
+      otherExpenses: { ...zero },
+    },
+    capitalAllowances: {
+      mainPoolBroughtForward: 8_000_00,
+      additionsQualifyingForAIA: 3_000_00,
+      disposalProceeds: 0,
+    },
+    losses: { broughtForward: 1_000_00 },
+    balanceSheet: {
+      current: {
+        fixedAssets: 9_000_00,
+        debtors: 12_000_00,
+        cashAtBankAndInHand: 40_000_00,
+        creditorsDueWithinOneYear: 20_000_00,
+        creditorsDueAfterOneYear: 0,
+        calledUpShareCapital: 100_00,
+        profitAndLossReserve: 40_900_00,
+      },
+    },
+  };
+}
+
+const ATTACHMENTS = {
+  computationsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+  accountsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+};
+
+describe("CT600 XML", () => {
+  it("validates against the HMRC v1.994 schema", () => {
+    const input = sampleInput();
+    const envelope = buildIRenvelope(input, compute(input), ATTACHMENTS, "x".repeat(28));
+    const xml = serializeDocument(envelope);
+    const dir = mkdtempSync(join(tmpdir(), "ct600-"));
+    const file = join(dir, "irenvelope.xml");
+    writeFileSync(file, xml);
+    // Throws (non-zero exit) on schema violation; stderr carries the details.
+    const out = execFileSync("xmllint", [
+      "--noout",
+      "--schema",
+      "vendor/hmrc/CT-2014-v1-994.xsd",
+      file,
+    ]).toString();
+    expect(out).toBe("");
+  });
+
+  it("escapes hostile company names", () => {
+    const input = sampleInput();
+    const xml = serializeDocument(buildIRenvelope(input, compute(input), ATTACHMENTS));
+    expect(xml).toContain("Smith &amp; Jones &quot;Testing&quot; Ltd".replace(/&quot;/g, '"'));
+    expect(xml).not.toContain("<Jones");
+  });
+
+  it("carries marginal relief in the reused ring-fence element with box 329 set", () => {
+    const input = sampleInput();
+    const comp = compute(input);
+    expect(comp.totalMarginalRelief).toBeGreaterThan(0);
+    const xml = serializeDocument(buildIRenvelope(input, comp, ATTACHMENTS));
+    expect(xml).toContain("<MarginalReliefForRingFenceTrades>");
+    expect(xml).toContain("<StartingOrSmallCompaniesRate>yes</StartingOrSmallCompaniesRate>");
+  });
+
+  it("keeps boxes and computation consistent", () => {
+    const input = sampleInput();
+    const comp = compute(input);
+    const xml = serializeDocument(buildIRenvelope(input, comp, ATTACHMENTS));
+    const net = (comp.corporationTaxDue / 100).toFixed(2);
+    expect(xml).toContain(`<NetCorporationTaxChargeable>${net}</NetCorporationTaxChargeable>`);
+    expect(xml).toContain(`<TaxPayable>${net}</TaxPayable>`);
+  });
+});

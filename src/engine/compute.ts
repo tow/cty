@@ -147,9 +147,12 @@ export function compute(input: ReturnInput): Computation {
   const taxableTotalProfits = profitsBeforeLossRelief - lossesUsed;
 
   // --- Corporation tax, per financial year ---
-  // Profits are time-apportioned to each FY slice; each FY's limits are
-  // prorated by slice length and divided by (1 + associated companies).
-  // With no distributions received, augmented profits equal taxable profits.
+  // Tax is computed on whole-pound amounts (the CT600 boxes are whole pounds,
+  // and HMRC's calculator works from box values), time-apportioned to each FY
+  // slice; each FY's limits are prorated by slice length and divided by
+  // (1 + associated companies). With no distributions received, augmented
+  // profits equal taxable profits.
+  const ttpForTax = Math.floor(taxableTotalProfits / 100) * 100;
   const divisor = 1 + associatedCompanies;
   const fyParts: FYTaxPart[] = [];
   let apportioned = 0;
@@ -158,8 +161,8 @@ export function compute(input: ReturnInput): Computation {
     const p = fyParams(s.fy);
     const profits =
       i === slices.length - 1
-        ? taxableTotalProfits - apportioned
-        : Math.round((taxableTotalProfits * s.days) / periodDays);
+        ? ttpForTax - apportioned
+        : Math.floor((ttpForTax * s.days) / periodDays / 100) * 100;
     apportioned += profits;
 
     const sliceShare = s.days / periodDays;
@@ -168,7 +171,7 @@ export function compute(input: ReturnInput): Computation {
 
     let rateApplied: number;
     let marginalRelief = 0;
-    if (taxableTotalProfits === 0) {
+    if (ttpForTax === 0) {
       rateApplied = 0;
     } else if (profits <= proratedLowerLimit) {
       rateApplied = p.smallProfitsRate;
