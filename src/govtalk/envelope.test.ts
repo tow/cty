@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { compute } from "../engine/compute.ts";
+import { buildIRenvelope } from "../docs/ct600.ts";
+import { el } from "../xml/builder.ts";
+import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "./envelope.ts";
+import type { ReturnInput } from "../model/types.ts";
+
+const PYTHON = process.env["IRMARK_ORACLE"] ?? "python3";
+
+function oracleAvailable(): boolean {
+  try {
+    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function sampleInput(): ReturnInput {
+  const zero = { total: 0, disallowable: 0 };
+  return {
+    schemaVersion: 1,
+    company: {
+      name: "Envelope & Co Ltd",
+      registrationNumber: "87654321",
+      utr: "1234567890",
+      periodStart: "2024-04-01",
+      periodEnd: "2025-03-31",
+      associatedCompanies: 0,
+      directorName: "Jo Bloggs",
+      averageEmployees: 1,
+    },
+    income: { turnover: 80_000_00, otherIncome: 0 },
+    expenses: {
+      costOfSales: { ...zero },
+      staffCosts: { ...zero },
+      premisesCosts: { ...zero },
+      repairsAndMaintenance: { ...zero },
+      generalAdmin: { total: 10_000_00, disallowable: 0 },
+      motorAndTravel: { ...zero },
+      advertising: { ...zero },
+      legalAndProfessional: { ...zero },
+      bankChargesAndInterest: { ...zero },
+      depreciationAndDisposalLosses: 0,
+      otherExpenses: { ...zero },
+    },
+    capitalAllowances: {
+      mainPoolBroughtForward: 0,
+      additionsQualifyingForAIA: 0,
+      disposalProceeds: 0,
+    },
+    losses: { broughtForward: 0 },
+    balanceSheet: {
+      current: {
+        fixedAssets: 0,
+        debtors: 0,
+        cashAtBankAndInHand: 70_000_00,
+        creditorsDueWithinOneYear: 0,
+        creditorsDueAfterOneYear: 0,
+        calledUpShareCapital: 100_00,
+        profitAndLossReserve: 69_900_00,
+      },
+    },
+  };
+}
+
+const ATTACHMENTS = {
+  computationsBase64: Buffer.from("<html>c</html>").toString("base64"),
+  accountsBase64: Buffer.from("<html>a</html>").toString("base64"),
+};
+
+async function buildFullSubmission(): Promise<string> {
+  const input = sampleInput();
+  const comp = compute(input);
+  return buildSubmissionXml(
+    {
+      messageClass: CLASS_TEST_IN_LIVE,
+      utr: input.company.utr,
+      vendorId: "0000",
+      productName: "OpenFile CT600",
+      productVersion: "0.0.1",
+      gatewayTest: "1",
+    },
+    (irmark) => el("Body", {}, buildIRenvelope(input, comp, ATTACHMENTS, irmark)),
+  );
+}
+
+describe("GovTalk submission", () => {
+  it("has empty credential placeholders and the key structure", async () => {
+    const xml = await buildFullSubmission();
+    expect(xml).toContain("<SenderID></SenderID>");
+    expect(xml).toContain("<Value></Value>");
+    expect(xml).toContain("<Class>HMRC-CT-CT600-TIL</Class>");
+    expect(xml).toContain('<Key Type="UTR">1234567890</Key>');
+    expect(xml).not.toContain("password");
+  });
+
+  it.skipIf(!oracleAvailable())(
+    "embeds an IRmark a recipient can reproduce from the transmitted bytes",
+    async () => {
+      const xml = await buildFullSubmission();
+      const embedded = /<IRmark Type="generic">([^<]+)<\/IRmark>/.exec(xml)?.[1];
+      expect(embedded).toBeTruthy();
+
+      // Recipient's procedure: extract Body, drop the IRmark element, carry
+      // the in-scope envelope namespace, canonicalize, SHA-1.
+      const bodyMatch = /<Body>[\s\S]*<\/Body>/.exec(xml)!;
+      const received = bodyMatch[0]
+        .replace(/<IRmark Type="generic">[^<]*<\/IRmark>/, "")
+        .replace("<Body>", '<Body xmlns="http://www.govtalk.gov.uk/CM/envelope">');
+      const canonical = execFileSync(PYTHON, ["scripts/c14n-oracle.py"], {
+        input: Buffer.from(received),
+      });
+      const recomputed = createHash("sha1").update(canonical).digest("base64");
+      expect(recomputed).toBe(embedded);
+    },
+  );
+});
