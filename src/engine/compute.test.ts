@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+import { compute } from "./compute.ts";
+import { fySlices, daysInclusive, longerThanTwelveMonths } from "./dates.ts";
+import { validate } from "./refusals.ts";
+import type { ReturnInput } from "../model/types.ts";
+
+/** A clean 12-month FY2024 company; tests override what they exercise. */
+function baseInput(overrides: Partial<ReturnInput["company"]> = {}): ReturnInput {
+  const zero = { total: 0, disallowable: 0 };
+  return {
+    schemaVersion: 1,
+    company: {
+      name: "Example Trading Ltd",
+      registrationNumber: "12345678",
+      utr: "1234567890",
+      periodStart: "2024-04-01",
+      periodEnd: "2025-03-31",
+      associatedCompanies: 0,
+      directorName: "Jane Doe",
+      averageEmployees: 1,
+      ...overrides,
+    },
+    income: { turnover: 0, otherIncome: 0 },
+    expenses: {
+      costOfSales: { ...zero },
+      staffCosts: { ...zero },
+      premisesCosts: { ...zero },
+      repairsAndMaintenance: { ...zero },
+      generalAdmin: { ...zero },
+      motorAndTravel: { ...zero },
+      advertising: { ...zero },
+      legalAndProfessional: { ...zero },
+      bankChargesAndInterest: { ...zero },
+      depreciationAndDisposalLosses: 0,
+      otherExpenses: { ...zero },
+    },
+    capitalAllowances: {
+      mainPoolBroughtForward: 0,
+      additionsQualifyingForAIA: 0,
+      disposalProceeds: 0,
+    },
+    losses: { broughtForward: 0 },
+    balanceSheet: {
+      current: {
+        fixedAssets: 0,
+        debtors: 0,
+        cashAtBankAndInHand: 0,
+        creditorsDueWithinOneYear: 0,
+        creditorsDueAfterOneYear: 0,
+        calledUpShareCapital: 0,
+        profitAndLossReserve: 0,
+      },
+    },
+  };
+}
+
+function withProfit(pencePerYear: number, overrides: Partial<ReturnInput["company"]> = {}): ReturnInput {
+  const input = baseInput(overrides);
+  input.income.turnover = pencePerYear;
+  return input;
+}
+
+describe("date arithmetic", () => {
+  it("counts inclusive days", () => {
+    expect(daysInclusive("2024-04-01", "2025-03-31")).toBe(365);
+    expect(daysInclusive("2024-01-01", "2024-12-31")).toBe(366); // leap year
+  });
+
+  it("splits a straddling period into FY slices", () => {
+    const slices = fySlices("2025-01-01", "2025-12-31");
+    expect(slices).toEqual([
+      { fy: 2024, start: "2025-01-01", end: "2025-03-31", days: 90 },
+      { fy: 2025, start: "2025-04-01", end: "2025-12-31", days: 275 },
+    ]);
+  });
+
+  it("keeps a within-FY period as one slice", () => {
+    expect(fySlices("2024-04-01", "2025-03-31")).toHaveLength(1);
+  });
+
+  it("detects periods longer than 12 months", () => {
+    expect(longerThanTwelveMonths("2024-04-01", "2025-03-31")).toBe(false);
+    expect(longerThanTwelveMonths("2024-01-01", "2024-12-31")).toBe(false);
+    expect(longerThanTwelveMonths("2024-01-01", "2025-01-01")).toBe(true);
+  });
+});
+
+describe("corporation tax", () => {
+  it("applies the small profits rate below the lower limit", () => {
+    // £40,000 → 19% → £7,600 (HMRC: profits under £50k pay 19%)
+    const c = compute(withProfit(40_000_00));
+    expect(c.taxableTotalProfits).toBe(40_000_00);
+    expect(c.corporationTaxDue).toBe(7_600_00);
+    expect(c.totalMarginalRelief).toBe(0);
+  });
+
+  it("matches HMRC's worked marginal relief example at £100,000", () => {
+    // 25% × 100,000 − 3/200 × (250,000 − 100,000) = 25,000 − 2,250 = £22,750
+    const c = compute(withProfit(100_000_00));
+    expect(c.totalMarginalRelief).toBe(2_250_00);
+    expect(c.corporationTaxDue).toBe(22_750_00);
+  });
+
+  it("applies the main rate with no relief above the upper limit", () => {
+    const c = compute(withProfit(300_000_00));
+    expect(c.corporationTaxDue).toBe(75_000_00);
+    expect(c.totalMarginalRelief).toBe(0);
+  });
+
+  it("divides the limits by (1 + associated companies)", () => {
+    // One associate: limits £25k/£125k. 25% × 100k − 3/200 × 25k = £24,625
+    const c = compute(withProfit(100_000_00, { associatedCompanies: 1 }));
+    expect(c.fyParts[0]!.proratedUpperLimit).toBe(125_000_00);
+    expect(c.corporationTaxDue).toBe(24_625_00);
+  });
+
+  it("gives the same total for a straddling period with unchanged rates", () => {
+    const c = compute(
+      withProfit(100_000_00, { periodStart: "2025-01-01", periodEnd: "2025-12-31" }),
+    );
+    expect(c.fyParts).toHaveLength(2);
+    expect(c.corporationTaxDue).toBe(22_750_00);
+  });
+
+  it("prorates the limits for a short period", () => {
+    // 6 months (183 days): limits scale by 183/365, so upper = £125,342.47.
+    // £100k profits fall in the marginal band:
+    // 25% × 100,000 − 3/200 × (12,534,247p − 10,000,000p) = £24,619.86
+    const c = compute(
+      withProfit(100_000_00, { periodStart: "2024-04-01", periodEnd: "2024-09-30" }),
+    );
+    const upper = c.fyParts[0]!.proratedUpperLimit;
+    expect(upper).toBe(Math.round(250_000_00 * (183 / 365)));
+    expect(c.totalMarginalRelief).toBe(38_014);
+    expect(c.corporationTaxDue).toBe(2_461_986);
+  });
+});
+
+describe("capital allowances", () => {
+  it("claims AIA in full and 18% WDA on the pool", () => {
+    const input = withProfit(100_000_00);
+    input.capitalAllowances = {
+      mainPoolBroughtForward: 10_000_00,
+      additionsQualifyingForAIA: 5_000_00,
+      disposalProceeds: 0,
+    };
+    const c = compute(input);
+    expect(c.aiaClaimed).toBe(5_000_00);
+    expect(c.wdaClaimed).toBe(1_800_00);
+    expect(c.mainPoolCarriedForward).toBe(8_200_00);
+    expect(c.totalCapitalAllowances).toBe(6_800_00);
+    expect(c.taxableTotalProfits).toBe(93_200_00);
+  });
+
+  it("keeps full-year WDA at 18% in a leap year", () => {
+    const input = withProfit(100_000_00, {
+      periodStart: "2024-01-01",
+      periodEnd: "2024-12-31",
+    });
+    input.capitalAllowances.mainPoolBroughtForward = 10_000_00;
+    expect(compute(input).wdaClaimed).toBe(1_800_00);
+  });
+
+  it("raises a balancing charge when disposals exceed the pool", () => {
+    const input = withProfit(50_000_00);
+    input.capitalAllowances = {
+      mainPoolBroughtForward: 1_000_00,
+      additionsQualifyingForAIA: 0,
+      disposalProceeds: 3_000_00,
+    };
+    const c = compute(input);
+    expect(c.balancingCharge).toBe(2_000_00);
+    expect(c.taxableTotalProfits).toBe(52_000_00);
+    expect(c.mainPoolCarriedForward).toBe(0);
+  });
+});
+
+describe("losses", () => {
+  it("uses brought-forward losses against total profits and carries the rest", () => {
+    const input = withProfit(30_000_00);
+    input.losses.broughtForward = 40_000_00;
+    const c = compute(input);
+    expect(c.lossesUsed).toBe(30_000_00);
+    expect(c.taxableTotalProfits).toBe(0);
+    expect(c.corporationTaxDue).toBe(0);
+    expect(c.lossesCarriedForward).toBe(10_000_00);
+  });
+
+  it("carries forward a loss arising in the period", () => {
+    const input = baseInput();
+    input.income.turnover = 10_000_00;
+    input.expenses.generalAdmin = { total: 15_000_00, disallowable: 0 };
+    const c = compute(input);
+    expect(c.tradingLossArising).toBe(5_000_00);
+    expect(c.taxableTotalProfits).toBe(0);
+    expect(c.lossesCarriedForward).toBe(5_000_00);
+  });
+});
+
+describe("adjustments", () => {
+  it("adds back depreciation and disallowables, and excludes non-trade income", () => {
+    const input = baseInput();
+    input.income = { turnover: 100_000_00, otherIncome: 500_00 };
+    input.expenses.depreciationAndDisposalLosses = 2_000_00;
+    input.expenses.motorAndTravel = { total: 5_000_00, disallowable: 1_000_00 };
+    const c = compute(input);
+    // Accounts profit: 100,000 + 500 − 7,000 = 93,500
+    expect(c.profitPerAccountsBeforeTax).toBe(93_500_00);
+    // Trading: 93,500 − 500 (interest) + 2,000 (dep) + 1,000 (disallowed) = 96,000
+    expect(c.tradingProfit).toBe(96_000_00);
+    expect(c.nonTradingProfits).toBe(500_00);
+    expect(c.taxableTotalProfits).toBe(96_500_00);
+  });
+});
+
+describe("refusals", () => {
+  it("passes a clean return", () => {
+    const findings = validate(withProfit(50_000_00));
+    expect(findings.filter((f) => f.severity === "error")).toEqual([]);
+  });
+
+  it("refuses a long first period", () => {
+    const findings = validate(
+      withProfit(0, { periodStart: "2024-01-15", periodEnd: "2025-03-31" }),
+    );
+    expect(findings.some((f) => f.field === "company.periodEnd")).toBe(true);
+  });
+
+  it("refuses when two micro-entity limits are exceeded", () => {
+    const input = withProfit(1_200_000_00, { averageEmployees: 12 });
+    expect(validate(input).some((f) => f.message.includes("micro-entity"))).toBe(true);
+  });
+
+  it("refuses an unbalanced balance sheet", () => {
+    const input = withProfit(0);
+    input.balanceSheet.current.cashAtBankAndInHand = 100_00;
+    expect(validate(input).some((f) => f.field === "balanceSheet")).toBe(true);
+  });
+
+  it("refuses disallowable greater than the category total", () => {
+    const input = withProfit(0);
+    input.expenses.advertising = { total: 100_00, disallowable: 200_00 };
+    expect(validate(input).some((f) => f.field === "expenses.advertising")).toBe(true);
+  });
+});

@@ -1,0 +1,17 @@
+{
+  "name": "openfile-ct600",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Free, open-source desktop app for preparing and filing UK micro-company Corporation Tax returns (CT600) directly with HMRC.",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}
