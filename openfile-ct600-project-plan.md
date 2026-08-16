@@ -50,7 +50,7 @@ One deliverable: a **desktop app**, built with [Tauri](https://tauri.app) — th
 └───────────────────────────────────────────────────┘
 ```
 
-The layering rule: **everything that thinks lives in the TypeScript UI layer** — tax engine, document generation, GovTalk packaging, IRmark (the IRmark hashes only the GovTalk `Body`; credentials sit in `Header/SenderDetails`, outside the hash, so the UI layer can produce the byte-final submission before credentials exist). The Rust core stays thin and auditable: prompt for Gateway credentials at submit time, inject them into the envelope header, do the HTTPS submit/poll cycle, write files. Credentials live in memory only, for seconds, and are never written anywhere. Because the UI layer is pure web tech with no Tauri dependency in the logic, a prepare-only web demo can be published later for free.
+The layering rule: **everything that thinks lives in the TypeScript UI layer** — tax engine, document generation, GovTalk packaging, IRmark (the IRmark hashes only the GovTalk `Body`; credentials sit in `Header/SenderDetails`, outside the hash, so the UI layer can produce the byte-final submission before credentials exist). The Rust core stays thin and auditable: prompt for Gateway credentials at submit time, inject them into the envelope header, do the HTTPS submit/poll cycle, write files. Credentials live in memory only, for seconds, and are never written anywhere. The UI-layer logic keeps zero Tauri dependencies, so the entire preparation pipeline — engine, documents, envelope — runs headless under test.
 
 **Outputs are saved faithfully** — v1 is one-shot (no year-2 prefill), so the evidence bundle on disk is the contract with the future: `return.json` (all inputs and every computed figure, including closing pool balances and losses carried forward — everything needed to prepare next year by hand), `submission.xml` (the byte-final signed file, independently verifiable), and `response.xml` (HMRC's acceptance or rejection).
 
@@ -143,6 +143,22 @@ A ladder, cheapest first, each rung gating the next:
 - No telemetry, no accounts, no server-side storage. Everything the user needs to keep is the local evidence bundle (§2)
 - Clear positioning in README and UI: "This software prepares and transmits the return you construct. You are responsible for its accuracy. It is not tax advice."
 - Distribution: CI builds the macOS and Windows binaries; reproducible builds + published checksums (the app handles credentials, so provenance matters). Budget for code signing — Apple notarization and a Windows cert — or unsigned builds hit Gatekeeper/SmartScreen warnings that this audience won't click through; checksums are the fallback trust anchor, not the primary one
+
+### Threat model
+
+**Assets:** Gateway credentials; the company's figures; integrity of the submitted return; integrity of the distributed binaries. **Trust boundaries:** webview ↔ Rust core (IPC), app ↔ HMRC (TLS), build pipeline → user's machine.
+
+**Non-goals, stated so the security story doesn't overclaim:** malware on the user's machine defeats everything (true of every filing route, including HMRC's own portal); SHA-1 in the IRmark is HMRC-mandated integrity, not security, and not ours to fix.
+
+**Controls:**
+
+- **Supply chain (the dominant risk — the attack is shipping a credential stealer to every user, not attacking one return):** dependency minimalism as a principle — the tax engine and document generation use vanilla TypeScript with essentially zero runtime deps, no framework in the logic layer; lockfiles committed, every bump reviewed; hardware-key 2FA on the GitHub org; CI artifact attestations so binaries are traceable to a public build (reproducible builds only help if there's an attested reference to compare against)
+- **Injection:** free-text inputs (company name, director name) are interpolated into three generated documents — build all XML/HTML via a serializer, never string concatenation (a company named `Smith & Jones Ltd` must just work); render document previews in a sandboxed iframe with no IPC capability, so script in a generated document can't reach the Rust core
+- **Endpoint:** the Transaction Engine URL is a compile-time constant — never a config value, environment variable, or saved-state field (an overridable endpoint is a ready-made credential-harvesting primitive); live vs TPVS vs Test-in-Live are build flavors or loud UI states
+- **Credentials:** the credential-bearing envelope is never written to disk, in any mode; `SenderDetails` is scrubbed from responses before `response.xml` is saved (don't trust HMRC not to echo it); no logging of envelope contents ever — debug output redacts; masked password field; credential buffer zeroized in Rust after use
+- **Updates:** no auto-updater in v1 — users re-download against published checksums; if one is ever added, Tauri's signed updater with an offline key, nothing less. Taxonomy versions and business rules ship bundled in the release — never fetched at runtime (a remote rules feed is remote code injection with extra steps)
+- **Tauri hardening:** capabilities locked to minimum (HTTPS to the one HMRC host, file dialogs, nothing else — no shell, no arbitrary filesystem); webview CSP `default-src 'self'`, so the app can never load remote content; devtools disabled in release builds
+- **Lookalikes:** MIT permits forks, and a free credential-handling tax tool is a phishing template — the README and UI name the single official distribution point
 - Run it through your own limited company or a personal GitHub — either way, publishing open-source software is a well-trodden, low-liability activity, unlike operating a service
 
 ## 6. Milestones
