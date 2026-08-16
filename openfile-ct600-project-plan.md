@@ -1,0 +1,169 @@
+# OpenFile CT600 — Project Plan
+
+A free, open-source desktop app that lets a UK micro-company prepare and submit its Corporation Tax return (CT600) with iXBRL accounts and computations directly to HMRC, using the user's own Government Gateway credentials. No server ever sees the user's figures or credentials.
+
+**Working principle:** you are distributing software, not operating a filing service. Everything runs on the user's machine; your only server-side asset is a static download page.
+
+---
+
+## 1. Scope (v1)
+
+Deliberately narrow — this is what CATO covered and what keeps the tax logic tractable.
+
+**In scope:**
+- Micro-entities reporting under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
+- Single trade, 12-month accounting period (plus the long-first-period case as a stretch goal, since nearly every new company hits it)
+- Core CT600 (version 3) boxes: trading profits, capital allowances (AIA / main pool WDA), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
+- iXBRL micro-entity accounts (full members' set: P&L, balance sheet, minimal notes) and iXBRL computations
+- Submission to HMRC live endpoint, with Test-in-Live rehearsal
+
+**Out of scope for v1 (reject with a clear message):**
+- Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, loss carry-back, close company loans (CT600A), multiple trades, non-standard periods beyond the split-period case
+- Special-rate-pool (6%) assets — integral features turn up even in micro companies and AIA doesn't always cover history; refuse rather than compute wrongly
+- Amended returns — v1 files originals only; refuse with a message pointing at HMRC's amendment routes
+- Companies House filing (free WebFiling remains available — the ECCTA software-only mandate, originally 1 April 2027, is paused with no new date announced; add when it lands)
+
+The refusal messages matter: the tool must know what it can't do and say so, rather than let an unusual case through with wrong numbers.
+
+## 2. Architecture
+
+One deliverable: a **desktop app**, built with [Tauri](https://tauri.app) — the Rust equivalent of Electron, but producing small native binaries: the UI is ordinary web tech (TypeScript/HTML) rendered in the OS's built-in webview, and the app core is a compiled Rust binary. One codebase, one download, builds for **macOS and Windows at minimum** (Linux comes nearly free).
+
+```
+┌───────────────────────────────────────────────────┐
+│ Desktop app (Tauri)                               │
+│                                                   │
+│  UI layer (TypeScript — all logic lives here)     │
+│   Guided form → Tax engine → Review screen        │
+│        ↓             ↓            ↓               │
+│   iXBRL accounts  iXBRL comps  CT600 XML          │
+│        └──────────────┴────────────┘              │
+│                     ↓                             │
+│          GovTalk envelope + IRmark                │
+│                     ↓                             │
+│  Rust core (thin: network + files only)           │
+│   credentials prompt → inject into header →       │
+│   POST to HMRC Transaction Engine → poll loop     │
+│                     ↓                             │
+│  Saved to disk: return.json, submission.xml,      │
+│                 response.xml (evidence bundle)    │
+└───────────────────────────────────────────────────┘
+```
+
+The layering rule: **everything that thinks lives in the TypeScript UI layer** — tax engine, document generation, GovTalk packaging, IRmark (the IRmark hashes only the GovTalk `Body`; credentials sit in `Header/SenderDetails`, outside the hash, so the UI layer can produce the byte-final submission before credentials exist). The Rust core stays thin and auditable: prompt for Gateway credentials at submit time, inject them into the envelope header, do the HTTPS submit/poll cycle, write files. Credentials live in memory only, for seconds, and are never written anywhere. Because the UI layer is pure web tech with no Tauri dependency in the logic, a prepare-only web demo can be published later for free.
+
+**Outputs are saved faithfully** — v1 is one-shot (no year-2 prefill), so the evidence bundle on disk is the contract with the future: `return.json` (all inputs and every computed figure, including closing pool balances and losses carried forward — everything needed to prepare next year by hand), `submission.xml` (the byte-final signed file, independently verifiable), and `response.xml` (HMRC's acceptance or rejection).
+
+**Alternatives rejected:** a hosted filing service or relay proxy — credentials and figures would transit your infrastructure, which is the exact liability this design exists to avoid (and the browser can't POST to the Transaction Engine anyway: no CORS headers). A website + separate CLI submitter — strongest possible credential isolation, but a two-artifact workflow is too hostile for the non-technical directors this is for.
+
+## 3. Component breakdown
+
+### 3.0 Input model
+
+The canonical input document — one versioned JSON schema that drives the guided form, the tax engine's signature, both iXBRL templates, and the refusal logic. It is also the save format (`return.json`). The categories borrow directly from what CATO asked for, which is battle-tested against exactly this audience:
+
+- **Company:** name, registration number, UTR, accounting period dates, associated-company count, director name (for the approval statement), average employees
+- **Income:** turnover; other income (e.g. bank interest received)
+- **Expenses, by CATO's categories** — each category asks for the total *and* the disallowable portion (this per-category split is what makes the tax add-backs computable rather than a question the user can't answer): cost of sales / raw materials; staff costs (wages, employer NIC, pensions, subcontractors); premises costs (rent, rates, utilities, insurance); repairs and maintenance; general administrative expenses; motor and travel; advertising and promotion; legal and professional fees; bank charges and interest payable; depreciation and losses on disposal (disallowable by definition — added back automatically); other expenses
+- **Capital allowances:** main pool written-down value brought forward; additions qualifying for AIA; disposals
+- **Losses:** trading losses brought forward
+- **Balance sheet:** fixed assets; debtors; cash at bank and in hand; creditors due within one year; creditors due after one year; called-up share capital; profit and loss reserve — current year, with prior-year comparatives (absent for a first year)
+
+The input categories aggregate onto the FRS 105 statutory P&L lines (turnover / other income / raw materials & consumables / staff costs / depreciation & write-offs / other charges / tax) — the user answers in bookkeeping terms, the statutory format falls out.
+
+### 3.1 Tax engine
+Pure functions: `(inputs) → (computation)`. Marginal relief, AIA, WDA 18%, loss offset ordering, CT due. The marginal relief thresholds (£50k/£250k) are divided by (1 + associated companies) and prorated for short periods — the "simple count" from the form must feed the engine, not just display. Rates and thresholds live in per-financial-year parameter tables, and an accounting period straddling 1 April is apportioned between the two FYs — the CT600 itself has two financial-year columns, so the form structure demands this even while rates happen to be stable. Every intermediate figure exposed so the computations document and the CT600 boxes are derived from one source of truth — no chance of the accounts and the return disagreeing. This is the most test-heavy module: property-based tests plus worked examples cross-checked against HMRC's published marginal relief calculator.
+
+### 3.2 iXBRL accounts generator (FRS 105)
+- Taxonomy: FRC's current UK GAAP taxonomy set (use the version HMRC's service currently accepts — check the CT service taxonomy list at build time; HMRC lags the FRC's newest release)
+- **Full members' accounts, not the filleted set.** HMRC requires the accounts as prepared for members — for FRS 105 that includes the micro-entity profit & loss format, not the balance-sheet-only version Companies House accepts
+- Approach: hand-built HTML template with inline `ix:nonFraction` / `ix:nonNumeric` tags for the ~35 concepts the full micro-entity accounts need — balance sheet (fixed assets, debtors, cash, creditors ≤1yr, net assets, capital & reserves), P&L (turnover, other income, cost lines, tax, profit/loss), notes (average employees, director approval statement, company number, period dates)
+- Contexts: instant (balance sheet dates, current + prior year) and duration (the period); units: GBP, pure. The template must render cleanly with prior-year contexts absent — a first-year company has no comparatives
+- Do **not** build a general tagging engine. A fixed template with slots is auditable and sufficient for FRS 105.
+
+### 3.3 iXBRL computations generator
+- Taxonomy: HMRC's Corporation Tax computational taxonomy (CT comps)
+- Same template approach: profit per accounts → add-backs → capital allowances → trading profit → losses → profits chargeable → tax calculation. Mirrors the tax engine's intermediate values one-to-one.
+- Check whether a detailed profit & loss is expected: the CT comps taxonomy has a DPL section and HMRC generally wants one — the §3.0 expense categories map onto it directly, so including it should be cheap.
+
+### 3.4 CT600 XML
+- Schema: CT600 (2023) XML schema from HMRC's Corporation Tax technical pack (the "CT600 appendices" on GOV.UK)
+- Populate boxes from the tax engine; validate against the XSD in CI (exhaustively, over generated cases — browsers have no native XSD support and shipping a WASM validator isn't worth it for a fixed generator). In the browser, check HMRC's published business validation rules instead — those cause most real rejections, and catching them at the review screen beats decoding a cryptic poll response after submission
+- Attachments: both iXBRL files go into the envelope as gzip → base64 blobs with the correct `Attachment` metadata
+
+### 3.5 GovTalk envelope + protocol
+Per the Transaction Engine Document Submission Protocol:
+- `GovTalkMessage` with `Class = HMRC-CT-CT600` (or `HMRC-CT-CT600-TIL` for test-in-live), `Qualifier/Function = request/submit`
+- `SenderDetails`: user's Gateway ID + password (inserted only by the Rust core, at submit time)
+- `Keys`: company UTR
+- Lifecycle: submit → receive acknowledgement with poll interval and correlation ID → poll (`request/poll`) until `response` or `error` → send `request/delete` to close. The Rust core automates this loop and saves the response as `response.xml` in the evidence bundle.
+
+### 3.6 IRmark
+The integrity signature HMRC requires inside the IRheader:
+1. Take the `Body` element, with the IRmark element present but empty
+2. Canonicalize (XML C14N, inclusive, with the GovTalk namespace handling per HMRC's IRmark spec — this is where everyone loses a day; follow the spec's worked example byte-for-byte)
+3. SHA-1 hash → base64 → insert into `<IRmark>`
+HMRC publishes reference implementations and test vectors in the technical pack. Port one and verify against the vectors before writing anything else — a wrong IRmark fails every submission with an unhelpful error. Because credentials sit in the Header and the hash covers only the Body, the UI layer computes the final IRmark before credentials exist; the Rust core never needs this code (at most a re-verify).
+
+### 3.7 Review screen
+Every box, every figure, both documents rendered human-readably, with a required "I have checked this return and confirm it is correct" step. This is both good UX and the load-bearing wall of the liability position: the user reviews and submits their own return; the tool is a calculator and formatter.
+
+### 3.8 Rejection handling
+
+The worst UX moment is a rejected return; it gets a designed path, not just a saved file. Errors arrive in the GovTalk response as structured `Error` elements (`Number`, `Type`, `Text`, `Location`), and split into two classes:
+
+- **Transport and auth errors** (bad credentials, wrong UTR enrolment, service unavailable) are shown at the submit screen with plain-language guidance — "check your Government Gateway user ID", "HMRC's service is down, try later". Nothing about the return itself is wrong; nothing navigates away.
+- **Validation and business-rule errors** are mapped back to the form. A lookup table keyed on error `Number` + `Location` (an XPath into the CT600 body) resolves each error to the input field or review-screen box it concerns; each mapped error renders in context with a "go to field" link. Unmapped errors are shown verbatim with the raw XML one click away — never swallowed. Seed the table from the business rules document in the technical pack; grow it empirically from real rejections.
+
+Every response, success or failure, lands in the evidence bundle. Resubmission after a fix is simply a fresh submission (new correlation ID) — safe, because a rejected return was never accepted. The full submit/poll state machine is: submitting → acknowledged (poll) → accepted | rejected(errors) | gateway-error, and the UI shows which state it's in at all times — no spinner that could mean anything.
+
+### 3.9 Test strategy
+
+A ladder, cheapest first, each rung gating the next:
+
+1. **IRmark vectors** — the ported implementation reproduces HMRC's published test vectors byte-for-byte
+2. **Tax engine** — property-based tests plus worked examples cross-checked against HMRC's marginal relief calculator
+3. **Schema validity in CI** — generated CT600s validate against the XSD; generated iXBRL validates clean in Arelle, across a corpus of edge cases (first year, no comparatives, straddling period, nil boxes)
+4. **Business rules** — the in-app rule checks agree with the technical pack's rule set
+5. **TPVS** — full submissions accepted by the test service, including SDST's recognition scenarios
+6. **Test-in-Live** — real credentials, production validation, no filing
+7. **A real filing** — the pilot user
+
+## 4. HMRC developer process
+
+1. Register as a software developer with HMRC (free): the route is the "Basic guide for XML software developers" page on GOV.UK → SDST (SDSTeam@hmrc.gov.uk) registers you and issues a 4-digit vendor ID + test credentials. **Do this on day one — turnaround is days to weeks of wall clock; build the tax engine while waiting**
+2. Download the CT technical pack: CT600 schemas, business rules, IRmark spec, taxonomy lists, Transaction Engine protocol. The business rules feed the in-browser validation (§3.4), not just the shelf
+3. Develop against the Third Party Validation Service (test endpoint)
+4. Test-in-Live (`HMRC-CT-CT600-TIL`): full validation against production, including real credentials, without filing — the dress rehearsal every user can also run before their real submission (make it a first-class button)
+5. Live submissions need no further approval. Formal "HMRC recognition" (the public software list) is an optional extra: a set of SDST test scenarios to pass. Worth doing once stable — being on the government's own list is the best possible advertisement for a free tool.
+
+## 5. Legal & trust wrapper
+
+- Licence: MIT — maximum adoption, and it carries the battle-tested "AS IS, no warranty" disclaimer
+- No telemetry, no accounts, no server-side storage. Everything the user needs to keep is the local evidence bundle (§2)
+- Clear positioning in README and UI: "This software prepares and transmits the return you construct. You are responsible for its accuracy. It is not tax advice."
+- Distribution: CI builds the macOS and Windows binaries; reproducible builds + published checksums (the app handles credentials, so provenance matters). Budget for code signing — Apple notarization and a Windows cert — or unsigned builds hit Gatekeeper/SmartScreen warnings that this audience won't click through; checksums are the fallback trust anchor, not the primary one
+- Run it through your own limited company or a personal GitHub — either way, publishing open-source software is a well-trodden, low-liability activity, unlike operating a service
+
+## 6. Milestones
+
+| # | Milestone | Est. effort |
+|---|-----------|-------------|
+| 1 | Dev registration (submit day one — SDST turnaround is days–weeks elapsed); obtain technical pack; IRmark ported and passing HMRC test vectors | 1–2 days effort |
+| 2 | Tax engine + tests (marginal relief, AIA/WDA, losses) | 2–3 days |
+| 3 | iXBRL accounts + computations templates, validated with Arelle | 3–4 days |
+| 4 | CT600 XML + XSD validation + GovTalk packaging | 2 days |
+| 5 | Rust core: submit/poll/delete cycle against test service; rejection handling (§3.8) | 2–3 days |
+| 6 | App UI: guided form, review screen, save/load; Tauri shell, macOS + Windows builds | 4–6 days |
+| 7 | End-to-end Test-in-Live with the pilot company's real figures | 1 day |
+| 8 | Pilot user files her company's actual return (supervised first filing) | — |
+| 9 | Polish, docs, signing, publish; optionally pursue HMRC recognition | ongoing |
+
+Roughly 3–4 weeks of evenings for one competent developer *leaning on the prior art below*; from scratch, the iXBRL templates and tax edge cases push it closer to 6–8. Considerably less by adapting the existing open-source prior art (the `cybermaggedon/ct600` project on GitHub already implements the GovTalk/IRmark/submission layer in Python; study it or build on it with attribution).
+
+## 7. Risks
+
+- **Taxonomy churn:** HMRC updates accepted taxonomy versions periodically; pin versions and check the CT service taxonomy list each filing season
+- **Schema updates:** CT600 boxes change with Finance Acts; scope discipline keeps the delta small
+- **Tax-logic bugs:** the reason for the narrow scope, the exposed computation, the review screen, and test-in-live
+- **Policy shift:** if HMRC ever restricts developer registration or the XML channel (a Making Tax Digital-style API migration is plausible long-term), the Rust core and GovTalk packaging need rework; the form, tax engine, and document generation survive any such change
