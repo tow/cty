@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install validation oracles
+        run: pip install lxml arelle-release
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Tests (incl. IRmark oracle, CT600 XSD, Arelle validation)
+        run: IRMARK_ORACLE=python ARELLE_PYTHON=python npx vitest run
+      - name: Rust core tests
+        run: cargo test --lib
+        working-directory: src-tauri
+
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+          - os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build app
+        run: npx tauri build --ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openfile-ct600-${{ matrix.os }}
+          path: |
+            src-tauri/target/release/bundle/**/*.dmg
+            src-tauri/target/release/bundle/**/*.msi
+            src-tauri/target/release/bundle/**/*.exe
+          if-no-files-found: ignore

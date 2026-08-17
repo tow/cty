@@ -1,0 +1,28 @@
+[package]
+name = "openfile-ct600"
+version = "0.0.1"
+description = "Prepare and file UK micro-company CT600 returns directly with HMRC"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "openfile_ct600_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "charset"] }
+quick-xml = "0.37"
+zeroize = "1"
+tokio = { version = "1", features = ["time"] }
+
+[features]
+# TPVS (developer test service) endpoint; never enabled in release builds.
+tpvs = []

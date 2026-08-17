@@ -89,7 +89,7 @@ Pure functions: `(inputs) → (computation)`. Marginal relief, AIA, WDA 18%, los
 ### 3.4 CT600 XML
 - Schema: CT600 (2023) XML schema from HMRC's Corporation Tax technical pack (the "CT600 appendices" on GOV.UK)
 - Populate boxes from the tax engine; validate against the XSD in CI (exhaustively, over generated cases — browsers have no native XSD support and shipping a WASM validator isn't worth it for a fixed generator). In the browser, check HMRC's published business validation rules instead — those cause most real rejections, and catching them at the review screen beats decoding a cryptic poll response after submission
-- Attachments: both iXBRL files go into the envelope as gzip → base64 blobs with the correct `Attachment` metadata
+- Attachments: both iXBRL files ride inside the CT600 body as plain base64 (`AttachedFiles/XBRLsubmission/…/EncodedInlineXBRLDocument` — no gzip; the schema type is `xsd:base64Binary`)
 
 ### 3.5 GovTalk envelope + protocol
 Per the Transaction Engine Document Submission Protocol:

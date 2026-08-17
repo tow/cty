@@ -1,0 +1,48 @@
+mod govtalk;
+
+use govtalk::{submit_cycle, SubmissionOutcome};
+use tauri::Emitter;
+
+/// Submit a prepared return. Credentials arrive over local IPC, live in this
+/// call frame only, and are zeroized inside the transport module.
+#[tauri::command]
+async fn submit_return(
+    app: tauri::AppHandle,
+    submission_xml: String,
+    sender_id: String,
+    password: String,
+    message_class: String,
+) -> Result<SubmissionOutcome, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("OpenFile-CT600")
+        .timeout(std::time::Duration::from_secs(120))
+        .build()
+        .map_err(|e| e.to_string())?;
+    submit_cycle(
+        &client,
+        &submission_xml,
+        &sender_id,
+        &password,
+        &message_class,
+        |ev| {
+            let _ = app.emit("submission-progress", (ev.state, ev.detail));
+        },
+    )
+    .await
+}
+
+/// Which endpoint this build talks to — shown loudly in the UI.
+#[tauri::command]
+fn endpoint_info() -> (String, bool) {
+    (govtalk::ENDPOINT.to_string(), cfg!(feature = "tpvs"))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .invoke_handler(tauri::generate_handler![submit_return, endpoint_info])
+        .run(tauri::generate_context!())
+        .expect("error while running application");
+}
