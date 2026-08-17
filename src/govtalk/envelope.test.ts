@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { compute } from "../engine/compute.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
 import { el } from "../xml/builder.ts";
@@ -86,6 +89,35 @@ async function buildFullSubmission(): Promise<string> {
     (irmark) => el("Body", {}, buildIRenvelope(input, comp, ATTACHMENTS, irmark)),
   );
 }
+
+describe.skipIf(!oracleAvailable())("HMRC business rules (Schematron)", () => {
+  it("passes all published business rules", { timeout: 120_000 }, async () => {
+    const xml = await buildFullSubmission();
+    const dir = mkdtempSync(join(tmpdir(), "sub-"));
+    const file = join(dir, "submission.xml");
+    writeFileSync(file, xml);
+    // Throws on non-zero exit; stdout then lists the failed asserts.
+    execFileSync(PYTHON, ["scripts/schematron-check.py", file]);
+  });
+
+  it("actually fires on a rule violation (negative control)", { timeout: 120_000 }, async () => {
+    // Box 165 must equal 155 minus 160; corrupt NetProfits and expect failure.
+    const xml = (await buildFullSubmission()).replace(
+      /<ct:NetProfits>[^<]+<\/ct:NetProfits>/,
+      "<ct:NetProfits>1.00</ct:NetProfits>",
+    );
+    const dir = mkdtempSync(join(tmpdir(), "sub-"));
+    const file = join(dir, "bad-submission.xml");
+    writeFileSync(file, xml);
+    let failed = "";
+    try {
+      execFileSync(PYTHON, ["scripts/schematron-check.py", file]);
+    } catch (e: any) {
+      failed = e.stdout?.toString() ?? "";
+    }
+    expect(failed).toContain("[165]");
+  });
+});
 
 describe("GovTalk submission", () => {
   it("has empty credential placeholders and the key structure", async () => {

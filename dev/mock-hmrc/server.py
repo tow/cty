@@ -50,6 +50,19 @@ RECEIVED = os.path.join(HERE, "received")
 os.makedirs(RECEIVED, exist_ok=True)
 
 try:
+    from lxml import isoschematron
+
+    print("Loading business rules (Schematron)...")
+    business_rules = isoschematron.Schematron(
+        lxml_ET.parse(os.path.join(SCHEMA_DIR, "CT-2014-v1-994.sch")),
+        store_report=True,
+    )
+    print("Business rules loaded.")
+except Exception as e:
+    business_rules = None
+    print(f"Warning: business rules disabled: {e}")
+
+try:
     import xmlschema
 
     print("Loading schemas...")
@@ -185,6 +198,24 @@ class Api:
                 print("Envelope validates against schema.")
             except Exception as e:
                 return self.error_response(msg, "3002", f"Envelope schema violation: {e}")
+
+        if business_rules:
+            full = lxml_ET.parse(gt_path)
+            if business_rules.validate(full):
+                print("Business rules pass.")
+            else:
+                ns = {"svrl": "http://purl.oclc.org/dsdl/svrl"}
+                fails = business_rules.validation_report.findall(
+                    ".//svrl:failed-assert", ns
+                )
+                first = " ".join("".join(fails[0].itertext()).split()) if fails else "?"
+                print(f"{len(fails)} business rule failures")
+                resp = self.error_response(
+                    msg, "3003", f"Business rule failure ({len(fails)}): {first}"
+                )
+                # Business-type error so the app maps it to the form (§3.8)
+                resp.params["error-type"] = "business"
+                return resp
 
         corr_id = "%X" % self.next_corr_id
         self.next_corr_id += 1
