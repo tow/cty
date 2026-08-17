@@ -97,6 +97,17 @@ function markTouched(key: string): void {
   refreshFindings();
 }
 
+/**
+ * Validation triggers: input (as you type), change, and blur — blur so that
+ * visiting and leaving an empty required field surfaces its error even
+ * though no change event ever fires.
+ */
+function wireTouch(control: HTMLElement, key: string): void {
+  for (const ev of ["input", "change", "blur"]) {
+    control.addEventListener(ev, () => markTouched(key));
+  }
+}
+
 function stepOfField(field: string): number {
   if (field.startsWith("company")) return 0;
   if (field.startsWith("income") || field.startsWith("expenses")) return 1;
@@ -157,6 +168,9 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
 function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
   const input = h("input", { type: "text", inputmode: "decimal", placeholder: "0.00" }) as HTMLInputElement;
   input.value = poundsToDisplay(get());
+  // State tracks every keystroke so inline validation sees the current text;
+  // the display only reformats on change (i.e. when the user leaves).
+  input.addEventListener("input", () => set(displayToPence(input.value)));
   input.addEventListener("change", () => {
     set(displayToPence(input.value));
     input.value = poundsToDisplay(get());
@@ -167,13 +181,17 @@ function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputE
 function textInput(get: () => string, set: (v: string) => void, type = "text"): HTMLInputElement {
   const input = h("input", { type }) as HTMLInputElement;
   input.value = get();
-  input.addEventListener("change", () => set(input.value.trim()));
+  input.addEventListener("input", () => set(input.value.trim()));
+  input.addEventListener("change", () => {
+    set(input.value.trim());
+    input.value = get();
+  });
   return input;
 }
 
 function labelled(text: string, control: HTMLElement, fieldKey?: string): HTMLElement {
   if (!fieldKey) return h("label", {}, text, control);
-  control.addEventListener("change", () => markTouched(fieldKey));
+  wireTouch(control, fieldKey);
   return h("div", {}, h("label", {}, text, control), fieldErrorSlot(fieldKey));
 }
 
@@ -226,7 +244,7 @@ function renderIncome(): HTMLElement {
     const fieldKey = `expenses.${key}`;
     const total = moneyInput(() => entry.total, (v) => (entry.total = v));
     const disallowable = moneyInput(() => entry.disallowable, (v) => (entry.disallowable = v));
-    for (const inp of [total, disallowable]) inp.addEventListener("change", () => markTouched(fieldKey));
+    for (const inp of [total, disallowable]) wireTouch(inp, fieldKey);
     grid.append(
       h("div", {}, h("span", { class: "row-label" }, label), fieldErrorSlot(fieldKey)),
       total,
@@ -293,11 +311,11 @@ function renderBalanceSheet(): HTMLElement {
   );
   for (const [key, label] of BS_ROWS) {
     const cur = moneyInput(() => state.balanceSheet.current[key], (v) => (state.balanceSheet.current[key] = v));
-    cur.addEventListener("change", () => markTouched(`balanceSheet.current.${key}`));
+    wireTouch(cur, `balanceSheet.current.${key}`);
     const prior = hasPrior
       ? moneyInput(() => state.balanceSheet.prior![key], (v) => (state.balanceSheet.prior![key] = v))
       : h("span", {});
-    if (hasPrior) prior.addEventListener("change", () => markTouched(`balanceSheet.prior.${key}`));
+    if (hasPrior) wireTouch(prior, `balanceSheet.prior.${key}`);
     grid.append(h("span", { class: "row-label" }, label), cur, prior);
   }
   const toggle = h("button", { class: "secondary" }, hasPrior ? "This is a first year (remove comparatives)" : "Add prior-year comparatives");
@@ -563,14 +581,23 @@ function render(): void {
   refreshFindings();
 }
 
-listen<[string, string]>("submission-progress", (ev) => {
-  submissionState = ev.payload[0];
-  const el = app.querySelector(".status:not(.accepted):not(.rejected)");
-  if (el) el.textContent = `Status: ${submissionState}…`;
-});
-
-invoke<[string, boolean]>("endpoint_info")
-  .then(([ep, isTest]) => { endpointBanner = ep; endpointIsTest = isTest; render(); })
-  .catch(() => render());
+// Outside the Tauri webview (plain browser, tests) these APIs are absent;
+// the app still renders, with submission disabled by the missing IPC.
+try {
+  listen<[string, string]>("submission-progress", (ev) => {
+    submissionState = ev.payload[0];
+    const el = app.querySelector(".status:not(.accepted):not(.rejected)");
+    if (el) el.textContent = `Status: ${submissionState}…`;
+  }).catch(() => {});
+} catch {
+  /* not running under Tauri */
+}
+try {
+  invoke<[string, boolean]>("endpoint_info")
+    .then(([ep, isTest]) => { endpointBanner = ep; endpointIsTest = isTest; render(); })
+    .catch(() => render());
+} catch {
+  /* not running under Tauri */
+}
 
 render();
