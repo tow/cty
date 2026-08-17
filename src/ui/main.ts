@@ -405,6 +405,17 @@ function renderReview(): HTMLElement {
     frame.srcdoc = html;
     docs.append(h("details", { class: "doc" }, h("summary", {}, title), frame));
   }
+  const boxTable = h(
+    "table",
+    { class: "comp" },
+    h("tr", {}, h("td", { class: "muted" }, "Box"), h("td", { class: "muted" }, ""), h("td", { class: "muted num" }, "Value")),
+    ...prepared.boxes.map((b) =>
+      h("tr", {}, h("td", {}, b.box), h("td", {}, b.label), h("td", { class: "num" }, b.value)),
+    ),
+  );
+  docs.append(
+    h("details", { class: "doc", open: "" }, h("summary", {}, "CT600 — every box as HMRC will receive it"), boxTable),
+  );
   docs.append(h("p", { class: "muted" }, `IRmark: ${prepared.irmark}`));
   container.append(docs);
 

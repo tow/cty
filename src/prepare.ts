@@ -10,6 +10,7 @@ import { validate, type Finding } from "./engine/refusals.ts";
 import { buildAccounts } from "./docs/accounts.ts";
 import { buildComputations } from "./docs/computations.ts";
 import { buildIRenvelope } from "./docs/ct600.ts";
+import { extractBoxes, type BoxValue } from "./docs/boxes.ts";
 import { el, serializeDocument } from "./xml/builder.ts";
 import { CT_NS } from "./govtalk/irmark.ts";
 import {
@@ -22,6 +23,8 @@ import {
 export interface PreparedReturn {
   computation: Computation;
   findings: Finding[];
+  /** Every populated CT600 box, in form order, for the review screen */
+  boxes: BoxValue[];
   accountsHtml: string;
   computationsHtml: string;
   /** The CT600 IRenvelope alone (for review), without IRmark */
@@ -93,15 +96,14 @@ export async function prepare(
   );
   const irmark = /<ct:IRmark Type="generic">([^<]+)<\/ct:IRmark>/.exec(submissionXml)![1]!;
 
+  const envelope = buildIRenvelope(input, computation, attachments);
   return {
     computation,
     findings,
+    boxes: extractBoxes(envelope),
     accountsHtml,
     computationsHtml,
-    ct600Xml: serializeDocument({
-      ...buildIRenvelope(input, computation, attachments),
-      attrs: { "xmlns:ct": CT_NS },
-    }),
+    ct600Xml: serializeDocument({ ...envelope, attrs: { "xmlns:ct": CT_NS } }),
     submissionXml,
     irmark,
   };

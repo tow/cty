@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compute } from "../engine/compute.ts";
 import { buildIRenvelope } from "./ct600.ts";
+import { extractBoxes, unmappedLeafPaths } from "./boxes.ts";
 import { serializeDocument } from "../xml/builder.ts";
 import type { ReturnInput } from "../model/types.ts";
 
@@ -96,6 +97,22 @@ describe("CT600 XML", () => {
     const xml = serializeDocument(buildIRenvelope(input, comp, ATTACHMENTS));
     expect(xml).toContain("<ct:MarginalReliefForRingFenceTrades>");
     expect(xml).toContain("<ct:StartingOrSmallCompaniesRate>yes</ct:StartingOrSmallCompaniesRate>");
+  });
+
+  it("extracts every populated box with form numbers (review §3.7)", () => {
+    const input = sampleInput();
+    const comp = compute(input);
+    const envelope = buildIRenvelope(input, comp, ATTACHMENTS);
+    const boxes = extractBoxes(envelope);
+    const byBox = Object.fromEntries(boxes.map((b) => [b.box, b.value]));
+    expect(byBox["1"]).toBe('Smith & Jones "Testing" Ltd');
+    expect(byBox["145"]).toBe("150000.00");
+    expect(byBox["315"]).toBe((Math.floor(comp.taxableTotalProfits / 100)).toString() + ".00");
+    expect(byBox["435"]).toBe((comp.totalMarginalRelief / 100).toFixed(2));
+    expect(byBox["440"]).toBe((comp.corporationTaxDue / 100).toFixed(2));
+    expect(byBox["975"]).toBe("Jane Doe");
+    // Coverage guard: everything the generator emitted is mapped to a box.
+    expect(unmappedLeafPaths(envelope)).toEqual([]);
   });
 
   it("keeps boxes and computation consistent", () => {
