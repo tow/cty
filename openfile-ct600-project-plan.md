@@ -21,7 +21,7 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, loss carry-back, close company loans (CT600A), multiple trades, non-standard periods beyond the split-period case
 - Special-rate-pool (6%) assets — integral features turn up even in micro companies and AIA doesn't always cover history; refuse rather than compute wrongly
 - Amended returns — v1 files originals only; refuse with a message pointing at HMRC's amendment routes
-- Companies House filing (free WebFiling remains available — the ECCTA software-only mandate, originally 1 April 2027, is paused with no new date announced; add when it lands)
+- ~~Companies House filing~~ **Pulled into scope (v1.1):** the point of the tool is one data entry, two filings — re-keying the same accounts into WebFiling is the chore CATO existed to kill. Ships after the HMRC path is proven live. Route: the CH XML Gateway (GovTalk-style FormSubmission wrapping our existing iXBRL accounts; presenter account + company authentication code; a filleted accounts variant while micros may still fillet). Same modernization risk as HMRC's channel — priced in, since only the thin transport layer is exposed to it
 
 The refusal messages matter: the tool must know what it can't do and say so, rather than let an unusual case through with wrong numbers.
 
