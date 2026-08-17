@@ -1,4 +1,4 @@
-mod govtalk;
+pub mod govtalk;
 
 use govtalk::{submit_cycle, SubmissionOutcome};
 use tauri::Emitter;
@@ -34,7 +34,7 @@ async fn submit_return(
 /// Which endpoint this build talks to — shown loudly in the UI.
 #[tauri::command]
 fn endpoint_info() -> (String, bool) {
-    (govtalk::ENDPOINT.to_string(), cfg!(feature = "tpvs"))
+    (govtalk::ENDPOINT.to_string(), cfg!(any(feature = "tpvs", feature = "mock")))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

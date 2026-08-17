@@ -65,7 +65,10 @@ describe("CT600 XML", () => {
   it("validates against the HMRC v1.994 schema", () => {
     const input = sampleInput();
     const envelope = buildIRenvelope(input, compute(input), ATTACHMENTS, "x".repeat(28));
-    const xml = serializeDocument(envelope);
+    const xml = serializeDocument({
+      ...envelope,
+      attrs: { "xmlns:ct": "http://www.govtalk.gov.uk/taxation/CT/5" },
+    });
     const dir = mkdtempSync(join(tmpdir(), "ct600-"));
     const file = join(dir, "irenvelope.xml");
     writeFileSync(file, xml);
@@ -91,8 +94,8 @@ describe("CT600 XML", () => {
     const comp = compute(input);
     expect(comp.totalMarginalRelief).toBeGreaterThan(0);
     const xml = serializeDocument(buildIRenvelope(input, comp, ATTACHMENTS));
-    expect(xml).toContain("<MarginalReliefForRingFenceTrades>");
-    expect(xml).toContain("<StartingOrSmallCompaniesRate>yes</StartingOrSmallCompaniesRate>");
+    expect(xml).toContain("<ct:MarginalReliefForRingFenceTrades>");
+    expect(xml).toContain("<ct:StartingOrSmallCompaniesRate>yes</ct:StartingOrSmallCompaniesRate>");
   });
 
   it("keeps boxes and computation consistent", () => {
@@ -100,7 +103,7 @@ describe("CT600 XML", () => {
     const comp = compute(input);
     const xml = serializeDocument(buildIRenvelope(input, comp, ATTACHMENTS));
     const net = (comp.corporationTaxDue / 100).toFixed(2);
-    expect(xml).toContain(`<NetCorporationTaxChargeable>${net}</NetCorporationTaxChargeable>`);
-    expect(xml).toContain(`<TaxPayable>${net}</TaxPayable>`);
+    expect(xml).toContain(`<ct:NetCorporationTaxChargeable>${net}</ct:NetCorporationTaxChargeable>`);
+    expect(xml).toContain(`<ct:TaxPayable>${net}</ct:TaxPayable>`);
   });
 });

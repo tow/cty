@@ -26,3 +26,8 @@ tokio = { version = "1", features = ["time"] }
 [features]
 # TPVS (developer test service) endpoint; never enabled in release builds.
 tpvs = []
+# Local mock Transaction Engine (dev/mock-hmrc); never in release builds.
+mock = []
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros", "time"] }

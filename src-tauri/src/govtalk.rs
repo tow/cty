@@ -18,10 +18,13 @@ use std::io::Cursor;
 use std::time::Duration;
 use zeroize::Zeroizing;
 
-#[cfg(not(feature = "tpvs"))]
+#[cfg(not(any(feature = "tpvs", feature = "mock")))]
 pub const ENDPOINT: &str = "https://transaction-engine.tax.service.gov.uk/submission";
 #[cfg(feature = "tpvs")]
 pub const ENDPOINT: &str = "https://test-transaction-engine.tax.service.gov.uk/submission";
+/// Local mock (dev/mock-hmrc) — dev builds only, still a compile-time constant.
+#[cfg(feature = "mock")]
+pub const ENDPOINT: &str = "http://localhost:8081/submission";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct GovTalkError {
@@ -445,6 +448,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(any(feature = "tpvs", feature = "mock")))]
     fn endpoint_is_hmrc() {
         assert!(ENDPOINT.starts_with("https://"));
         assert!(ENDPOINT.contains("transaction-engine"));

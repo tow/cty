@@ -11,7 +11,7 @@
  */
 
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
-import { ENVELOPE_NS, computeIRmark } from "./irmark.ts";
+import { CT_NS, ENVELOPE_NS, computeIRmark } from "./irmark.ts";
 
 export const CLASS_LIVE = "HMRC-CT-CT600";
 export const CLASS_TEST_IN_LIVE = "HMRC-CT-CT600-TIL";
@@ -35,7 +35,7 @@ export interface EnvelopeConfig {
 export function buildGovTalkSubmission(config: EnvelopeConfig, body: XmlElement): XmlElement {
   return el(
     "GovTalkMessage",
-    { xmlns: ENVELOPE_NS },
+    { xmlns: ENVELOPE_NS, "xmlns:ct": CT_NS },
     el("EnvelopeVersion", {}, "2.0"),
     el(
       "Header",

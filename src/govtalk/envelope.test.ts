@@ -93,7 +93,7 @@ describe("GovTalk submission", () => {
     expect(xml).toContain("<SenderID></SenderID>");
     expect(xml).toContain("<Value></Value>");
     expect(xml).toContain("<Class>HMRC-CT-CT600-TIL</Class>");
-    expect(xml).toContain('<Key Type="UTR">1234567890</Key>');
+    expect(xml).toContain('<ct:Key Type="UTR">1234567890</ct:Key>');
     expect(xml).not.toContain("password");
   });
 
@@ -101,15 +101,15 @@ describe("GovTalk submission", () => {
     "embeds an IRmark a recipient can reproduce from the transmitted bytes",
     async () => {
       const xml = await buildFullSubmission();
-      const embedded = /<IRmark Type="generic">([^<]+)<\/IRmark>/.exec(xml)?.[1];
+      const embedded = /<ct:IRmark Type="generic">([^<]+)<\/ct:IRmark>/.exec(xml)?.[1];
       expect(embedded).toBeTruthy();
 
       // Recipient's procedure: extract Body, drop the IRmark element, carry
       // the in-scope envelope namespace, canonicalize, SHA-1.
       const bodyMatch = /<Body>[\s\S]*<\/Body>/.exec(xml)!;
       const received = bodyMatch[0]
-        .replace(/<IRmark Type="generic">[^<]*<\/IRmark>/, "")
-        .replace("<Body>", '<Body xmlns="http://www.govtalk.gov.uk/CM/envelope">');
+        .replace(/<ct:IRmark Type="generic">[^<]*<\/ct:IRmark>/, "")
+        .replace("<Body>", '<Body xmlns="http://www.govtalk.gov.uk/CM/envelope" xmlns:ct="http://www.govtalk.gov.uk/taxation/CT/5">');
       const canonical = execFileSync(PYTHON, ["scripts/c14n-oracle.py"], {
         input: Buffer.from(received),
       });

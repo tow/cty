@@ -16,7 +16,19 @@
 import type { ReturnInput } from "../model/types.ts";
 import type { Computation } from "../engine/compute.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
-import { CT_NS } from "../govtalk/irmark.ts";
+
+/**
+ * CT elements are emitted prefixed (ct:...), with the namespace declared
+ * once at the top of the document (GovTalkMessage or the hashed Body) —
+ * matching the style of accepted filings, and required for the IRmark:
+ * a redundant declaration on IRenvelope would be suppressed by a real
+ * C14N processor and change the hash.
+ */
+const ct = (
+  name: string,
+  attrs: Record<string, string> = {},
+  ...children: (XmlElement | string | undefined)[]
+): XmlElement => el(`ct:${name}`, attrs, ...children);
 
 /** Whole pounds, rounded down, in HMRC "N.00" transmission format. */
 function pounds(pence: number): string {
@@ -36,13 +48,13 @@ export interface Attachments {
 }
 
 export function buildIRheader(input: ReturnInput, irmark?: string): XmlElement {
-  return el(
+  return ct(
     "IRheader",
     {},
-    el("Keys", {}, el("Key", { Type: "UTR" }, input.company.utr)),
-    el("PeriodEnd", {}, input.company.periodEnd),
-    irmark !== undefined ? el("IRmark", { Type: "generic" }, irmark) : undefined,
-    el("Sender", {}, "Company"),
+    ct("Keys", {}, ct("Key", { Type: "UTR" }, input.company.utr)),
+    ct("PeriodEnd", {}, input.company.periodEnd),
+    irmark !== undefined ? ct("IRmark", { Type: "generic" }, irmark) : undefined,
+    ct("Sender", {}, "Company"),
   );
 }
 
@@ -58,179 +70,179 @@ export function buildCT600(
   );
 
   const fyDetails = (part: (typeof comp.fyParts)[number]) =>
-    el(
+    ct(
       "Details",
       {},
-      el("Profit", {}, pounds(part.profits)),
-      el("TaxRate", {}, (part.rateApplied * 100).toFixed(2)),
-      el("Tax", {}, poundsPence(part.taxBeforeMarginalRelief)),
+      ct("Profit", {}, pounds(part.profits)),
+      ct("TaxRate", {}, (part.rateApplied * 100).toFixed(2)),
+      ct("Tax", {}, poundsPence(part.taxBeforeMarginalRelief)),
     );
 
   const fyOne = comp.fyParts[0]!;
   const fyTwo = comp.fyParts[1];
 
-  return el(
+  return ct(
     "CompanyTaxReturn",
     { ReturnType: "new" },
-    el(
+    ct(
       "CompanyInformation",
       {},
-      el("CompanyName", {}, c.name),
-      el("RegistrationNumber", {}, c.registrationNumber),
-      el("Reference", {}, c.utr),
-      el("CompanyType", {}, "0"),
-      el(
+      ct("CompanyName", {}, c.name),
+      ct("RegistrationNumber", {}, c.registrationNumber),
+      ct("Reference", {}, c.utr),
+      ct("CompanyType", {}, "0"),
+      ct(
         "PeriodCovered",
         {},
-        el("From", {}, c.periodStart),
-        el("To", {}, c.periodEnd),
+        ct("From", {}, c.periodStart),
+        ct("To", {}, c.periodEnd),
       ),
     ),
-    el(
+    ct(
       "ReturnInfoSummary",
       {},
-      el("Accounts", {}, el("ThisPeriodAccounts", {}, "yes")),
-      el("Computations", {}, el("ThisPeriodComputations", {}, "yes")),
+      ct("Accounts", {}, ct("ThisPeriodAccounts", {}, "yes")),
+      ct("Computations", {}, ct("ThisPeriodComputations", {}, "yes")),
     ),
-    el("Turnover", {}, el("Total", {}, pounds(comp.turnover))),
-    el(
+    ct("Turnover", {}, ct("Total", {}, pounds(comp.turnover))),
+    ct(
       "CompanyTaxCalculation",
       {},
-      el(
+      ct(
         "Income",
         {},
         comp.tradingProfit > 0 || comp.lossesUsed > 0
-          ? el(
+          ? ct(
               "Trading",
               {},
-              el("Profits", {}, pounds(comp.tradingProfit)),
+              ct("Profits", {}, pounds(comp.tradingProfit)),
               comp.lossesUsed > 0
-                ? el("LossesBroughtForward", {}, pounds(comp.lossesUsed))
+                ? ct("LossesBroughtForward", {}, pounds(comp.lossesUsed))
                 : undefined,
-              el("NetProfits", {}, pounds(comp.tradingProfit - comp.lossesUsed)),
+              ct("NetProfits", {}, pounds(comp.tradingProfit - comp.lossesUsed)),
             )
           : undefined,
         comp.nonTradingProfits > 0
-          ? el("NonTradingLoanProfitsAndGains", {}, pounds(comp.nonTradingProfits))
+          ? ct("NonTradingLoanProfitsAndGains", {}, pounds(comp.nonTradingProfits))
           : undefined,
       ),
-      el(
+      ct(
         "ProfitsBeforeOtherDeductions",
         {},
         pounds(comp.tradingProfit - comp.lossesUsed + comp.nonTradingProfits),
       ),
-      el(
+      ct(
         "ChargesAndReliefs",
         {},
-        el("ProfitsBeforeDonationsAndGroupRelief", {}, pounds(comp.taxableTotalProfits)),
+        ct("ProfitsBeforeDonationsAndGroupRelief", {}, pounds(comp.taxableTotalProfits)),
       ),
-      el("ChargeableProfits", {}, pounds(comp.taxableTotalProfits)),
-      el(
+      ct("ChargeableProfits", {}, pounds(comp.taxableTotalProfits)),
+      ct(
         "CorporationTaxChargeable",
         {},
         c.associatedCompanies > 0 || anyMarginalRelief || smallProfitsRateApplies
-          ? el(
+          ? ct(
               "AssociatedCompanies",
               {},
-              el("ThisPeriod", {}, String(c.associatedCompanies)),
+              ct("ThisPeriod", {}, String(c.associatedCompanies)),
               anyMarginalRelief || smallProfitsRateApplies
-                ? el("StartingOrSmallCompaniesRate", {}, "yes")
+                ? ct("StartingOrSmallCompaniesRate", {}, "yes")
                 : undefined,
             )
           : undefined,
-        el(
+        ct(
           "FinancialYearOne",
           {},
-          el("Year", {}, String(fyOne.fy)),
+          ct("Year", {}, String(fyOne.fy)),
           fyDetails(fyOne),
         ),
         fyTwo
-          ? el(
+          ? ct(
               "FinancialYearTwo",
               {},
-              el("Year", {}, String(fyTwo.fy)),
+              ct("Year", {}, String(fyTwo.fy)),
               fyDetails(fyTwo),
             )
           : undefined,
       ),
-      el(
+      ct(
         "CorporationTax",
         {},
         poundsPence(comp.corporationTaxDue + comp.totalMarginalRelief),
       ),
       anyMarginalRelief
-        ? el("MarginalReliefForRingFenceTrades", {}, poundsPence(comp.totalMarginalRelief))
+        ? ct("MarginalReliefForRingFenceTrades", {}, poundsPence(comp.totalMarginalRelief))
         : undefined,
-      el("NetCorporationTaxChargeable", {}, poundsPence(comp.corporationTaxDue)),
+      ct("NetCorporationTaxChargeable", {}, poundsPence(comp.corporationTaxDue)),
     ),
-    el(
+    ct(
       "CalculationOfTaxOutstandingOrOverpaid",
       {},
-      el("NetCorporationTaxLiability", {}, poundsPence(comp.corporationTaxDue)),
-      el("TaxChargeable", {}, poundsPence(comp.corporationTaxDue)),
-      el("TaxPayable", {}, poundsPence(comp.corporationTaxDue)),
+      ct("NetCorporationTaxLiability", {}, poundsPence(comp.corporationTaxDue)),
+      ct("TaxChargeable", {}, poundsPence(comp.corporationTaxDue)),
+      ct("TaxPayable", {}, poundsPence(comp.corporationTaxDue)),
     ),
     comp.aiaClaimed > 0 || comp.wdaClaimed > 0 || comp.balancingCharge > 0
-      ? el(
+      ? ct(
           "AllowancesAndCharges",
           {},
           comp.aiaClaimed > 0
-            ? el("AIACapitalAllowancesInc", {}, pounds(comp.aiaClaimed))
+            ? ct("AIACapitalAllowancesInc", {}, pounds(comp.aiaClaimed))
             : undefined,
           comp.wdaClaimed > 0 || comp.balancingCharge > 0
-            ? el(
+            ? ct(
                 "MachineryAndPlantMainPool",
                 {},
                 comp.balancingCharge > 0
-                  ? el("BalancingCharges", {}, pounds(comp.balancingCharge))
+                  ? ct("BalancingCharges", {}, pounds(comp.balancingCharge))
                   : undefined,
                 comp.wdaClaimed > 0
-                  ? el("CapitalAllowances", {}, pounds(comp.wdaClaimed))
+                  ? ct("CapitalAllowances", {}, pounds(comp.wdaClaimed))
                   : undefined,
               )
             : undefined,
         )
       : undefined,
     input.capitalAllowances.additionsQualifyingForAIA > 0
-      ? el(
+      ? ct(
           "QualifyingExpenditure",
           {},
-          el(
+          ct(
             "MachineryAndPlantExpenditure",
             {},
             pounds(input.capitalAllowances.additionsQualifyingForAIA),
           ),
         )
       : undefined,
-    el(
+    ct(
       "Declaration",
       {},
-      el("AcceptDeclaration", {}, "yes"),
-      el("Name", {}, c.directorName),
-      el("Status", {}, "Director"),
+      ct("AcceptDeclaration", {}, "yes"),
+      ct("Name", {}, c.directorName),
+      ct("Status", {}, "Director"),
     ),
-    el(
+    ct(
       "AttachedFiles",
       {},
-      el(
+      ct(
         "XBRLsubmission",
         {},
-        el(
+        ct(
           "Computation",
           {},
-          el(
+          ct(
             "Instance",
             {},
-            el("EncodedInlineXBRLDocument", {}, attachments.computationsBase64),
+            ct("EncodedInlineXBRLDocument", {}, attachments.computationsBase64),
           ),
         ),
-        el(
+        ct(
           "Accounts",
           {},
-          el(
+          ct(
             "Instance",
             {},
-            el("EncodedInlineXBRLDocument", {}, attachments.accountsBase64),
+            ct("EncodedInlineXBRLDocument", {}, attachments.accountsBase64),
           ),
         ),
       ),
@@ -245,9 +257,9 @@ export function buildIRenvelope(
   attachments: Attachments,
   irmark?: string,
 ): XmlElement {
-  return el(
+  return ct(
     "IRenvelope",
-    { xmlns: CT_NS },
+    {},
     buildIRheader(input, irmark),
     buildCT600(input, comp, attachments),
   );

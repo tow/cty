@@ -38,7 +38,7 @@ export function irmarkCanonicalBytes(body: XmlElement): Uint8Array {
   const stripped = withoutIRmark(body);
   const rooted: XmlElement = {
     ...stripped,
-    attrs: { xmlns: ENVELOPE_NS, ...stripped.attrs },
+    attrs: { xmlns: ENVELOPE_NS, "xmlns:ct": CT_NS, ...stripped.attrs },
   };
   return new TextEncoder().encode(serialize(rooted));
 }

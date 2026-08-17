@@ -11,6 +11,7 @@ import { buildAccounts } from "./docs/accounts.ts";
 import { buildComputations } from "./docs/computations.ts";
 import { buildIRenvelope } from "./docs/ct600.ts";
 import { el, serializeDocument } from "./xml/builder.ts";
+import { CT_NS } from "./govtalk/irmark.ts";
 import {
   buildSubmissionXml,
   CLASS_LIVE,
@@ -74,14 +75,17 @@ export async function prepare(
   const submissionXml = await buildSubmissionXml(config, (irmark) =>
     el("Body", {}, buildIRenvelope(input, computation, attachments, irmark)),
   );
-  const irmark = /<IRmark Type="generic">([^<]+)<\/IRmark>/.exec(submissionXml)![1]!;
+  const irmark = /<ct:IRmark Type="generic">([^<]+)<\/ct:IRmark>/.exec(submissionXml)![1]!;
 
   return {
     computation,
     findings,
     accountsHtml,
     computationsHtml,
-    ct600Xml: serializeDocument(buildIRenvelope(input, computation, attachments)),
+    ct600Xml: serializeDocument({
+      ...buildIRenvelope(input, computation, attachments),
+      attrs: { "xmlns:ct": CT_NS },
+    }),
     submissionXml,
     irmark,
   };
