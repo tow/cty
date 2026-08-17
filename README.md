@@ -61,17 +61,18 @@ a compile-time constant; all documents are built through an escaping
 serializer; document previews render in sandboxed iframes; the dependency
 policy is minimalism (the tax logic has zero runtime dependencies).
 
-**Download this software only from this repository's releases.** MIT-licensed
-forks are legitimate, but a credential-handling tax tool is a phishing
-template — check you're getting the real one.
+**Download this software only from this repository's releases.** Forks are
+legitimate, but a credential-handling tax tool is a phishing template — check
+you're getting the real one.
 
 ## Prior art
 
-[`cybermaggedon/ct600`](https://github.com/cybermaggedon/ct600) (GPL-3.0)
-proved this filing route works for a real company and served as a protocol
-reference and independent test oracle for this project. No code was reused —
-this codebase is a clean-room implementation under MIT.
+This project builds on [`cybermaggedon/ct600`](https://github.com/cybermaggedon/ct600)
+(GPL-3.0), which proved this filing route works for a real company. It served
+as the protocol reference, the calibration source for the iXBRL dimensional
+patterns, and an independent test oracle wired into CI. This project shares
+its licence so their work and ours stay part of the same commons.
 
 ## Licence
 
-MIT. Provided "AS IS", without warranty of any kind.
+GPL-3.0. Provided "AS IS", without warranty of any kind.

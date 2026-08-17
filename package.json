@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Free, open-source desktop app for preparing and filing UK micro-company Corporation Tax returns (CT600) directly with HMRC.",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

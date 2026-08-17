@@ -139,7 +139,7 @@ A ladder, cheapest first, each rung gating the next:
 
 ## 5. Legal & trust wrapper
 
-- Licence: MIT — maximum adoption, and it carries the battle-tested "AS IS, no warranty" disclaimer
+- Licence: GPL-3.0 — matches the prior art we build on (`cybermaggedon/ct600`, GPL-3.0), so we can adapt its code directly rather than clean-rooming around it, and honours the spirit of that project's licence choice. Copyleft costs an end-user app nothing: it binds forks, not users, and carries the same "AS IS, no warranty" disclaimer. (An earlier revision said MIT — that call predated discovering the prior art's licence and was reversed once the trade-off was actually visible)
 - No telemetry, no accounts, no server-side storage. Everything the user needs to keep is the local evidence bundle (§2)
 - Clear positioning in README and UI: "This software prepares and transmits the return you construct. You are responsible for its accuracy. It is not tax advice."
 - Distribution: CI builds the macOS and Windows binaries; reproducible builds + published checksums (the app handles credentials, so provenance matters). Budget for code signing — Apple notarization and a Windows cert — or unsigned builds hit Gatekeeper/SmartScreen warnings that this audience won't click through; checksums are the fallback trust anchor, not the primary one
@@ -158,7 +158,7 @@ A ladder, cheapest first, each rung gating the next:
 - **Credentials:** the credential-bearing envelope is never written to disk, in any mode; `SenderDetails` is scrubbed from responses before `response.xml` is saved (don't trust HMRC not to echo it); no logging of envelope contents ever — debug output redacts; masked password field; credential buffer zeroized in Rust after use
 - **Updates:** no auto-updater in v1 — users re-download against published checksums; if one is ever added, Tauri's signed updater with an offline key, nothing less. Taxonomy versions and business rules ship bundled in the release — never fetched at runtime (a remote rules feed is remote code injection with extra steps)
 - **Tauri hardening:** capabilities locked to minimum (HTTPS to the one HMRC host, file dialogs, nothing else — no shell, no arbitrary filesystem); webview CSP `default-src 'self'`, so the app can never load remote content; devtools disabled in release builds
-- **Lookalikes:** MIT permits forks, and a free credential-handling tax tool is a phishing template — the README and UI name the single official distribution point
+- **Lookalikes:** the licence permits forks, and a free credential-handling tax tool is a phishing template — the README and UI name the single official distribution point
 - Run it through your own limited company or a personal GitHub — either way, publishing open-source software is a well-trodden, low-liability activity, unlike operating a service
 
 ## 6. Milestones

@@ -3,7 +3,7 @@ name = "openfile-ct600"
 version = "0.0.1"
 description = "Prepare and file UK micro-company CT600 returns directly with HMRC"
 edition = "2021"
-license = "MIT"
+license = "GPL-3.0-only"
 
 [lib]
 name = "openfile_ct600_lib"
