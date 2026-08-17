@@ -14,7 +14,7 @@ async fn submit_return(
     message_class: String,
 ) -> Result<SubmissionOutcome, String> {
     let client = reqwest::Client::builder()
-        .user_agent("OpenFile-CT600")
+        .user_agent("Cato-the-Younger")
         .timeout(std::time::Duration::from_secs(120))
         .build()
         .map_err(|e| e.to_string())?;

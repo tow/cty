@@ -16,7 +16,7 @@ import { mapErrorToField } from "./errormap.ts";
 
 /** Software identity; vendor ID is issued by SDST on developer registration. */
 const VENDOR_ID = "0000";
-const PRODUCT_NAME = "OpenFile CT600";
+const PRODUCT_NAME = "Cato the Younger";
 const PRODUCT_VERSION = "0.0.1";
 
 function emptyInput(): ReturnInput {
@@ -564,7 +564,7 @@ function render(): void {
   errorSlots.clear();
   app.replaceChildren();
   app.append(
-    h("h1", {}, "OpenFile CT600"),
+    h("h1", {}, "Cato the Younger"),
     h("p", { class: "tagline" },
       "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer; your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."),
   );

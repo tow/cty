@@ -42,7 +42,7 @@ jobs:
         run: npx tauri build --ci
       - uses: actions/upload-artifact@v4
         with:
-          name: openfile-ct600-${{ matrix.os }}
+          name: cato-the-younger-${{ matrix.os }}
           path: |
             src-tauri/target/release/bundle/**/*.dmg
             src-tauri/target/release/bundle/**/*.msi

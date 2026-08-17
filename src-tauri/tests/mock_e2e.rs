@@ -12,7 +12,7 @@
 
 #![cfg(feature = "mock")]
 
-use openfile_ct600_lib::govtalk::{self, SubmissionOutcome};
+use cato_the_younger_lib::govtalk::{self, SubmissionOutcome};
 
 #[tokio::test(flavor = "current_thread")]
 #[ignore = "needs dev/mock-hmrc/server.py running and a generated fixture"]

@@ -1,4 +1,4 @@
-# OpenFile CT600
+# Cato the Younger
 
 A free, open-source desktop app that lets a UK micro-company prepare and file
 its Corporation Tax return (CT600) — with iXBRL accounts and computations —
@@ -14,7 +14,7 @@ are responsible for its accuracy. It is not tax advice.
 Micro-entities under FRS 105: single trade, 12-month accounting period, the
 straightforward cases the closed CATO service used to cover. The app knows
 what it can't do and refuses clearly rather than filing wrong numbers — see
-the scope section of `openfile-ct600-project-plan.md`.
+the scope section of `cato-the-younger-project-plan.md`.
 
 ## How it works
 
@@ -55,7 +55,7 @@ IRMARK_ORACLE=python3 ARELLE_PYTHON=python3 npm test
 
 ## Security
 
-See the threat model in `openfile-ct600-project-plan.md` §5. Highlights:
+See the threat model in `cato-the-younger-project-plan.md` §5. Highlights:
 credentials live in memory for seconds and are zeroized; the HMRC endpoint is
 a compile-time constant; all documents are built through an escaping
 serializer; document previews render in sandboxed iframes; the dependency

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    openfile_ct600_lib::run()
+    cato_the_younger_lib::run()
 }

@@ -34,7 +34,7 @@ const input: ReturnInput = {
 
 const prepared = await prepare(input, {
   mode: "test-in-live", vendorId: "0000",
-  productName: "OpenFile CT600", productVersion: "0.0.1",
+  productName: "Cato the Younger", productVersion: "0.0.1",
 });
 writeFileSync("dev/mock-hmrc/fixture-submission.xml", prepared.submissionXml);
 console.log("fixture written; IRmark", prepared.irmark);
