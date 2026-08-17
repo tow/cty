@@ -14,6 +14,24 @@ export interface Finding {
   message: string;
 }
 
+/**
+ * HMRC UTRs carry a modulus-11 check digit (first digit, computed over the
+ * other nine with weights 6,7,8,9,10,5,4,3,2 via the "21987654321" table).
+ * Used as a warning, never a hard block, in case of algorithm drift.
+ */
+export function utrCheckDigitValid(utr: string): boolean {
+  if (!/^\d{10}$/.test(utr)) return false;
+  const weights = [6, 7, 8, 9, 10, 5, 4, 3, 2];
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += weights[i]! * Number(utr[i + 1]);
+  return utr[0] === "21987654321"[sum % 11];
+}
+
+/** Registered-number prefixes in current Companies House use. */
+const CRN_PREFIXES = new Set([
+  "SC", "NI", "OC", "SO", "NC", "SL", "IP", "SP", "RC", "SR", "NL", "FC", "SF", "NF", "CE", "CS", "ZC",
+]);
+
 const MICRO_TURNOVER_LIMIT = 1_000_000_00;
 const MICRO_BALANCE_SHEET_LIMIT = 500_000_00;
 const MICRO_EMPLOYEE_LIMIT = 10;
@@ -29,11 +47,23 @@ export function validate(input: ReturnInput): Finding[] {
 
   if (!/^\d{10}$/.test(c.utr)) {
     err("company.utr", "The Unique Taxpayer Reference must be exactly 10 digits.");
+  } else if (!utrCheckDigitValid(c.utr)) {
+    warn(
+      "company.utr",
+      "This doesn't look like a valid UTR (its check digit doesn't match) — " +
+        "double-check it against an HMRC letter before filing.",
+    );
   }
-  if (!/^[A-Z0-9]{8}$/i.test(c.registrationNumber)) {
+  const crn = c.registrationNumber.toUpperCase();
+  if (!/^(\d{8}|[A-Z]{2}\d{6})$/.test(crn)) {
     err(
       "company.registrationNumber",
-      "The company registration number must be 8 characters (digits, or a 2-letter prefix followed by digits).",
+      "The company registration number must be 8 digits, or a 2-letter prefix followed by 6 digits.",
+    );
+  } else if (/^[A-Z]{2}/.test(crn) && !CRN_PREFIXES.has(crn.slice(0, 2))) {
+    warn(
+      "company.registrationNumber",
+      `"${crn.slice(0, 2)}" is not a Companies House prefix we recognise — check the number on your certificate of incorporation.`,
     );
   }
   if (c.name.trim() === "") err("company.name", "The company name is required.");

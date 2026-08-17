@@ -79,6 +79,63 @@ const STEPS = ["Company", "Income & expenses", "Allowances & losses", "Balance s
 
 const app = document.getElementById("app")!;
 
+// ---------- inline validation ----------
+
+/** Fields the user has interacted with; findings only show once touched. */
+const touched = new Set<string>();
+/** field key → the error slot element rendered next to it (per render pass) */
+const errorSlots = new Map<string, HTMLElement>();
+
+function fieldErrorSlot(key: string): HTMLElement {
+  const slot = h("div", { class: "field-findings" });
+  errorSlots.set(key, slot);
+  return slot;
+}
+
+function markTouched(key: string): void {
+  touched.add(key);
+  refreshFindings();
+}
+
+function stepOfField(field: string): number {
+  if (field.startsWith("company")) return 0;
+  if (field.startsWith("income") || field.startsWith("expenses")) return 1;
+  if (field.startsWith("capitalAllowances") || field.startsWith("losses")) return 2;
+  if (field.startsWith("balanceSheet")) return 3;
+  return 4;
+}
+
+function isVisible(field: string): boolean {
+  // Exact-field findings show once that field is touched; aggregate findings
+  // (e.g. "balanceSheet" must balance) show once anything under them is.
+  for (const t of touched) {
+    if (t === field || t.startsWith(`${field}.`) || field.startsWith(`${t}.`)) return true;
+  }
+  return false;
+}
+
+/** Re-run validation and update every slot in place — no re-render, no lost focus. */
+function refreshFindings(): void {
+  const findings = validate(state).filter((f) => isVisible(f.field));
+  for (const [key, slot] of errorSlots) {
+    slot.replaceChildren(
+      ...findings
+        .filter((f) => f.field === key)
+        .map((f) => h("div", { class: `field-finding ${f.severity}` }, f.message)),
+    );
+  }
+  const claimed = new Set(findings.filter((f) => errorSlots.has(f.field)).map((f) => f.field));
+  // Flag step buttons that contain live errors the user has already caused.
+  const stepErrors = new Set(
+    findings.filter((f) => f.severity === "error").map((f) => stepOfField(f.field)),
+  );
+  document.querySelectorAll("nav.steps button[data-step]").forEach((b) => {
+    const idx = Number((b as HTMLElement).dataset["step"]);
+    b.classList.toggle("has-error", stepErrors.has(idx) && idx !== step);
+  });
+  void claimed;
+}
+
 // ---------- small helpers ----------
 
 function poundsToDisplay(pence: number): string {
@@ -114,8 +171,10 @@ function textInput(get: () => string, set: (v: string) => void, type = "text"): 
   return input;
 }
 
-function labelled(text: string, control: HTMLElement): HTMLElement {
-  return h("label", {}, text, control);
+function labelled(text: string, control: HTMLElement, fieldKey?: string): HTMLElement {
+  if (!fieldKey) return h("label", {}, text, control);
+  control.addEventListener("change", () => markTouched(fieldKey));
+  return h("div", {}, h("label", {}, text, control), fieldErrorSlot(fieldKey));
 }
 
 // ---------- steps ----------
@@ -125,22 +184,23 @@ function renderCompany(): HTMLElement {
   return h(
     "div",
     { class: "card" },
-    labelled("Company name", textInput(() => c.name, (v) => (c.name = v))),
-    labelled("Company registration number", textInput(() => c.registrationNumber, (v) => (c.registrationNumber = v))),
-    labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v))),
-    labelled("Accounting period start", textInput(() => c.periodStart, (v) => (c.periodStart = v), "date")),
-    labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date")),
+    labelled("Company name", textInput(() => c.name, (v) => (c.name = v)), "company.name"),
+    labelled("Company registration number", textInput(() => c.registrationNumber, (v) => (c.registrationNumber = v.toUpperCase())), "company.registrationNumber"),
+    labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
+    labelled("Accounting period start", textInput(() => c.periodStart, (v) => (c.periodStart = v), "date"), "company.periodStart"),
+    labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),
     labelled("Associated companies (0 if none)", textInput(
       () => String(c.associatedCompanies),
       (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
-    )),
+    ), "company.associatedCompanies"),
     labelled("Average employees during the period", textInput(
       () => String(c.averageEmployees),
       (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
-    )),
-    labelled("Director approving the accounts and return", textInput(() => c.directorName, (v) => (c.directorName = v))),
+    ), "company.averageEmployees"),
+    labelled("Director approving the accounts and return", textInput(() => c.directorName, (v) => (c.directorName = v)), "company.directorName"),
+    fieldErrorSlot("company"),
   );
 }
 
@@ -163,10 +223,14 @@ function renderIncome(): HTMLElement {
   );
   for (const [key, label] of EXPENSE_ROWS) {
     const entry = state.expenses[key] as { total: number; disallowable: number };
+    const fieldKey = `expenses.${key}`;
+    const total = moneyInput(() => entry.total, (v) => (entry.total = v));
+    const disallowable = moneyInput(() => entry.disallowable, (v) => (entry.disallowable = v));
+    for (const inp of [total, disallowable]) inp.addEventListener("change", () => markTouched(fieldKey));
     grid.append(
-      h("span", { class: "row-label" }, label),
-      moneyInput(() => entry.total, (v) => (entry.total = v)),
-      moneyInput(() => entry.disallowable, (v) => (entry.disallowable = v)),
+      h("div", {}, h("span", { class: "row-label" }, label), fieldErrorSlot(fieldKey)),
+      total,
+      disallowable,
     );
   }
   grid.append(
@@ -182,8 +246,9 @@ function renderIncome(): HTMLElement {
     {},
     h("div", { class: "card" },
       h("h2", {}, "Income"),
-      labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v))),
-      labelled("Other income, e.g. bank interest received (£)", moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v))),
+      labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v)), "income.turnover"),
+      labelled("Other income, e.g. bank interest received (£)", moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
+      fieldErrorSlot("income"),
     ),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
       h("p", { class: "muted" }, "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
@@ -198,13 +263,14 @@ function renderAllowances(): HTMLElement {
     {},
     h("div", { class: "card" },
       h("h2", {}, "Capital allowances (main pool)"),
-      labelled("Main pool written-down value brought forward (£)", moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v))),
-      labelled("Equipment bought this period qualifying for AIA (£)", moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v))),
-      labelled("Proceeds from selling pool assets (£)", moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v))),
+      labelled("Main pool written-down value brought forward (£)", moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v)), "capitalAllowances.mainPoolBroughtForward"),
+      labelled("Equipment bought this period qualifying for AIA (£)", moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v)), "capitalAllowances.additionsQualifyingForAIA"),
+      labelled("Proceeds from selling pool assets (£)", moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v)), "capitalAllowances.disposalProceeds"),
+      fieldErrorSlot("capitalAllowances"),
     ),
     h("div", { class: "card" },
       h("h2", {}, "Losses"),
-      labelled("Trading losses brought forward from earlier periods (£)", moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v))),
+      labelled("Trading losses brought forward from earlier periods (£)", moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)), "losses.broughtForward"),
     ),
   );
 }
@@ -226,13 +292,13 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "head" }, hasPrior ? "Prior year (£)" : ""),
   );
   for (const [key, label] of BS_ROWS) {
-    grid.append(
-      h("span", { class: "row-label" }, label),
-      moneyInput(() => state.balanceSheet.current[key], (v) => (state.balanceSheet.current[key] = v)),
-      hasPrior
-        ? moneyInput(() => state.balanceSheet.prior![key], (v) => (state.balanceSheet.prior![key] = v))
-        : h("span", {}),
-    );
+    const cur = moneyInput(() => state.balanceSheet.current[key], (v) => (state.balanceSheet.current[key] = v));
+    cur.addEventListener("change", () => markTouched(`balanceSheet.current.${key}`));
+    const prior = hasPrior
+      ? moneyInput(() => state.balanceSheet.prior![key], (v) => (state.balanceSheet.prior![key] = v))
+      : h("span", {});
+    if (hasPrior) prior.addEventListener("change", () => markTouched(`balanceSheet.prior.${key}`));
+    grid.append(h("span", { class: "row-label" }, label), cur, prior);
   }
   const toggle = h("button", { class: "secondary" }, hasPrior ? "This is a first year (remove comparatives)" : "Add prior-year comparatives");
   toggle.addEventListener("click", () => {
@@ -245,7 +311,7 @@ function renderBalanceSheet(): HTMLElement {
       };
     render();
   });
-  return h("div", { class: "card" }, h("h2", {}, "Balance sheet"), grid, h("div", {}, toggle));
+  return h("div", { class: "card" }, h("h2", {}, "Balance sheet"), grid, fieldErrorSlot("balanceSheet"), h("div", {}, toggle));
 }
 
 // ---------- review & submit ----------
@@ -466,6 +532,7 @@ let endpointBanner = "";
 let endpointIsTest = false;
 
 function render(): void {
+  errorSlots.clear();
   app.replaceChildren();
   app.append(
     h("h1", {}, "OpenFile CT600"),
@@ -478,7 +545,7 @@ function render(): void {
   }
   const nav = h("nav", { class: "steps" });
   STEPS.forEach((name, i) => {
-    const b = h("button", { class: i === step ? "active" : "" }, `${i + 1}. ${name}`);
+    const b = h("button", { class: i === step ? "active" : "", "data-step": String(i) }, `${i + 1}. ${name}`);
     b.addEventListener("click", () => { step = i; render(); });
     nav.append(b);
   });
@@ -493,6 +560,7 @@ function render(): void {
     next.addEventListener("click", () => { step++; render(); });
     app.append(next);
   }
+  refreshFindings();
 }
 
 listen<[string, string]>("submission-progress", (ev) => {

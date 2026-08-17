@@ -46,10 +46,26 @@ function toBase64(text: string): string {
   return btoa(bin);
 }
 
+/** Normalisations the user shouldn't have to think about. */
+function normalize(input: ReturnInput): ReturnInput {
+  const c = input.company;
+  return {
+    ...input,
+    company: {
+      ...c,
+      name: c.name.trim(),
+      registrationNumber: c.registrationNumber.trim().toUpperCase(),
+      utr: c.utr.replace(/\s/g, ""),
+      directorName: c.directorName.trim(),
+    },
+  };
+}
+
 export async function prepare(
-  input: ReturnInput,
+  rawInput: ReturnInput,
   options: PrepareOptions,
 ): Promise<PreparedReturn> {
+  const input = normalize(rawInput);
   const findings = validate(input);
   if (findings.some((f) => f.severity === "error")) {
     throw new RefusalError(findings);

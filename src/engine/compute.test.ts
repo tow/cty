@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compute } from "./compute.ts";
 import { fySlices, daysInclusive, longerThanTwelveMonths } from "./dates.ts";
-import { validate } from "./refusals.ts";
+import { utrCheckDigitValid, validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
 
 /** A clean 12-month FY2024 company; tests override what they exercise. */
@@ -235,6 +235,43 @@ describe("refusals", () => {
     const input = withProfit(0);
     input.balanceSheet.current.cashAtBankAndInHand = 100_00;
     expect(validate(input).some((f) => f.field === "balanceSheet")).toBe(true);
+  });
+
+  it("warns on a UTR with a bad check digit, without blocking", () => {
+    const findings = validate(withProfit(0));
+    const f = findings.find((x) => x.field === "company.utr");
+    expect(f?.severity).toBe("warning");
+  });
+
+  it("validates UTR check digits self-consistently", () => {
+    // Construct a valid UTR from the documented algorithm, then corrupt it.
+    const body = "234567890";
+    const weights = [6, 7, 8, 9, 10, 5, 4, 3, 2];
+    const sum = body.split("").reduce((a, d, i) => a + weights[i]! * Number(d), 0);
+    const utr = "21987654321"[sum % 11]! + body;
+    expect(utrCheckDigitValid(utr)).toBe(true);
+    const corrupted = utr.slice(0, 5) + ((Number(utr[5]) + 1) % 10) + utr.slice(6);
+    expect(utrCheckDigitValid(corrupted)).toBe(false);
+  });
+
+  it("refuses malformed company numbers and warns on unknown prefixes", () => {
+    expect(
+      validate(withProfit(0)).some((f) => f.field === "company.registrationNumber"),
+    ).toBe(false);
+    const bad = withProfit(0);
+    bad.company.registrationNumber = "1234567"; // 7 digits
+    expect(
+      validate(bad).some(
+        (f) => f.field === "company.registrationNumber" && f.severity === "error",
+      ),
+    ).toBe(true);
+    const odd = withProfit(0);
+    odd.company.registrationNumber = "QX123456";
+    expect(
+      validate(odd).some(
+        (f) => f.field === "company.registrationNumber" && f.severity === "warning",
+      ),
+    ).toBe(true);
   });
 
   it("refuses disallowable greater than the category total", () => {
