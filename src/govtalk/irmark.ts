@@ -1,4 +1,9 @@
 /**
+ * Protocol knowledge here derives from study of the `ct600` project,
+ * Copyright (C) 2020-2026 Cyberapocalypse Limited, GPL-3.0
+ * (https://github.com/cybermaggedon/ct600), distributed under the same
+ * licence as this file.
+ *
  * IRmark (plan §3.6): SHA-1 of the canonicalized GovTalk Body, base64.
  *
  * Procedure: take the Body element, remove the IRmark element from the

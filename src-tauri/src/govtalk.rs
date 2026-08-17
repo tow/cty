@@ -1,3 +1,8 @@
+//! Protocol knowledge in this module derives from study of the `ct600`
+//! project, Copyright (C) 2020-2026 Cyberapocalypse Limited, GPL-3.0
+//! (https://github.com/cybermaggedon/ct600), distributed under the same
+//! licence as this file.
+//!
 //! GovTalk transport (plan §3.5, §3.8): credential injection, the
 //! submit/poll/delete cycle, and response scrubbing. This module is the only
 //! code that ever sees Gateway credentials; it holds them in memory for the

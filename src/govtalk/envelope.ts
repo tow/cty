@@ -1,4 +1,9 @@
 /**
+ * Protocol knowledge here derives from study of the `ct600` project,
+ * Copyright (C) 2020-2026 Cyberapocalypse Limited, GPL-3.0
+ * (https://github.com/cybermaggedon/ct600), distributed under the same
+ * licence as this file.
+ *
  * GovTalk submission envelope (plan §3.5). The UI layer builds the complete
  * message with the final IRmark and *empty* credential elements; the Rust
  * core injects SenderID and the password Value at submit time (they sit in
