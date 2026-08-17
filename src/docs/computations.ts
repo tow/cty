@@ -1,0 +1,308 @@
+/**
+ * iXBRL corporation tax computations (plan §3.3): HMRC CT computational
+ * taxonomy (2023) plus detailed profit & loss (DPL 2021, the current
+ * release; it imports FRC core 2021, which supplies the uk-core concepts).
+ * Mirrors the tax engine's intermediate values one-to-one.
+ *
+ * Dimensional model (from the comp taxonomy's hypercubes): company-level
+ * facts carry BusinessTypeDimension=Company; trade-level adjustments carry
+ * Trade + Post-lossReform + UK; DPL expense lines carry
+ * ExpenseTypeDimension members; totals are undimensioned. Header facts
+ * (company name, UTR, period dates) are instant-period concepts.
+ *
+ * Trap (same as the CT600): post-2023 marginal relief reuses
+ * MarginalRateReliefForRingFenceTradesPayable.
+ */
+
+import type { ReturnInput } from "../model/types.ts";
+import type { Computation, FYTaxPart } from "../engine/compute.ts";
+import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
+import {
+  context,
+  gbpUnit,
+  pureUnit,
+  ixHeader,
+  ixhtml,
+  money,
+  nonNumeric,
+  resetFactIds,
+} from "./ixbrl.ts";
+
+const COMP_SCHEMA = "http://www.hmrc.gov.uk/schemas/ct/comp/2023-01-01/ct-comp-2023.xsd";
+const DPL_SCHEMA = "http://www.hmrc.gov.uk/schemas/ct/dpl/2021-01-01/dpl-2021.xsd";
+const NAMESPACES = {
+  "xmlns:ct-comp": "http://www.hmrc.gov.uk/schemas/ct/comp/2023-01-01",
+  "xmlns:dpl": "http://www.hmrc.gov.uk/schemas/ct/dpl/2021-01-01",
+  "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2021-01-01/core",
+};
+
+const DIM_BUSINESS = "ct-comp:BusinessTypeDimension";
+const DIM_LOSS_REFORM = "ct-comp:LossReformDimension";
+const DIM_TERRITORY = "ct-comp:TerritoryDimension";
+const DIM_EXPENSE = "dpl:ExpenseTypeDimension";
+
+const TRADE_DIMS = {
+  [DIM_BUSINESS]: "ct-comp:Trade",
+  [DIM_LOSS_REFORM]: "ct-comp:Post-lossReform",
+  [DIM_TERRITORY]: "ct-comp:UK",
+};
+
+/**
+ * The 2023 UKTradeHypercube added a typed BusinessNameDimension with no
+ * default, so every trade-level context must name the trade.
+ */
+const tradeTyped = (name: string) => ({
+  "ct-comp:BusinessNameDimension": { element: "ct-comp:BusinessNameDomain", value: name },
+});
+
+/** CATO category → trade-level disallowable adjustment concept. */
+const DISALLOWABLE_CONCEPTS: [keyof ReturnInput["expenses"], string, string][] = [
+  ["staffCosts", "ct-comp:AdjustmentsOtherStaffCosts", "Disallowable staff costs"],
+  ["premisesCosts", "ct-comp:AdjustmentsRentRatesPowerAndOtherPremisesCosts", "Disallowable premises costs"],
+  ["repairsAndMaintenance", "ct-comp:AdjustmentsRepairsAndRenewals", "Disallowable repairs"],
+  ["generalAdmin", "ct-comp:AdjustmentsTelephoneFaxStationeryAndOtherOfficeCosts", "Disallowable administrative expenses"],
+  ["motorAndTravel", "ct-comp:AdjustmentsMotorTravelAndSubsistence", "Disallowable motor and travel"],
+  ["advertising", "ct-comp:AdjustmentsAdvertisingAndPromotions", "Disallowable advertising"],
+  ["legalAndProfessional", "ct-comp:AdjustmentsAccountancyLegalAndProfessionalFees", "Disallowable legal and professional fees"],
+  ["bankChargesAndInterest", "ct-comp:AdjustmentsInterestAndOtherFinancialCharges", "Disallowable interest and financial charges"],
+  ["costOfSales", "ct-comp:AdjustmentsOtherExpenditureNotWhollyAndExclusivelyForPurposesOfTradeOrBusiness", "Disallowable cost of sales"],
+  ["otherExpenses", "ct-comp:AdjustmentsOtherAdditions", "Disallowable other expenses"],
+];
+
+function line(label: string, fact: XmlElement | string): XmlElement {
+  return el("tr", {}, el("td", {}, label), el("td", { class: "num" }, fact));
+}
+
+function rate(name: string, contextRef: string, value: number, id: string): XmlElement {
+  return el(
+    "ix:nonFraction",
+    { name, contextRef, unitRef: "pure", decimals: "2", format: "ixt:numdotdecimal", id },
+    (value * 100).toFixed(2),
+  );
+}
+
+export function buildComputations(input: ReturnInput, comp: Computation): string {
+  resetFactIds();
+  const c = input.company;
+  const e = input.expenses;
+  const num = c.registrationNumber;
+
+  const contexts = [
+    context({ id: "period", companyNumber: num, period: { start: c.periodStart, end: c.periodEnd } }),
+    context({
+      id: "company",
+      companyNumber: num,
+      period: { start: c.periodStart, end: c.periodEnd },
+      dimensions: { [DIM_BUSINESS]: "ct-comp:Company" },
+    }),
+    context({
+      id: "company-end",
+      companyNumber: num,
+      period: { instant: c.periodEnd },
+      dimensions: { [DIM_BUSINESS]: "ct-comp:Company" },
+    }),
+    context({
+      id: "trade",
+      companyNumber: num,
+      period: { start: c.periodStart, end: c.periodEnd },
+      dimensions: TRADE_DIMS,
+      typedDimensions: tradeTyped(c.name),
+    }),
+    context({
+      id: "trade-end",
+      companyNumber: num,
+      period: { instant: c.periodEnd },
+      dimensions: TRADE_DIMS,
+      typedDimensions: tradeTyped(c.name),
+    }),
+    context({
+      id: "dpl-admin",
+      companyNumber: num,
+      period: { start: c.periodStart, end: c.periodEnd },
+      dimensions: { [DIM_EXPENSE]: "dpl:AdministrativeExpenses" },
+    }),
+    context({
+      id: "dpl-costsales",
+      companyNumber: num,
+      period: { start: c.periodStart, end: c.periodEnd },
+      dimensions: { [DIM_EXPENSE]: "dpl:CostSales" },
+    }),
+  ];
+
+  const disallowableRows: XmlElement[] = [];
+  for (const [key, concept, label] of DISALLOWABLE_CONCEPTS) {
+    const entry = e[key];
+    if (typeof entry === "number") continue;
+    if (entry.disallowable > 0) {
+      disallowableRows.push(line(label, money(concept, "trade", entry.disallowable)));
+    }
+  }
+
+  const fyBlock = (part: FYTaxPart, which: "FY1" | "FY2"): XmlElement[] => [
+    line(
+      `Financial year ${part.fy}: profits chargeable`,
+      money(`ct-comp:${which}AmountOfProfitChargeableAtFirstRate`, "company", part.profits),
+    ),
+    line("Rate", rate(`ct-comp:${which}FirstRateOfTax`, "company", part.rateApplied, `rate-${which}`)),
+    line("Tax", money(`ct-comp:${which}TaxAtFirstRate`, "company", part.taxBeforeMarginalRelief)),
+  ];
+
+  const fyOne = comp.fyParts[0]!;
+  const fyTwo = comp.fyParts[1];
+
+  const dplTotal =
+    e.costOfSales.total +
+    e.staffCosts.total +
+    e.premisesCosts.total +
+    e.repairsAndMaintenance.total +
+    e.generalAdmin.total +
+    e.motorAndTravel.total +
+    e.advertising.total +
+    e.legalAndProfessional.total +
+    e.bankChargesAndInterest.total +
+    e.depreciationAndDisposalLosses +
+    e.otherExpenses.total;
+
+  const detailedPL = el(
+    "table",
+    { class: "statement" },
+    el("caption", {}, "Detailed profit and loss"),
+    line("Turnover", money("uk-core:TurnoverRevenue", "period", comp.turnover)),
+    e.costOfSales.total > 0
+      ? line("Cost of sales", money("dpl:PurchaseRawMaterialsConsumables", "dpl-costsales", e.costOfSales.total))
+      : "",
+    e.staffCosts.total > 0
+      ? line("Staff costs", money("dpl:StaffCostsExcludingDirectors", "dpl-admin", e.staffCosts.total))
+      : "",
+    e.premisesCosts.total > 0
+      ? line("Premises costs", money("dpl:RentRatesServicesCosts", "dpl-admin", e.premisesCosts.total))
+      : "",
+    e.generalAdmin.total > 0
+      ? line("General administrative expenses", money("dpl:OtherOperationalAdministrationCosts", "dpl-admin", e.generalAdmin.total))
+      : "",
+    e.motorAndTravel.total > 0
+      ? line("Motor and travel", money("dpl:TravelSubsistenceCosts", "dpl-admin", e.motorAndTravel.total))
+      : "",
+    e.advertising.total > 0
+      ? line("Advertising and promotion", money("dpl:AdvertisingPromotionsMarketingCosts", "dpl-admin", e.advertising.total))
+      : "",
+    e.legalAndProfessional.total > 0
+      ? line("Legal and professional fees", money("dpl:LegalProfessionalCosts", "dpl-admin", e.legalAndProfessional.total))
+      : "",
+    e.bankChargesAndInterest.total > 0
+      ? line("Bank charges and interest", money("dpl:BankCharges", "dpl-admin", e.bankChargesAndInterest.total))
+      : "",
+    e.depreciationAndDisposalLosses > 0
+      ? line("Depreciation", money("uk-core:DepreciationAmortisationImpairmentExpense", "period", e.depreciationAndDisposalLosses))
+      : "",
+    e.repairsAndMaintenance.total + e.otherExpenses.total > 0
+      ? line("Repairs and other expenses", money("dpl:OtherCosts", "dpl-admin", e.repairsAndMaintenance.total + e.otherExpenses.total))
+      : "",
+    line("Total costs", money("dpl:TotalCosts", "period", dplTotal)),
+    line("Profit before tax", money("uk-core:ProfitLossBeforeTax", "period", comp.profitPerAccountsBeforeTax)),
+  );
+
+  const computation = el(
+    "table",
+    { class: "statement" },
+    el("caption", {}, "Computation of adjusted trading profit"),
+    line("Profit per accounts", money("ct-comp:ProfitLossPerAccounts", "trade", comp.profitPerAccountsBeforeTax)),
+    line(
+      "Depreciation added back",
+      money("ct-comp:AdjustmentsDepreciationAmortisationAndLossOrProfitOnSale", "trade", comp.depreciationAddedBack),
+    ),
+    ...disallowableRows,
+    comp.nonTradeIncomeDeducted > 0
+      ? line("Less: non-trade income", money("ct-comp:AdjustmentsOtherDeductions", "trade", comp.nonTradeIncomeDeducted))
+      : "",
+    line("Adjusted trading profit before capital allowances", money("ct-comp:AdjustedTradingProfitOfThisPeriod", "company", comp.tradingProfitBeforeCapitalAllowances)),
+    comp.aiaClaimed > 0
+      ? line("Annual investment allowance", money("ct-comp:MainPoolAnnualInvestmentAllowance", "trade", comp.aiaClaimed))
+      : "",
+    comp.wdaClaimed > 0
+      ? line("Main pool writing down allowance (18%)", money("ct-comp:MainPoolWritingDownAllowances", "trade", comp.wdaClaimed))
+      : "",
+    comp.balancingCharge > 0
+      ? line("Balancing charge", money("ct-comp:MainPoolBalancingCharges", "trade", comp.balancingCharge))
+      : "",
+    line("Main pool written down value carried forward", money("ct-comp:MainPoolWrittenDownValue", "trade-end", comp.mainPoolCarriedForward)),
+    line("Net trading profits", money("ct-comp:NetTradingProfits", "company", comp.tradingProfit)),
+    comp.lossesUsed > 0
+      ? line(
+          "Trading losses brought forward set against total profits",
+          money("ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits", "company", comp.lossesUsed),
+        )
+      : "",
+    line("Profits before other deductions and reliefs", money("ct-comp:ProfitsBeforeOtherDeductionsAndReliefs", "company", comp.tradingProfit + comp.nonTradingProfits)),
+    line("Total profits chargeable to corporation tax", money("ct-comp:TotalProfitsChargeableToCorporationTax", "company", comp.taxableTotalProfits)),
+  );
+
+  const taxCalc = el(
+    "table",
+    { class: "statement" },
+    el("caption", {}, "Computation of tax chargeable"),
+    input.company.associatedCompanies > 0
+      ? line(
+          "Associated companies",
+          el(
+            "ix:nonFraction",
+            {
+              name: "ct-comp:NumberOfAssociatedCompaniesInThisPeriod",
+              contextRef: "company",
+              unitRef: "pure",
+              decimals: "0",
+              format: "ixt:numdotdecimal",
+              id: "assoc",
+            },
+            String(input.company.associatedCompanies),
+          ),
+        )
+      : "",
+    ...fyBlock(fyOne, "FY1"),
+    ...(fyTwo ? fyBlock(fyTwo, "FY2") : []),
+    line("Corporation tax chargeable", money("ct-comp:CorporationTaxChargeable", "company", comp.corporationTaxDue + comp.totalMarginalRelief)),
+    comp.totalMarginalRelief > 0
+      ? line("Marginal relief", money("ct-comp:MarginalRateReliefForRingFenceTradesPayable", "company", comp.totalMarginalRelief))
+      : "",
+    line("Tax chargeable", money("ct-comp:TaxChargeable", "company", comp.corporationTaxDue)),
+    line("Tax payable", money("ct-comp:TaxPayable", "company", comp.corporationTaxDue)),
+  );
+
+  const headerFacts = [
+    nonNumeric("ct-comp:CompanyName", "company-end", c.name),
+    nonNumeric("ct-comp:TaxReference", "company-end", c.utr),
+    nonNumeric("ct-comp:StartOfPeriodCoveredByReturn", "company-end", c.periodStart),
+    nonNumeric("ct-comp:EndOfPeriodCoveredByReturn", "company-end", c.periodEnd),
+  ];
+
+  const doc = ixhtml(
+    NAMESPACES,
+    el("head", {}, el("title", {}, `${c.name} — Corporation tax computations`)),
+    el(
+      "body",
+      {},
+      el(
+        "div",
+        { style: "display:none" },
+        el(
+          "ix:header",
+          {},
+          el("ix:hidden", {}, ...headerFacts),
+          el(
+            "ix:references",
+            {},
+            el("link:schemaRef", { "xlink:type": "simple", "xlink:href": COMP_SCHEMA }),
+            el("link:schemaRef", { "xlink:type": "simple", "xlink:href": DPL_SCHEMA }),
+          ),
+          el("ix:resources", {}, ...contexts, gbpUnit(), pureUnit()),
+        ),
+      ),
+      el("h1", {}, `${c.name}`),
+      el("h2", {}, `Corporation tax computations for the period ${c.periodStart} to ${c.periodEnd}`),
+      detailedPL,
+      computation,
+      taxCalc,
+    ),
+  );
+  return serializeDocument(doc);
+}

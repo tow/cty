@@ -1,0 +1,100 @@
+/**
+ * Top-level assembly: from a validated ReturnInput to the complete artifact
+ * set — iXBRL accounts, iXBRL computations, CT600, and the byte-final
+ * GovTalk submission (minus credentials, with the final IRmark).
+ */
+
+import type { ReturnInput } from "./model/types.ts";
+import { compute, type Computation } from "./engine/compute.ts";
+import { validate, type Finding } from "./engine/refusals.ts";
+import { buildAccounts } from "./docs/accounts.ts";
+import { buildComputations } from "./docs/computations.ts";
+import { buildIRenvelope } from "./docs/ct600.ts";
+import { el, serializeDocument } from "./xml/builder.ts";
+import {
+  buildSubmissionXml,
+  CLASS_LIVE,
+  CLASS_TEST_IN_LIVE,
+  type EnvelopeConfig,
+} from "./govtalk/envelope.ts";
+
+export interface PreparedReturn {
+  computation: Computation;
+  findings: Finding[];
+  accountsHtml: string;
+  computationsHtml: string;
+  /** The CT600 IRenvelope alone (for review), without IRmark */
+  ct600Xml: string;
+  /** Byte-final GovTalk submission, credentials empty, IRmark stamped */
+  submissionXml: string;
+  irmark: string;
+}
+
+export interface PrepareOptions {
+  mode: "live" | "test-in-live";
+  vendorId: string;
+  productName: string;
+  productVersion: string;
+  gatewayTest?: boolean;
+}
+
+function toBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+export async function prepare(
+  input: ReturnInput,
+  options: PrepareOptions,
+): Promise<PreparedReturn> {
+  const findings = validate(input);
+  if (findings.some((f) => f.severity === "error")) {
+    throw new RefusalError(findings);
+  }
+
+  const computation = compute(input);
+  const accountsHtml = buildAccounts(input, computation);
+  const computationsHtml = buildComputations(input, computation);
+  const attachments = {
+    accountsBase64: toBase64(accountsHtml),
+    computationsBase64: toBase64(computationsHtml),
+  };
+
+  const config: EnvelopeConfig = {
+    messageClass: options.mode === "live" ? CLASS_LIVE : CLASS_TEST_IN_LIVE,
+    utr: input.company.utr,
+    vendorId: options.vendorId,
+    productName: options.productName,
+    productVersion: options.productVersion,
+    gatewayTest: options.gatewayTest ? "1" : "0",
+  };
+
+  const submissionXml = await buildSubmissionXml(config, (irmark) =>
+    el("Body", {}, buildIRenvelope(input, computation, attachments, irmark)),
+  );
+  const irmark = /<IRmark Type="generic">([^<]+)<\/IRmark>/.exec(submissionXml)![1]!;
+
+  return {
+    computation,
+    findings,
+    accountsHtml,
+    computationsHtml,
+    ct600Xml: serializeDocument(buildIRenvelope(input, computation, attachments)),
+    submissionXml,
+    irmark,
+  };
+}
+
+export class RefusalError extends Error {
+  constructor(public findings: Finding[]) {
+    super(
+      "This return cannot be prepared: " +
+        findings
+          .filter((f) => f.severity === "error")
+          .map((f) => f.message)
+          .join(" "),
+    );
+  }
+}
