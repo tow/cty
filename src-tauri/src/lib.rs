@@ -1,3 +1,4 @@
+pub mod ch;
 pub mod govtalk;
 
 use govtalk::{submit_cycle, SubmissionOutcome};
@@ -37,12 +38,23 @@ fn endpoint_info() -> (String, bool) {
     (govtalk::ENDPOINT.to_string(), cfg!(any(feature = "tpvs", feature = "mock")))
 }
 
+/// User-initiated advisory lookup of the public Companies House page.
+#[tauri::command]
+async fn companies_house_page(crn: String) -> Result<ch::ChPage, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("Cato-the-Younger")
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+    ch::fetch_company_page(&client, &crn).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![submit_return, endpoint_info])
+        .invoke_handler(tauri::generate_handler![submit_return, endpoint_info, companies_house_page])
         .run(tauri::generate_context!())
         .expect("error while running application");
 }

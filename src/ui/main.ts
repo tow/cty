@@ -14,9 +14,17 @@ import { compute } from "../engine/compute.ts";
 import { validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
+import { evaluateChPage, type ChNote, type CompanyProfile } from "../ch/lookup.ts";
 
-/** Software identity; vendor ID is issued by SDST on developer registration. */
-const VENDOR_ID = "0000";
+/**
+ * Software identity. The vendor ID is issued by SDST to each registered
+ * developer and identifies THEIR software to HMRC — so it is never committed
+ * here. Official release builds inject it at build time via the
+ * VITE_HMRC_VENDOR_ID environment variable; forks must register with SDST
+ * (SDSTeam@hmrc.gov.uk) for their own. The "0000" placeholder is not a
+ * usable registration.
+ */
+const VENDOR_ID: string = import.meta.env.VITE_HMRC_VENDOR_ID ?? "0000";
 const PRODUCT_NAME = "Cato the Younger";
 const PRODUCT_VERSION = "0.0.1";
 
@@ -221,6 +229,44 @@ function labelled(text: string, control: HTMLElement, fieldKey?: string): HTMLEl
 
 // ---------- steps ----------
 
+/** Result of the optional, user-initiated Companies House page check. */
+let chCheck: { crn: string; pending: boolean; profile: CompanyProfile | null; notes: ChNote[] } | null = null;
+
+function chBlock(): HTMLElement {
+  const wrap = h("div", { class: "ch-check" });
+  const btn = h("button", { class: "secondary" }, "Check at Companies House") as HTMLButtonElement;
+  btn.disabled = (chCheck?.pending ?? false) || !/^(\d{8}|[A-Z]{2}\d{6})$/.test(state.company.registrationNumber.trim().toUpperCase());
+  btn.addEventListener("click", async () => {
+    const crn = state.company.registrationNumber.trim().toUpperCase();
+    chCheck = { crn, pending: true, profile: null, notes: [] };
+    render();
+    try {
+      const page = await invoke<{ status: number; body: string }>("companies_house_page", { crn });
+      const res = evaluateChPage(page.status, page.body, {
+        name: state.company.name,
+        periodEnd: state.company.periodEnd,
+      });
+      chCheck = { crn, pending: false, profile: res.profile, notes: res.notes };
+    } catch (e) {
+      chCheck = {
+        crn, pending: false, profile: null,
+        notes: [{ level: "warning", message: `Could not reach Companies House: ${e}` }],
+      };
+    }
+    render();
+  });
+  wrap.append(btn, h("span", { class: "muted" }, " Advisory only — nothing from this check goes into the return."));
+  if (chCheck?.pending) {
+    wrap.append(h("div", { class: "muted" }, "Checking…"));
+  } else if (chCheck) {
+    wrap.append(h("div", { class: "muted" }, `Companies House, company ${chCheck.crn}:`));
+    for (const n of chCheck.notes) {
+      wrap.append(h("div", { class: `finding ${n.level === "ok" ? "ok" : n.level}` }, n.message));
+    }
+  }
+  return wrap;
+}
+
 function renderCompany(): HTMLElement {
   const c = state.company;
   return h(
@@ -228,6 +274,7 @@ function renderCompany(): HTMLElement {
     { class: "card" },
     labelled("Company name", textInput(() => c.name, (v) => (c.name = v)), "company.name"),
     labelled("Company registration number", textInput(() => c.registrationNumber, (v) => (c.registrationNumber = v.toUpperCase())), "company.registrationNumber"),
+    chBlock(),
     labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
     labelled("Accounting period start", textInput(() => c.periodStart, (v) => (c.periodStart = v), "date"), "company.periodStart"),
     labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),

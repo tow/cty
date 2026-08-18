@@ -79,7 +79,9 @@ table.comp tr.total td { font-weight: 600; border-top: 2px solid var(--ink); }
 .finding { padding: 0.5rem 0.8rem; border-radius: 6px; margin: 0.4rem 0; font-size: 0.9rem; }
 .finding.error { background: #fbeaea; color: var(--danger); }
 .finding.warning { background: #faf3da; color: var(--warn); }
+.finding.ok { background: #e6f4ea; color: var(--ok); }
 .finding button { margin-left: 0.6rem; }
+.ch-check { margin: 0.5rem 0 0.3rem; }
 .status { padding: 0.6rem 0.9rem; border-radius: 6px; margin: 0.6rem 0; font-size: 0.95rem; background: #f1ede6; }
 .status.accepted { background: #e6f4ea; color: var(--ok); font-weight: 600; }
 .status.rejected, .status.gateway-error { background: #fbeaea; color: var(--danger); }
