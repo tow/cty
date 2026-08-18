@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { save, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import logoUrl from "./logo.png";
 import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
 import { compute } from "../engine/compute.ts";
 import { validate } from "../engine/refusals.ts";
@@ -87,7 +88,7 @@ const touched = new Set<string>();
 const errorSlots = new Map<string, HTMLElement>();
 
 function fieldErrorSlot(key: string): HTMLElement {
-  const slot = h("div", { class: "field-findings" });
+  const slot = h("div", { class: "field-findings", id: slotId(key), "aria-live": "polite" });
   errorSlots.set(key, slot);
   return slot;
 }
@@ -103,9 +104,14 @@ function markTouched(key: string): void {
  * though no change event ever fires.
  */
 function wireTouch(control: HTMLElement, key: string): void {
+  control.setAttribute("data-field-control", key);
   for (const ev of ["input", "change", "blur"]) {
     control.addEventListener(ev, () => markTouched(key));
   }
+}
+
+function slotId(key: string): string {
+  return `ff-${key.replace(/[^a-zA-Z0-9]/g, "-")}`;
 }
 
 function stepOfField(field: string): number {
@@ -129,13 +135,25 @@ function isVisible(field: string): boolean {
 function refreshFindings(): void {
   const findings = validate(state).filter((f) => isVisible(f.field));
   for (const [key, slot] of errorSlots) {
+    const own = findings.filter((f) => f.field === key);
     slot.replaceChildren(
-      ...findings
-        .filter((f) => f.field === key)
-        .map((f) => h("div", { class: `field-finding ${f.severity}` }, f.message)),
+      ...own.map((f) =>
+        h("div", { class: `field-finding ${f.severity}` },
+          `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`),
+      ),
     );
+    // Mark the control invalid and point screen readers at its finding.
+    const control = document.querySelector(`[data-field-control="${CSS.escape(key)}"]`);
+    if (control) {
+      if (own.some((f) => f.severity === "error")) {
+        control.setAttribute("aria-invalid", "true");
+        control.setAttribute("aria-describedby", slotId(key));
+      } else {
+        control.removeAttribute("aria-invalid");
+        control.removeAttribute("aria-describedby");
+      }
+    }
   }
-  const claimed = new Set(findings.filter((f) => errorSlots.has(f.field)).map((f) => f.field));
   // Flag step buttons that contain live errors the user has already caused.
   const stepErrors = new Set(
     findings.filter((f) => f.severity === "error").map((f) => stepOfField(f.field)),
@@ -144,13 +162,14 @@ function refreshFindings(): void {
     const idx = Number((b as HTMLElement).dataset["step"]);
     b.classList.toggle("has-error", stepErrors.has(idx) && idx !== step);
   });
-  void claimed;
 }
 
 // ---------- small helpers ----------
 
 function poundsToDisplay(pence: number): string {
-  return pence === 0 ? "" : (pence / 100).toFixed(2).replace(/\.00$/, "");
+  if (pence === 0) return "";
+  const s = (pence / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+  return s.replace(/\.00$/, "");
 }
 
 function displayToPence(v: string): number {
@@ -189,6 +208,11 @@ function textInput(get: () => string, set: (v: string) => void, type = "text"): 
   return input;
 }
 
+function shortInput(input: HTMLInputElement): HTMLInputElement {
+  input.classList.add("short");
+  return input;
+}
+
 function labelled(text: string, control: HTMLElement, fieldKey?: string): HTMLElement {
   if (!fieldKey) return h("label", {}, text, control);
   wireTouch(control, fieldKey);
@@ -207,16 +231,16 @@ function renderCompany(): HTMLElement {
     labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
     labelled("Accounting period start", textInput(() => c.periodStart, (v) => (c.periodStart = v), "date"), "company.periodStart"),
     labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),
-    labelled("Associated companies (0 if none)", textInput(
+    labelled("Associated companies (0 if none)", shortInput(textInput(
       () => String(c.associatedCompanies),
       (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
-    ), "company.associatedCompanies"),
-    labelled("Average employees during the period", textInput(
+    )), "company.associatedCompanies"),
+    labelled("Average employees during the period", shortInput(textInput(
       () => String(c.averageEmployees),
       (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
-    ), "company.averageEmployees"),
+    )), "company.averageEmployees"),
     labelled("Director approving the accounts and return", textInput(() => c.directorName, (v) => (c.directorName = v)), "company.directorName"),
     fieldErrorSlot("company"),
   );
@@ -348,7 +372,15 @@ function renderReview(): HTMLElement {
   const container = h("div", {});
 
   for (const f of findings) {
-    container.append(h("div", { class: `finding ${f.severity}`, "data-field": f.field }, f.message));
+    const item = h("div", { class: `finding ${f.severity}`, "data-field": f.field },
+      `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`);
+    const target = stepOfField(f.field);
+    if (target < 4) {
+      const go = h("button", { class: "secondary" }, `Go to ${STEPS[target]}`);
+      go.addEventListener("click", () => { step = target; render(); });
+      item.append(go);
+    }
+    container.append(item);
   }
   if (errors.length > 0) {
     container.append(h("p", { class: "muted" }, "Fix the errors above to continue. This tool refuses rather than filing wrong numbers."));
@@ -416,7 +448,8 @@ function renderReview(): HTMLElement {
   docs.append(
     h("details", { class: "doc", open: "" }, h("summary", {}, "CT600 — every box as HMRC will receive it"), boxTable),
   );
-  docs.append(h("p", { class: "muted" }, `IRmark: ${prepared.irmark}`));
+  docs.append(h("p", { class: "muted" },
+    `IRmark: ${prepared.irmark} — the tamper-evident fingerprint of this submission; HMRC's acceptance will echo it back. It is stamped inside the saved submission.xml.`));
   container.append(docs);
 
   // Save bundle + declaration + submit
@@ -452,6 +485,9 @@ function renderSubmission(): HTMLElement {
   const btn = h("button", { class: "primary" },
     testInLive ? "Run Test in Live" : "Submit the return") as HTMLButtonElement;
   btn.disabled = !confirmed || submitting;
+  if (!confirmed) {
+    div.append(h("p", { class: "muted" }, "Tick the declaration above to enable submission."));
+  }
   btn.addEventListener("click", async () => {
     if (!prepared) return;
     submitting = true;
@@ -577,9 +613,13 @@ function render(): void {
   errorSlots.clear();
   app.replaceChildren();
   app.append(
-    h("h1", {}, "Cato the Younger"),
+    h("div", { class: "masthead" },
+      h("img", { src: logoUrl, alt: "" }),
+      h("h1", {}, "Cato the Younger")),
     h("p", { class: "tagline" },
-      "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer; your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."),
+      step === 0
+        ? "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer; your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."
+        : "Everything runs on this computer — nothing is sent anywhere until you file."),
   );
   if (endpointBanner) {
     app.append(h("div", { class: `endpoint-banner${endpointIsTest ? " test" : ""}` },
@@ -587,21 +627,33 @@ function render(): void {
   }
   const nav = h("nav", { class: "steps" });
   STEPS.forEach((name, i) => {
-    const b = h("button", { class: i === step ? "active" : "", "data-step": String(i) }, `${i + 1}. ${name}`);
+    const attrs: Record<string, string> = { class: i === step ? "active" : "", "data-step": String(i) };
+    if (i === step) attrs["aria-current"] = "step";
+    const b = h("button", attrs, `${i + 1}. ${name}`) as HTMLButtonElement;
+    b.disabled = submitting;
     b.addEventListener("click", () => { step = i; render(); });
     nav.append(b);
   });
-  const saveBtn = h("button", {}, "Save…");
+  const saveBtn = h("button", { class: "utility spacer" }, "Save…") as HTMLButtonElement;
   saveBtn.addEventListener("click", saveReturn);
-  const loadBtn = h("button", {}, "Open…");
+  const loadBtn = h("button", { class: "utility" }, "Open…") as HTMLButtonElement;
   loadBtn.addEventListener("click", loadReturn);
+  saveBtn.disabled = loadBtn.disabled = submitting;
   nav.append(saveBtn, loadBtn);
   app.append(nav, RENDERERS[step]!());
-  if (step < STEPS.length - 1) {
-    const next = h("button", { class: "primary" }, "Next");
-    next.addEventListener("click", () => { step++; render(); });
-    app.append(next);
+  const actions = h("div", { class: "step-actions" });
+  if (step > 0) {
+    const back = h("button", { class: "secondary" }, "Back");
+    back.addEventListener("click", () => { step--; render(); });
+    actions.append(back);
   }
+  actions.append(h("span", { class: "spacer" }));
+  if (step < STEPS.length - 1) {
+    const next = h("button", { class: "primary" }, `Next: ${STEPS[step + 1]}`);
+    next.addEventListener("click", () => { step++; render(); });
+    actions.append(next);
+  }
+  app.append(actions);
   refreshFindings();
 }
 

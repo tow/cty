@@ -142,10 +142,15 @@ export function validate(input: ReturnInput): Finding[] {
     balanceSheetTotal - bs.creditorsDueWithinOneYear - bs.creditorsDueAfterOneYear;
   const capitalAndReserves = bs.calledUpShareCapital + bs.profitAndLossReserve;
   if (netAssets !== capitalAndReserves) {
+    const fmt = (p: number) =>
+      "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+    const diff = netAssets - capitalAndReserves;
     err(
       "balanceSheet",
-      "The balance sheet does not balance: net assets must equal called-up share " +
-        "capital plus the profit and loss reserve.",
+      `The balance sheet does not balance: net assets are ${fmt(netAssets)} but ` +
+        `called-up share capital plus the profit and loss reserve is ` +
+        `${fmt(capitalAndReserves)} — a difference of ${fmt(Math.abs(diff))}` +
+        `${diff > 0 ? " (capital and reserves too low)" : " (capital and reserves too high)"}.`,
     );
   }
 
