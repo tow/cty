@@ -1,4 +1,4 @@
-# CTY — Cato the Younger project plan
+# CTY — project plan
 
 A free, open-source desktop app that lets a UK micro-company prepare and submit its Corporation Tax return (CT600) with iXBRL accounts and computations directly to HMRC, using the user's own Government Gateway credentials. No server ever sees the user's figures or credentials.
 

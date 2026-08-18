@@ -1,12 +1,12 @@
 [package]
-name = "cato-the-younger"
+name = "cty"
 version = "0.0.1"
 description = "Prepare and file UK micro-company CT600 returns directly with HMRC"
 edition = "2021"
 license = "GPL-3.0-only"
 
 [lib]
-name = "cato_the_younger_lib"
+name = "cty_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

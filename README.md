@@ -28,15 +28,6 @@ published and public. This app speaks it, from your desk, for free — the same
 one-form, guided experience CATO offered, resurrected as software you can
 inspect, keep, and own.
 
-## The name
-
-CTY is short for
-[Cato the Younger](https://en.wikipedia.org/wiki/Cato_the_Younger):
-HMRC's service was CATO, and a successor to Cato should be Cato the
-Younger — great-grandson of Cato the Elder, and remembered above all for
-stubborn incorruptibility in defence of institutions that were being taken
-away. A fitting patron for a tool that restores a public service after its
-withdrawal. The app itself goes only by CTY.
 
 ## What it does
 
@@ -64,7 +55,7 @@ Micro-entities under FRS 105: single trade, 12-month accounting period, the
 straightforward cases CATO used to cover. If your situation falls outside
 what the app can compute correctly, it refuses clearly and tells you why,
 rather than filing wrong numbers. The scope is documented in
-`cato-the-younger-project-plan.md`.
+`cty-project-plan.md`.
 
 This software prepares and transmits the return **you** construct. You are
 responsible for its accuracy. It is not tax advice.
@@ -98,7 +89,7 @@ npx tauri dev             # run the app
 ```
 
 Architecture, protocol notes, test ladder and threat model live in
-`cato-the-younger-project-plan.md`. `vendor/hmrc/` carries the CT600 schema
+`cty-project-plan.md`. `vendor/hmrc/` carries the CT600 schema
 and business rules from HMRC's
 [technical pack](https://www.gov.uk/government/publications/corporation-tax-technical-specifications-ct600-rim-artefacts)
 (Crown copyright).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate app icon candidate SVGs for Cato the Younger.
+"""Generate app icon candidate SVGs for CTY.
 
 Apple icon-grid conventions: 1024x1024 canvas, squircle artwork 824x824
 centred (100px transparent margin), subtle drop shadow. Render the SVGs to
