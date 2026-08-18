@@ -619,7 +619,7 @@ function renderReview(): HTMLElement {
   const returnsWord = prepared.parts.length > 1 ? "both returns" : "this return";
   const decl = h("div", { class: "confirm" }, check,
     h("label", { for: "confirm" },
-      `I have checked ${returnsWord}, the accounts and the computations, and confirm they are correct and complete. I understand I am submitting my own company's return and am responsible for its accuracy.`));
+      `I have checked ${returnsWord}, the accounts and the computations, and confirm they are correct and complete. I understand I am submitting my own company's return and am responsible for its accuracy: this software's authors accept no responsibility for errors in what is submitted.`));
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), saveBtn, decl, renderSubmission()));
   return container;
@@ -799,6 +799,80 @@ async function loadReturn(): Promise<void> {
 
 const RENDERERS = [renderCompany, renderIncome, renderAllowances, renderBalanceSheet, renderReview];
 
+// ---------- first-run notice, help & about ----------
+
+let noticeAccepted = localStorage.getItem("cty-notice-accepted") === "1";
+let auxView: "help" | "about" | null = null;
+
+function renderNotice(): HTMLElement {
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Before you start"),
+    h("p", {},
+      "CTY is free software that helps you prepare and file your own company's " +
+        "Corporation Tax return directly with HMRC. Everything runs on this computer; " +
+        "your figures and credentials are never sent to anyone except HMRC."),
+    h("p", {},
+      "It is not tax advice, and it is not HMRC. You are responsible for the accuracy " +
+        "of everything you file, exactly as if you had filled in the forms yourself. " +
+        "If your company's affairs don't fit the straightforward cases this tool " +
+        "supports, it will refuse — take that seriously and speak to an accountant."),
+    h("p", {},
+      "CTY is licensed under the GNU General Public License v3. It comes with " +
+        "ABSOLUTELY NO WARRANTY: to the extent permitted by law, the authors accept " +
+        "no liability for damages arising from its use. The full licence is in the " +
+        "LICENSE file distributed with this program."),
+  );
+  const btn = h("button", { class: "primary" }, "I understand — continue");
+  btn.addEventListener("click", () => {
+    localStorage.setItem("cty-notice-accepted", "1");
+    noticeAccepted = true;
+    render();
+  });
+  card.append(btn);
+  return card;
+}
+
+function renderHelp(): HTMLElement {
+  const s = (title: string, ...body: (HTMLElement | string)[]) =>
+    h("div", {}, h("h2", {}, title), ...body);
+  return h("div", { class: "card" },
+    s("What you need before you start",
+      h("ul", {},
+        h("li", {}, "Your company's UTR (10 digits, on letters from HMRC) and registration number."),
+        h("li", {}, "A Government Gateway account enrolled for Corporation Tax for this company — the same sign-in you'd use on HMRC's website."),
+        h("li", {}, "Your accounts figures for the period: income, expenses by category, and the balance sheet."))),
+    s("How it works",
+      h("p", {}, "Work through the steps in order. The app computes the tax, shows every figure and every CT600 box before anything is sent, and refuses to file if something is outside what it can do correctly.")),
+    s("Test in Live",
+      h("p", {}, "Runs your actual return through HMRC's full validation without filing it. Leave it ticked for a rehearsal; untick it only when you mean to file. Use it before every real submission.")),
+    s("Your files",
+      h("p", {}, "“Save return & submission files” writes everything worth keeping: your inputs and computed figures (return.json — you'll want the carried-forward balances next year), the exact submission sent to HMRC, and the accounts and computations documents. Keep them with your company records, along with HMRC's response.")),
+    s("If HMRC rejects the return",
+      h("p", {}, "Nothing was filed — a rejected return was never received. Each error is shown with the CT600 boxes it concerns and a link to the step to fix; correct the inputs and submit again.")),
+    s("A period longer than 12 months",
+      h("p", {}, "A long first period is filed as two returns from the same figures — the app prepares and submits both. This is normal for a company's first year.")),
+    s("Problems and questions",
+      h("p", {}, "CTY is open source; report problems at the project's repository. For tax questions (as opposed to software problems), see GOV.UK or speak to an accountant.")),
+  );
+}
+
+function renderAbout(): HTMLElement {
+  return h("div", { class: "card" },
+    h("h2", {}, `CTY ${PRODUCT_VERSION}`),
+    h("p", {}, "Free, open-source Corporation Tax filing for UK micro-companies. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
+    h("p", {},
+      "Copyright © 2026 the CTY contributors. Licensed under the GNU General Public " +
+        "License v3: you may use, study, share and improve this software; it comes with " +
+        "ABSOLUTELY NO WARRANTY. The full licence text is in the LICENSE file distributed " +
+        "with this program and in the source repository."),
+    h("p", {},
+      "Built on the protocol work of cybermaggedon/ct600, © 2020–2026 Cyberapocalypse " +
+        "Limited (GPL-3.0), whose implementation first proved this filing route. CT600 " +
+        "schemas and business rules © Crown copyright, from HMRC's published technical pack."),
+    h("p", { class: "muted" }, "Download CTY only from the official repository's releases — a credential-handling tax tool is a phishing template. Verify you have the real one."),
+  );
+}
+
 let endpointBanner = "";
 let endpointIsTest = false;
 
@@ -818,13 +892,17 @@ function render(): void {
     app.append(h("div", { class: `endpoint-banner${endpointIsTest ? " test" : ""}` },
       `${endpointIsTest ? "DEVELOPER TEST BUILD — submissions go to HMRC's test service: " : "Filing endpoint: "}${endpointBanner}`));
   }
+  if (!noticeAccepted) {
+    app.append(renderNotice());
+    return;
+  }
   const nav = h("nav", { class: "steps" });
   STEPS.forEach((name, i) => {
-    const attrs: Record<string, string> = { class: i === step ? "active" : "", "data-step": String(i) };
+    const attrs: Record<string, string> = { class: i === step && !auxView ? "active" : "", "data-step": String(i) };
     if (i === step) attrs["aria-current"] = "step";
     const b = h("button", attrs, `${i + 1}. ${name}`) as HTMLButtonElement;
     b.disabled = submitting;
-    b.addEventListener("click", () => { step = i; render(); });
+    b.addEventListener("click", () => { step = i; auxView = null; render(); });
     nav.append(b);
   });
   const saveBtn = h("button", { class: "utility spacer" }, "Save…") as HTMLButtonElement;
@@ -832,7 +910,18 @@ function render(): void {
   const loadBtn = h("button", { class: "utility" }, "Open…") as HTMLButtonElement;
   loadBtn.addEventListener("click", loadReturn);
   saveBtn.disabled = loadBtn.disabled = submitting;
-  nav.append(saveBtn, loadBtn);
+  const helpBtn = h("button", { class: `utility${auxView === "help" ? " active" : ""}` }, "Help");
+  helpBtn.addEventListener("click", () => { auxView = auxView === "help" ? null : "help"; render(); });
+  const aboutBtn = h("button", { class: `utility${auxView === "about" ? " active" : ""}` }, "About");
+  aboutBtn.addEventListener("click", () => { auxView = auxView === "about" ? null : "about"; render(); });
+  nav.append(saveBtn, loadBtn, helpBtn, aboutBtn);
+  if (auxView) {
+    app.append(nav, auxView === "help" ? renderHelp() : renderAbout());
+    const back = h("button", { class: "secondary" }, "Back to the form");
+    back.addEventListener("click", () => { auxView = null; render(); });
+    app.append(h("div", { class: "step-actions" }, back));
+    return;
+  }
   app.append(nav, RENDERERS[step]!());
   const actions = h("div", { class: "step-actions" });
   if (step > 0) {

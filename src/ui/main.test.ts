@@ -27,6 +27,7 @@ function findings(): string[] {
 
 beforeAll(async () => {
   document.body.innerHTML = '<div id="app"></div>';
+  localStorage.setItem("cty-notice-accepted", "1");
   await import("./main.ts");
 });
 
