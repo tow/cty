@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bgi" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#8a2323"/><stop offset="1" stop-color="#571212"/>
+  </linearGradient>
+  <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f7f0dd"/><stop offset="1" stop-color="#e2d5b4"/>
+  </linearGradient>
+  <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000" flood-opacity="0.35"/></filter>
+</defs>
+<rect x="100.0" y="100.0" width="824" height="824" rx="185" ry="185" fill="url(#bgi)" filter="url(#drop)"/>
+<text x="512.0" y="628" font-family="Hoefler Text, Baskerville, Times New Roman, serif" font-size="332" letter-spacing="-6"
+      text-anchor="middle" fill="url(#cream)">CTY</text>
+<rect x="330" y="692" width="364" height="12" rx="6" fill="#d9b45a"/>
+</svg>
