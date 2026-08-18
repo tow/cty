@@ -1,57 +1,76 @@
 # CTY v1.1 — Companies House filing
 
-Extends the app to file the statutory accounts to Companies House from the
-same data entry: one form, two filings — the CATO experience, resurrected.
-This plan is for later execution, sequenced **after the HMRC path is proven
-live** (TPVS, Test-in-Live, pilot filing).
+Extends the app to cover the Companies House accounts filing from the same
+data entry: one form, two filings. This plan is for later execution,
+sequenced **after the HMRC path is proven live** (TPVS, Test-in-Live, pilot
+filing).
 
 **Why now-ish:** re-keying the same balance sheet into WebFiling is the chore
-this tool exists to kill; and when the paused ECCTA software-only mandate
-lands, WebFiling for accounts closes and this feature stops being convenience
-and becomes access.
+this tool exists to kill; and when the ECCTA software-only mandate lands
+(accounts filing by software only, expected from April 2027), WebFiling for
+accounts closes and this feature stops being convenience and becomes access.
 
 ---
 
-## 1. Scope
+## 1. Route decision: package accounts, not the XML Gateway
+
+Two routes exist. **v1.1 builds for the package-accounts route** and does not
+build the XML Gateway transport.
+
+**The XML Gateway (rejected):** the GovTalk-derived gateway at
+`xmlgw.companieshouse.gov.uk` authenticates a *presenter* (presenter ID +
+auth code, obtained by a separate application with credentials posted in two
+letters) in addition to the company authentication code. Every user would
+have to apply for presenter credentials they don't otherwise have — a
+per-user onboarding hurdle the typical micro-entity director will simply not
+clear — and the gateway itself is the legacy channel ECCTA's reforms are
+retiring. Building its transport means presenter friction now and a rewrite
+later. (Everything scoped for this route — envelope builder, MD5 credential
+digesting, mock CH gateway — is preserved in git history if it's ever
+needed.)
+
+**Package accounts (chosen):** Companies House's
+[File package accounts service](https://find-and-update.company-information.service.gov.uk/accounts-filing)
+takes a **ZIP of software-prepared iXBRL accounts**, uploaded by the user,
+authenticated with things every company already has: a normal Companies
+House sign-in, the company number, and the standard **company
+authentication code**. No presenter account, no new credentials, no
+software approval gate. The software's job in this model is to *prepare and
+validate* the package; the user files it. This is also the channel CH is
+actively building out for the software-only era (its backing
+[accounts-filing API](https://github.com/companieshouse/accounts-filing-api)
+is public on GitHub).
+
+**The gating fact:** as of August 2026 the package service supports CICs,
+audit-exempt subsidiaries, dormant subsidiaries, limited partnerships and
+UKSEF filers — **plain micro-entity accounts are not yet in the list**. The
+software-only mandate forces CH to extend it (or the API) to ordinary micro
+and small companies; v1.1 builds the package so we're ready the day they do,
+and asks CH for the timeline at kick-off.
+
+## 2. Scope
 
 **In:**
 - Micro-entity (FRS 105) statutory accounts for the company already in the
-  return — no new data entry beyond a full/filleted choice and CH credentials
+  return — no new data entry beyond a full/filleted choice
 - Filleted option (balance sheet + notes, no P&L) while the law still allows
   it; full accounts otherwise. Both derive from the existing accounts
   generator
-- Submission to the CH XML Gateway with status polling, mirrored by a local
-  mock sandbox for development
+- A **CH-ready package**: the accounts as iXBRL in the ZIP structure the
+  package service specifies, validated before it leaves the app
+- A **guided handoff** in the UI: produce the package, link the upload
+  service, tell the user exactly what they'll need (CH sign-in, company
+  number, authentication code)
+- **Direct submission the moment CH allows it**: when the package service
+  covers micro-entities via an API open to third-party software, add the
+  in-app upload (user authorises with their own CH account)
 
 **Out (reject or omit, with clear messages):**
+- The XML Gateway and presenter accounts (§1)
 - Any other CH form (confirmation statements, officer changes, etc.)
-- Fee-bearing filings (presenter accounts cannot pay fees — accounts are free)
 - Amended accounts, CICs, charities, audited accounts
-- Joint atomic filing: HMRC and CH are two independent submissions from one
+- Joint atomic filing: HMRC and CH remain two independent filings from one
   dataset; either can succeed or fail alone, and the UI must say so plainly
-
-## 2. Facts established during scoping (verify against the spec pack at build time)
-
-- The gateway is alive at `xmlgw.companieshouse.gov.uk`; schemas are public,
-  no registration needed to develop: `v1-1/schema/Egov_ch-v2-0.xsd`
-  (GovTalk-derived envelope), `v2-1/schema/forms/FormSubmission-v2-11.xsd`,
-  plus the accounts document schemas and the error-codes reference
-  (`Companies_House_TIS` document)
-- **No software approval gate exists.** Live submissions need only the user's
-  presenter ID + presenter authentication code (free 5-minute application at
-  gov.uk — credentials arrive as two separate letters by post) and the
-  company authentication code. The software itself is anonymous to the
-  gateway
-- **Test access is the only thing requiring CH contact**, and it has no
-  documented process: CH staff say test presenter credentials are "obtained
-  by emailing Companies House"; the published contact is
-  xml@companieshouse.gov.uk (on the gateway's iface.shtml). Email AND post on
-  xmlforum.companieshouse.gov.uk in parallel; reported turnaround is slow.
-  Send at v1.1 kick-off — it queues like SDST did
-- The ECCTA reforms hover over all of this: software-only mandate paused,
-  filleting to be abolished when reforms land, gateway may eventually be
-  replaced by an API. Only the transport layer (a few hundred lines, ~a day
-  of work to redo — measured, not guessed) is exposed to that risk
 
 ## 3. Component breakdown
 
@@ -62,99 +81,70 @@ and becomes access.
   s.444(1) of the Companies Act")
 - Same FRC taxonomy, same Arelle validation in CI, same first-year
   no-comparatives handling
-- A `variant: "full" | "filleted"` parameter, chosen in the UI at the CH
-  filing step; default filleted while lawful (least public disclosure)
+- A `variant: "full" | "filleted"` parameter, chosen at the CH step;
+  default filleted while lawful (least public disclosure)
 
-### 3.2 CH envelope builder (TypeScript, alongside the GovTalk one)
-- `Egov_ch` GovTalkMessage: class per the spec (accounts submission +
-  status-poll classes), FormSubmission carrying company number, package/
-  submission identifiers, and the base64 iXBRL document
-- **Credential placeholders exactly as on the HMRC side**: presenter ID,
-  presenter auth code, and company authentication code are left empty by the
-  UI layer and injected by the Rust core. Note: the CH spec historically
-  requires credential values as MD5 digests — confirm in the spec and do the
-  digesting in Rust at injection time, so plaintext credentials never leave
-  the injection function
-- No IRmark equivalent — simpler than HMRC's side
-- Tests: generated envelopes validate against the vendored Egov_ch and
-  FormSubmission XSDs (xmllint, as for the CT600)
+### 3.2 Package builder
+- Study the package-accounts technical guidance at kick-off and pin: ZIP
+  internal structure, file naming, accepted taxonomy entry points, any
+  manifest/metadata file
+- Build the ZIP in the UI layer (same serializer discipline; no new
+  dependencies unless the spec forces one)
+- Validate before handoff: Arelle in CI as today, plus CH's own
+  **iXBRL accounts test service** (linked from the package service) as the
+  independent confirmation rung — their validator, not our reading of it
 
-### 3.3 Rust transport
-- Second compile-time endpoint trio: live gateway / CH test service / local
-  mock (feature flags exactly like `tpvs` and `mock`; never configurable at
-  runtime)
-- Cycle: submit → acknowledgement with submission number → poll
-  GetSubmissionStatus until accepted/rejected → surface examiner reject
-  reasons
-- Same credential rules: memory only, zeroized, responses scrubbed before
-  the evidence bundle
+### 3.3 UI: the Companies House step
+- Visibly separate from the HMRC submission, appearing after a successful
+  HMRC filing (or standalone): full/filleted choice, "Save Companies House
+  package…" producing the ZIP, then the guided checklist — the upload link,
+  what to have ready, and the reminder that the company authentication code
+  arrives by post if they don't have one
+- Refusal logic: if the figures changed since the HMRC submission in this
+  session, warn loudly — both filings should come from the same reviewed
+  dataset
+- Evidence bundle grows `ch-package.zip`
 
-### 3.4 Mock CH gateway (`dev/mock-ch/`) — **built first**
-- Same pattern as `dev/mock-hmrc`: aiohttp server, validates the envelope
-  and FormSubmission against the vendored schemas, checks the iXBRL payload
-  decodes and its company number matches the form, rejects malformed
-  credentials, delays then accepts on poll, writes received documents for
-  inspection; rejection paths driven by the published error-code list
-- **Known limitation, by design:** unlike the HMRC mock (adapted from an
-  implementation proven against production), this encodes our own reading of
-  the CH spec. It validates documents independently (their schemas) but
-  cannot catch us misreading protocol behaviour. The real CH sandbox is the
-  confirmation pass, not the development environment
-- Also becomes the CI e2e target, like the HMRC mock
-
-### 3.5 UI
-- A "Companies House" section on the file step, visibly separate from the
-  HMRC submission: its own declaration (approval of the accounts for
-  delivery), full/filleted choice, credentials entry (presenter ID, presenter
-  auth code, company auth code — masked, never stored), its own explicit
-  state machine, and its own outcome display with examiner reject reasons
-  mapped back to the form where possible
-- Evidence bundle grows `ch-submission.xml` and `ch-response.xml`
-- Refusal logic: if the accounts were already submitted to HMRC with
-  different figures in this session, warn loudly — the two filings should
-  come from the same reviewed dataset
+### 3.4 Watch-and-integrate (no fixed milestone)
+- Track: micro-entity support in the package service; the accounts-filing
+  API opening to third-party software; the authentication model it exposes
+  (expected: the user's own CH account via OAuth + company auth code)
+- When live: in-app upload with the user's own credentials, same
+  memory-only handling as the HMRC side. Until then the handoff is the
+  feature, and it already kills the re-keying
 
 ## 4. Credentials & onboarding (docs work, not code)
 
-- Each user needs their own presenter account: gov.uk application, ~5
-  minutes, free, two letters by post, up to 5 days processing before postage.
-  This is real onboarding friction the HMRC side doesn't have — the README
-  and UI must tell users to apply **weeks before their deadline**
-- The company authentication code is the same one WebFiling users already
-  have; otherwise requested to the registered office
-- The tool holds no credentials of its own on the CH side (no vendor-ID
-  equivalent exists)
+- Users need only what WebFiling users already have: a Companies House
+  sign-in and the company authentication code (requested to the registered
+  office, up to 10 working days — the README and UI must say "get this
+  weeks before your deadline")
+- The tool holds no credentials of its own on the CH side, and in the
+  handoff model never touches the user's CH credentials at all
 
 ## 5. Milestones
 
 | # | Milestone | Est. effort |
 |---|-----------|-------------|
-| 1 | Kick-off: email xml@companieshouse.gov.uk + forum post for test credentials (queue item); vendor CH schemas; study spec pack, pin the envelope/auth/class details flagged above | 0.5 day |
-| 2 | Mock CH gateway with schema validation + error-code rejections | 1 day |
-| 3 | Filleted accounts variant, Arelle-validated | 0.5–1 day |
-| 4 | Envelope builder + XSD validation tests | 1 day |
-| 5 | Rust transport vs mock, e2e test in CI | 1 day |
-| 6 | UI: CH filing section, declarations, rejection display, evidence bundle | 1–2 days |
-| 7 | Confirmation pass against the real CH sandbox (when credentials arrive) | 0.5 day |
-| 8 | Live pilot: file the pilot company's real accounts when next due | — |
+| 1 | Kick-off: pin the package spec (ZIP structure, taxonomies, validation service); email CH asking when micro-entity accounts join the package service and how vendors should prepare | 0.5 day |
+| 2 | Filleted accounts variant, Arelle-validated | 0.5–1 day |
+| 3 | Package builder + validation against CH's test service | 1 day |
+| 4 | UI: CH step, package handoff, checklist, evidence bundle | 1 day |
+| 5 | Pilot: prepare the pilot company's real accounts package; file via the service when micro support lands (or via WebFiling with our figures as the stopgap) | 0.5 day |
+| 6 | When the API opens to software: in-app upload with the user's own CH account | 1–2 days |
 
-Nothing before milestone 7 depends on Companies House responding; the mock
-carries development exactly as the HMRC mock did.
+Nothing depends on Companies House responding; the package and handoff are
+useful (as WebFiling's source of truth) even before micro support lands.
 
 ## 6. Risks
 
-- **ECCTA timing:** if the reforms land mid-build, filleting may vanish
-  (keep the variant switch trivial to flip to full-only) and the gateway's
-  lifespan shortens — which raises, not lowers, the feature's value
-- **Sandbox access never arrives:** mock-driven development still completes
-  everything but milestone 7; the first live filing then carries the
-  confirmation burden — acceptable only with the pilot company's genuinely
-  due accounts, never a test filing (CH filings are public record and not
-  retractable)
-- **Auth details wrong (MD5-vs-plaintext, envelope quirks):** exactly the
-  class of error the HMRC mock caught for us via an independent
-  implementation, and here we have none. Budget an extra iteration loop at
-  milestone 7
-- **Protocol misreading baked into the mock:** mitigated by building the
-  mock strictly from CH schemas and published examples, and treating every
-  mock-only success as provisional until milestone 7
+- **Micro-entity support timing:** the package service may not accept micro
+  accounts until close to the mandate. Mitigation: the handoff still
+  delivers "one data entry" value meanwhile, and milestone 1's question to
+  CH prices the wait
+- **Package spec details:** the ZIP/manifest specifics may hold surprises;
+  they're pinned at milestone 1 before any building
+- **Filleting abolition:** ECCTA removes filleting when fully commenced —
+  keep the variant switch trivial to flip to full-only
+- **ECCTA timeline slip:** dates have moved before; nothing here bets on a
+  date, only on the direction

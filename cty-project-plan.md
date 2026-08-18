@@ -21,7 +21,7 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, loss carry-back, close company loans (CT600A), multiple trades, non-standard periods beyond the split-period case
 - Special-rate-pool (6%) assets — integral features turn up even in micro companies and AIA doesn't always cover history; refuse rather than compute wrongly
 - Amended returns — v1 files originals only; refuse with a message pointing at HMRC's amendment routes
-- ~~Companies House filing~~ **Pulled into scope as v1.1** — one data entry, two filings; re-keying the same accounts into WebFiling is the chore CATO existed to kill. Ships after the HMRC path is proven live. Full plan: `plan-v1.1-companies-house.md` (route, credentials model, mock sandbox, milestones, risks). Same modernization risk as HMRC's channel — priced in, since only the thin transport layer is exposed to it
+- ~~Companies House filing~~ **Pulled into scope as v1.1** — one data entry, two filings; re-keying the same accounts into WebFiling is the chore CATO existed to kill. Ships after the HMRC path is proven live. Full plan: `plan-v1.1-companies-house.md` (route decision: CH's package-accounts service, not the legacy XML Gateway — the user files a software-prepared iXBRL package with credentials they already have; no presenter account, no CH transport in the app until CH's API opens to software)
 
 The refusal messages matter: the tool must know what it can't do and say so, rather than let an unusual case through with wrong numbers.
 
