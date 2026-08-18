@@ -76,6 +76,10 @@ export function parseCompanyPage(html: string): CompanyProfile | null {
 }
 
 /** Company-name comparison that ignores case, punctuation and LTD/LIMITED. */
+export function namesMatch(a: string, b: string): boolean {
+  return normalizeName(a) === normalizeName(b);
+}
+
 function normalizeName(name: string): string {
   return name
     .toUpperCase()
@@ -87,7 +91,13 @@ function normalizeName(name: string): string {
 
 export function compareWithInput(
   profile: CompanyProfile,
-  input: { name: string; periodEnd: string },
+  input: {
+    name: string;
+    periodEnd: string;
+    periodStart?: string;
+    /** Sum of anything claimed as brought forward (losses, pool) */
+    broughtForward?: number;
+  },
 ): ChNote[] {
   const notes: ChNote[] = [];
 
@@ -111,6 +121,30 @@ export function compareWithInput(
     notes.push({ level: "ok", message: "Company status: Active." });
   }
 
+  if (profile.incorporated && input.periodStart) {
+    if (input.periodStart < profile.incorporated) {
+      notes.push({
+        level: "warning",
+        message:
+          `Your period starts ${input.periodStart}, but Companies House shows the company ` +
+          `was only incorporated on ${profile.incorporated} — a period cannot start before ` +
+          `the company existed.`,
+      });
+    } else if (
+      profile.incorporated >= input.periodStart &&
+      profile.incorporated <= input.periodEnd &&
+      (input.broughtForward ?? 0) > 0
+    ) {
+      notes.push({
+        level: "warning",
+        message:
+          `Companies House shows the company was incorporated during this period ` +
+          `(${profile.incorporated}), so this is its first period — there is no earlier ` +
+          `period for losses or a capital-allowance pool to be brought forward from.`,
+      });
+    }
+  }
+
   if (profile.nextAccountsMadeUpTo) {
     if (profile.nextAccountsMadeUpTo === input.periodEnd) {
       notes.push({
@@ -130,6 +164,81 @@ export function compareWithInput(
   }
 
   return notes;
+}
+
+// ---------------------------------------------------------------- officers
+
+export interface Officer {
+  /** As Companies House shows it: "SURNAME, Forenames" (or a corporate name) */
+  name: string;
+  role: string;
+  active: boolean;
+}
+
+/** Parse the public officers page ("/company/<CRN>/officers"). */
+export function parseOfficersPage(html: string): Officer[] {
+  const officers: Officer[] = [];
+  for (const m of html.matchAll(
+    /id="officer-name-(\d+)">\s*<a[^>]*>([^<]+)<\/a>/g,
+  )) {
+    const idx = m[1]!;
+    const name = clean(m[2]!);
+    const status = new RegExp(`id="officer-status-tag-${idx}"[^>]*>\\s*([^<]+?)\\s*<`).exec(html);
+    const role = new RegExp(`id="officer-role-${idx}"[^>]*>\\s*([^<]+?)\\s*<`).exec(html);
+    officers.push({
+      name,
+      role: role ? clean(role[1]!) : "",
+      active: status ? clean(status[1]!) === "Active" : true,
+    });
+  }
+  return officers;
+}
+
+/** "BOHAN, Valentine Anthony" → "Valentine Anthony Bohan". */
+export function officerDisplayName(chName: string): string {
+  const m = /^([^,]+),\s*(.+)$/.exec(chName);
+  const title = (s: string) =>
+    s.toLowerCase().replace(/(^|[\s\-'])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+  if (!m) return title(chName);
+  return `${m[2]!.trim()} ${title(m[1]!.trim())}`;
+}
+
+/**
+ * Does a typed name ("Jane Doe", "J. Doe") plausibly identify this officer?
+ * Tolerant of middle names and initials; surname must match exactly.
+ */
+function nameMatchesOfficer(typed: string, chName: string): boolean {
+  const m = /^([^,]+),\s*(.+)$/.exec(chName);
+  if (!m) return false; // corporate officer
+  const surname = m[1]!.trim().toUpperCase();
+  const forenames = m[2]!.trim().toUpperCase().split(/\s+/);
+  const tokens = typed.trim().toUpperCase().replace(/\./g, "").split(/\s+/);
+  if (tokens.length < 2) return false;
+  const typedSurname = tokens[tokens.length - 1]!;
+  if (typedSurname !== surname) return false;
+  const typedFirst = tokens[0]!;
+  return forenames.some(
+    (f) => f === typedFirst || (typedFirst.length === 1 && f.startsWith(typedFirst)),
+  );
+}
+
+/** Advisory note for the approving director's name, or null when unusable. */
+export function directorNote(officers: Officer[], typedName: string): ChNote | null {
+  const name = typedName.trim();
+  if (name === "" || officers.length === 0) return null;
+  const activeDirectors = officers.filter((o) => o.active && /director/i.test(o.role));
+  if (activeDirectors.length === 0) return null;
+  if (activeDirectors.some((o) => nameMatchesOfficer(name, o.name))) {
+    return { level: "ok", message: `${name} is listed as an active director.` };
+  }
+  const listed = activeDirectors.map((o) => officerDisplayName(o.name)).join("; ");
+  return {
+    level: "warning",
+    message:
+      `“${name}” doesn't match any active director on the Companies House register. ` +
+      `Active directors: ${listed}. The return and accounts must be approved by a ` +
+      `current director — check the spelling.`,
+  };
 }
 
 /** Full evaluation of a fetched page against the form. */

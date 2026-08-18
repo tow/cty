@@ -16,6 +16,15 @@ pub struct ChPage {
 }
 
 pub async fn fetch_company_page(client: &reqwest::Client, crn: &str) -> Result<ChPage, String> {
+    fetch_page(client, crn, "").await
+}
+
+/// The public officers list for the company (same host, same pattern).
+pub async fn fetch_officers_page(client: &reqwest::Client, crn: &str) -> Result<ChPage, String> {
+    fetch_page(client, crn, "/officers").await
+}
+
+async fn fetch_page(client: &reqwest::Client, crn: &str, path: &str) -> Result<ChPage, String> {
     // Same shape the CT600 accepts; anything else never leaves the machine.
     let valid = crn.len() == 8
         && (crn.bytes().all(|b| b.is_ascii_digit())
@@ -25,7 +34,7 @@ pub async fn fetch_company_page(client: &reqwest::Client, crn: &str) -> Result<C
         return Err("not a valid company registration number".into());
     }
     let resp = client
-        .get(format!("{CH_WEB}/company/{crn}"))
+        .get(format!("{CH_WEB}/company/{crn}{path}"))
         .send()
         .await
         .map_err(|e| format!("Companies House is not reachable: {e}"))?;

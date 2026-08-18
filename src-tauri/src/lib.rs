@@ -49,12 +49,28 @@ async fn companies_house_page(crn: String) -> Result<ch::ChPage, String> {
     ch::fetch_company_page(&client, &crn).await
 }
 
+/// The public officers list, for the director-name advisory check.
+#[tauri::command]
+async fn companies_house_officers(crn: String) -> Result<ch::ChPage, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("CTY")
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+    ch::fetch_officers_page(&client, &crn).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![submit_return, endpoint_info, companies_house_page])
+        .invoke_handler(tauri::generate_handler![
+            submit_return,
+            endpoint_info,
+            companies_house_page,
+            companies_house_officers
+        ])
         .run(tauri::generate_context!())
         .expect("error while running application");
 }

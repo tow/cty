@@ -5,6 +5,7 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
+import { compute } from "./compute.ts";
 import {
   longerThanEighteenMonths,
   longerThanTwelveMonths,
@@ -12,6 +13,10 @@ import {
   splitFirstPeriod,
 } from "./dates.ts";
 import { EARLIEST_SUPPORTED_FY } from "./financialYears.ts";
+import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
+
+const fmt = (p: number) =>
+  "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
 
 export interface Finding {
   severity: "error" | "warning";
@@ -50,9 +55,11 @@ export function validate(input: ReturnInput): Finding[] {
 
   const c = input.company;
 
-  if (!/^\d{10}$/.test(c.utr)) {
+  // HMRC letters sometimes print the UTR with a trailing "K" — accept it.
+  const utr = c.utr.trim().replace(/[Kk]$/, "");
+  if (!/^\d{10}$/.test(utr)) {
     err("company.utr", "The Unique Taxpayer Reference must be exactly 10 digits.");
-  } else if (!utrCheckDigitValid(c.utr)) {
+  } else if (!utrCheckDigitValid(utr)) {
     warn(
       "company.utr",
       "This doesn't look like a valid UTR (its check digit doesn't match) — " +
@@ -71,7 +78,15 @@ export function validate(input: ReturnInput): Finding[] {
       `"${crn.slice(0, 2)}" is not a Companies House prefix we recognise — check the number on your certificate of incorporation.`,
     );
   }
-  if (c.name.trim() === "") err("company.name", "The company name is required.");
+  if (c.name.trim() === "") {
+    err("company.name", "The company name is required.");
+  } else if (!/\b(limited|ltd)\.?$/i.test(c.name.trim())) {
+    warn(
+      "company.name",
+      "Registered company names normally end in “Limited” or “Ltd” — enter the " +
+        "registered name exactly as it appears at Companies House, not a trading name.",
+    );
+  }
   if (c.directorName.trim() === "") {
     err("company.directorName", "A director's name is required for the approval statement.");
   }
@@ -102,6 +117,13 @@ export function validate(input: ReturnInput): Finding[] {
       err(
         "company.periodStart",
         `This tool supports accounting periods starting on or after 1 April ${EARLIEST_SUPPORTED_FY}.`,
+      );
+    }
+    if (end.getTime() > Date.now()) {
+      err(
+        "company.periodEnd",
+        "This period hasn't ended yet — a return can only be filed after the " +
+          "accounting period is over. Check the year in the date.",
       );
     }
   } catch {
@@ -168,13 +190,50 @@ export function validate(input: ReturnInput): Finding[] {
     err("income", "Amounts cannot be negative.");
   }
 
+  // Balance-sheet lines that can never be negative (the reserve can).
+  const columns: [string, typeof bs][] = [["", bs]];
+  if (input.balanceSheet.prior) columns.push([" (previous year)", input.balanceSheet.prior]);
+  for (const [suffix, col] of columns) {
+    if (col.cashAtBankAndInHand < 0) {
+      err("balanceSheet", `Cash at bank cannot be negative${suffix} — an overdraft belongs in creditors due within one year.`);
+    }
+    for (const [label, v] of [
+      ["Fixed assets", col.fixedAssets],
+      ["Debtors", col.debtors],
+      ["Creditors due within one year", col.creditorsDueWithinOneYear],
+      ["Creditors due after one year", col.creditorsDueAfterOneYear],
+      ["Called-up share capital", col.calledUpShareCapital],
+    ] as const) {
+      if (v < 0) err("balanceSheet", `${label} cannot be negative${suffix}.`);
+    }
+  }
+  if (bs.calledUpShareCapital === 0) {
+    warn(
+      "balanceSheet",
+      "Called-up share capital is £0 — almost every company has at least £1 of " +
+        "share capital. Check your statement of capital.",
+    );
+  }
+  if (input.expenses.depreciationAndDisposalLosses > 0 && bs.fixedAssets === 0 && input.capitalAllowances.disposalProceeds === 0) {
+    warn(
+      "balanceSheet",
+      "You entered depreciation but the balance sheet shows no fixed assets — " +
+        "depreciation is the writing-down of assets the company holds. Check both figures.",
+    );
+  }
+  if (input.expenses.staffCosts.total > 0 && c.averageEmployees === 0) {
+    warn(
+      "company.averageEmployees",
+      "You entered staff costs but zero average employees — directors count as " +
+        "employees for this figure.",
+    );
+  }
+
   // The balance sheet must balance: net assets = capital and reserves.
   const netAssets =
     balanceSheetTotal - bs.creditorsDueWithinOneYear - bs.creditorsDueAfterOneYear;
   const capitalAndReserves = bs.calledUpShareCapital + bs.profitAndLossReserve;
   if (netAssets !== capitalAndReserves) {
-    const fmt = (p: number) =>
-      "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
     const diff = netAssets - capitalAndReserves;
     err(
       "balanceSheet",
@@ -192,6 +251,40 @@ export function validate(input: ReturnInput): Finding[] {
         "loan-relationship credit). If it is anything else — rent, grants, " +
         "capital gains — this tool cannot file this return correctly.",
     );
+  }
+
+  // Cross-checks against the computed tax, only once the input is otherwise
+  // sound (computing on broken input would produce noise, not insight).
+  if (findings.every((f) => f.severity !== "error")) {
+    try {
+      const comp = isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input);
+      if (comp.corporationTaxDue > 0 && bs.creditorsDueWithinOneYear < comp.corporationTaxDue) {
+        warn(
+          "balanceSheet",
+          `Creditors due within one year (${fmt(bs.creditorsDueWithinOneYear)}) are less than ` +
+            `the corporation tax due on these figures (${fmt(comp.corporationTaxDue)}). The tax ` +
+            `owed for the period normally appears in creditors — check the balance sheet ` +
+            `includes it.`,
+        );
+      }
+      const reserveMovement = input.balanceSheet.prior
+        ? bs.profitAndLossReserve - input.balanceSheet.prior.profitAndLossReserve
+        : bs.profitAndLossReserve;
+      if (reserveMovement > comp.profitAfterTax) {
+        const scope = input.balanceSheet.prior
+          ? "grew this year by more than"
+          : "exceeds";
+        warn(
+          "balanceSheet",
+          `The profit and loss reserve ${scope} the year's profit after tax ` +
+            `(${fmt(reserveMovement)} vs ${fmt(comp.profitAfterTax)}). Reserves can only ` +
+            `increase by profit — dividends reduce them. Check the balance sheet against ` +
+            `the income and expenses entered.`,
+        );
+      }
+    } catch {
+      /* computation not possible yet; the errors above explain why */
+    }
   }
 
   return findings;

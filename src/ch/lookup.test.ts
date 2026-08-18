@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { compareWithInput, evaluateChPage, parseCompanyPage } from "./lookup.ts";
+import {
+  compareWithInput,
+  directorNote,
+  evaluateChPage,
+  officerDisplayName,
+  parseCompanyPage,
+  parseOfficersPage,
+} from "./lookup.ts";
 
 const page = readFileSync(new URL("./fixtures/google-uk.html", import.meta.url), "utf8");
 
@@ -56,6 +63,27 @@ describe("compareWithInput", () => {
     expect(warn?.message).toContain("Test in Live");
   });
 
+  it("warns when the period starts before incorporation", () => {
+    const notes = compareWithInput(
+      { name: "X LTD", incorporated: "2024-06-15" },
+      { name: "X Ltd", periodEnd: "2025-06-30", periodStart: "2024-04-01" },
+    );
+    expect(notes.some((n) => n.level === "warning" && n.message.includes("only incorporated"))).toBe(true);
+  });
+
+  it("warns on brought-forward amounts in the company's first period", () => {
+    const notes = compareWithInput(
+      { name: "X LTD", incorporated: "2024-06-15" },
+      { name: "X Ltd", periodEnd: "2025-06-30", periodStart: "2024-06-15", broughtForward: 5_000_00 },
+    );
+    expect(notes.some((n) => n.message.includes("first period"))).toBe(true);
+    const quiet = compareWithInput(
+      { name: "X LTD", incorporated: "2024-06-15" },
+      { name: "X Ltd", periodEnd: "2025-06-30", periodStart: "2024-06-15", broughtForward: 0 },
+    );
+    expect(quiet.some((n) => n.message.includes("first period"))).toBe(false);
+  });
+
   it("warns when the company is not Active", () => {
     const notes = compareWithInput(
       { name: "X LTD", status: "Dissolved" },
@@ -85,5 +113,52 @@ describe("evaluateChPage", () => {
     });
     expect(profile?.name).toBe("GOOGLE UK LIMITED");
     expect(notes.filter((n) => n.level === "ok").length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+const officersPage = readFileSync(new URL("./fixtures/google-uk-officers.html", import.meta.url), "utf8");
+
+describe("officers", () => {
+  it("parses names, roles and statuses from a real page", () => {
+    const officers = parseOfficersPage(officersPage);
+    expect(officers.length).toBeGreaterThan(10);
+    const bohan = officers.find((o) => o.name.startsWith("BOHAN"));
+    expect(bohan).toMatchObject({ name: "BOHAN, Valentine Anthony", active: true });
+    expect(officers.some((o) => o.active === false)).toBe(true);
+  });
+
+  it("formats display names forenames-first", () => {
+    expect(officerDisplayName("BOHAN, Valentine Anthony")).toBe("Valentine Anthony Bohan");
+    expect(officerDisplayName("O'BRIEN, Mary")).toBe("Mary O'Brien");
+  });
+
+  it("accepts exact, middle-name-tolerant and initial matches", () => {
+    const officers = [{ name: "DOE, Jane Elizabeth", role: "Director", active: true }];
+    expect(directorNote(officers, "Jane Doe")?.level).toBe("ok");
+    expect(directorNote(officers, "J. Doe")?.level).toBe("ok");
+    expect(directorNote(officers, "Jane Elizabeth Doe")?.level).toBe("ok");
+  });
+
+  it("warns with the active directors listed on a mismatch", () => {
+    const officers = [
+      { name: "DOE, Jane", role: "Director", active: true },
+      { name: "SMITH, Alan", role: "Director", active: false },
+      { name: "JONES, Pat", role: "Secretary", active: true },
+    ];
+    const note = directorNote(officers, "John Doe")!;
+    expect(note.level).toBe("warning");
+    expect(note.message).toContain("Jane Doe");
+    expect(note.message).not.toContain("Alan Smith");
+    expect(note.message).not.toContain("Pat Jones");
+  });
+
+  it("matches a real director from the fixture", () => {
+    const officers = parseOfficersPage(officersPage);
+    expect(directorNote(officers, "Kenneth Yi")?.level).toBe("ok");
+  });
+
+  it("stays silent with no name or no directors", () => {
+    expect(directorNote([], "Jane Doe")).toBeNull();
+    expect(directorNote([{ name: "DOE, Jane", role: "Director", active: true }], "")).toBeNull();
   });
 });

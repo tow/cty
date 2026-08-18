@@ -14,7 +14,16 @@ import { compute } from "../engine/compute.ts";
 import { validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
-import { compareWithInput, parseCompanyPage, type ChNote, type CompanyProfile } from "../ch/lookup.ts";
+import {
+  compareWithInput,
+  directorNote,
+  namesMatch,
+  parseCompanyPage,
+  parseOfficersPage,
+  type ChNote,
+  type CompanyProfile,
+  type Officer,
+} from "../ch/lookup.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
@@ -261,6 +270,7 @@ interface ChState {
   pending: boolean;
   httpStatus?: number;
   profile?: CompanyProfile | null;
+  officers?: Officer[];
   failedAt?: number;
   error?: string;
 }
@@ -298,11 +308,36 @@ async function runChCheck(): Promise<void> {
       httpStatus: page.status,
       profile: page.status === 200 ? parseCompanyPage(page.body) : null,
     };
+    // The registered name is now known: fill an empty name field with it.
+    if (chCheck.profile && state.company.name.trim() === "") adoptRegisteredName();
+    // The officers list feeds the director-name check; its failure is
+    // silent — the main check stands on its own.
+    if (chCheck.profile) {
+      try {
+        const off = await invoke<{ status: number; body: string }>("companies_house_officers", { crn });
+        if (chCheck?.crn === crn && off.status === 200) {
+          chCheck.officers = parseOfficersPage(off.body);
+        }
+      } catch {
+        /* no officers check this time */
+      }
+    }
   } catch (e) {
     if (crnNormalized() !== crn) return;
     chCheck = { crn, pending: false, error: String(e), failedAt: Date.now() };
   }
   updateChPanel();
+}
+
+/** Take the registered name from Companies House into the name field. */
+function adoptRegisteredName(): void {
+  const name = chCheck?.profile?.name;
+  if (!name) return;
+  state.company.name = name;
+  const control = document.querySelector('[data-field-control="company.name"]') as HTMLInputElement | null;
+  if (control) control.value = name;
+  touched.add("company.name");
+  refreshFindings();
 }
 
 function chNotes(): ChNote[] {
@@ -316,10 +351,18 @@ function chNotes(): ChNote[] {
   if (chCheck.httpStatus !== 200 || !chCheck.profile) {
     return [{ level: "warning", message: "Couldn't read the Companies House page just now." }];
   }
-  return compareWithInput(chCheck.profile, {
+  const notes = compareWithInput(chCheck.profile, {
     name: state.company.name,
     periodEnd: state.company.periodEnd,
+    periodStart: state.company.periodStart,
+    broughtForward:
+      state.losses.broughtForward + state.capitalAllowances.mainPoolBroughtForward,
   });
+  if (chCheck.officers) {
+    const d = directorNote(chCheck.officers, state.company.directorName);
+    if (d) notes.push(d);
+  }
+  return notes;
 }
 
 /** Refill the panel in place from current state; safe during typing. */
@@ -334,6 +377,15 @@ function updateChPanel(): void {
   chPanel.append(h("div", { class: "muted" }, "Companies House:"));
   for (const n of chNotes()) {
     chPanel.append(h("div", { class: `finding ${n.level === "ok" ? "ok" : n.level}` }, n.message));
+  }
+  // Mismatched name: one click adopts the registered one.
+  if (chCheck.profile && !namesMatch(chCheck.profile.name, state.company.name) && state.company.name.trim() !== "") {
+    const adopt = h("button", { class: "secondary" }, `Use the registered name: ${chCheck.profile.name}`);
+    adopt.addEventListener("click", () => {
+      adoptRegisteredName();
+      updateChPanel();
+    });
+    chPanel.append(adopt);
   }
 }
 
@@ -892,6 +944,8 @@ function renderHelp(): HTMLElement {
         h("li", {}, "Your accounts figures for the period: income, expenses by category, and the balance sheet."))),
     s("How it works",
       h("p", {}, "Work through the steps in order. The app computes the tax, shows every figure and every CT600 box before anything is sent, and refuses to file if something is outside what it can do correctly.")),
+    s("Checks it runs for you",
+      h("p", {}, "When you enter your company number, the app reads the company's public Companies House page: it confirms the number, fills in the registered name, and checks the company's status, your period dates against the register (including the incorporation date), and the approving director against the live officers list. It also cross-checks your figures against each other — the balance sheet must balance, the tax due should appear in creditors, reserves can't grow by more than the year's profit. Errors block filing; “Check” findings ask you to look again but don't stop you.")),
     s("Test in Live",
       h("p", {}, "Runs your actual return through HMRC's full validation without filing it. Leave it ticked for a rehearsal; untick it only when you mean to file. Use it before every real submission.")),
     s("Your files",

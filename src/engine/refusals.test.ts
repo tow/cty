@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { validate } from "./refusals.ts";
+import type { ReturnInput } from "../model/types.ts";
+
+function base(): ReturnInput {
+  const zero = { total: 0, disallowable: 0 };
+  return {
+    schemaVersion: 1,
+    company: {
+      name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
+      periodStart: "2024-04-01", periodEnd: "2025-03-31",
+      associatedCompanies: 0, directorName: "Jane Doe", averageEmployees: 2,
+    },
+    income: { turnover: 100_000_00, otherIncome: 0 },
+    expenses: {
+      costOfSales: { ...zero }, staffCosts: { ...zero }, premisesCosts: { ...zero },
+      repairsAndMaintenance: { ...zero }, generalAdmin: { total: 10_000_00, disallowable: 0 },
+      motorAndTravel: { ...zero }, advertising: { ...zero }, legalAndProfessional: { ...zero },
+      bankChargesAndInterest: { ...zero }, depreciationAndDisposalLosses: 0, otherExpenses: { ...zero },
+    },
+    capitalAllowances: { mainPoolBroughtForward: 0, additionsQualifyingForAIA: 0, disposalProceeds: 0 },
+    losses: { broughtForward: 0 },
+    balanceSheet: {
+      current: {
+        fixedAssets: 10_000_00, debtors: 10_000_00, cashAtBankAndInHand: 80_000_00,
+        creditorsDueWithinOneYear: 30_000_00, creditorsDueAfterOneYear: 0,
+        calledUpShareCapital: 100_00, profitAndLossReserve: 69_900_00,
+      },
+    },
+  };
+}
+
+const errors = (i: ReturnInput) => validate(i).filter((f) => f.severity === "error");
+const warnings = (i: ReturnInput) => validate(i).filter((f) => f.severity === "warning");
+
+describe("input plausibility checks", () => {
+  it("accepts the base case with no errors", () => {
+    expect(errors(base())).toEqual([]);
+  });
+
+  it("accepts a UTR with HMRC's printed trailing K", () => {
+    const i = base();
+    i.company.utr = "1234567890K";
+    expect(errors(i).filter((f) => f.field === "company.utr")).toEqual([]);
+  });
+
+  it("rejects a period that has not ended yet", () => {
+    const i = base();
+    const future = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
+    const start = new Date(Date.now() - 200 * 86_400_000).toISOString().slice(0, 10);
+    i.company.periodStart = start;
+    i.company.periodEnd = future;
+    expect(errors(i).some((f) => f.message.includes("hasn't ended"))).toBe(true);
+  });
+
+  it("warns when the name lacks Limited/Ltd", () => {
+    const i = base();
+    i.company.name = "Checks Trading Co";
+    expect(warnings(i).some((f) => f.field === "company.name")).toBe(true);
+    i.company.name = "Checks Limited";
+    expect(warnings(i).some((f) => f.field === "company.name")).toBe(false);
+  });
+
+  it("rejects negative cash with the overdraft hint", () => {
+    const i = base();
+    i.balanceSheet.current.cashAtBankAndInHand = -5_000_00;
+    expect(errors(i).some((f) => f.message.includes("overdraft"))).toBe(true);
+  });
+
+  it("rejects negative share capital and debtors", () => {
+    const i = base();
+    i.balanceSheet.current.calledUpShareCapital = -1_00;
+    i.balanceSheet.current.debtors = -1_00;
+    const es = errors(i);
+    expect(es.some((f) => f.message.includes("share capital"))).toBe(true);
+    expect(es.some((f) => f.message.includes("Debtors"))).toBe(true);
+  });
+
+  it("warns on zero share capital", () => {
+    const i = base();
+    i.balanceSheet.current.calledUpShareCapital = 0;
+    i.balanceSheet.current.profitAndLossReserve = 70_000_00;
+    expect(warnings(i).some((f) => f.message.includes("share capital is £0"))).toBe(true);
+  });
+
+  it("warns on staff costs with zero employees", () => {
+    const i = base();
+    i.expenses.staffCosts = { total: 20_000_00, disallowable: 0 };
+    i.company.averageEmployees = 0;
+    expect(warnings(i).some((f) => f.field === "company.averageEmployees")).toBe(true);
+  });
+
+  it("warns on depreciation with no fixed assets", () => {
+    const i = base();
+    i.expenses.depreciationAndDisposalLosses = 1_000_00;
+    i.balanceSheet.current.fixedAssets = 0;
+    expect(warnings(i).some((f) => f.message.includes("depreciation"))).toBe(true);
+  });
+
+  it("warns when creditors are smaller than the tax due", () => {
+    const i = base();
+    // ~£90k profit → ~£20k tax; creditors only £3k.
+    i.balanceSheet.current.creditorsDueWithinOneYear = 3_000_00;
+    i.balanceSheet.current.profitAndLossReserve = 96_900_00;
+    const w = warnings(i).find((f) => f.message.includes("corporation tax due on these figures"));
+    expect(w).toBeDefined();
+  });
+
+  it("warns when first-year reserves exceed profit after tax", () => {
+    const i = base();
+    // Reserve £69,900 with ~£90k profit-before-tax: after ~£20k tax the
+    // profit after tax is ~£72k — fine. Push the reserve above it.
+    i.balanceSheet.current.profitAndLossReserve = 79_900_00;
+    i.balanceSheet.current.cashAtBankAndInHand = 90_000_00;
+    const w = warnings(i).find((f) => f.message.includes("Reserves can only"));
+    expect(w).toBeDefined();
+  });
+
+  it("stays quiet on the reserve check when a prior year explains it", () => {
+    const i = base();
+    i.balanceSheet.prior = { ...i.balanceSheet.current, profitAndLossReserve: 40_000_00 };
+    // Movement 29,900 is well under profit after tax.
+    expect(warnings(i).some((f) => f.message.includes("Reserves can only"))).toBe(false);
+  });
+});

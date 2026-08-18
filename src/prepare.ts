@@ -78,7 +78,7 @@ function normalize(input: ReturnInput): ReturnInput {
       ...c,
       name: c.name.trim(),
       registrationNumber: c.registrationNumber.trim().toUpperCase(),
-      utr: c.utr.replace(/\s/g, ""),
+      utr: c.utr.replace(/\s/g, "").replace(/[Kk]$/, ""),
       directorName: c.directorName.trim(),
     },
   };

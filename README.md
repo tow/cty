@@ -49,6 +49,36 @@ inspect, keep, and own.
   computed figures (including the carried-forward balances next year's
   return will need), the byte-exact submission, and HMRC's response.
 
+## What it checks for you
+
+Beyond validating formats, CTY cross-checks the things DIY filings actually
+get wrong:
+
+- **Your company against the public register.** As soon as you enter a
+  registration number, CTY reads the company's public Companies House page
+  and confirms the number exists, fills in the registered name (or offers
+  it if what you typed differs), checks the company is Active, compares
+  your period end with the accounts date Companies House expects, checks
+  your period doesn't start before the company was incorporated, flags
+  brought-forward losses or allowances in what the register shows is the
+  company's first period — and checks the approving director against the
+  live officers list, listing the active directors if the name doesn't
+  match. This uses only public pages; no account or API key is involved,
+  and nothing from it is filed.
+- **Accounting consistency.** The balance sheet must balance (the message
+  shows both sides and the difference); the corporation tax computed from
+  your figures should appear within creditors; reserves can't grow by more
+  than the year's profit after tax; depreciation implies fixed assets;
+  staff costs imply employees; negative cash means an overdraft that
+  belongs in creditors.
+- **Tax plausibility.** UTR check digit (HMRC's printed trailing "K" is
+  accepted), micro-entity size limits, periods that haven't ended yet,
+  periods over 18 months, disallowable amounts exceeding their category.
+
+Errors block filing; checks ask you to look again. And the authoritative
+rehearsal is always available: **Test in Live** runs the actual return
+through HMRC's full validation without filing anything.
+
 ## Who it's for — and honesty about limits
 
 Micro-entities under FRS 105: single trade, 12-month accounting period, the
