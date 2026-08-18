@@ -14,7 +14,7 @@ import { compute } from "../engine/compute.ts";
 import { validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
-import { evaluateChPage, type ChNote, type CompanyProfile } from "../ch/lookup.ts";
+import { compareWithInput, parseCompanyPage, type ChNote, type CompanyProfile } from "../ch/lookup.ts";
 
 /**
  * Software identity. The vendor ID is issued by SDST to each registered
@@ -170,6 +170,12 @@ function refreshFindings(): void {
     const idx = Number((b as HTMLElement).dataset["step"]);
     b.classList.toggle("has-error", stepErrors.has(idx) && idx !== step);
   });
+  // Keep the Companies House panel current: refetch on a changed number,
+  // re-evaluate the comparison when the name or period fields change.
+  if (chPanel?.isConnected) {
+    if (chCheck?.crn !== crnNormalized()) scheduleChCheck();
+    else updateChPanel();
+  }
 }
 
 // ---------- small helpers ----------
@@ -229,42 +235,99 @@ function labelled(text: string, control: HTMLElement, fieldKey?: string): HTMLEl
 
 // ---------- steps ----------
 
-/** Result of the optional, user-initiated Companies House page check. */
-let chCheck: { crn: string; pending: boolean; profile: CompanyProfile | null; notes: ChNote[] } | null = null;
+/**
+ * Automatic, advisory Companies House check. Runs (debounced) whenever a
+ * well-formed registration number is present; the fetched profile is cached
+ * per CRN and the comparison re-evaluates live as the name and period
+ * fields change. Results update in place — never a re-render, never stolen
+ * focus — and nothing from the check feeds into the return.
+ */
+interface ChState {
+  crn: string;
+  pending: boolean;
+  httpStatus?: number;
+  profile?: CompanyProfile | null;
+  failedAt?: number;
+  error?: string;
+}
+let chCheck: ChState | null = null;
+let chTimer: ReturnType<typeof setTimeout> | undefined;
+let chPanel: HTMLElement | null = null;
+
+const crnNormalized = () => state.company.registrationNumber.trim().toUpperCase();
+const crnWellFormed = (crn: string) => /^(\d{8}|[A-Z]{2}\d{6})$/.test(crn);
+
+function scheduleChCheck(delayMs = 700): void {
+  clearTimeout(chTimer);
+  chTimer = setTimeout(() => void runChCheck(), delayMs);
+}
+
+async function runChCheck(): Promise<void> {
+  const crn = crnNormalized();
+  if (!crnWellFormed(crn)) {
+    chCheck = null;
+    updateChPanel();
+    return;
+  }
+  if (chCheck?.crn === crn) {
+    // Cached; only retry a failed fetch, and not more than every 30s.
+    if (!chCheck.error || Date.now() - (chCheck.failedAt ?? 0) < 30_000) return;
+  }
+  chCheck = { crn, pending: true };
+  updateChPanel();
+  try {
+    const page = await invoke<{ status: number; body: string }>("companies_house_page", { crn });
+    if (crnNormalized() !== crn) return; // the user has moved on
+    chCheck = {
+      crn,
+      pending: false,
+      httpStatus: page.status,
+      profile: page.status === 200 ? parseCompanyPage(page.body) : null,
+    };
+  } catch (e) {
+    if (crnNormalized() !== crn) return;
+    chCheck = { crn, pending: false, error: String(e), failedAt: Date.now() };
+  }
+  updateChPanel();
+}
+
+function chNotes(): ChNote[] {
+  if (!chCheck || chCheck.pending) return [];
+  if (chCheck.error) {
+    return [{ level: "warning", message: "Couldn't reach Companies House to check the company number." }];
+  }
+  if (chCheck.httpStatus === 404) {
+    return [{ level: "error", message: "Companies House has no company with this registration number — check it for typos." }];
+  }
+  if (chCheck.httpStatus !== 200 || !chCheck.profile) {
+    return [{ level: "warning", message: "Couldn't read the Companies House page just now." }];
+  }
+  return compareWithInput(chCheck.profile, {
+    name: state.company.name,
+    periodEnd: state.company.periodEnd,
+  });
+}
+
+/** Refill the panel in place from current state; safe during typing. */
+function updateChPanel(): void {
+  if (!chPanel || !chPanel.isConnected) return;
+  chPanel.replaceChildren();
+  if (!chCheck) return;
+  if (chCheck.pending) {
+    chPanel.append(h("div", { class: "muted" }, `Checking company ${chCheck.crn} at Companies House…`));
+    return;
+  }
+  chPanel.append(h("div", { class: "muted" }, "Companies House:"));
+  for (const n of chNotes()) {
+    chPanel.append(h("div", { class: `finding ${n.level === "ok" ? "ok" : n.level}` }, n.message));
+  }
+}
 
 function chBlock(): HTMLElement {
-  const wrap = h("div", { class: "ch-check" });
-  const btn = h("button", { class: "secondary" }, "Check at Companies House") as HTMLButtonElement;
-  btn.disabled = (chCheck?.pending ?? false) || !/^(\d{8}|[A-Z]{2}\d{6})$/.test(state.company.registrationNumber.trim().toUpperCase());
-  btn.addEventListener("click", async () => {
-    const crn = state.company.registrationNumber.trim().toUpperCase();
-    chCheck = { crn, pending: true, profile: null, notes: [] };
-    render();
-    try {
-      const page = await invoke<{ status: number; body: string }>("companies_house_page", { crn });
-      const res = evaluateChPage(page.status, page.body, {
-        name: state.company.name,
-        periodEnd: state.company.periodEnd,
-      });
-      chCheck = { crn, pending: false, profile: res.profile, notes: res.notes };
-    } catch (e) {
-      chCheck = {
-        crn, pending: false, profile: null,
-        notes: [{ level: "warning", message: `Could not reach Companies House: ${e}` }],
-      };
-    }
-    render();
-  });
-  wrap.append(btn, h("span", { class: "muted" }, " Advisory only — nothing from this check goes into the return."));
-  if (chCheck?.pending) {
-    wrap.append(h("div", { class: "muted" }, "Checking…"));
-  } else if (chCheck) {
-    wrap.append(h("div", { class: "muted" }, `Companies House, company ${chCheck.crn}:`));
-    for (const n of chCheck.notes) {
-      wrap.append(h("div", { class: `finding ${n.level === "ok" ? "ok" : n.level}` }, n.message));
-    }
-  }
-  return wrap;
+  chPanel = h("div", { class: "ch-check", "aria-live": "polite" });
+  updateChPanel();
+  if (crnWellFormed(crnNormalized())) scheduleChCheck(50);
+  return chPanel;
 }
 
 function renderCompany(): HTMLElement {
