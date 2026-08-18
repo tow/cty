@@ -7,8 +7,12 @@ filing).
 
 **Why now-ish:** re-keying the same balance sheet into WebFiling is the chore
 this tool exists to kill; and when the ECCTA software-only mandate lands
-(accounts filing by software only, expected from April 2027), WebFiling for
-accounts closes and this feature stops being convenience and becomes access.
+(confirmed June 2026: accounts filed on or after **1 April 2028** must be
+software-filed in iXBRL; web and paper routes close for accounts), WebFiling
+for accounts closes and this feature stops being convenience and becomes
+access. From the same date micro-entities must also file a P&L, with a
+confirmed opt-out from public publication — which replaces filleting as the
+least-disclosure option.
 
 ---
 
@@ -144,7 +148,8 @@ useful (as WebFiling's source of truth) even before micro support lands.
   CH prices the wait
 - **Package spec details:** the ZIP/manifest specifics may hold surprises;
   they're pinned at milestone 1 before any building
-- **Filleting abolition:** ECCTA removes filleting when fully commenced —
-  keep the variant switch trivial to flip to full-only
+- **Filleting abolition:** filleting stays lawful until April 2028, then
+  the publication opt-out replaces it — keep the variant switch trivial to
+  flip, and plan the P&L-with-opt-out variant nearer the date
 - **ECCTA timeline slip:** dates have moved before; nothing here bets on a
   date, only on the direction
