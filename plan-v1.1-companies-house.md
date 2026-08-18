@@ -45,6 +45,15 @@ actively building out for the software-only era (its backing
 [accounts-filing API](https://github.com/companieshouse/accounts-filing-api)
 is public on GitHub).
 
+**Automating WebFiling (also rejected):** driving the web forms with the
+user's existing sign-in is technically feasible, but WebFiling has no test
+environment — the first end-to-end run of any automation is a live,
+irreversible, public filing — and form automation breaks silently on any
+page redesign, in deadline season, against the service's intended use, on a
+route that closes in April 2028 anyway. The acceptable version of "use the
+credentials they already have" is the co-pilot (§3.4): the user drives,
+the app makes it transcription.
+
 **The gating fact:** as of August 2026 the package service supports CICs,
 audit-exempt subsidiaries, dormant subsidiaries, limited partnerships and
 UKSEF filers — **plain micro-entity accounts are not yet in the list**. The
@@ -65,6 +74,10 @@ and asks CH for the timeline at kick-off.
 - A **guided handoff** in the UI: produce the package, link the upload
   service, tell the user exactly what they'll need (CH sign-in, company
   number, authentication code)
+- A **WebFiling co-pilot** for the pre-2028 interim: the same figures
+  presented in WebFiling's screen order under WebFiling's field labels, so
+  filing with the user's existing sign-in and company authentication code
+  becomes transcription, not re-derivation
 - **Direct submission the moment CH allows it**: when the package service
   covers micro-entities via an API open to third-party software, add the
   in-app upload (user authorises with their own CH account)
@@ -109,7 +122,19 @@ and asks CH for the timeline at kick-off.
   dataset
 - Evidence bundle grows `ch-package.zip`
 
-### 3.4 Watch-and-integrate (no fixed milestone)
+### 3.4 WebFiling co-pilot (the pre-2028 interim)
+- A "File at Companies House" view that walks WebFiling's micro-accounts
+  screens in order: for each screen, the field labels WebFiling shows and
+  the figure to type, from the reviewed dataset — plus the sign-in
+  checklist (CH account, company number, authentication code)
+- No automation, no embedded browser, no credentials: the user drives
+  WebFiling themselves; the app removes the re-derivation and cross-mapping
+  that makes re-keying painful. Worst case after a CH redesign is stale
+  labels next to still-correct figures — never a wrong filing
+- Screen order transcribed from a real WebFiling walkthrough at build time
+  (the pilot company's own filing is the natural calibration run)
+
+### 3.5 Watch-and-integrate (no fixed milestone)
 - Track: micro-entity support in the package service; the accounts-filing
   API opening to third-party software; the authentication model it exposes
   (expected: the user's own CH account via OAuth + company auth code)
@@ -134,8 +159,9 @@ and asks CH for the timeline at kick-off.
 | 2 | Filleted accounts variant, Arelle-validated | 0.5–1 day |
 | 3 | Package builder + validation against CH's test service | 1 day |
 | 4 | UI: CH step, package handoff, checklist, evidence bundle | 1 day |
-| 5 | Pilot: prepare the pilot company's real accounts package; file via the service when micro support lands (or via WebFiling with our figures as the stopgap) | 0.5 day |
-| 6 | When the API opens to software: in-app upload with the user's own CH account | 1–2 days |
+| 5 | WebFiling co-pilot: screen-ordered transcription view, calibrated against a real WebFiling walkthrough | 0.5–1 day |
+| 6 | Pilot: file the pilot company's real accounts via WebFiling with the co-pilot; keep the package as the on-disk record | 0.5 day |
+| 7 | When micro support lands in the package service / API opens to software: in-app upload with the user's own CH account | 1–2 days |
 
 Nothing depends on Companies House responding; the package and handoff are
 useful (as WebFiling's source of truth) even before micro support lands.
