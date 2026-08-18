@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Cato the Younger",
+  "productName": "CTY",
   "version": "0.0.1",
   "identifier": "com.datamediate.cato-the-younger",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Cato the Younger",
+        "title": "CTY",
         "width": 1080,
         "height": 800,
         "minWidth": 700,

@@ -82,7 +82,7 @@ async function buildFullSubmission(): Promise<string> {
       messageClass: CLASS_TEST_IN_LIVE,
       utr: input.company.utr,
       vendorId: "0000",
-      productName: "Cato the Younger",
+      productName: "CTY",
       productVersion: "0.0.1",
       gatewayTest: "1",
     },

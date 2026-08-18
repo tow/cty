@@ -1,4 +1,4 @@
-# Cato the Younger v1.1 — Companies House filing
+# CTY v1.1 — Companies House filing
 
 Extends the app to file the statutory accounts to Companies House from the
 same data entry: one form, two filings — the CATO experience, resurrected.

@@ -15,7 +15,7 @@ async fn submit_return(
     message_class: String,
 ) -> Result<SubmissionOutcome, String> {
     let client = reqwest::Client::builder()
-        .user_agent("Cato-the-Younger")
+        .user_agent("CTY")
         .timeout(std::time::Duration::from_secs(120))
         .build()
         .map_err(|e| e.to_string())?;
@@ -42,7 +42,7 @@ fn endpoint_info() -> (String, bool) {
 #[tauri::command]
 async fn companies_house_page(crn: String) -> Result<ch::ChPage, String> {
     let client = reqwest::Client::builder()
-        .user_agent("Cato-the-Younger")
+        .user_agent("CTY")
         .timeout(std::time::Duration::from_secs(30))
         .build()
         .map_err(|e| e.to_string())?;

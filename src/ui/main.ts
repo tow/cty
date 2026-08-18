@@ -25,7 +25,7 @@ import { compareWithInput, parseCompanyPage, type ChNote, type CompanyProfile } 
  * usable registration.
  */
 const VENDOR_ID: string = import.meta.env.VITE_HMRC_VENDOR_ID ?? "0000";
-const PRODUCT_NAME = "Cato the Younger";
+const PRODUCT_NAME = "CTY";
 const PRODUCT_VERSION = "0.0.1";
 
 function emptyInput(): ReturnInput {
@@ -725,7 +725,7 @@ function render(): void {
   app.append(
     h("div", { class: "masthead" },
       h("img", { src: logoUrl, alt: "" }),
-      h("h1", {}, "Cato the Younger")),
+      h("h1", {}, "CTY")),
     h("p", { class: "tagline" },
       step === 0
         ? "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer; your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."

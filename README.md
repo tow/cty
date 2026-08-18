@@ -1,4 +1,4 @@
-# Cato the Younger
+# CTY
 
 Free, open-source Corporation Tax filing for UK micro-companies. Prepare your
 CT600, iXBRL accounts and computations on your own computer, review every
@@ -30,12 +30,13 @@ inspect, keep, and own.
 
 ## The name
 
-HMRC's service was CATO; a successor to Cato should be
-[Cato the Younger](https://en.wikipedia.org/wiki/Cato_the_Younger) —
-great-grandson of Cato the Elder, and remembered above all for stubborn
-incorruptibility in defence of institutions that were being taken away. A
-fitting patron for a tool that restores a public service after its
-withdrawal.
+CTY is short for
+[Cato the Younger](https://en.wikipedia.org/wiki/Cato_the_Younger):
+HMRC's service was CATO, and a successor to Cato should be Cato the
+Younger — great-grandson of Cato the Elder, and remembered above all for
+stubborn incorruptibility in defence of institutions that were being taken
+away. A fitting patron for a tool that restores a public service after its
+withdrawal. The app itself goes only by CTY.
 
 ## What it does
 
