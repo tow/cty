@@ -32,9 +32,36 @@ const input: ReturnInput = {
   },
 };
 
-const prepared = await prepare(input, {
-  mode: "test-in-live", vendorId: "0000",
+const OPTIONS = {
+  mode: "test-in-live" as const, vendorId: "0000",
   productName: "CTY", productVersion: "0.0.1",
-});
+};
+
+const prepared = await prepare(input, OPTIONS);
 writeFileSync("dev/mock-hmrc/fixture-submission.xml", prepared.submissionXml);
 console.log("fixture written; IRmark", prepared.irmark);
+
+// Long first period: same company, 18-month period → two returns.
+const longInput: ReturnInput = {
+  ...input,
+  company: { ...input.company, periodStart: "2024-04-01", periodEnd: "2025-09-30" },
+  income: { turnover: 548_000_00, otherIncome: 5_480_00 },
+  capitalAllowances: {
+    mainPoolBroughtForward: 10_000_00,
+    additionsQualifyingForAIA: 20_000_00,
+    additionsInSecondPeriod: 8_000_00,
+    disposalProceeds: 0,
+  },
+  balanceSheet: {
+    current: {
+      fixedAssets: 30_000_00, debtors: 40_000_00, cashAtBankAndInHand: 400_000_00,
+      creditorsDueWithinOneYear: 50_000_00, creditorsDueAfterOneYear: 0,
+      calledUpShareCapital: 100_00, profitAndLossReserve: 419_900_00,
+    },
+  },
+};
+const preparedLong = await prepare(longInput, OPTIONS);
+for (let i = 0; i < preparedLong.parts.length; i++) {
+  writeFileSync(`dev/mock-hmrc/fixture-long-ap${i + 1}.xml`, preparedLong.parts[i]!.submissionXml);
+}
+console.log("long-period fixtures written;", preparedLong.parts.map((p) => p.irmark).join(", "));

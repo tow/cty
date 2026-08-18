@@ -44,3 +44,41 @@ async fn full_cycle_against_mock() {
         other => panic!("expected acceptance, got {other:?}"),
     }
 }
+
+/// A long first period of account files as TWO returns, sequentially — the
+/// app's exact behaviour. Both must clear the mock's independent IRmark,
+/// schema and business-rule checks and complete their own full cycles.
+#[tokio::test(flavor = "current_thread")]
+#[ignore = "needs dev/mock-hmrc/server.py running and generated fixtures"]
+async fn long_period_two_return_cycle() {
+    let client = reqwest::Client::new();
+    let mut correlation_ids = Vec::new();
+    for part in ["fixture-long-ap1.xml", "fixture-long-ap2.xml"] {
+        let xml = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../dev/mock-hmrc")
+                .join(part),
+        )
+        .expect("run scripts/gen-submission-fixture.ts first");
+
+        let outcome = govtalk::submit_cycle(
+            &client,
+            &xml,
+            "testuser",
+            "testpassword",
+            "HMRC-CT-CT600-TIL",
+            |ev| println!("{part}: {} {}", ev.state, ev.detail),
+        )
+        .await
+        .expect("cycle failed");
+
+        match outcome {
+            SubmissionOutcome::Accepted { correlation_id, .. } => {
+                assert!(!correlation_id.is_empty());
+                correlation_ids.push(correlation_id);
+            }
+            other => panic!("{part}: expected acceptance, got {other:?}"),
+        }
+    }
+    assert_ne!(correlation_ids[0], correlation_ids[1], "two distinct submissions");
+}
