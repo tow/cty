@@ -495,13 +495,23 @@ class GovTalkSubmissionError(GovTalkMessage):
 
         gte = ET.SubElement(gtd, "GovTalkErrors")
 
-        err = ET.SubElement(gte, "Error")
-
-        ET.SubElement(err, e_RaisedBy).text = "Gateway"
-        ET.SubElement(err, e_Number).text = self.get("error-number")
-        ET.SubElement(err, e_Type).text = self.get("error-type")
-        ET.SubElement(err, e_Text).text = self.get("error-text")
-        ET.SubElement(err, e_Location)
+        # Local modification: an "errors" param (list of dicts with number/
+        # type/text/location) emits one Error element each, as the live
+        # gateway does for multi-failure rejections. Single-error params
+        # remain the default behaviour.
+        errors = self.get("errors") or [{
+            "number": self.get("error-number"),
+            "type": self.get("error-type"),
+            "text": self.get("error-text"),
+            "location": None,
+        }]
+        for e in errors:
+            err = ET.SubElement(gte, "Error")
+            ET.SubElement(err, e_RaisedBy).text = "Gateway"
+            ET.SubElement(err, e_Number).text = e["number"]
+            ET.SubElement(err, e_Type).text = e["type"]
+            ET.SubElement(err, e_Text).text = e["text"]
+            ET.SubElement(err, e_Location).text = e.get("location")
               
     def create_sender_details(self, root):
         pass

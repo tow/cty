@@ -12,7 +12,7 @@ import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
 import { compute } from "../engine/compute.ts";
 import { validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
-import { mapErrorToField } from "./errormap.ts";
+import { explainError } from "../govtalk/rejections.ts";
 
 /** Software identity; vendor ID is issued by SDST on developer registration. */
 const VENDOR_ID = "0000";
@@ -489,15 +489,25 @@ function renderOutcome(): HTMLElement {
   } else if (outcome.state === "rejected") {
     div.append(h("div", { class: "status rejected" }, "HMRC rejected the return. Nothing was filed. The errors:"));
     for (const err of outcome.errors ?? []) {
-      const mapped = mapErrorToField(err);
+      const ex = explainError(err);
+      const shownText = err.text || ex.ruleText || "(no message)";
       const item = h("div", { class: "error-item" },
-        h("div", {}, `${err.number ? `[${err.number}] ` : ""}${err.text}`),
-        err.location ? h("div", { class: "loc" }, err.location) : "");
-      if (mapped) {
-        const go = h("button", { class: "secondary" }, `Go to ${mapped.label}`);
-        go.addEventListener("click", () => { step = mapped.step; prepared = null; outcome = null; render(); });
+        h("div", {}, `${err.number ? `[${err.number}] ` : ""}${shownText}`));
+      // HMRC's canonical rule text, when it adds to what the response said.
+      if (ex.ruleText && err.text && ex.ruleText !== err.text) {
+        item.append(h("div", { class: "muted" }, `Rule: ${ex.ruleText}`));
+      }
+      if (ex.guidance) item.append(h("div", { class: "muted" }, ex.guidance));
+      if (ex.boxes.length > 0) {
+        item.append(h("div", { class: "muted" }, `CT600 box${ex.boxes.length > 1 ? "es" : ""} ${ex.boxes.join(", ")}`));
+      }
+      if (ex.step !== undefined && ex.stepLabel) {
+        const target = ex.step;
+        const go = h("button", { class: "secondary" }, `Go to ${ex.stepLabel}`);
+        go.addEventListener("click", () => { step = target; prepared = null; outcome = null; render(); });
         item.append(go);
       }
+      if (err.location) item.append(h("div", { class: "loc" }, err.location));
       div.append(item);
     }
     div.append(h("p", { class: "muted" }, "Fix the inputs and submit again — a rejected return was never received, so resubmitting is safe."));
@@ -505,7 +515,10 @@ function renderOutcome(): HTMLElement {
     div.append(h("div", { class: "status gateway-error" },
       "Could not submit — this is a connection or sign-in problem, not an error in your return."));
     for (const err of outcome.errors ?? []) {
-      div.append(h("div", { class: "error-item" }, `${err.number ? `[${err.number}] ` : ""}${err.text}`));
+      const item = h("div", { class: "error-item" }, `${err.number ? `[${err.number}] ` : ""}${err.text}`);
+      const ex = explainError(err);
+      if (ex.guidance) item.append(h("div", { class: "muted" }, ex.guidance));
+      div.append(item);
     }
     div.append(h("p", { class: "muted" },
       "Check your Government Gateway user ID and password (the ones used for Corporation Tax online), and that HMRC's service is up."));

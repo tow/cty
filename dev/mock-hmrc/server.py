@@ -58,8 +58,26 @@ try:
         store_report=True,
     )
     print("Business rules loaded.")
+
+    # assert id -> (HMRC error code, English message), from the Schematron's
+    # own diagnostics, so rejections carry the codes the live gateway sends.
+    SCH_NS = {"sch": "http://purl.oclc.org/dsdl/schematron"}
+    _sch = lxml_ET.parse(os.path.join(SCHEMA_DIR, "CT-2014-v1-994.sch"))
+    _diags = {
+        d.get("id"): (d.text or "").strip()
+        for d in _sch.findall(".//sch:diagnostics/sch:diagnostic", SCH_NS)
+    }
+    assert_info = {}
+    for a in _sch.findall(".//sch:rule/sch:assert", SCH_NS):
+        refs = (a.get("diagnostics") or "").split()
+        code = next((_diags[r] for r in refs if r.startswith("errorCode.")), None)
+        text = next((_diags[r] for r in refs if r.startswith("transactional.en.")), None)
+        if code:
+            assert_info[a.get("id")] = (code, text or "")
+    print(f"Error-code table: {len(assert_info)} asserts mapped.")
 except Exception as e:
     business_rules = None
+    assert_info = {}
     print(f"Warning: business rules disabled: {e}")
 
 try:
@@ -208,13 +226,25 @@ class Api:
                 fails = business_rules.validation_report.findall(
                     ".//svrl:failed-assert", ns
                 )
-                first = " ".join("".join(fails[0].itertext()).split()) if fails else "?"
                 print(f"{len(fails)} business rule failures")
+                # One Error per failed assert, carrying the real HMRC error
+                # code and message from the Schematron diagnostics (§3.8).
+                errors = []
+                for f in fails[:25]:
+                    code, text = assert_info.get(f.get("id"), (None, None))
+                    if not text:
+                        text = " ".join("".join(f.itertext()).split())
+                    errors.append({
+                        "number": code or "3003",
+                        "type": "business",
+                        "text": text,
+                        "location": f.get("location"),
+                    })
                 resp = self.error_response(
-                    msg, "3003", f"Business rule failure ({len(fails)}): {first}"
+                    msg, "3003", f"Business rule failure ({len(fails)})"
                 )
-                # Business-type error so the app maps it to the form (§3.8)
                 resp.params["error-type"] = "business"
+                resp.params["errors"] = errors
                 return resp
 
         corr_id = "%X" % self.next_corr_id

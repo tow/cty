@@ -19,7 +19,7 @@ export interface BoxValue {
 }
 
 /** path (under CompanyTaxReturn, no ct: prefixes) → [box, label] */
-const BOX_MAP: Record<string, [string, string]> = {
+export const BOX_MAP: Record<string, [string, string]> = {
   "CompanyInformation/CompanyName": ["1", "Company name"],
   "CompanyInformation/RegistrationNumber": ["2", "Company registration number"],
   "CompanyInformation/Reference": ["3", "Tax reference (UTR)"],
