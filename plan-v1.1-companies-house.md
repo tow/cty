@@ -124,9 +124,13 @@ and asks CH for the timeline at kick-off.
 
 ### 3.4 WebFiling co-pilot (the pre-2028 interim) — **shipped early, in v1**
 
-Built August 2026 (src/ch/webfiling.ts + the review-step card): it has no
-dependency on anything else in this plan. Label wording remains to be
-calibrated against a real WebFiling walkthrough at the pilot filing.
+Built August 2026 as the app's step 6 (src/ch/webfiling.ts + the
+Companies House step): walk-along mode (one WebFiling screen at a time,
+per-line ticks, click-to-copy), a keep-on-top compact window mode for
+filing side-by-side with the browser, due-date and already-filed
+intelligence from the public register, and a mark-as-filed record saved
+with the return. Label wording remains to be calibrated against a real
+WebFiling walkthrough at the pilot filing.
 
 - A "File at Companies House" view that walks WebFiling's micro-accounts
   screens in order: for each screen, the field labels WebFiling shows and

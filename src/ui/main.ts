@@ -107,7 +107,7 @@ let outcomes: { label: string; outcome: any }[] = [];
 let submittingPart = "";
 let prepared: PreparedReturn | null = null;
 
-const STEPS = ["Company", "Income & expenses", "Allowances & losses", "Balance sheet", "Review & file"];
+const STEPS = ["Company", "Income & expenses", "Allowances & losses", "Balance sheet", "Review & file", "Companies House"];
 
 const app = document.getElementById("app")!;
 
@@ -630,7 +630,7 @@ function renderReview(): HTMLElement {
   });
 
   if (!prepared) {
-    container.append(prepareBtn, renderChCopilot());
+    container.append(prepareBtn);
     return container;
   }
 
@@ -681,48 +681,135 @@ function renderReview(): HTMLElement {
       "I understand that this software's authors accept no responsibility for errors in what is submitted."));
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), saveBtn, decl, renderSubmission()));
-  container.append(renderChCopilot());
   return container;
 }
 
 /**
- * WebFiling co-pilot: the same figures in Companies House WebFiling's
- * screen order, so the accounts filing there is transcription. The user
- * drives WebFiling with their own sign-in; nothing is automated.
+ * Step 6 — Companies House. A walk-along co-pilot for filing the accounts
+ * at WebFiling: one WebFiling screen at a time, figures in large type,
+ * per-line ticks, a keep-on-top compact mode, due-date intelligence from
+ * the public register, and a mark-as-filed record for the evidence bundle.
+ * The user drives WebFiling with their own sign-in; nothing is automated.
  */
-function renderChCopilot(): HTMLElement {
+let chWalkIndex = 0;
+const chTicked = new Set<string>();
+let miniMode = false;
+
+async function setMiniMode(on: boolean): Promise<void> {
+  miniMode = on;
+  document.body.classList.toggle("mini", on);
+  try {
+    const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+    const win = getCurrentWindow();
+    await win.setAlwaysOnTop(on);
+    await win.setSize(on ? new LogicalSize(430, 760) : new LogicalSize(1080, 800));
+  } catch {
+    /* plain browser: CSS-only compact mode */
+  }
+  render();
+}
+
+function chIntel(): HTMLElement {
+  const wrap = h("div", {});
+  const p = chCheck?.profile;
+  if (!p) {
+    wrap.append(h("p", { class: "muted" },
+      "Enter your company number on the Company step and the register's expected dates will show here."));
+    return wrap;
+  }
+  if (p.lastAccountsMadeUpTo === state.company.periodEnd) {
+    wrap.append(h("div", { class: "finding warning" },
+      `The register already shows accounts made up to ${p.lastAccountsMadeUpTo} — these accounts may already have been filed.`));
+  } else if (p.nextAccountsDueBy) {
+    const overdue = p.nextAccountsDueBy < new Date().toISOString().slice(0, 10);
+    wrap.append(h("div", { class: `finding ${overdue ? "warning" : "ok"}` },
+      `Companies House expects these accounts by ${p.nextAccountsDueBy}${overdue ? " — that date has passed; file as soon as possible (late filing penalties apply)" : ""}.`));
+  }
+  return wrap;
+}
+
+function renderCompaniesHouse(): HTMLElement {
+  const container = h("div", {});
+  const groups = webfilingFigures(state);
+  if (chWalkIndex >= groups.length) chWalkIndex = groups.length - 1;
   const copyText = (pence: number) =>
     pence % 100 === 0 ? String(pence / 100) : (pence / 100).toFixed(2);
-  const body = h("div", {},
+
+  // Header card: what this is, register intelligence, filed state, mini mode.
+  const head = h("div", { class: "card" },
+    h("h2", {}, "File your accounts at Companies House"),
     h("p", { class: "muted" },
-      "Your accounts also need filing at Companies House. Sign in to WebFiling as usual " +
-        "and choose micro-entity accounts — then type these figures in the order the screens " +
-        "ask for them. Click any amount to copy it."));
-  for (const group of webfilingFigures(state)) {
-    const table = h("table", { class: "comp" });
-    for (const r of group.rows) {
-      const valueCell = h("td", { class: "num" });
-      if (r.pence !== undefined) {
-        const btn = h("button", { class: "copyable", title: "Click to copy" }, gbp(r.pence));
-        btn.addEventListener("click", () => {
-          void navigator.clipboard?.writeText(copyText(r.pence!));
-          btn.classList.add("copied");
-          setTimeout(() => btn.classList.remove("copied"), 800);
-        });
-        valueCell.append(btn);
-      }
-      table.append(h("tr", {},
-        h("td", {}, r.label, r.note ? h("div", { class: "muted" }, r.note) : ""),
-        valueCell));
-    }
-    body.append(h("h2", {}, group.screen), table);
+      "Your accounts also need filing at Companies House — sign in to WebFiling as usual and " +
+        "choose micro-entity accounts. This page walks the WebFiling screens in order with your " +
+        "figures ready to copy. Nothing is sent from here."),
+    chIntel());
+  const mini = h("button", { class: "secondary" },
+    miniMode ? "Restore full window" : "Keep on top beside your browser");
+  mini.addEventListener("click", () => void setMiniMode(!miniMode));
+  head.append(mini);
+  if (state.companiesHouse) {
+    head.append(h("div", { class: "status accepted" },
+      `Recorded as filed at Companies House on ${state.companiesHouse.accountsFiledOn} (${state.companiesHouse.method}). This is saved with your return.`));
+    const undo = h("button", { class: "secondary" }, "Undo");
+    undo.addEventListener("click", () => { delete state.companiesHouse; render(); });
+    head.append(undo);
   }
-  body.append(h("p", { class: "muted" },
+  container.append(head);
+
+  // Walk-along card: one WebFiling screen at a time.
+  const g = groups[chWalkIndex]!;
+  const walk = h("div", { class: "card walk" },
+    h("p", { class: "muted" }, `Screen ${chWalkIndex + 1} of ${groups.length}`),
+    h("h2", {}, g.screen));
+  g.rows.forEach((r, ri) => {
+    const key = `${chWalkIndex}:${ri}`;
+    const tick = h("input", { type: "checkbox", id: `walk-${key}` }) as HTMLInputElement;
+    tick.checked = chTicked.has(key);
+    tick.addEventListener("change", () => {
+      if (tick.checked) chTicked.add(key); else chTicked.delete(key);
+    });
+    const row = h("div", { class: "walk-row" }, tick,
+      h("label", { for: `walk-${key}` }, r.label,
+        r.note ? h("div", { class: "muted" }, r.note) : ""));
+    if (r.pence !== undefined) {
+      const btn = h("button", { class: "copyable walk-value", title: "Click to copy" }, gbp(r.pence));
+      btn.addEventListener("click", () => {
+        void navigator.clipboard?.writeText(copyText(r.pence!));
+        btn.classList.add("copied");
+        setTimeout(() => btn.classList.remove("copied"), 800);
+      });
+      row.append(btn);
+    }
+    walk.append(row);
+  });
+  const nav2 = h("div", { class: "step-actions" });
+  if (chWalkIndex > 0) {
+    const back = h("button", { class: "secondary" }, "Back");
+    back.addEventListener("click", () => { chWalkIndex--; render(); });
+    nav2.append(back);
+  }
+  nav2.append(h("span", { class: "spacer" }));
+  if (chWalkIndex < groups.length - 1) {
+    const next = h("button", { class: "primary" }, `Next: ${groups[chWalkIndex + 1]!.screen}`);
+    next.addEventListener("click", () => { chWalkIndex++; render(); });
+    nav2.append(next);
+  } else if (!state.companiesHouse) {
+    const done = h("button", { class: "primary" }, "Mark as filed at Companies House");
+    done.addEventListener("click", () => {
+      state.companiesHouse = {
+        accountsFiledOn: new Date().toISOString().slice(0, 10),
+        method: "WebFiling",
+      };
+      if (miniMode) void setMiniMode(false); else render();
+    });
+    nav2.append(done);
+  }
+  walk.append(nav2);
+  container.append(walk);
+  container.append(h("p", { class: "muted" },
     "Screen wording on WebFiling may differ slightly; the figures map one to one. " +
-      "From April 2028 accounts must be filed by software and this step will move into the app."));
-  return h("div", { class: "card" },
-    h("details", { class: "doc" },
-      h("summary", {}, "File your accounts at Companies House (WebFiling guide)"), body));
+      "From April 2028 accounts must be filed by software and this step will file directly from the app."));
+  return container;
 }
 
 let testInLive = true;
@@ -898,7 +985,7 @@ async function loadReturn(): Promise<void> {
 
 // ---------- shell ----------
 
-const RENDERERS = [renderCompany, renderIncome, renderAllowances, renderBalanceSheet, renderReview];
+const RENDERERS = [renderCompany, renderIncome, renderAllowances, renderBalanceSheet, renderReview, renderCompaniesHouse];
 
 // ---------- first-run notice, help & about ----------
 
@@ -980,6 +1067,11 @@ let endpointBanner = "";
 let endpointIsTest = false;
 
 function render(): void {
+  // Compact keep-on-top mode belongs to the Companies House step only.
+  if (miniMode && step !== 5) {
+    void setMiniMode(false);
+    return;
+  }
   errorSlots.clear();
   app.replaceChildren();
   app.append(

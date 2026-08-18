@@ -110,4 +110,9 @@ export interface ReturnInput {
   capitalAllowances: CapitalAllowancesInput;
   losses: LossesInput;
   balanceSheet: BalanceSheetInput;
+  /** Record of the Companies House accounts filing, once the user marks it done. */
+  companiesHouse?: {
+    accountsFiledOn: ISODate;
+    method: string;
+  };
 }
