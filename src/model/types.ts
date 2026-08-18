@@ -67,8 +67,17 @@ export interface CapitalAllowancesInput {
   mainPoolBroughtForward: Pence;
   /** Additions qualifying for Annual Investment Allowance */
   additionsQualifyingForAIA: Pence;
+  /**
+   * When a long first period of account is split into two CT accounting
+   * periods: the part of the AIA additions incurred in the SECOND period
+   * (capital allowances follow actual dates, not time apportionment).
+   * Absent or 0 otherwise; never more than the additions total.
+   */
+  additionsInSecondPeriod?: Pence;
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
+  /** As additionsInSecondPeriod, for disposal proceeds. */
+  disposalsInSecondPeriod?: Pence;
 }
 
 export interface LossesInput {

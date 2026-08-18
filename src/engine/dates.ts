@@ -68,3 +68,34 @@ export function longerThanTwelveMonths(start: ISODate, end: ISODate): boolean {
   // A 12-month period ending the day before the anniversary is the maximum.
   return parseISO(end).getTime() >= limit.getTime();
 }
+
+/** True if [start, end] is longer than eighteen calendar months. */
+export function longerThanEighteenMonths(start: ISODate, end: ISODate): boolean {
+  const s = parseISO(start);
+  const limit = new Date(Date.UTC(s.getUTCFullYear() + 1, s.getUTCMonth() + 6, s.getUTCDate()));
+  return parseISO(end).getTime() >= limit.getTime();
+}
+
+export interface DateRange {
+  start: ISODate;
+  end: ISODate;
+}
+
+/**
+ * Split a long period of account (over 12, up to 18 months) into its two CT
+ * accounting periods: the first exactly 12 calendar months, the second the
+ * remainder. Uses the same anniversary rule as longerThanTwelveMonths, so a
+ * period is long exactly when it splits.
+ */
+export function splitFirstPeriod(start: ISODate, end: ISODate): { ap1: DateRange; ap2: DateRange } {
+  if (!longerThanTwelveMonths(start, end)) {
+    throw new Error("Period is not longer than 12 months");
+  }
+  const s = parseISO(start);
+  const anniversary = new Date(Date.UTC(s.getUTCFullYear() + 1, s.getUTCMonth(), s.getUTCDate()));
+  const ap1End = iso(new Date(anniversary.getTime() - DAY_MS));
+  return {
+    ap1: { start, end: ap1End },
+    ap2: { start: iso(anniversary), end },
+  };
+}

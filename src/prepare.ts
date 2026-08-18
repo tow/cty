@@ -4,8 +4,9 @@
  * GovTalk submission (minus credentials, with the final IRmark).
  */
 
-import type { ReturnInput } from "./model/types.ts";
+import type { ISODate, ReturnInput } from "./model/types.ts";
 import { compute, type Computation } from "./engine/compute.ts";
+import { computeLongPeriod, isLongPeriod } from "./engine/longPeriod.ts";
 import { validate, type Finding } from "./engine/refusals.ts";
 import { buildAccounts } from "./docs/accounts.ts";
 import { buildComputations } from "./docs/computations.ts";
@@ -20,16 +21,35 @@ import {
   type EnvelopeConfig,
 } from "./govtalk/envelope.ts";
 
-export interface PreparedReturn {
+/** One CT600 return: a long period of account prepares two of these. */
+export interface PreparedPart {
+  /** Empty for an ordinary single-period return */
+  label: string;
+  periodStart: ISODate;
+  periodEnd: ISODate;
   computation: Computation;
-  findings: Finding[];
+  computationsHtml: string;
   /** Every populated CT600 box, in form order, for the review screen */
   boxes: BoxValue[];
-  accountsHtml: string;
-  computationsHtml: string;
   /** The CT600 IRenvelope alone (for review), without IRmark */
   ct600Xml: string;
   /** Byte-final GovTalk submission, credentials empty, IRmark stamped */
+  submissionXml: string;
+  irmark: string;
+}
+
+export interface PreparedReturn {
+  findings: Finding[];
+  /** One set of accounts covering the whole period of account */
+  accountsHtml: string;
+  /** One entry per CT600 to file: one normally, two for a long first period */
+  parts: PreparedPart[];
+  /** Whole-period computation (equals parts[0]'s for a single period) */
+  computation: Computation;
+  // Convenience aliases for the single-return case (= parts[0]).
+  boxes: BoxValue[];
+  computationsHtml: string;
+  ct600Xml: string;
   submissionXml: string;
   irmark: string;
 }
@@ -74,13 +94,47 @@ export async function prepare(
     throw new RefusalError(findings);
   }
 
-  const computation = compute(input);
-  const accountsHtml = buildAccounts(input, computation);
-  const computationsHtml = buildComputations(input, computation);
-  const attachments = {
-    accountsBase64: toBase64(accountsHtml),
-    computationsBase64: toBase64(computationsHtml),
-  };
+  // A long first period of account is two CT accounting periods: two
+  // returns, one set of accounts (attached to the first; the second cites
+  // HMRC's "submitted with accompanying return" reason).
+  interface PartSpec {
+    label: string;
+    apInput: ReturnInput;
+    computation: Computation;
+    withAccounts: boolean;
+    returnOptions: { multipleReturns?: boolean; accounts?: "this-period" | "different-period" | "with-accompanying-return" };
+  }
+  let specs: PartSpec[];
+  let wholePeriod: Computation;
+  if (isLongPeriod(input)) {
+    const lp = computeLongPeriod(input);
+    wholePeriod = lp.combined;
+    specs = [
+      {
+        label: lp.parts[0].label,
+        apInput: lp.parts[0].input,
+        computation: lp.parts[0].computation,
+        withAccounts: true,
+        returnOptions: { multipleReturns: true, accounts: "different-period" },
+      },
+      {
+        label: lp.parts[1].label,
+        apInput: lp.parts[1].input,
+        computation: lp.parts[1].computation,
+        withAccounts: false,
+        returnOptions: { multipleReturns: true, accounts: "with-accompanying-return" },
+      },
+    ];
+  } else {
+    const computation = compute(input);
+    wholePeriod = computation;
+    specs = [
+      { label: "", apInput: input, computation, withAccounts: true, returnOptions: {} },
+    ];
+  }
+
+  const accountsHtml = buildAccounts(input, wholePeriod);
+  const accountsBase64 = toBase64(accountsHtml);
 
   const config: EnvelopeConfig = {
     messageClass: options.mode === "live" ? CLASS_LIVE : CLASS_TEST_IN_LIVE,
@@ -91,21 +145,42 @@ export async function prepare(
     gatewayTest: options.gatewayTest ? "1" : "0",
   };
 
-  const submissionXml = await buildSubmissionXml(config, (irmark) =>
-    el("Body", {}, buildIRenvelope(input, computation, attachments, irmark)),
-  );
-  const irmark = /<ct:IRmark Type="generic">([^<]+)<\/ct:IRmark>/.exec(submissionXml)![1]!;
+  const parts: PreparedPart[] = [];
+  for (const spec of specs) {
+    const computationsHtml = buildComputations(spec.apInput, spec.computation);
+    const attachments = {
+      computationsBase64: toBase64(computationsHtml),
+      ...(spec.withAccounts ? { accountsBase64 } : {}),
+    };
+    const submissionXml = await buildSubmissionXml(config, (irmark) =>
+      el("Body", {}, buildIRenvelope(spec.apInput, spec.computation, attachments, irmark, spec.returnOptions)),
+    );
+    const irmark = /<ct:IRmark Type="generic">([^<]+)<\/ct:IRmark>/.exec(submissionXml)![1]!;
+    const envelope = buildIRenvelope(spec.apInput, spec.computation, attachments, undefined, spec.returnOptions);
+    parts.push({
+      label: spec.label,
+      periodStart: spec.apInput.company.periodStart,
+      periodEnd: spec.apInput.company.periodEnd,
+      computation: spec.computation,
+      computationsHtml,
+      boxes: extractBoxes(envelope),
+      ct600Xml: serializeDocument({ ...envelope, attrs: { "xmlns:ct": CT_NS } }),
+      submissionXml,
+      irmark,
+    });
+  }
 
-  const envelope = buildIRenvelope(input, computation, attachments);
+  const first = parts[0]!;
   return {
-    computation,
     findings,
-    boxes: extractBoxes(envelope),
     accountsHtml,
-    computationsHtml,
-    ct600Xml: serializeDocument({ ...envelope, attrs: { "xmlns:ct": CT_NS } }),
-    submissionXml,
-    irmark,
+    parts,
+    computation: wholePeriod,
+    boxes: first.boxes,
+    computationsHtml: first.computationsHtml,
+    ct600Xml: first.ct600Xml,
+    submissionXml: first.submissionXml,
+    irmark: first.irmark,
   };
 }
 

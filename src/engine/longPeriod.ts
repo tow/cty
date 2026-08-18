@@ -1,0 +1,156 @@
+/**
+ * Long first accounting period (plan §1 stretch goal): a period of account
+ * over 12 months (up to 18) is one set of accounts but TWO Corporation Tax
+ * accounting periods — the first exactly 12 months, the second the
+ * remainder. Each AP gets its own CT600 and computations.
+ *
+ * Apportionment follows standard practice:
+ * - P&L items (income, expenses, depreciation) are time-apportioned by days,
+ *   pence-exact (AP1 rounds, AP2 takes the remainder);
+ * - capital allowances are computed separately per AP: additions and
+ *   disposals fall in the AP they actually occurred in (user-allocated),
+ *   AIA and WDA prorate per AP length inside compute(), and the pool's
+ *   written-down value chains AP1 → AP2;
+ * - losses brought forward apply in AP1 first; AP1's carry-forward becomes
+ *   AP2's brought-forward.
+ */
+
+import type { Pence, ReturnInput } from "../model/types.ts";
+import { compute, type Computation } from "./compute.ts";
+import { daysInclusive, longerThanTwelveMonths, splitFirstPeriod } from "./dates.ts";
+
+export interface PeriodPart {
+  label: string;
+  /** Synthetic per-AP input the computation was produced from */
+  input: ReturnInput;
+  computation: Computation;
+}
+
+export interface LongPeriodComputation {
+  parts: [PeriodPart, PeriodPart];
+  totalCorporationTaxDue: Pence;
+  /** Pool and losses leaving the second period, for next year */
+  mainPoolCarriedForward: Pence;
+  lossesCarriedForward: Pence;
+  /**
+   * Whole-period view for the (single) accounts document and summary
+   * display: flow figures summed across the two APs, opening positions from
+   * AP1, closing positions from AP2.
+   */
+  combined: Computation;
+}
+
+function combine(a: Computation, b: Computation): Computation {
+  return {
+    periodDays: a.periodDays + b.periodDays,
+    turnover: a.turnover + b.turnover,
+    otherIncome: a.otherIncome + b.otherIncome,
+    totalExpenses: a.totalExpenses + b.totalExpenses,
+    profitPerAccountsBeforeTax: a.profitPerAccountsBeforeTax + b.profitPerAccountsBeforeTax,
+    depreciationAddedBack: a.depreciationAddedBack + b.depreciationAddedBack,
+    otherDisallowables: a.otherDisallowables + b.otherDisallowables,
+    totalAddBacks: a.totalAddBacks + b.totalAddBacks,
+    nonTradeIncomeDeducted: a.nonTradeIncomeDeducted + b.nonTradeIncomeDeducted,
+    tradingProfitBeforeCapitalAllowances:
+      a.tradingProfitBeforeCapitalAllowances + b.tradingProfitBeforeCapitalAllowances,
+    aiaClaimed: a.aiaClaimed + b.aiaClaimed,
+    mainPoolAfterAdditionsAndDisposals:
+      a.mainPoolAfterAdditionsAndDisposals + b.mainPoolAfterAdditionsAndDisposals,
+    balancingCharge: a.balancingCharge + b.balancingCharge,
+    wdaClaimed: a.wdaClaimed + b.wdaClaimed,
+    totalCapitalAllowances: a.totalCapitalAllowances + b.totalCapitalAllowances,
+    mainPoolCarriedForward: b.mainPoolCarriedForward,
+    tradingProfit: a.tradingProfit + b.tradingProfit,
+    tradingLossArising: a.tradingLossArising + b.tradingLossArising,
+    lossesBroughtForward: a.lossesBroughtForward,
+    lossesUsed: a.lossesUsed + b.lossesUsed,
+    lossesCarriedForward: b.lossesCarriedForward,
+    nonTradingProfits: a.nonTradingProfits + b.nonTradingProfits,
+    taxableTotalProfits: a.taxableTotalProfits + b.taxableTotalProfits,
+    fyParts: [...a.fyParts, ...b.fyParts],
+    totalMarginalRelief: a.totalMarginalRelief + b.totalMarginalRelief,
+    corporationTaxDue: a.corporationTaxDue + b.corporationTaxDue,
+    profitAfterTax: a.profitAfterTax + b.profitAfterTax,
+  };
+}
+
+export function isLongPeriod(input: ReturnInput): boolean {
+  return longerThanTwelveMonths(input.company.periodStart, input.company.periodEnd);
+}
+
+export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
+  const { ap1, ap2 } = splitFirstPeriod(input.company.periodStart, input.company.periodEnd);
+  const totalDays = daysInclusive(input.company.periodStart, input.company.periodEnd);
+  const ap1Days = daysInclusive(ap1.start, ap1.end);
+  const f = ap1Days / totalDays;
+
+  // Pence-exact day apportionment: AP1 rounds, AP2 takes the remainder.
+  const ap1Share = (v: Pence): Pence => Math.round(v * f);
+  const split = (v: Pence): [Pence, Pence] => {
+    const a = ap1Share(v);
+    return [a, v - a];
+  };
+  const splitEntry = (e: { total: Pence; disallowable: Pence }, idx: 0 | 1) => ({
+    total: split(e.total)[idx],
+    disallowable: split(e.disallowable)[idx],
+  });
+
+  const ca = input.capitalAllowances;
+  const additions2 = ca.additionsInSecondPeriod ?? 0;
+  const disposals2 = ca.disposalsInSecondPeriod ?? 0;
+
+  const partInput = (idx: 0 | 1, dates: { start: string; end: string }): ReturnInput => ({
+    ...input,
+    company: { ...input.company, periodStart: dates.start, periodEnd: dates.end },
+    income: {
+      turnover: split(input.income.turnover)[idx],
+      otherIncome: split(input.income.otherIncome)[idx],
+    },
+    expenses: {
+      costOfSales: splitEntry(input.expenses.costOfSales, idx),
+      staffCosts: splitEntry(input.expenses.staffCosts, idx),
+      premisesCosts: splitEntry(input.expenses.premisesCosts, idx),
+      repairsAndMaintenance: splitEntry(input.expenses.repairsAndMaintenance, idx),
+      generalAdmin: splitEntry(input.expenses.generalAdmin, idx),
+      motorAndTravel: splitEntry(input.expenses.motorAndTravel, idx),
+      advertising: splitEntry(input.expenses.advertising, idx),
+      legalAndProfessional: splitEntry(input.expenses.legalAndProfessional, idx),
+      bankChargesAndInterest: splitEntry(input.expenses.bankChargesAndInterest, idx),
+      depreciationAndDisposalLosses: split(input.expenses.depreciationAndDisposalLosses)[idx],
+      otherExpenses: splitEntry(input.expenses.otherExpenses, idx),
+    },
+    capitalAllowances:
+      idx === 0
+        ? {
+            mainPoolBroughtForward: ca.mainPoolBroughtForward,
+            additionsQualifyingForAIA: ca.additionsQualifyingForAIA - additions2,
+            disposalProceeds: ca.disposalProceeds - disposals2,
+          }
+        : {
+            // Brought-forward pool is patched in below once AP1 is computed.
+            mainPoolBroughtForward: 0,
+            additionsQualifyingForAIA: additions2,
+            disposalProceeds: disposals2,
+          },
+    losses: { broughtForward: idx === 0 ? input.losses.broughtForward : 0 },
+  });
+
+  const input1 = partInput(0, ap1);
+  const comp1 = compute(input1);
+
+  const input2 = partInput(1, ap2);
+  input2.capitalAllowances.mainPoolBroughtForward = comp1.mainPoolCarriedForward;
+  input2.losses.broughtForward = comp1.lossesCarriedForward;
+  const comp2 = compute(input2);
+
+  return {
+    parts: [
+      { label: `First period (${ap1.start} to ${ap1.end})`, input: input1, computation: comp1 },
+      { label: `Second period (${ap2.start} to ${ap2.end})`, input: input2, computation: comp2 },
+    ],
+    totalCorporationTaxDue: comp1.corporationTaxDue + comp2.corporationTaxDue,
+    mainPoolCarriedForward: comp2.mainPoolCarriedForward,
+    lossesCarriedForward: comp2.lossesCarriedForward,
+    combined: combine(comp1, comp2),
+  };
+}

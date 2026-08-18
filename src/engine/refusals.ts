@@ -5,7 +5,12 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
-import { longerThanTwelveMonths, parseISO } from "./dates.ts";
+import {
+  longerThanEighteenMonths,
+  longerThanTwelveMonths,
+  parseISO,
+  splitFirstPeriod,
+} from "./dates.ts";
 import { EARLIEST_SUPPORTED_FY } from "./financialYears.ts";
 
 export interface Finding {
@@ -76,12 +81,21 @@ export function validate(input: ReturnInput): Finding[] {
     const end = parseISO(c.periodEnd);
     if (end < start) {
       err("company.periodEnd", "The accounting period ends before it starts.");
-    } else if (longerThanTwelveMonths(c.periodStart, c.periodEnd)) {
+    } else if (longerThanEighteenMonths(c.periodStart, c.periodEnd)) {
       err(
         "company.periodEnd",
-        "This tool cannot yet handle accounting periods longer than 12 months. " +
-          "A long first period needs two returns — this is planned, but for now use " +
-          "commercial software or an accountant.",
+        "This period is longer than 18 months, which a period of account cannot be. " +
+          "Check the dates against your incorporation letter and accounting reference date.",
+      );
+    } else if (longerThanTwelveMonths(c.periodStart, c.periodEnd)) {
+      const { ap1, ap2 } = splitFirstPeriod(c.periodStart, c.periodEnd);
+      warn(
+        "company.periodEnd",
+        `A period longer than 12 months is filed as TWO Corporation Tax returns: ` +
+          `${ap1.start} to ${ap1.end}, and ${ap2.start} to ${ap2.end}. This tool prepares ` +
+          `and submits both from these figures, with one set of accounts. Profits are ` +
+          `apportioned by days; equipment purchases are allocated to the period they ` +
+          `were bought in (see the capital allowances step).`,
       );
     }
     if (start < parseISO(`${EARLIEST_SUPPORTED_FY}-04-01`)) {
@@ -129,6 +143,23 @@ export function validate(input: ReturnInput): Finding[] {
   const ca = input.capitalAllowances;
   if (ca.mainPoolBroughtForward < 0 || ca.additionsQualifyingForAIA < 0 || ca.disposalProceeds < 0) {
     err("capitalAllowances", "Amounts cannot be negative.");
+  }
+  const additions2 = ca.additionsInSecondPeriod ?? 0;
+  const disposals2 = ca.disposalsInSecondPeriod ?? 0;
+  if (additions2 < 0 || disposals2 < 0) {
+    err("capitalAllowances", "Amounts cannot be negative.");
+  }
+  if (additions2 > ca.additionsQualifyingForAIA) {
+    err(
+      "capitalAllowances",
+      "The equipment bought in the second period cannot exceed the total equipment bought.",
+    );
+  }
+  if (disposals2 > ca.disposalProceeds) {
+    err(
+      "capitalAllowances",
+      "The disposal proceeds in the second period cannot exceed the total disposal proceeds.",
+    );
   }
   if (input.losses.broughtForward < 0) {
     err("losses.broughtForward", "Amounts cannot be negative.");

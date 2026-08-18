@@ -15,6 +15,17 @@ import { validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
 import { compareWithInput, parseCompanyPage, type ChNote, type CompanyProfile } from "../ch/lookup.ts";
+import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
+import type { Computation } from "../engine/compute.ts";
+
+/** True when the entered dates parse and describe a long (>12mo) period. */
+function stateIsLong(): boolean {
+  try {
+    return isLongPeriod(state);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Software identity. The vendor ID is issued by SDST to each registered
@@ -81,7 +92,8 @@ let step = 0;
 let confirmed = false;
 let submitting = false;
 let submissionState = "";
-let outcome: any = null;
+let outcomes: { label: string; outcome: any }[] = [];
+let submittingPart = "";
 let prepared: PreparedReturn | null = null;
 
 const STEPS = ["Company", "Income & expenses", "Allowances & losses", "Balance sheet", "Review & file"];
@@ -418,6 +430,20 @@ function renderAllowances(): HTMLElement {
       labelled("Main pool written-down value brought forward (£)", moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v)), "capitalAllowances.mainPoolBroughtForward"),
       labelled("Equipment bought this period qualifying for AIA (£)", moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v)), "capitalAllowances.additionsQualifyingForAIA"),
       labelled("Proceeds from selling pool assets (£)", moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v)), "capitalAllowances.disposalProceeds"),
+      ...(stateIsLong()
+        ? [
+            h("p", { class: "muted" },
+              "Your period is longer than 12 months, so it is filed as two returns. " +
+                "Capital allowances follow the date of purchase — say how much of the " +
+                "above falls in the second (final) part of the period."),
+            labelled("Of the equipment bought: amount bought in the second period (£)",
+              moneyInput(() => ca.additionsInSecondPeriod ?? 0, (v) => (ca.additionsInSecondPeriod = v)),
+              "capitalAllowances.additionsInSecondPeriod"),
+            labelled("Of the disposal proceeds: amount sold in the second period (£)",
+              moneyInput(() => ca.disposalsInSecondPeriod ?? 0, (v) => (ca.disposalsInSecondPeriod = v)),
+              "capitalAllowances.disposalsInSecondPeriod"),
+          ]
+        : []),
       fieldErrorSlot("capitalAllowances"),
     ),
     h("div", { class: "card" },
@@ -497,25 +523,42 @@ function renderReview(): HTMLElement {
     return container;
   }
 
-  const comp = compute(state);
-  const table = h(
-    "table",
-    { class: "comp" },
-    compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
-    compRow("Add back: depreciation and disallowables", comp.totalAddBacks),
-    compRow("Less: non-trade income", -comp.nonTradeIncomeDeducted),
-    compRow("Capital allowances", -comp.totalCapitalAllowances),
-    compRow("Trading profit", comp.tradingProfit),
-    compRow("Losses brought forward used", -comp.lossesUsed),
-    compRow("Non-trading income (interest)", comp.nonTradingProfits),
-    compRow("Taxable total profits", comp.taxableTotalProfits, "total"),
-    ...comp.fyParts.map((p) =>
-      compRow(`FY${p.fy}: ${gbp(p.profits)} at ${(p.rateApplied * 100).toFixed(0)}%`, p.taxBeforeMarginalRelief),
-    ),
-    compRow("Marginal relief", -comp.totalMarginalRelief),
-    compRow("Corporation tax due", comp.corporationTaxDue, "total"),
-  );
-  container.append(h("div", { class: "card" }, h("h2", {}, "Computation"), table));
+  const compTable = (comp: Computation) =>
+    h(
+      "table",
+      { class: "comp" },
+      compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
+      compRow("Add back: depreciation and disallowables", comp.totalAddBacks),
+      compRow("Less: non-trade income", -comp.nonTradeIncomeDeducted),
+      compRow("Capital allowances", -comp.totalCapitalAllowances),
+      compRow("Trading profit", comp.tradingProfit),
+      compRow("Losses brought forward used", -comp.lossesUsed),
+      compRow("Non-trading income (interest)", comp.nonTradingProfits),
+      compRow("Taxable total profits", comp.taxableTotalProfits, "total"),
+      ...comp.fyParts.map((p) =>
+        compRow(`FY${p.fy}: ${gbp(p.profits)} at ${(p.rateApplied * 100).toFixed(0)}%`, p.taxBeforeMarginalRelief),
+      ),
+      compRow("Marginal relief", -comp.totalMarginalRelief),
+      compRow("Corporation tax due", comp.corporationTaxDue, "total"),
+    );
+
+  if (stateIsLong()) {
+    const lp = computeLongPeriod(state);
+    const card = h("div", { class: "card" }, h("h2", {}, "Computation"),
+      h("p", { class: "muted" },
+        "This long period is two Corporation Tax accounting periods — one return each, one set of accounts."));
+    for (const part of lp.parts) {
+      card.append(h("h2", {}, part.label), compTable(part.computation));
+    }
+    card.append(
+      h("h2", {}, "Whole period"),
+      h("table", { class: "comp" },
+        compRow("Total corporation tax due", lp.totalCorporationTaxDue, "total")),
+    );
+    container.append(card);
+  } else {
+    container.append(h("div", { class: "card" }, h("h2", {}, "Computation"), compTable(compute(state))));
+  }
 
   const prepareBtn = h("button", { class: "primary" }, "Generate documents") as HTMLButtonElement;
   prepareBtn.addEventListener("click", async () => {
@@ -539,27 +582,31 @@ function renderReview(): HTMLElement {
 
   // Document previews in sandboxed iframes: no scripts, no IPC.
   const docs = h("div", { class: "card" }, h("h2", {}, "Documents"));
-  for (const [title, html] of [
-    ["Accounts (iXBRL)", prepared.accountsHtml],
-    ["Computations (iXBRL)", prepared.computationsHtml],
-  ] as const) {
+  const docFrame = (title: string, html: string) => {
     const frame = h("iframe", { sandbox: "" }) as HTMLIFrameElement;
     frame.srcdoc = html;
-    docs.append(h("details", { class: "doc" }, h("summary", {}, title), frame));
+    return h("details", { class: "doc" }, h("summary", {}, title), frame);
+  };
+  docs.append(docFrame("Accounts (iXBRL)", prepared.accountsHtml));
+  const multi = prepared.parts.length > 1;
+  for (const part of prepared.parts) {
+    const tag = multi ? ` — ${part.label}` : "";
+    docs.append(docFrame(`Computations (iXBRL)${tag}`, part.computationsHtml));
+    const boxTable = h(
+      "table",
+      { class: "comp" },
+      h("tr", {}, h("td", { class: "muted" }, "Box"), h("td", { class: "muted" }, ""), h("td", { class: "muted num" }, "Value")),
+      ...part.boxes.map((b) =>
+        h("tr", {}, h("td", {}, b.box), h("td", {}, b.label), h("td", { class: "num" }, b.value)),
+      ),
+    );
+    docs.append(
+      h("details", { class: "doc", ...(multi ? {} : { open: "" }) },
+        h("summary", {}, `CT600${tag} — every box as HMRC will receive it`), boxTable),
+    );
+    docs.append(h("p", { class: "muted" },
+      `IRmark${tag}: ${part.irmark} — the tamper-evident fingerprint of this submission; HMRC's acceptance will echo it back. It is stamped inside the saved submission file.`));
   }
-  const boxTable = h(
-    "table",
-    { class: "comp" },
-    h("tr", {}, h("td", { class: "muted" }, "Box"), h("td", { class: "muted" }, ""), h("td", { class: "muted num" }, "Value")),
-    ...prepared.boxes.map((b) =>
-      h("tr", {}, h("td", {}, b.box), h("td", {}, b.label), h("td", { class: "num" }, b.value)),
-    ),
-  );
-  docs.append(
-    h("details", { class: "doc", open: "" }, h("summary", {}, "CT600 — every box as HMRC will receive it"), boxTable),
-  );
-  docs.append(h("p", { class: "muted" },
-    `IRmark: ${prepared.irmark} — the tamper-evident fingerprint of this submission; HMRC's acceptance will echo it back. It is stamped inside the saved submission.xml.`));
   container.append(docs);
 
   // Save bundle + declaration + submit
@@ -569,9 +616,10 @@ function renderReview(): HTMLElement {
   const check = h("input", { type: "checkbox", id: "confirm" }) as HTMLInputElement;
   check.checked = confirmed;
   check.addEventListener("change", () => { confirmed = check.checked; render(); });
+  const returnsWord = prepared.parts.length > 1 ? "both returns" : "this return";
   const decl = h("div", { class: "confirm" }, check,
     h("label", { for: "confirm" },
-      "I have checked this return, the accounts and the computations, and confirm they are correct and complete. I understand I am submitting my own company's return and am responsible for its accuracy."));
+      `I have checked ${returnsWord}, the accounts and the computations, and confirm they are correct and complete. I understand I am submitting my own company's return and am responsible for its accuracy.`));
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), saveBtn, decl, renderSubmission()));
   return container;
@@ -584,7 +632,7 @@ function renderSubmission(): HTMLElement {
   const div = h("div", {});
   const modeToggle = h("input", { type: "checkbox", id: "til" }) as HTMLInputElement;
   modeToggle.checked = testInLive;
-  modeToggle.addEventListener("change", () => { testInLive = modeToggle.checked; prepared = null; render(); });
+  modeToggle.addEventListener("change", () => { testInLive = modeToggle.checked; prepared = null; outcomes = []; render(); });
   div.append(h("div", { class: "confirm" }, modeToggle,
     h("label", { for: "til" }, "Test in Live first (full HMRC validation, nothing is filed) — recommended before the real submission")));
 
@@ -592,8 +640,11 @@ function renderSubmission(): HTMLElement {
   const pass = h("input", { type: "password", autocomplete: "off" }) as HTMLInputElement;
   div.append(labelled("Government Gateway user ID", user), labelled("Government Gateway password", pass));
 
+  const multi = (prepared?.parts.length ?? 1) > 1;
   const btn = h("button", { class: "primary" },
-    testInLive ? "Run Test in Live" : "Submit the return") as HTMLButtonElement;
+    testInLive
+      ? multi ? "Run Test in Live (both returns)" : "Run Test in Live"
+      : multi ? "Submit both returns" : "Submit the return") as HTMLButtonElement;
   btn.disabled = !confirmed || submitting;
   if (!confirmed) {
     div.append(h("p", { class: "muted" }, "Tick the declaration above to enable submission."));
@@ -601,31 +652,55 @@ function renderSubmission(): HTMLElement {
   btn.addEventListener("click", async () => {
     if (!prepared) return;
     submitting = true;
-    outcome = null;
+    outcomes = [];
     render();
     try {
-      outcome = await invoke("submit_return", {
-        submissionXml: prepared.submissionXml,
-        senderId,
-        password: pass.value,
-        messageClass: testInLive ? "HMRC-CT-CT600-TIL" : "HMRC-CT-CT600",
-      });
-    } catch (e) {
-      outcome = { state: "gateway-error", errors: [{ number: "", kind: "fatal", text: String(e) }] };
+      for (let i = 0; i < prepared.parts.length; i++) {
+        const part = prepared.parts[i]!;
+        submittingPart = prepared.parts.length > 1 ? `${i + 1} of ${prepared.parts.length}` : "";
+        submissionState = "";
+        render();
+        let out: any;
+        try {
+          out = await invoke("submit_return", {
+            submissionXml: part.submissionXml,
+            senderId,
+            password: pass.value,
+            messageClass: testInLive ? "HMRC-CT-CT600-TIL" : "HMRC-CT-CT600",
+          });
+        } catch (e) {
+          out = { state: "gateway-error", errors: [{ number: "", kind: "fatal", text: String(e) }] };
+        }
+        outcomes.push({ label: part.label, outcome: out });
+        // A failed first return means the figures (or sign-in) need fixing;
+        // filing the second regardless would only compound it.
+        if (out.state !== "accepted") break;
+      }
     } finally {
       pass.value = "";
       submitting = false;
+      submittingPart = "";
       render();
     }
   });
   div.append(btn);
 
-  if (submitting) div.append(h("div", { class: "status" }, `Status: ${submissionState || "submitting"}…`));
-  if (outcome) div.append(renderOutcome());
+  if (submitting) {
+    div.append(h("div", { class: "status" },
+      `Status${submittingPart ? ` (return ${submittingPart})` : ""}: ${submissionState || "submitting"}…`));
+  }
+  for (const o of outcomes) {
+    if (o.label) div.append(h("h2", {}, o.label));
+    div.append(renderOutcome(o.outcome));
+  }
+  if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
+    div.append(h("p", { class: "muted" },
+      "The remaining return was not submitted. Fix the problem above and submit again — both returns are resubmitted together."));
+  }
   return div;
 }
 
-function renderOutcome(): HTMLElement {
+function renderOutcome(outcome: any): HTMLElement {
   const div = h("div", {});
   if (outcome.state === "accepted") {
     div.append(h("div", { class: "status accepted" },
@@ -650,7 +725,7 @@ function renderOutcome(): HTMLElement {
       if (ex.step !== undefined && ex.stepLabel) {
         const target = ex.step;
         const go = h("button", { class: "secondary" }, `Go to ${ex.stepLabel}`);
-        go.addEventListener("click", () => { step = target; prepared = null; outcome = null; render(); });
+        go.addEventListener("click", () => { step = target; prepared = null; outcomes = []; render(); });
         item.append(go);
       }
       if (err.location) item.append(h("div", { class: "loc" }, err.location));
@@ -686,9 +761,17 @@ async function saveBundle(): Promise<void> {
   if (!dir) return;
   const p = (name: string) => `${dir}/${name}`;
   await writeTextFile(p("return.json"), JSON.stringify({ input: state, computation: prepared.computation }, null, 2));
-  await writeTextFile(p("submission.xml"), prepared.submissionXml);
   await writeTextFile(p("accounts.html"), prepared.accountsHtml);
-  await writeTextFile(p("computations.html"), prepared.computationsHtml);
+  if (prepared.parts.length === 1) {
+    await writeTextFile(p("submission.xml"), prepared.submissionXml);
+    await writeTextFile(p("computations.html"), prepared.computationsHtml);
+  } else {
+    for (let i = 0; i < prepared.parts.length; i++) {
+      const part = prepared.parts[i]!;
+      await writeTextFile(p(`submission-${i + 1}.xml`), part.submissionXml);
+      await writeTextFile(p(`computations-${i + 1}.html`), part.computationsHtml);
+    }
+  }
 }
 
 // ---------- save / load ----------

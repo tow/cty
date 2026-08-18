@@ -43,8 +43,25 @@ function poundsPence(pence: number): string {
 export interface Attachments {
   /** Base64-encoded iXBRL computations document */
   computationsBase64: string;
-  /** Base64-encoded iXBRL accounts document */
-  accountsBase64: string;
+  /** Base64-encoded iXBRL accounts document; absent on a second return */
+  accountsBase64?: string;
+}
+
+/**
+ * Per-return variations for the two-returns-one-accounts case (long first
+ * period of account). Defaults describe the ordinary single-return filing.
+ */
+export interface ReturnOptions {
+  /** Period of account covered by more than one return (box on the CT600) */
+  multipleReturns?: boolean;
+  /**
+   * this-period: accounts attached cover exactly this return's period.
+   * different-period: accounts attached cover a different (longer) period.
+   * with-accompanying-return: no accounts here — they're attached to the
+   * accompanying return for the same period of account (HMRC's own reason
+   * code for the second of two returns).
+   */
+  accounts?: "this-period" | "different-period" | "with-accompanying-return";
 }
 
 export function buildIRheader(input: ReturnInput, irmark?: string): XmlElement {
@@ -62,8 +79,10 @@ export function buildCT600(
   input: ReturnInput,
   comp: Computation,
   attachments: Attachments,
+  options: ReturnOptions = {},
 ): XmlElement {
   const c = input.company;
+  const accountsMode = options.accounts ?? "this-period";
   const anyMarginalRelief = comp.totalMarginalRelief > 0;
   const smallProfitsRateApplies = comp.fyParts.some(
     (f) => f.rateApplied > 0 && f.rateApplied < 0.25,
@@ -101,7 +120,16 @@ export function buildCT600(
     ct(
       "ReturnInfoSummary",
       {},
-      ct("Accounts", {}, ct("ThisPeriodAccounts", {}, "yes")),
+      options.multipleReturns ? ct("MultipleReturns", {}, "yes") : undefined,
+      ct(
+        "Accounts",
+        {},
+        accountsMode === "this-period" ? ct("ThisPeriodAccounts", {}, "yes") : undefined,
+        accountsMode === "different-period" ? ct("DifferentPeriod", {}, "yes") : undefined,
+        accountsMode === "with-accompanying-return"
+          ? ct("NoAccountsReason", {}, "PoA differs from AP-a/cs with sep rtn")
+          : undefined,
+      ),
       ct("Computations", {}, ct("ThisPeriodComputations", {}, "yes")),
     ),
     ct("Turnover", {}, ct("Total", {}, pounds(comp.turnover))),
@@ -236,15 +264,17 @@ export function buildCT600(
             ct("EncodedInlineXBRLDocument", {}, attachments.computationsBase64),
           ),
         ),
-        ct(
-          "Accounts",
-          {},
-          ct(
-            "Instance",
-            {},
-            ct("EncodedInlineXBRLDocument", {}, attachments.accountsBase64),
-          ),
-        ),
+        attachments.accountsBase64 !== undefined
+          ? ct(
+              "Accounts",
+              {},
+              ct(
+                "Instance",
+                {},
+                ct("EncodedInlineXBRLDocument", {}, attachments.accountsBase64),
+              ),
+            )
+          : undefined,
       ),
     ),
   );
@@ -256,11 +286,12 @@ export function buildIRenvelope(
   comp: Computation,
   attachments: Attachments,
   irmark?: string,
+  options: ReturnOptions = {},
 ): XmlElement {
   return ct(
     "IRenvelope",
     {},
     buildIRheader(input, irmark),
-    buildCT600(input, comp, attachments),
+    buildCT600(input, comp, attachments, options),
   );
 }
