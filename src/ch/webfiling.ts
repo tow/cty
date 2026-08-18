@@ -1,0 +1,98 @@
+/**
+ * WebFiling co-pilot (v1.1 plan §3.4): the reviewed figures presented in the
+ * order and language of Companies House WebFiling's micro-entity accounts
+ * screens, so filing there with the user's existing sign-in is transcription
+ * rather than re-derivation. No automation, no credentials — the user drives.
+ *
+ * The screen order and labels follow the statutory micro-entity balance
+ * sheet (Companies Act 2006 s.396 / the micro-entity provisions), which is
+ * what WebFiling's screens implement; calibrate wording against a real
+ * walkthrough at the pilot filing (plan milestone 6).
+ */
+
+import type { BalanceSheetColumn, Pence, ReturnInput } from "../model/types.ts";
+
+export interface CopilotRow {
+  label: string;
+  /** A money value to type (absent for instructions/statements) */
+  pence?: Pence;
+  /** Free-text guidance instead of, or alongside, a value */
+  note?: string;
+}
+
+export interface CopilotGroup {
+  screen: string;
+  rows: CopilotRow[];
+}
+
+function balanceSheetRows(col: BalanceSheetColumn): CopilotRow[] {
+  const currentAssets = col.debtors + col.cashAtBankAndInHand;
+  const netCurrentAssets = currentAssets - col.creditorsDueWithinOneYear;
+  const totalLessCurrentLiabilities = col.fixedAssets + netCurrentAssets;
+  const netAssets = totalLessCurrentLiabilities - col.creditorsDueAfterOneYear;
+  return [
+    { label: "Called up share capital not paid", pence: 0, note: "not captured by CTY — if this isn't zero for your company, stop and check your accounts" },
+    { label: "Fixed assets", pence: col.fixedAssets },
+    { label: "Current assets", pence: currentAssets, note: "debtors plus cash at bank and in hand" },
+    { label: "Creditors: amounts falling due within one year", pence: col.creditorsDueWithinOneYear },
+    { label: "Net current assets (liabilities)", pence: netCurrentAssets },
+    { label: "Total assets less current liabilities", pence: totalLessCurrentLiabilities },
+    { label: "Creditors: amounts falling due after more than one year", pence: col.creditorsDueAfterOneYear },
+    { label: "Provisions for liabilities", pence: 0, note: "not captured by CTY" },
+    { label: "Accruals and deferred income", pence: 0, note: "not captured by CTY — CTY's creditors figures include these" },
+    { label: "Total net assets (liabilities)", pence: netAssets },
+    { label: "Capital and reserves", pence: col.calledUpShareCapital + col.profitAndLossReserve, note: "called-up share capital plus the profit and loss reserve; must equal total net assets" },
+  ];
+}
+
+export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
+  const groups: CopilotGroup[] = [
+    {
+      screen: "Before you sign in, have ready",
+      rows: [
+        { label: "Companies House sign-in", note: "the email and password you use for WebFiling" },
+        { label: "Company number", note: input.company.registrationNumber },
+        { label: "Company authentication code", note: "the 6-character code posted to the registered office — the same one used for any online filing. Allow up to 10 working days if you need to request it" },
+      ],
+    },
+    {
+      screen: "Accounts type and date",
+      rows: [
+        { label: "Type of accounts", note: "Micro-entity accounts" },
+        { label: "Accounts made up to", note: input.company.periodEnd },
+      ],
+    },
+    { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current) },
+  ];
+
+  if (input.balanceSheet.prior) {
+    groups.push({
+      screen: "Balance sheet — previous year",
+      rows: balanceSheetRows(input.balanceSheet.prior),
+    });
+  } else {
+    groups.push({
+      screen: "Balance sheet — previous year",
+      rows: [{ label: "Comparatives", note: "first year — there are no previous-year figures to enter" }],
+    });
+  }
+
+  groups.push(
+    {
+      screen: "Employees",
+      rows: [
+        { label: "Average number of employees", note: String(input.company.averageEmployees) },
+      ],
+    },
+    {
+      screen: "Statements and approval",
+      rows: [
+        { label: "Audit exemption", note: "the accounts are prepared under the micro-entity provisions and the company claims exemption from audit — WebFiling presents these statements as tick boxes" },
+        { label: "Approved by", note: input.company.directorName },
+        { label: "Date of approval", note: "the date you file" },
+      ],
+    },
+  );
+
+  return groups;
+}

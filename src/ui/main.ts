@@ -16,6 +16,7 @@ import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
 import { compareWithInput, parseCompanyPage, type ChNote, type CompanyProfile } from "../ch/lookup.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
+import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
@@ -577,7 +578,7 @@ function renderReview(): HTMLElement {
   });
 
   if (!prepared) {
-    container.append(prepareBtn);
+    container.append(prepareBtn, renderChCopilot());
     return container;
   }
 
@@ -628,7 +629,48 @@ function renderReview(): HTMLElement {
       "I understand that this software's authors accept no responsibility for errors in what is submitted."));
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), saveBtn, decl, renderSubmission()));
+  container.append(renderChCopilot());
   return container;
+}
+
+/**
+ * WebFiling co-pilot: the same figures in Companies House WebFiling's
+ * screen order, so the accounts filing there is transcription. The user
+ * drives WebFiling with their own sign-in; nothing is automated.
+ */
+function renderChCopilot(): HTMLElement {
+  const copyText = (pence: number) =>
+    pence % 100 === 0 ? String(pence / 100) : (pence / 100).toFixed(2);
+  const body = h("div", {},
+    h("p", { class: "muted" },
+      "Your accounts also need filing at Companies House. Sign in to WebFiling as usual " +
+        "and choose micro-entity accounts — then type these figures in the order the screens " +
+        "ask for them. Click any amount to copy it."));
+  for (const group of webfilingFigures(state)) {
+    const table = h("table", { class: "comp" });
+    for (const r of group.rows) {
+      const valueCell = h("td", { class: "num" });
+      if (r.pence !== undefined) {
+        const btn = h("button", { class: "copyable", title: "Click to copy" }, gbp(r.pence));
+        btn.addEventListener("click", () => {
+          void navigator.clipboard?.writeText(copyText(r.pence!));
+          btn.classList.add("copied");
+          setTimeout(() => btn.classList.remove("copied"), 800);
+        });
+        valueCell.append(btn);
+      }
+      table.append(h("tr", {},
+        h("td", {}, r.label, r.note ? h("div", { class: "muted" }, r.note) : ""),
+        valueCell));
+    }
+    body.append(h("h2", {}, group.screen), table);
+  }
+  body.append(h("p", { class: "muted" },
+    "Screen wording on WebFiling may differ slightly; the figures map one to one. " +
+      "From April 2028 accounts must be filed by software and this step will move into the app."));
+  return h("div", { class: "card" },
+    h("details", { class: "doc" },
+      h("summary", {}, "File your accounts at Companies House (WebFiling guide)"), body));
 }
 
 let testInLive = true;

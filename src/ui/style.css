@@ -38,6 +38,12 @@ nav.steps button.utility {
   border-radius: 4px; padding: 0.4rem 0.5rem;
 }
 nav.steps button.utility.active { font-weight: 700; }
+button.copyable {
+  border: none; background: none; font: inherit; color: inherit; cursor: pointer;
+  font-variant-numeric: tabular-nums; padding: 0.1rem 0.3rem; border-radius: 4px;
+}
+button.copyable:hover { background: #f1ede6; }
+button.copyable.copied { background: #e6f4ea; color: var(--ok); }
 nav.steps button.has-error { border-color: var(--danger); color: var(--danger); }
 nav.steps button.has-error::after { content: " !"; font-weight: 700; }
 

@@ -122,7 +122,12 @@ and asks CH for the timeline at kick-off.
   dataset
 - Evidence bundle grows `ch-package.zip`
 
-### 3.4 WebFiling co-pilot (the pre-2028 interim)
+### 3.4 WebFiling co-pilot (the pre-2028 interim) — **shipped early, in v1**
+
+Built August 2026 (src/ch/webfiling.ts + the review-step card): it has no
+dependency on anything else in this plan. Label wording remains to be
+calibrated against a real WebFiling walkthrough at the pilot filing.
+
 - A "File at Companies House" view that walks WebFiling's micro-accounts
   screens in order: for each screen, the field labels WebFiling shows and
   the figure to type, from the reviewed dataset — plus the sign-in
