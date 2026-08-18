@@ -89,7 +89,8 @@ function emptyInput(): ReturnInput {
 
 let state: ReturnInput = emptyInput();
 let step = 0;
-let confirmed = false;
+let confirmedAccuracy = false;
+let confirmedNoLiability = false;
 let submitting = false;
 let submissionState = "";
 let outcomes: { label: string; outcome: any }[] = [];
@@ -613,13 +614,18 @@ function renderReview(): HTMLElement {
   const saveBtn = h("button", { class: "secondary" }, "Save return & submission files…");
   saveBtn.addEventListener("click", saveBundle);
 
-  const check = h("input", { type: "checkbox", id: "confirm" }) as HTMLInputElement;
-  check.checked = confirmed;
-  check.addEventListener("change", () => { confirmed = check.checked; render(); });
   const returnsWord = prepared.parts.length > 1 ? "both returns" : "this return";
-  const decl = h("div", { class: "confirm" }, check,
-    h("label", { for: "confirm" },
-      `I have checked ${returnsWord}, the accounts and the computations, and confirm they are correct and complete. I understand I am submitting my own company's return and am responsible for its accuracy: this software's authors accept no responsibility for errors in what is submitted.`));
+  const tick = (id: string, get: () => boolean, set: (v: boolean) => void, text: string) => {
+    const box = h("input", { type: "checkbox", id }) as HTMLInputElement;
+    box.checked = get();
+    box.addEventListener("change", () => { set(box.checked); render(); });
+    return h("div", { class: "confirm" }, box, h("label", { for: id }, text));
+  };
+  const decl = h("div", {},
+    tick("confirm-accuracy", () => confirmedAccuracy, (v) => (confirmedAccuracy = v),
+      `I have checked ${returnsWord}, the accounts and the computations, and confirm they are correct and complete. I am submitting my own company's return and am responsible for its accuracy.`),
+    tick("confirm-liability", () => confirmedNoLiability, (v) => (confirmedNoLiability = v),
+      "I understand that this software's authors accept no responsibility for errors in what is submitted."));
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), saveBtn, decl, renderSubmission()));
   return container;
@@ -645,9 +651,10 @@ function renderSubmission(): HTMLElement {
     testInLive
       ? multi ? "Run Test in Live (both returns)" : "Run Test in Live"
       : multi ? "Submit both returns" : "Submit the return") as HTMLButtonElement;
-  btn.disabled = !confirmed || submitting;
-  if (!confirmed) {
-    div.append(h("p", { class: "muted" }, "Tick the declaration above to enable submission."));
+  const bothConfirmed = confirmedAccuracy && confirmedNoLiability;
+  btn.disabled = !bothConfirmed || submitting;
+  if (!bothConfirmed) {
+    div.append(h("p", { class: "muted" }, "Tick both declarations above to enable submission."));
   }
   btn.addEventListener("click", async () => {
     if (!prepared) return;
