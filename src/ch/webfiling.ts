@@ -26,12 +26,13 @@ export interface CopilotGroup {
 }
 
 function balanceSheetRows(col: BalanceSheetColumn): CopilotRow[] {
+  const notPaid = col.calledUpShareCapitalNotPaid ?? 0;
   const currentAssets = col.debtors + col.cashAtBankAndInHand;
   const netCurrentAssets = currentAssets - col.creditorsDueWithinOneYear;
-  const totalLessCurrentLiabilities = col.fixedAssets + netCurrentAssets;
+  const totalLessCurrentLiabilities = notPaid + col.fixedAssets + netCurrentAssets;
   const netAssets = totalLessCurrentLiabilities - col.creditorsDueAfterOneYear;
   return [
-    { label: "Called up share capital not paid", pence: 0, note: "not captured by CTY — if this isn't zero for your company, stop and check your accounts" },
+    { label: "Called up share capital not paid", pence: notPaid },
     { label: "Fixed assets", pence: col.fixedAssets },
     { label: "Current assets", pence: currentAssets, note: "debtors plus cash at bank and in hand" },
     { label: "Creditors: amounts falling due within one year", pence: col.creditorsDueWithinOneYear },

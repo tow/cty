@@ -65,12 +65,16 @@ get wrong:
   live officers list, listing the active directors if the name doesn't
   match. This uses only public pages; no account or API key is involved,
   and nothing from it is filed.
-- **Accounting consistency.** The balance sheet must balance (the message
-  shows both sides and the difference); the corporation tax computed from
-  your figures should appear within creditors; reserves can't grow by more
-  than the year's profit after tax; depreciation implies fixed assets;
-  staff costs imply employees; negative cash means an overdraft that
-  belongs in creditors.
+- **Accounting consistency.** The profit and loss reserve is never typed:
+  CTY derives it (opening reserve + profit after tax − dividends), so the
+  balance sheet is transcription of facts you know, with the arithmetic
+  done for you. The balance sheet must balance (the message shows both
+  sides and the difference); the corporation tax computed from your
+  figures should appear within creditors; dividends beyond distributable
+  profits are flagged (an unlawful dividend); unpaid share capital has its
+  own line and can't exceed the capital; depreciation implies fixed
+  assets; staff costs imply employees; negative cash means an overdraft
+  that belongs in creditors.
 - **Tax plausibility.** UTR check digit (HMRC's printed trailing "K" is
   accepted), micro-entity size limits, periods that haven't ended yet,
   periods over 18 months, disallowable amounts exceeding their category.

@@ -107,8 +107,9 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
   const cur = bs.current;
   const currentAssets = (b: BalanceSheetColumn) => b.debtors + b.cashAtBankAndInHand;
   const netCurrent = (b: BalanceSheetColumn) => currentAssets(b) - b.creditorsDueWithinOneYear;
+  const notPaid = (b: BalanceSheetColumn) => b.calledUpShareCapitalNotPaid ?? 0;
   const netAssets = (b: BalanceSheetColumn) =>
-    b.fixedAssets + netCurrent(b) - b.creditorsDueAfterOneYear;
+    notPaid(b) + b.fixedAssets + netCurrent(b) - b.creditorsDueAfterOneYear;
 
   const bsRow = (
     label: string,
@@ -154,6 +155,13 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     "table",
     { class: "statement" },
     el("caption", {}, "Balance sheet"),
+    ...(notPaid(cur) > 0 || (hasPrior && notPaid(bs.prior!) > 0)
+      ? [bsRow(
+          "Called up share capital not paid",
+          "uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset",
+          notPaid,
+        )]
+      : []),
     bsRow("Fixed assets", "uk-core:FixedAssets", (b) => b.fixedAssets),
     bsRow("Debtors", "uk-core:Debtors", (b) => b.debtors),
     bsRow("Cash at bank and in hand", "uk-core:CashBankOnHand", (b) => b.cashAtBankAndInHand),
@@ -168,7 +176,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     bsRow(
       "Total assets less current liabilities",
       "uk-core:TotalAssetsLessCurrentLiabilities",
-      (b) => b.fixedAssets + netCurrent(b),
+      (b) => notPaid(b) + b.fixedAssets + netCurrent(b),
     ),
     bsRow(
       "Creditors: amounts falling due after more than one year",

@@ -123,3 +123,32 @@ describe("input plausibility checks", () => {
     expect(warnings(i).some((f) => f.message.includes("Reserves can only"))).toBe(false);
   });
 });
+
+describe("derived-reserve era checks", () => {
+  it("rejects unpaid share capital exceeding the called-up capital", () => {
+    const i = base();
+    i.balanceSheet.current.calledUpShareCapitalNotPaid = 200_00; // capital is £100
+    expect(errors(i).some((f) => f.message.includes("cannot exceed the called-up"))).toBe(true);
+  });
+
+  it("counts unpaid share capital as an asset in the balance equation", () => {
+    const i = base();
+    // Swap £1 of cash for £1 of unpaid share capital: still balances.
+    i.balanceSheet.current.calledUpShareCapitalNotPaid = 1_00;
+    i.balanceSheet.current.cashAtBankAndInHand = 80_000_00 - 1_00;
+    expect(errors(i).filter((f) => f.message.includes("does not balance"))).toEqual([]);
+  });
+
+  it("warns on dividends beyond distributable profits", () => {
+    const i = base();
+    i.dividendsPaid = 80_000_00; // profit after tax is ~£69,900
+    const w = warnings(i).find((f) => f.field === "dividendsPaid");
+    expect(w?.message).toContain("distributable");
+  });
+
+  it("accepts lawful dividends quietly", () => {
+    const i = base();
+    i.dividendsPaid = 10_000_00;
+    expect(warnings(i).some((f) => f.field === "dividendsPaid")).toBe(false);
+  });
+});

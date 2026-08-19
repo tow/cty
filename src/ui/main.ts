@@ -83,8 +83,10 @@ function emptyInput(): ReturnInput {
       disposalProceeds: 0,
     },
     losses: { broughtForward: 0 },
+    dividendsPaid: 0,
     balanceSheet: {
       current: {
+        calledUpShareCapitalNotPaid: 0,
         fixedAssets: 0,
         debtors: 0,
         cashAtBankAndInHand: 0,
@@ -149,7 +151,7 @@ function stepOfField(field: string): number {
   if (field.startsWith("company")) return 0;
   if (field.startsWith("income") || field.startsWith("expenses")) return 1;
   if (field.startsWith("capitalAllowances") || field.startsWith("losses")) return 2;
-  if (field.startsWith("balanceSheet")) return 3;
+  if (field.startsWith("balanceSheet") || field.startsWith("dividends")) return 3;
   return 4;
 }
 
@@ -162,8 +164,26 @@ function isVisible(field: string): boolean {
   return false;
 }
 
+/**
+ * The closing P&L reserve is derived, never typed: opening reserve +
+ * profit after tax − dividends. Kept in sync on every input event.
+ */
+function syncDerivedReserve(): void {
+  try {
+    const pat = (stateIsLong() ? computeLongPeriod(state).combined : compute(state)).profitAfterTax;
+    const opening = state.balanceSheet.prior?.profitAndLossReserve ?? 0;
+    state.balanceSheet.current.profitAndLossReserve =
+      opening + pat - (state.dividendsPaid ?? 0);
+  } catch {
+    /* dates not valid yet; the reserve keeps its last value */
+  }
+  const display = document.getElementById("derived-reserve");
+  if (display) display.textContent = gbp(state.balanceSheet.current.profitAndLossReserve);
+}
+
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
 function refreshFindings(): void {
+  syncDerivedReserve();
   const findings = validate(state).filter((f) => isVisible(f.field));
   for (const [key, slot] of errorSlots) {
     const own = findings.filter((f) => f.field === key);
@@ -508,13 +528,13 @@ function renderAllowances(): HTMLElement {
 }
 
 const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string][] = [
+  ["calledUpShareCapitalNotPaid", "Called-up share capital not paid (usually £0 — or £1 if you never paid for your share)"],
   ["fixedAssets", "Fixed assets"],
   ["debtors", "Debtors"],
   ["cashAtBankAndInHand", "Cash at bank and in hand"],
   ["creditorsDueWithinOneYear", "Creditors due within one year"],
   ["creditorsDueAfterOneYear", "Creditors due after one year"],
   ["calledUpShareCapital", "Called-up share capital"],
-  ["profitAndLossReserve", "Profit and loss reserve"],
 ];
 
 function renderBalanceSheet(): HTMLElement {
@@ -524,26 +544,45 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "head" }, hasPrior ? "Prior year (£)" : ""),
   );
   for (const [key, label] of BS_ROWS) {
-    const cur = moneyInput(() => state.balanceSheet.current[key], (v) => (state.balanceSheet.current[key] = v));
+    const cur = moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
     wireTouch(cur, `balanceSheet.current.${key}`);
     const prior = hasPrior
-      ? moneyInput(() => state.balanceSheet.prior![key], (v) => (state.balanceSheet.prior![key] = v))
+      ? moneyInput(() => state.balanceSheet.prior![key] ?? 0, (v) => (state.balanceSheet.prior![key] = v))
       : h("span", {});
     if (hasPrior) wireTouch(prior, `balanceSheet.prior.${key}`);
     grid.append(h("span", { class: "row-label" }, label), cur, prior);
   }
+  // The closing reserve is derived (opening + profit after tax − dividends),
+  // shown, never typed; a prior-year reserve is typed from last year's accounts.
+  syncDerivedReserve();
+  const priorReserve = hasPrior
+    ? moneyInput(() => state.balanceSheet.prior!.profitAndLossReserve, (v) => (state.balanceSheet.prior!.profitAndLossReserve = v))
+    : h("span", {});
+  if (hasPrior) wireTouch(priorReserve, "balanceSheet.prior.profitAndLossReserve");
+  grid.append(
+    h("span", { class: "row-label" }, "Profit and loss reserve (calculated: opening reserve + profit after tax − dividends)"),
+    h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
+    priorReserve,
+  );
   const toggle = h("button", { class: "secondary" }, hasPrior ? "This is a first year (remove comparatives)" : "Add prior-year comparatives");
   toggle.addEventListener("click", () => {
     if (hasPrior) delete state.balanceSheet.prior;
     else
       state.balanceSheet.prior = {
+        calledUpShareCapitalNotPaid: 0,
         fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
         creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
         calledUpShareCapital: 0, profitAndLossReserve: 0,
       };
     render();
   });
-  return h("div", { class: "card" }, h("h2", {}, "Balance sheet"), grid, fieldErrorSlot("balanceSheet"), h("div", {}, toggle));
+  const dividends = labelled(
+    "Dividends paid to shareholders in the period (£)",
+    moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v)),
+    "dividendsPaid",
+  );
+  return h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
+    grid, fieldErrorSlot("balanceSheet"), dividends, h("div", {}, toggle));
 }
 
 // ---------- review & submit ----------
@@ -979,6 +1018,17 @@ async function loadReturn(): Promise<void> {
     return;
   }
   state = input;
+  // Saves from before dividends existed stored a typed reserve; infer the
+  // dividends that reproduce it so loading never silently changes figures.
+  if (state.dividendsPaid === undefined) {
+    try {
+      const pat = (isLongPeriod(state) ? computeLongPeriod(state).combined : compute(state)).profitAfterTax;
+      const opening = state.balanceSheet.prior?.profitAndLossReserve ?? 0;
+      state.dividendsPaid = Math.max(0, opening + pat - state.balanceSheet.current.profitAndLossReserve);
+    } catch {
+      state.dividendsPaid = 0;
+    }
+  }
   prepared = null;
   render();
 }

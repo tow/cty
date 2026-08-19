@@ -136,7 +136,8 @@ export function validate(input: ReturnInput): Finding[] {
 
   // Micro-entity eligibility: FRS 105 requires meeting 2 of the 3 limits.
   const bs = input.balanceSheet.current;
-  const balanceSheetTotal = bs.fixedAssets + bs.debtors + bs.cashAtBankAndInHand;
+  const notPaid = bs.calledUpShareCapitalNotPaid ?? 0;
+  const balanceSheetTotal = notPaid + bs.fixedAssets + bs.debtors + bs.cashAtBankAndInHand;
   const overTurnover = input.income.turnover > MICRO_TURNOVER_LIMIT;
   const overBalance = balanceSheetTotal > MICRO_BALANCE_SHEET_LIMIT;
   const overEmployees = c.averageEmployees > MICRO_EMPLOYEE_LIMIT;
@@ -207,6 +208,18 @@ export function validate(input: ReturnInput): Finding[] {
       if (v < 0) err("balanceSheet", `${label} cannot be negative${suffix}.`);
     }
   }
+  for (const [suffix, col] of columns) {
+    const np = col.calledUpShareCapitalNotPaid ?? 0;
+    if (np < 0) err("balanceSheet", `Share capital not paid cannot be negative${suffix}.`);
+    if (np > col.calledUpShareCapital) {
+      err(
+        "balanceSheet",
+        `Share capital not paid cannot exceed the called-up share capital${suffix}.`,
+      );
+    }
+  }
+  const dividends = input.dividendsPaid ?? 0;
+  if (dividends < 0) err("dividendsPaid", "Dividends cannot be negative.");
   if (bs.calledUpShareCapital === 0) {
     warn(
       "balanceSheet",
@@ -265,6 +278,18 @@ export function validate(input: ReturnInput): Finding[] {
             `the corporation tax due on these figures (${fmt(comp.corporationTaxDue)}). The tax ` +
             `owed for the period normally appears in creditors — check the balance sheet ` +
             `includes it.`,
+        );
+      }
+      // A dividend can only come out of distributable profits (s.830 CA 2006).
+      const distributable =
+        (input.balanceSheet.prior?.profitAndLossReserve ?? 0) + comp.profitAfterTax;
+      if (dividends > Math.max(0, distributable)) {
+        warn(
+          "dividendsPaid",
+          `Dividends of ${fmt(dividends)} exceed the distributable profits ` +
+            `(${fmt(Math.max(0, distributable))}: the opening reserve plus this year's profit ` +
+            `after tax). A company cannot lawfully pay dividends beyond its distributable ` +
+            `profits — check the figure, and speak to an accountant if it's right.`,
         );
       }
       const reserveMovement = input.balanceSheet.prior

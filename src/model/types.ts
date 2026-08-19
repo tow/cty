@@ -87,6 +87,12 @@ export interface LossesInput {
 
 /** One balance-sheet column (FRS 105 micro-entity format). */
 export interface BalanceSheetColumn {
+  /**
+   * Share capital called up but not yet paid over by the shareholders — an
+   * asset of the company with its own statutory line. The classic £1 case:
+   * one share issued at incorporation, never actually paid.
+   */
+  calledUpShareCapitalNotPaid?: Pence;
   fixedAssets: Pence;
   debtors: Pence;
   cashAtBankAndInHand: Pence;
@@ -110,6 +116,12 @@ export interface ReturnInput {
   capitalAllowances: CapitalAllowancesInput;
   losses: LossesInput;
   balanceSheet: BalanceSheetInput;
+  /**
+   * Dividends paid in the period. The closing profit and loss reserve is
+   * DERIVED: opening reserve + profit after tax − dividends; the stored
+   * profitAndLossReserve is kept in sync by the UI.
+   */
+  dividendsPaid?: Pence;
   /** Record of the Companies House accounts filing, once the user marks it done. */
   companiesHouse?: {
     accountsFiledOn: ISODate;
