@@ -122,6 +122,19 @@ npm install && npm test   # engine, IRmark, schema tests
 npx tauri dev             # run the app
 ```
 
+To submit against HMRC's developer test service (TPVS) rather than live,
+build with the `tpvs` cargo feature — the endpoint is a compile-time
+constant, so this is a distinct binary, never a runtime switch:
+
+```sh
+npx tauri dev --features tpvs
+```
+
+Your SDST-issued vendor ID goes in an untracked `.env.local` as
+`VITE_HMRC_VENDOR_ID=<id>`; the test Gateway credentials SDST sends you are
+typed into the submission screen like real ones. The vendor ID is never
+committed — it identifies one registration, so forks register for their own.
+
 Architecture, protocol notes, test ladder and threat model live in
 `cty-project-plan.md`. `vendor/hmrc/` carries the CT600 schema
 and business rules from HMRC's
