@@ -32,6 +32,19 @@ const NAMESPACES = {
 const DIM_MATURITIES = "uk-core:MaturitiesOrExpirationPeriodsDimension";
 const DIM_OFFICERS = "uk-bus:EntityOfficersDimension";
 
+/**
+ * HMRC's mandatory report metadata (ChRIS error 3312 without them). These
+ * are fixedItemType facts — empty content, meaning carried by the explicit
+ * dimension member; EntityTradingStatus's dimension defaults to
+ * EntityTradingDefault (= trading), so that fact sits undimensioned.
+ */
+const REPORT_METADATA_DIMS: [string, string, string][] = [
+  ["accounts-status", "uk-bus:AccountsStatusDimension", "uk-bus:AuditExempt-NoAccountantsReport"],
+  ["legal-form", "uk-bus:LegalFormEntityDimension", "uk-bus:PrivateLimitedCompanyLtd"],
+  ["accounts-type", "uk-bus:AccountsTypeDimension", "uk-bus:FullAccounts"],
+  ["standards", "uk-bus:AccountingStandardsDimension", "uk-bus:Micro-entities"],
+];
+
 function fmt(pence: number): string {
   return Math.round(pence / 100).toLocaleString("en-GB");
 }
@@ -74,6 +87,14 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       period: { start: c.periodStart, end: c.periodEnd },
       dimensions: { [DIM_OFFICERS]: "uk-bus:Director1" },
     }),
+    ...REPORT_METADATA_DIMS.map(([id, dim, member]) =>
+      context({
+        id,
+        companyNumber: c.registrationNumber,
+        period: { start: c.periodStart, end: c.periodEnd },
+        dimensions: { [dim]: member },
+      }),
+    ),
   ];
   if (hasPrior && priorEnd) {
     contexts.push(
@@ -256,6 +277,11 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       nonNumeric("uk-bus:BalanceSheetDate", "end", c.periodEnd),
       nonNumeric("uk-bus:EntityDormantTruefalse", "period", "false"),
       nonNumeric("uk-bus:NameEntityOfficer", "director", c.directorName),
+      nonNumeric("uk-bus:AccountsStatusAuditedOrUnaudited", "accounts-status", ""),
+      nonNumeric("uk-bus:LegalFormEntity", "legal-form", ""),
+      nonNumeric("uk-bus:AccountsType", "accounts-type", ""),
+      nonNumeric("uk-bus:AccountingStandardsApplied", "standards", ""),
+      nonNumeric("uk-bus:EntityTradingStatus", "period", ""),
     ],
   );
 
@@ -269,6 +295,12 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       el("h1", {}, `${c.name}`),
       el("h2", {}, `Unaudited micro-entity accounts for the year ended ${c.periodEnd}`),
       el("p", {}, `Company number ${c.registrationNumber}`),
+      el(
+        "p",
+        {},
+        "Principal activity: ",
+        nonNumeric("uk-bus:DescriptionPrincipalActivities", "period", c.principalActivity),
+      ),
       profitAndLoss,
       balanceSheet,
       statements,

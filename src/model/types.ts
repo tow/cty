@@ -25,6 +25,11 @@ export interface CompanyInput {
   /** Director making the approval statement */
   directorName: string;
   averageEmployees: number;
+  /**
+   * Free-text description of what the company does. HMRC's iXBRL mandatory
+   * tags (bus:DescriptionPrincipalActivities) reject accounts without it.
+   */
+  principalActivity: string;
 }
 
 /**

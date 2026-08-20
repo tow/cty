@@ -62,6 +62,7 @@ function emptyInput(): ReturnInput {
       associatedCompanies: 0,
       directorName: "",
       averageEmployees: 1,
+      principalActivity: "",
     },
     income: { turnover: 0, otherIncome: 0 },
     expenses: {
@@ -438,6 +439,7 @@ function renderCompany(): HTMLElement {
       "number",
     )), "company.averageEmployees"),
     labelled("Director approving the accounts and return", textInput(() => c.directorName, (v) => (c.directorName = v)), "company.directorName"),
+    labelled("Principal activity of the company (e.g. “software development”)", textInput(() => c.principalActivity, (v) => (c.principalActivity = v)), "company.principalActivity"),
     fieldErrorSlot("company"),
   );
 }

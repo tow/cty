@@ -9,7 +9,7 @@ function base(): ReturnInput {
     company: {
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
-      associatedCompanies: 0, directorName: "Jane Doe", averageEmployees: 2,
+      associatedCompanies: 0, directorName: "Jane Doe", principalActivity: "Software development", averageEmployees: 2,
     },
     income: { turnover: 100_000_00, otherIncome: 0 },
     expenses: {

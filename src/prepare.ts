@@ -80,6 +80,8 @@ function normalize(input: ReturnInput): ReturnInput {
       registrationNumber: c.registrationNumber.trim().toUpperCase(),
       utr: c.utr.replace(/\s/g, "").replace(/[Kk]$/, ""),
       directorName: c.directorName.trim(),
+      // Older saved returns predate this field.
+      principalActivity: (c.principalActivity ?? "").trim(),
     },
   };
 }

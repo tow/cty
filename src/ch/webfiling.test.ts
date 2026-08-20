@@ -9,7 +9,7 @@ function input(): ReturnInput {
     company: {
       name: "Copilot Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
-      associatedCompanies: 0, directorName: "Jane Doe", averageEmployees: 3,
+      associatedCompanies: 0, directorName: "Jane Doe", principalActivity: "Software development", averageEmployees: 3,
     },
     income: { turnover: 0, otherIncome: 0 },
     expenses: {

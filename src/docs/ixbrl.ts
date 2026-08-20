@@ -168,7 +168,9 @@ export function ixhtml(
     {
       xmlns: "http://www.w3.org/1999/xhtml",
       "xmlns:ix": IX_NS,
-      "xmlns:ixt": "http://www.xbrl.org/inlineXBRL/transformation/2015-02-26",
+      // TR2, not TR3 (2015-02-26): HMRC's ChRIS processor rejects TR3 with
+      // xbrl.ixbrl.FormatUndefined (proven on TPVS); it supports TR2/TR4.
+      "xmlns:ixt": "http://www.xbrl.org/inlineXBRL/transformation/2011-07-31",
       "xmlns:xbrli": XBRLI_NS,
       "xmlns:xbrldi": "http://xbrl.org/2006/xbrldi",
       "xmlns:link": LINK_NS,

@@ -90,6 +90,12 @@ export function validate(input: ReturnInput): Finding[] {
   if (c.directorName.trim() === "") {
     err("company.directorName", "A director's name is required for the approval statement.");
   }
+  if ((c.principalActivity ?? "").trim() === "") {
+    err(
+      "company.principalActivity",
+      "A description of the company's principal activity is required — HMRC rejects accounts without it.",
+    );
+  }
 
   try {
     const start = parseISO(c.periodStart);

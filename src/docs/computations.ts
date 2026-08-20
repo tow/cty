@@ -1,7 +1,7 @@
 /**
  * iXBRL corporation tax computations (plan §3.3): HMRC CT computational
- * taxonomy (2023) plus detailed profit & loss (DPL 2021, the current
- * release; it imports FRC core 2021, which supplies the uk-core concepts).
+ * taxonomy (2024) plus the FRC detailed profit & loss taxonomy (2023),
+ * with the FRS-102 entry point supplying the uk-core concepts.
  * Mirrors the tax engine's intermediate values one-to-one.
  *
  * Dimensional model (from the comp taxonomy's hypercubes): company-level
@@ -28,12 +28,19 @@ import {
   resetFactIds,
 } from "./ixbrl.ts";
 
-const COMP_SCHEMA = "http://www.hmrc.gov.uk/schemas/ct/comp/2023-01-01/ct-comp-2023.xsd";
-const DPL_SCHEMA = "http://www.hmrc.gov.uk/schemas/ct/dpl/2021-01-01/dpl-2021.xsd";
+// Taxonomy vintages matter to ChRIS (both proven on TPVS, error 3321):
+// HMRC's standalone DPL 2021 is only accepted for periods of account to
+// 31 March 2024 — its successor is the DPL inside the FRC suite — and the
+// comp taxonomy must be current (2024 covers periods to 31 March 2026).
+// The FRC DPL defines only the detail lines, so the FRS-102 entry point
+// supplies the uk-core concepts (turnover, profit, depreciation).
+const COMP_SCHEMA = "http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd";
+const DPL_SCHEMA = "https://xbrl.frc.org.uk/dpl/2023-01-01/dpl-2023-01-01.xsd";
+const CORE_SCHEMA = "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd";
 const NAMESPACES = {
-  "xmlns:ct-comp": "http://www.hmrc.gov.uk/schemas/ct/comp/2023-01-01",
-  "xmlns:dpl": "http://www.hmrc.gov.uk/schemas/ct/dpl/2021-01-01",
-  "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2021-01-01/core",
+  "xmlns:ct-comp": "http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01",
+  "xmlns:dpl": "http://xbrl.frc.org.uk/dpl/2023-01-01",
+  "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2023-01-01/core",
 };
 
 const DIM_BUSINESS = "ct-comp:BusinessTypeDimension";
@@ -273,6 +280,11 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     nonNumeric("ct-comp:TaxReference", "company-end", c.utr),
     nonNumeric("ct-comp:StartOfPeriodCoveredByReturn", "company-end", c.periodStart),
     nonNumeric("ct-comp:EndOfPeriodCoveredByReturn", "company-end", c.periodEnd),
+    // Required alongside CompanyName by the taxonomy's mandatory-items
+    // arcs (proven on TPVS). Partnerships are out of scope (plan §1).
+    nonNumeric("ct-comp:PeriodOfAccountStartDate", "company-end", c.periodStart),
+    nonNumeric("ct-comp:PeriodOfAccountEndDate", "company-end", c.periodEnd),
+    nonNumeric("ct-comp:CompanyIsAPartnerInAFirm", "company", "false"),
   ];
 
   const doc = ixhtml(
@@ -293,6 +305,7 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
             {},
             el("link:schemaRef", { "xlink:type": "simple", "xlink:href": COMP_SCHEMA }),
             el("link:schemaRef", { "xlink:type": "simple", "xlink:href": DPL_SCHEMA }),
+            el("link:schemaRef", { "xlink:type": "simple", "xlink:href": CORE_SCHEMA }),
           ),
           el("ix:resources", {}, ...contexts, gbpUnit(), pureUnit()),
         ),
