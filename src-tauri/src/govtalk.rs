@@ -319,8 +319,11 @@ pub async fn submit_cycle(
                 ))
                 .await;
                 let endpoint = parsed.response_endpoint.as_deref().unwrap_or(ENDPOINT);
-                // Only ever poll HMRC's own host, whatever the response says.
-                if !endpoint.starts_with(ENDPOINT) {
+                // Only ever poll HMRC's own origin, whatever the response
+                // says — the real engine redirects polling to /poll, so pin
+                // scheme+host rather than the full submission path.
+                let origin = ENDPOINT.rsplit_once('/').map_or(ENDPOINT, |(o, _)| o);
+                if endpoint != origin && !endpoint.starts_with(&format!("{origin}/")) {
                     return Err(format!("unexpected poll endpoint: {endpoint}"));
                 }
                 let poll = control_message(message_class, "poll", "submit", &parsed.correlation_id);
