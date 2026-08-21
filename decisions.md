@@ -109,3 +109,35 @@ form UI remains the canonical product; the agent interface is a second
 door into the same engine.
 
 **Work sketch:** `plan-mcp.md`.
+
+---
+
+## Open questions
+
+### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side
+
+Sourcing the CATO comparison (`cato-comparison.md`) surfaced that CATO's
+captured flow handled tax cases CTY v1 deliberately refuses: CT600A
+loans to participators, property income, trading-loss carry-back,
+charitable donations and grassroots sports relief — plus FRS 102
+small-company accounts and charities. So "everything CATO did, free"
+(D1's founding framing) is not currently true: the free tier restores
+the micro-entity *core* of CATO, not its full CT scope.
+
+To resolve, some mix of:
+
+- **Grow scope to true parity** — implement the missing CT cases
+  (CT600A and carry-back are the likeliest to hit real micro-entities;
+  a director's overdrawn loan account is not exotic). Cost: each case
+  is tax-engine work with its own test burden.
+- **Reframe the promise** — the free tier is "CATO for micro-entities,"
+  stated as such everywhere; the comparison doc already has the honesty
+  section. Cost: weakens the one-sentence pitch, and every refused
+  ex-CATO user is a small betrayal of the founding story.
+- **Something between** — parity as a roadmap commitment ("the gaps are
+  listed, they're being closed, refusals name them"), with the D1 test
+  amended to "did CATO do this *for a micro-entity*?" in the meantime.
+
+Undecided. Whatever the resolution, the constraint from
+`cato-comparison.md` stands now: public copy never claims full CATO
+parity while the gap exists.
