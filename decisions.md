@@ -309,18 +309,46 @@ The options, roughly:
   activity, no mixed trade-and-property, no property losses brought
   forward — and refuse the rest by name.
 
-**Costed (2026-08-24): `plan-property-income.md`.** The plan prices all
-three options and surfaces two things that bear on the choice. First, the
-unit of work is really *property income plus non-trading loan
-relationships*: a company's mortgage interest is a loan-relationship
-debit, not a property expense, and CTY models no such thing — so property
-income without it would refuse the mortgaged landlord, which is nearly
-every incorporated landlord there is. Second, the parity premise is
-unsourced: [MAP] shows CATO had property income pages, but [ELIG] says
-CATO excluded investment and commercial property management companies. If
-those exclusions kept property-only companies out, then under D3's test —
-*did CATO do this for a micro-entity?* — this is not a parity debt at all,
-and the out-of-scope option gets much stronger. **That sourcing question
-is the first thing to settle, before any code.**
+**Costed (2026-08-24): `plan-property-income.md`.** Two things came out
+of the costing.
+
+*The unit of work is bigger than it looks.* It is really **property
+income plus non-trading loan relationships**: a company's mortgage
+interest is a loan-relationship debit, not a property expense, and CTY
+models no such thing. Property income without it would refuse the
+mortgaged landlord — nearly every incorporated landlord there is. Roughly
+half the estimated 1,200–1,600 lines is that half.
+
+*The parity premise is now sourced, and it does not hold.* HMRC's own
+eligibility page — "Check if you can use the HMRC Corporation Tax online
+filing service", last updated 1 April 2022 and unchanged to closure, now
+recorded as [ELIG] in `cato-comparison.md` — says the service could
+report **"gross income from property up to £5,200 (expenses should not be
+greater than income)"**, and only for a company that **"must have income
+from the profits of a single UK trade"**. Investment companies and
+commercial property management companies were excluded by type outright.
+
+So a landlord company was never a CATO user: no trade, and excluded by
+type. CATO's property pages served a *trading* company with incidental
+rent, capped at £5,200 gross, and structurally incapable of showing a
+property loss. Under D3's test — *did CATO do this for a micro-entity?* —
+the answer for the case Q2 is really about is **no**.
+
+**That settles the framing, not the decision.** Serving landlord
+companies is a product decision about a new market, not a parity debt, so
+it no longer inherits D1's "everything HMRC took away, free" argument and
+has to justify itself on its own. Three options remain, re-stated in
+light of the sourcing:
+
+- **Out of scope**, with property income moved into D3's second bucket
+  beside FRS 102 and charities — the option the sourcing most supports,
+  and the cheapest honest answer.
+- **Build it as a deliberate expansion**, priced as new-market work in
+  `plan-property-income.md`, with no claim that it restores anything.
+- **Match CATO exactly** — gross rent to £5,200, expenses never exceeding
+  income, alongside a trade — which is genuine parity, needs no loss
+  stream and no loan-relationship work, and is a small fraction of the
+  full cost. It closes the parity gap completely while leaving the
+  landlord company refused by name.
 
 Until this is decided, the refusal stands and the gap stays named.

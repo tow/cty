@@ -5,7 +5,11 @@ names what has to be settled first; it does **not** decide Q2. Nothing
 here is committed.
 
 Three things came out of the investigation that change the shape of the
-question, and they are in §2 rather than at the end.
+question, and they are in §2 rather than at the end. **§2.2 has since
+been settled from HMRC's own eligibility page** (24 Aug 2026): CATO did
+not serve landlord companies, so this is new-market work rather than a
+parity debt — read that section before §3 and §4, because it changes what
+they have to justify.
 
 ---
 
@@ -84,25 +88,42 @@ incorporated precisely *because* of how mortgage interest is treated, and
 is therefore mortgaged almost by definition. About half the estimated
 work in §4 is the loan relationship half.
 
-### 2.2 The parity claim needs sourcing before it justifies anything
+### 2.2 The parity claim was sourced, and it does not hold — RESOLVED
 
-D3 kept property income as a named gap on the grounds that CATO did it.
-The sourcing behind that is thinner than the rest of `cato-comparison.md`:
-[MAP] shows property income pages in the captured URL structure, but
-[ELIG] records that CATO excluded **investment companies and commercial
-property management companies**. If CATO's exclusions kept property
-*investment* companies out, then its property income pages served
-trading companies with incidental rent — and property-only landlord
-companies were never CATO users at all.
+*Settled 24 Aug 2026 against HMRC's own eligibility page, now [ELIG] in
+`cato-comparison.md`. This section originally said the premise was
+unsourced and had to be checked before any code; it has been.*
 
-That inverts the argument. Under the D3 test — *did CATO do this for a
-micro-entity?* — the answer for a mortgaged BTL company might be **no**,
-in which case implementing it is a product decision about a new market
-rather than a parity debt, and Q2's second option (declare it out of
-scope, alongside FRS 102 and charities) gets much stronger. Nailing
-[ELIG] down against an archived HMRC eligibility page is a couple of
-hours of work and it should happen **before** any code, because it can
-change the answer.
+HMRC's "Check if you can use the HMRC Corporation Tax online filing
+service" — last updated 1 April 2022, unchanged to 9 March 2026, three
+weeks before closure — states that the service could report **"gross
+income from property up to £5,200 (expenses should not be greater than
+income)"**, and that to file a return at all a company **"must have
+income from the profits of a single UK trade"**. Investment companies and
+commercial property management companies were excluded by type outright.
+
+The provenance is clean: HMRC's older downloadable-PDF filing refused
+"income or losses from property" outright, and the page announcing its
+replacement says the new online service "also lets you report Income from
+Property and Ancillary Income … within certain limits" [ELIG-2017]. The
+limits were written out as the £5,200 test by 2019 and never changed.
+
+**A landlord company was never a CATO user** — no trade, and excluded by
+type. CATO's `income-from-property` and `expenses/property-costs` pages
+[MAP] existed for a *trading* company with incidental rent, capped, and
+structurally unable to show a property loss.
+
+Consequences for this plan:
+
+- Everything in §3 and §4 below is **new-market work**, not a parity
+  debt. It cannot lean on D1's "everything HMRC took away, free"
+  argument and has to justify itself on its own.
+- There is now a fourth option Q2 did not have: **match CATO exactly** —
+  gross rent to £5,200, expenses never exceeding income, only alongside a
+  trade. That is real parity, it needs no property loss stream and no
+  loan-relationship work at all, and it is a small fraction of §4's cost.
+  It closes the parity gap completely while leaving the landlord company
+  refused by name.
 
 ### 2.3 The accounts barely change — and that is the cheap part
 
@@ -185,10 +206,11 @@ addition since v1's core.
 
 ## 5. Milestones
 
-1. **Source and rule** (no code). Settle §2.2 against an archived HMRC
-   eligibility page, and settle the open questions in §7. If §2.2 comes
-   back "CATO excluded these companies", stop here and take Q2's
-   out-of-scope option instead.
+1. **Rule** (no code). §2.2 is now settled — and it came back "CATO
+   excluded these companies", so the milestone it gated is a decision,
+   not a task: Q2 chooses between out-of-scope, new-market build, and
+   the £5,200 CATO-exact option. Settle the remaining open questions in
+   §7 only if the build option is chosen.
 2. **Property engine**, sole activity, no borrowing. Worked examples and
    property-based tests green before anything else moves.
 3. **Loan relationships** and deficit relief; the mixed trade-and-property
@@ -222,8 +244,8 @@ addition since v1's core.
 
 ## 7. Open questions to settle before starting
 
-1. **§2.2 — did CATO serve property-only companies?** The one that can
-   change the answer to Q2 entirely.
+1. ~~**§2.2 — did CATO serve property-only companies?**~~ **Answered: no.**
+   See §2.2.
 2. **The exact route for carried-forward property losses**, and whether
    the pre- / post-1 April 2017 distinction can still bite a period CTY
    supports. The single box 250 suggests it does not matter for

@@ -28,11 +28,22 @@ why someone will check them against the archive.
   calculations, trading-loss pages including carry-back variants,
   property income, charitable donations, CT600A close-company loans,
   CT600 v3 sections, approval and submission steps.
-- **[ELIG]** Eligibility and exclusion lists as reproduced by
-  contemporary third-party summaries (DataTracks, "Can I use CATO?");
-  ATT, "Online company accounts and tax filing service to close".
-  Secondary sources — prefer replacing with an archived HMRC page if one
-  surfaces.
+- **[ELIG]** HMRC's own eligibility guidance, "Check if you can use the
+  HMRC Corporation Tax online filing service"
+  (`gov.uk/guidance/corporation-tax-use-hmrcs-free-filing-software`),
+  last updated 1 April 2022 and unchanged to closure. Archived
+  9 Mar 2026:
+  `web.archive.org/web/20260309070425/https://www.gov.uk/guidance/corporation-tax-use-hmrcs-free-filing-software`
+  — the live page was stripped back to a closure notice, so the archive
+  is now the only copy. This **supersedes** the third-party summaries
+  (DataTracks, "Can I use CATO?"; ATT, "Online company accounts and tax
+  filing service to close") this document previously cited under this
+  tag; they agree with it on the company-type exclusions and the
+  £632,000 ceiling, and are no longer needed. Sourced 24 Aug 2026.
+- **[ELIG-2017]** The predecessor of the same page, archived
+  10 Feb 2017, covering the era when HMRC's free filing was a
+  downloadable PDF and the online service was new:
+  `web.archive.org/web/20170210210949/https://www.gov.uk/guidance/corporation-tax-use-hmrcs-free-filing-software`
 
 ## What CATO was
 
@@ -42,10 +53,23 @@ House, or both at once, free, with automatic conversion of the accounts
 to iXBRL [GOV-1]. It was restricted to small, *unrepresented* companies
 — agents could not use it — with turnover up to £632,000 (£6.5m for
 charities), no audit requirement, not in a group, UK-registered, not in
-liquidation, and excluding several company types (insurance, investment,
-credit unions, commercial property management) [ELIG]. It closed because,
-in HMRC's words, it "does not meet modern digital standards, or recent
-changes to UK company law" [GOV-2].
+liquidation, no more than 12 directors at any one time, and excluding
+several company types: insurance companies (not brokers), **investment
+companies**, credit unions, **commercial property management
+companies**, and mutual concerns [ELIG]. It closed because, in HMRC's
+words, it "does not meet modern digital standards, or recent changes to
+UK company law" [GOV-2].
+
+**The condition that shaped everything else:** to file a Company Tax
+Return through the service a company had to *"have income from the
+profits of a single UK trade"*, with adjustments limited to a fixed list
+— depreciation, disallowable entertaining, donations, legal and
+professional fees, net losses on the sale of fixed assets, penalties and
+fines, unpaid employees' remuneration — and reliefs limited to trading
+losses brought forward, set against the same period, or carried back
+[ELIG]. CATO was a *trading company's* service. That single sentence
+decides most of the parity questions in this document, including
+property income (below).
 
 ## What CATO did that CTY gives back, free
 
@@ -119,10 +143,25 @@ who found CATO's closure unacceptable can read, keep, build, and fork
 this one. No dependency on a service owner's continued goodwill —
 including ours.
 
-**The new micro-entity thresholds.** CATO's ceiling was £632,000
-turnover [ELIG]. CTY covers FRS 105 micro-entities at the current limits
-(two of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees) — a band
-of micro-entities CATO already excluded.
+**Ceilings CATO set that CTY doesn't.** HMRC's eligibility page states
+four numeric limits, none of which CTY imposes [ELIG]:
+
+- **Turnover £632,000.** CTY covers FRS 105 micro-entities at the current
+  statutory limits (two of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10
+  employees) — a whole band of micro-entities CATO already excluded.
+- **Annual Investment Allowance £200,000**, with the service refusing
+  anyone who "spent more than £200,000 on assets on which you want to
+  claim the annual investment allowance". CTY applies the statutory £1m
+  cap.
+- **Non-trade income £1,000** — "income up to £1,000 that does not come
+  from your organisation's main trade", and no non-trading income at all
+  "except interest received". CTY's other-income figure is uncapped.
+- **12 directors.** CTY has no director count limit.
+
+These matter to the D1 claim: on every one of them the free tier is
+already wider than the service it restores, which is worth saying plainly
+before anyone reads the honesty section below and concludes CTY is the
+smaller product.
 
 **Planned, above the line:** the Companies House WebFiling co-pilot
 (below), year-2 prefill from the evidence bundle, and the agent interface
@@ -139,16 +178,40 @@ product.
 
 | CATO | CTY |
 |---|---|
-| CT600A close-company loans to participators [MAP] | The CT600A schedule: the s455 charge at 33.75%, relief for repayments within nine months and a day, and the later-repayment case named rather than silently dropped |
+| CT600A close-company loans to participators [MAP] | The CT600A schedule: the s455 charge at 33.75%, relief for repayments within nine months and a day, and the later-repayment case named rather than silently dropped — the same boundary CATO drew, which refused anyone needing to "claim a repayment of a loan to a participator … more than 9 months after the end of the accounting period" [ELIG] |
 | Trading loss carry-back (the captured flow has previous-against-current and current-against-previous pages) [MAP] | s37 claims: the loss against this period's other income, and the remainder carried back to the previous period, with the repayment estimated at that period's own rates |
 | Charitable donations relief and grassroots sports relief [MAP] | Qualifying donations at box 305, with the £2,500 direct-grassroots cap and the rule that donations cannot create a loss |
 
 **Still refused, and named as such:**
 
-- **Property income.** In CATO's flow, but a micro-entity whose income
-  is rent is a different computation path — a property business, not a
-  trade, with its own loss rules. An honest gap, neither promised nor
-  declared out of scope.
+- **Property income** — and this one turned out not to be the gap it
+  looked like. CATO did have property pages: `income-from-property` and
+  `expenses/property-costs` sit in the captured computations flow, with
+  captures as late as July 2025 [MAP]. But HMRC's eligibility page sets
+  out exactly what they were for: the service could report **"gross
+  income from property up to £5,200 (expenses should not be greater than
+  income)"**, and *only* for a company that "must have income from the
+  profits of a single UK trade" [ELIG]. So the property pages served a
+  **trading** company with a small amount of incidental rent, capped, and
+  incapable of showing a property loss — while a company that is
+  *only* a landlord was excluded twice over: it has no trade, and an
+  investment or commercial property management company was excluded by
+  type outright.
+
+  The provenance is clean. HMRC's older free filing (the downloadable
+  PDF) refused "income or losses from property" entirely; the page
+  announcing its replacement says the new online service "also lets you
+  report Income from Property and Ancillary Income in your Company Tax
+  Return **within certain limits**" [ELIG-2017]. Those limits were
+  written out as the £5,200 test by 2019 and stood unchanged to 9 March
+  2026, three weeks before closure [ELIG].
+
+  **What this means for the promise:** the landlord company was never a
+  CATO user, so serving it is a new market rather than a parity debt.
+  Under D3's test — *did CATO do this for a micro-entity?* — the honest
+  answer is "only for a trading company, only up to £5,200 gross, and
+  never at a loss". `decisions.md` Q2 is the live decision; the costing
+  is in `plan-property-income.md`.
 - **FRS 102 small-company accounts** with a directors' report and
   dormancy statements, and **charity accounts to £6.5m turnover**
   [MAP, ELIG]. These are not features CTY lacks but companies CTY is
