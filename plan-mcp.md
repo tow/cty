@@ -13,8 +13,10 @@ accountant-in-a-box from D4 — the pre-work that produces those figures
 from a bank export and a pile of questions. Part 1 is a prerequisite of
 Part 2 and its tools remain the only route into the draft.
 
-**Status: sketch.** Nothing here is committed work; this records the shape
-so the estimate survives.
+**Status (2026-08-24): Part 1 carries an implementation plan for the
+infra milestone only — the `.mcpb` pipeline end-to-end with a bare
+minimum of tools; the full tool surface remains a sketch. Part 2 is
+undecided — see its banner.**
 
 ## The constraint that shapes Part 2: we ship no intelligence
 
@@ -62,7 +64,79 @@ a file the app opens.
 So the new work is a thin server over an existing pure core, plus
 packaging, plus a small piece of app-side UX.
 
-## Tool surface (sketch)
+## Implementation plan — the infra milestone
+
+Goal: prove the whole `.mcpb` pipeline — TypeScript server → single-file
+bundle → packed, signed `.mcpb` → double-click install in Claude
+Desktop → working tool call against the real engine — with the smallest
+tool surface that exercises it. Ergonomics, draft lifecycle, and the
+full surface below are explicitly not this milestone.
+
+**Grounding (verified against the code, 2026-08-24):** `prepare()`
+(`src/prepare.ts`), `validate()` (`src/engine/refusals.ts`), `compute()`
+(`src/engine/compute.ts`) and `evaluateChPage()` (`src/ch/lookup.ts`)
+are all pure exports with no Tauri/DOM/network imports; the package is
+ESM (`"type": "module"`) with zero runtime deps outside `@tauri-apps/*`
+(which the server never touches); the app already has an "Open…" path
+reading schema-versioned `return.json` (`loadReturn()` in
+`src/ui/main.ts`), so nothing app-side blocks this milestone.
+
+### Minimal tool surface (this milestone only)
+
+Two tools, both stateless and in-process — no files, no network, no
+draft lifecycle:
+
+| Tool | Does | Exercises |
+|---|---|---|
+| `describe_inputs` | Serves the input-model schema with the CATO category descriptions, as interviewing guidance | Static content shipping; the model can start a real interview |
+| `check_return` | Takes a complete `ReturnInput` inline; runs `validate()` and `compute()`; returns findings verbatim plus the computation with every intermediate figure | The engine inside the bundle — the actual infra risk |
+
+Tool descriptions carry the D2 guardrails from day one (never estimate —
+ask; report every finding). `check_return` is genuinely useful on its
+own: "here are my figures, what's wrong and what's the tax" is a real
+question, answered by the real engine, with nothing written anywhere.
+
+### Work items
+
+1. **Server skeleton.** `src/mcp/server.ts` on
+   `@modelcontextprotocol/sdk` (new devDep, plus `zod` for tool input
+   schemas), stdio transport, the two tools above. `describe_inputs`
+   content lives in `src/mcp/guidance.ts` with a parity test asserting
+   it mentions every `ReturnInput` field, so it can't drift from
+   `src/model/types.ts`.
+2. **Bundle build.** `esbuild` (new devDep) → single
+   `dist/mcpb/server.js`, platform node, ESM. Verify the Node version
+   Claude Desktop's bundled runtime provides and set the esbuild target
+   to match — do this first, it's the one unknown that could bite.
+3. **Manifest and pack.** `mcpb/manifest.json` — name, version,
+   description, `server.type: node`, entry point. No `user_config` yet
+   (nothing to configure with no file state). `build:mcpb` npm script:
+   esbuild, then `npx @anthropic-ai/mcpb pack`.
+4. **Signing.** `mcpb sign --self-signed` in development;
+   `mcpb verify` wired into CI next to the pack step. Release signing
+   uses a real X.509 code-signing certificate — the same cert purchase
+   already budgeted for Windows app signing (`cty-project-plan.md`
+   §Distribution). Ship the `.mcpb` from the same GitHub releases page
+   as the app, under the same "download only from here" warning.
+5. **Test ladder.** In-process tool tests against the existing engine
+   fixtures (vitest, like everything else); a manual pass in MCP
+   Inspector; then the acceptance test — clean machine, double-click
+   install, ask Claude to check the TPVS fixture figures, and the
+   findings that come back are the engine's, verbatim.
+
+Sequencing: 2's runtime-version check first (an afternoon), then 1, then
+3–5 in order. No Rust changes, no app changes, no schema changes.
+
+### Deferred — the rest of Part 1, unplanned
+
+Everything else in the sketch below waits for a later milestone: the
+draft-file lifecycle (`start_return`/`set_inputs`/`save_for_filing` and
+its merge semantics), `check_company` (network from the server, CH
+fetch), `preview_return`, the app-side provenance marker and review
+banner, and `user_config` for a drafts directory. The handoff story is
+the point of that milestone; this one is the pipe.
+
+## Eventual tool surface (sketch — not this milestone)
 
 Stateless server over a draft file on disk; every mutating tool returns
 the engine's current findings so the model can't outrun validation.
@@ -86,7 +160,12 @@ Tool descriptions carry the guardrails (D2 rule 3): never estimate or
 invent figures — ask the user for the source number; report every check
 finding; the user, not the model, decides disallowable splits.
 
-## Work items
+## Full Part 1 work items (sketch — the follow-on milestone)
+
+The original sketch breakdown, kept for the milestone that follows the
+infra one. The infra milestone above carves out its slice of items 2, 4
+and 5; what remains here is dominated by items 1 and 3 — the draft
+lifecycle and the app handoff.
 
 1. **Headless core entry point.** A `src/mcp/core.ts` that wraps the
    existing pipeline behind the draft-file lifecycle: load/validate/
