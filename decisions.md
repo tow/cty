@@ -449,4 +449,6 @@ report, and three items on it are not answered anywhere in CTY's scope:
   interest companies, not only limited companies. CTY assumes an FRS 105
   limited company throughout.
 
-None of these is decided. The first is the one that matters.
+None of these is decided. The first is the one that matters, and it has a
+concrete code item in `TODO.md` (items 1 and 2) because it can produce a
+wrong return today, not merely a refused one.
