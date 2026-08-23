@@ -118,17 +118,23 @@ question, answered by the real engine, with nothing written anywhere.
    Artifact Signing's keys never leave Microsoft's HSM (and its ~3-day
    certs would need the timestamping mcpb lacks), and since the 2023
    CA/B Forum rules, traditional CAs (Certum, Sectigo, …) may not ship
-   exportable keys either. So the bundle is signed with **our own
-   long-lived key** (`--self-signed`, or a leaf off a private CA), its
-   SHA-256 fingerprint published on the official download page beside
-   the checksums — the same trust anchor as everything else, plus
-   release-to-release publisher continuity. `mcpb verify` in CI next
-   to the pack step. This is independent of the Windows app-signing
-   choice (Azure remains fine there). The stronger distribution-trust
-   channel is Anthropic's extension directory — a later submission
-   decision, not a certificate. Ship the `.mcpb` from the same GitHub
-   releases page as the app, under the same "download only from here"
-   warning.
+   exportable keys either. Sign with **our own long-lived key**
+   (`--self-signed`, or a leaf off a private CA), fingerprint published
+   on the download page — but know what it currently buys
+   (surveyed 2026-08-24): almost nobody signs (Microsoft signs their
+   bundles by bypassing the CLI entirely via ESRP's generic PKCS#7
+   signing), **`mcpb verify` is broken upstream** (node-forge's
+   `p7.verify` is unimplemented; signed bundles report as unsigned —
+   StackQL greps for the `MCPB_SIG_END` trailer instead), and Claude
+   Desktop neither shows nor requires signatures on manual installs.
+   So signing is cheap forward-compatibility for when the tooling
+   matures, not a trust anchor a user can act on today. **The working
+   anchor is SHA-256 checksums on the single official download page**;
+   the stronger channel later is Anthropic's curated extension
+   directory (a submission decision, not a certificate). Independent
+   of the Windows app-signing choice (Azure remains fine there). Ship
+   the `.mcpb` from the same GitHub releases page as the app, under
+   the same "download only from here" warning.
 5. **Test ladder.** In-process tool tests against the existing engine
    fixtures (vitest, like everything else); a manual pass in MCP
    Inspector; then the acceptance test — clean machine, double-click
