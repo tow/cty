@@ -1,7 +1,8 @@
 # CTY — MCP server and `.mcpb` bundle (work sketch)
 
-The agent interface decided in `decisions.md` D2, grown into the paid
-tier decided in D4: an MCP server over the preparation pipeline,
+The agent interface decided in `decisions.md` D2, possibly grown into
+the paid tier sketched in D4 (D4 is undecided): an MCP server over the
+preparation pipeline,
 distributed as a `.mcpb` bundle that a Claude Desktop user installs by
 double-clicking. The agent interviews, transcribes and proposes; the
 engine validates; the human reviews and files in the app.
@@ -126,6 +127,11 @@ independent; 4–6 close it out. No Rust changes anywhere.
 ---
 
 # Part 2 — the accountant-in-a-box layer (D4)
+
+**Status: UNDECIDED — needs much more thought.** D4 itself is marked
+undecided in `decisions.md`; this whole layer is a candidate shape
+written down so the design questions are visible, not a plan of record.
+Do not build from this section. Part 1 is unaffected.
 
 The pre-work an accountant does before anyone types figures into a
 form: sort the year's bank activity into the form's bookkeeping

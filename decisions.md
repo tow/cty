@@ -48,9 +48,10 @@ claim "everything CATO did, free" without this nuance.
 
 **Deliberately left open.**
 
-- *Mechanism and price.* **Mechanism resolved by D4 (2026-08-24)** —
-  the paid surface narrowed to the agent, per-tax-year signed key,
-  merchant-of-record checkout; price remains open. Original text:
+- *Mechanism and price.* **Still open.** A candidate mechanism is
+  sketched in D4 (the agent as sole paid surface, per-tax-year signed
+  key, merchant-of-record checkout) but D4 is marked undecided; nothing
+  here is resolved. Original text:
   per-filing fits the annual rhythm better than a
   subscription, and comparables (£80–100 per CT600 elsewhere) leave room
   for an obviously-cheap £25–35 assisted filing — but no mechanism is
@@ -154,7 +155,13 @@ CATO parity: the comparison doc's honesty section lists what remains
 
 ## D4 (2026-08-24) — The agent is the paid tier; everything else is free
 
-**Decision.** The paid tier is the agent interface (D2) grown into the
+**Status: UNDECIDED (2026-08-24).** Recorded, then walked back the same
+day: this whole construct — the agent as the sole paid tier, the
+charging mechanics, the accountant-in-a-box scope — needs much more
+thought before it counts as decided. Everything below is a candidate
+line of thinking, kept so the reasoning isn't lost, binding on nothing.
+
+**Decision (candidate).** The paid tier is the agent interface (D2) grown into the
 accountant-in-a-box, and nothing else. D1's "above the line is fair
 paid territory" narrows accordingly: the Companies House register
 cross-checks, the plausibility layer, the derived P&L reserve, the
