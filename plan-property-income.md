@@ -1,15 +1,18 @@
 # Property income — what it would take
 
-The costing `decisions.md` Q2 asked for. This plan prices the work and
-names what has to be settled first; it does **not** decide Q2. Nothing
-here is committed.
+The costing `decisions.md` Q2 asked for.
 
-Three things came out of the investigation that change the shape of the
-question, and they are in §2 rather than at the end. **§2.2 has since
-been settled from HMRC's own eligibility page** (24 Aug 2026): CATO did
-not serve landlord companies, so this is new-market work rather than a
-parity debt — read that section before §3 and §4, because it changes what
-they have to justify.
+**Superseded in part by D5 (2026-08-24).** Q2 is decided: CTY matches
+CATO's property line exactly — gross property income up to £5,200,
+expenses never exceeding income, only alongside a single UK trade — and
+refuses everything past it. §2.2 is why. What that build actually needs
+is in §8, added after the decision; **§3 and §4 describe the larger
+landlord-company build that was NOT chosen**, kept because it is the
+priced alternative if the line is ever moved, and because §1's schema and
+taxonomy research holds for both.
+
+Three things came out of the original investigation, and they are in §2
+rather than at the end.
 
 ---
 
@@ -223,24 +226,54 @@ addition since v1's core.
 
 ## 6. Traps worth a warning, not a refusal
 
-- **ATED.** A company holding a UK dwelling worth over £500,000 is within
-  the Annual Tax on Enveloped Dwellings and must file an ATED return
-  every year — relief for a property rental business exists but has to be
-  *claimed on that return*. Someone filing their CT600 through CTY will
-  otherwise never hear of it. Cheap warning, high value, and exactly the
-  kind of thing that separates this from a form-filler.
-- **Interest entered in the wrong place.** Mortgage interest typed into
-  `bankChargesAndInterest` by a landlord silently produces a wrong
-  return. This needs a cross-check, not just a label.
-- **Depreciation with no allowances.** A residential landlord's
-  depreciation is added back with nothing to replace it; the review
-  screen should say so, because it looks like a bug otherwise.
+*Re-checked against D5 (2026-08-24). Both of the first two survive the
+narrowing — one of them gets sharper, and the ATED one turns out not to
+depend on property income at all.*
+
+- **ATED — still live, and D5 does not touch it.** A company holding a UK
+  dwelling worth over £500,000 is within the Annual Tax on Enveloped
+  Dwellings and must file an ATED return **every year**; the property
+  rental business relief exists but has to be *claimed on that return*,
+  and a dwelling occupied by a director or a connected person gets no
+  relief at all and real tax is due. The trap is that this attaches to
+  **holding** a dwelling, not to letting one: a trading company CTY
+  already serves today, with a flat on its balance sheet and no rental
+  income whatsoever, is inside ATED and will never hear of it from a
+  CT600. So this is not a property-income feature — it applies to the
+  current product.
+
+  The catch is the trigger. There isn't a derivable one: a fixed-assets
+  threshold fails because FRS 105 carries property at **cost**, and a
+  dwelling bought for £150,000 and now worth £600,000 is inside ATED
+  while the balance sheet shows £150,000. The honest mechanism is to
+  **ask** — one yes/no on the company or balance sheet step ("does the
+  company own residential property?") — and warn on yes. Worth doing
+  independently of D5.
+
+- **Interest entered in the wrong place — still live, and it becomes a
+  refusal.** Under D5 this narrows usefully. For a purely trading
+  company there is no problem: interest on borrowing for the trade *is*
+  a trading debit, which is where `bankChargesAndInterest` puts it. The
+  wrong answer arises only when the borrowing relates to the let
+  property, and then the interest is a **non-trading** loan relationship
+  debit that CTY does not model at all. Since D5 declines to build loan
+  relationships, the right response is not a warning but a **refusal**,
+  triggered on property income > 0 **and** `bankChargesAndInterest` > 0:
+  *"if any of that interest is on borrowing to buy or improve the let
+  property, this tool cannot file this return correctly."* Cheap, and it
+  closes the one silent-wrong-answer path D5's scope leaves open.
+
+- **Depreciation with no allowances.** Applies to the landlord build
+  only — under D5 the let property sits inside a trading company's
+  ordinary fixed assets and the existing depreciation add-back is
+  already right.
 - **Furnished holiday lettings** were abolished for companies from
   1 April 2025. Periods starting before that are inside CTY's supported
   range (FY2023 onward), so an FHL period is still reachable and should
   be refused by name rather than quietly computed as an ordinary let.
+  Survives D5 unchanged.
 - **Property dealing vs letting** — a company building and selling
-  houses has a trade, not a property business.
+  houses has a trade, not a property business. Survives D5 unchanged.
 
 ## 7. Open questions to settle before starting
 
@@ -261,3 +294,23 @@ addition since v1's core.
    denies them entirely (simple, correct for residential, wrong for a
    commercial let and for a van the landlord company owns) or gives the
    property business its own pool.
+
+## 8. What D5 actually requires
+
+Added after the decision. This is the whole of the chosen build; §3 and
+§4 are the road not taken.
+
+| Area | Work |
+|---|---|
+| Input model | A property group: gross receipts, and expenses. Two figures, not a category grid — CATO's own page treats it as one income line and one cost line. Schema v3. |
+| Engine | Property profit = receipts − expenses, added to profits as its own component. No loss stream: expenses cannot exceed receipts. |
+| Refusals | The load-bearing part. Receipts > £5,200 → refuse. Expenses > receipts → refuse. Property income with no trade → refuse. Property income **and** interest payable → refuse (§6). Overseas property, non-resident landlord, FHL periods → refuse by name. Each message says what the company should do instead. |
+| CT600 | Box 190 only. One `BOX_MAP` entry. Box 235 already aggregates. |
+| Computations | The UK property hypercube section (§1) — `PropertyBusiness` / `UK` / `Post-lossReform`, the other two dimensions defaulting. The largest single piece, and fully specified already. |
+| Accounts | Nothing (§2.3). |
+| UI | A property card on the Income & expenses step, two inputs, with the £5,200 line stated on the form rather than discovered at review. |
+
+No property loss stream, no loan relationships, no second capital
+allowances pool, no `longPeriod.ts` combine rules beyond one added field.
+The test burden is a worked example either side of each refusal boundary,
+plus the parity fixture through xmllint, Schematron and Arelle.

@@ -210,8 +210,14 @@ product.
   CATO user, so serving it is a new market rather than a parity debt.
   Under D3's test — *did CATO do this for a micro-entity?* — the honest
   answer is "only for a trading company, only up to £5,200 gross, and
-  never at a loss". `decisions.md` Q2 is the live decision; the costing
-  is in `plan-property-income.md`.
+  never at a loss".
+
+  **Decided (D5, 2026-08-24):** CTY matches that line exactly — gross
+  property income to £5,200, expenses never exceeding income, only
+  alongside a single UK trade — and refuses everything past it, the
+  landlord company included. Not yet built, so this stays in the honesty
+  section until it is; but it is a scoped gap with a fixed target now,
+  not an open question. Costing in `plan-property-income.md` §8.
 - **FRS 102 small-company accounts** with a directors' report and
   dormancy statements, and **charity accounts to £6.5m turnover**
   [MAP, ELIG]. These are not features CTY lacks but companies CTY is

@@ -248,6 +248,75 @@ relicensing permanently.
 
 ---
 
+## D5 (2026-08-24) — Q2 resolved: property income is matched to CATO exactly, and no further
+
+**Decision.** CTY supports property income in precisely the shape CATO
+supported it, and in no larger shape: **gross income from a UK property
+business up to £5,200, with expenses never exceeding that income, and
+only for a company that also has a single UK trade.** Everything past
+that line stays refused by name — the company whose only activity is
+letting, property losses in any form, overseas property, non-resident
+landlord companies. This fixes the target; it schedules nothing.
+
+**Why this line.** Because it is the line, exactly. HMRC's eligibility
+guidance for the service — *"Check if you can use the HMRC Corporation
+Tax online filing service"*, last updated 1 April 2022 and verified
+unchanged to 9 March 2026, three weeks before closure — says the service
+could report *"gross income from property up to £5,200 (expenses should
+not be greater than income)"*, and that a filer *"must have income from
+the profits of a single UK trade"*. Investment companies and commercial
+property management companies were excluded by type. The sourcing and its
+provenance are in `cato-comparison.md` under [ELIG].
+
+So the landlord company was never a CATO user: no trade, and excluded by
+type. Q2 had been arguing about a debt that does not exist. Under D3's
+test — *did CATO do this for a micro-entity?* — £5,200-alongside-a-trade
+is a **yes** and everything beyond it is a **no**, and D1 answers the rest:
+a case CATO never served has no claim on the free tier's founding promise.
+
+**What the line buys.** The three expensive things all fall away:
+
+- **No property loss stream.** Expenses cannot exceed income by
+  construction, so a property loss cannot arise. No s62/s63 relief, no
+  carried-forward property losses, no box 250, no losses-arising pair.
+- **No loan relationship work.** The £5,200 company is a trading company
+  with incidental rent — not a mortgaged landlord. CATO refused *"complex
+  loan-relationship entries"* and *"non-trading income (except interest
+  received)"* outright, so nothing here obliges CTY to model a non-trading
+  debit. This is the half of `plan-property-income.md` §4 that disappears.
+- **No second capital allowances pool.** No property business to hang one
+  on that the trade does not already have.
+
+What remains is small: a receipts-and-expenses pair in the input model,
+CT600 box 190, the UK property hypercube section in the computations
+document (whose dimensions are already worked out in
+`plan-property-income.md` §1), a form section, and the refusals that hold
+the £5,200 and expenses-not-exceeding-income lines — which are the
+load-bearing part, because silently computing a case past the line is
+exactly the failure `cty-project-plan.md` §1 exists to prevent.
+
+**What it deliberately does not buy.** The incorporated landlord — the
+growth market, and the people most likely to search for a free CT600
+tool — is refused, clearly and by name. That is the trade accepted here:
+CTY's promise stays "CATO for micro-entities", kept literally, rather
+than becoming "CATO plus a property product" on the strength of a parity
+argument that turned out to be false. `plan-property-income.md` keeps the
+full costing of the larger build; if that decision is ever revisited it
+will be as a deliberate expansion, priced as new-market work, not as a
+debt being paid.
+
+**Deliberately left open.**
+
+- *When.* Nothing is scheduled. The gap is named in
+  `cato-comparison.md` until it is built.
+- *Whether the £5,200 test is gross-per-period or annual*, and how it
+  prorates for a short period — the guidance says "gross income from
+  property up to £5,200" without qualifying it. To pin down before
+  implementing; the refusal message depends on it.
+- *The residual parity items* the same sourcing surfaced, now Q3.
+
+---
+
 ## Open questions
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side
@@ -279,6 +348,8 @@ To resolve, some mix of:
 ---
 
 ### Q2 (2026-08-24) — Micro-entities with property income are not covered
+
+**Resolved by D5 (2026-08-24).** Original text kept for the record:
 
 CTY refuses property income (D3, and the honesty section of
 `cato-comparison.md`). CATO handled it; a micro-entity landlord company
@@ -352,3 +423,30 @@ light of the sourcing:
   landlord company refused by name.
 
 Until this is decided, the refusal stands and the gap stays named.
+
+---
+
+### Q3 (2026-08-24) — Three parity items the CATO eligibility page surfaced
+
+Sourcing [ELIG] for Q2 produced a definitive list of what CATO could
+report, and three items on it are not answered anywhere in CTY's scope:
+
+- **Low emission cars.** CATO could report them; its exclusion list
+  refuses "capital allowances (except for specific plant and machinery,
+  AIA and low emission cars)", so they were explicitly in. CTY has no
+  first-year allowance at all — a zero-emission car entitled to a 100%
+  FYA has nowhere correct to go, and worse, nothing stops a user putting
+  it in the AIA box, where cars do not belong. This is the only item of
+  the three that can currently produce a **wrong return rather than a
+  refusal**, so it needs at minimum a refusal, and probably the
+  allowance.
+- **CT600E and CT600J.** CATO filed both alongside CT600A. E is the
+  charity and CASC claim page — largely moot given D3 put charities out
+  of scope, but CASCs and members' clubs were CATO users. J is the
+  tax-avoidance-scheme disclosure page, vanishingly rare at micro scale.
+- **Organisation types.** CATO served community amateur sports clubs,
+  members' clubs and other unincorporated organisations, and community
+  interest companies, not only limited companies. CTY assumes an FRS 105
+  limited company throughout.
+
+None of these is decided. The first is the one that matters.

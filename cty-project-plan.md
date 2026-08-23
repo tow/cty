@@ -20,6 +20,7 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 
 **Out of scope for v1 (reject with a clear message):**
 - Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
+- **Property income beyond CATO's own line** (added per `decisions.md` D5): a company whose only activity is letting is out of scope permanently, as are property losses, overseas property and non-resident landlords. The one case that is in scope — gross property income to £5,200 with expenses not exceeding it, alongside a single UK trade, which is exactly what CATO allowed — is not yet built; `plan-property-income.md` §8 has it
 - Loans to participators in a long (>12 month) period of account — the loans would need allocating between the two returns
 - Special-rate-pool (6%) assets — integral features turn up even in micro companies and AIA doesn't always cover history; refuse rather than compute wrongly
 - Amended returns — v1 files originals only; refuse with a message pointing at HMRC's amendment routes
