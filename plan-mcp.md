@@ -112,16 +112,21 @@ question, answered by the real engine, with nothing written anywhere.
    description, `server.type: node`, entry point. No `user_config` yet
    (nothing to configure with no file state). `build:mcpb` npm script:
    esbuild, then `npx @anthropic-ai/mcpb pack`.
-4. **Signing.** `mcpb sign --self-signed` in development;
-   `mcpb verify` wired into CI next to the pack step. Release signing
-   needs an X.509 code-signing certificate held as a local PEM key —
-   which shapes the Windows-signing choice (`cty-project-plan.md`
-   §Distribution): a traditional OV certificate (Certum, Sectigo, …)
-   can sign both the app and the bundle; Azure Artifact Signing
-   (né Trusted Signing) cannot sign `.mcpb` at all — its certs live
-   ~3 days inside Microsoft's HSM and the key is never released. If
-   Windows goes the Azure route, the bundle needs its own cert or
-   falls back to checksums-only. Ship the `.mcpb` from the same GitHub
+4. **Signing.** `mcpb sign` accepts only a local PEM certificate and
+   key with the Code Signing EKU — no hardware tokens, no cloud KMS,
+   no timestamping. That rules out every publicly trusted route: Azure
+   Artifact Signing's keys never leave Microsoft's HSM (and its ~3-day
+   certs would need the timestamping mcpb lacks), and since the 2023
+   CA/B Forum rules, traditional CAs (Certum, Sectigo, …) may not ship
+   exportable keys either. So the bundle is signed with **our own
+   long-lived key** (`--self-signed`, or a leaf off a private CA), its
+   SHA-256 fingerprint published on the official download page beside
+   the checksums — the same trust anchor as everything else, plus
+   release-to-release publisher continuity. `mcpb verify` in CI next
+   to the pack step. This is independent of the Windows app-signing
+   choice (Azure remains fine there). The stronger distribution-trust
+   channel is Anthropic's extension directory — a later submission
+   decision, not a certificate. Ship the `.mcpb` from the same GitHub
    releases page as the app, under the same "download only from here"
    warning.
 5. **Test ladder.** In-process tool tests against the existing engine
