@@ -48,7 +48,10 @@ claim "everything CATO did, free" without this nuance.
 
 **Deliberately left open.**
 
-- *Mechanism and price.* Per-filing fits the annual rhythm better than a
+- *Mechanism and price.* **Mechanism resolved by D4 (2026-08-24)** —
+  the paid surface narrowed to the agent, per-tax-year signed key,
+  merchant-of-record checkout; price remains open. Original text:
+  per-filing fits the annual rhythm better than a
   subscription, and comparables (£80–100 per CT600 elsewhere) leave room
   for an obviously-cheap £25–35 assisted filing — but no mechanism is
   decided, and nothing is built. A donation link may exist alongside; it
@@ -112,9 +115,136 @@ door into the same engine.
 
 ---
 
+## D3 (2026-08-23) — Q1 resolved: the promise is "CATO for micro-entities", and the micro-entity tax gaps close
+
+**Decision.** The parity gap Q1 surfaced splits into two kinds of
+missing, and each gets a different answer:
+
+- **Tax cases that hit real micro-entities** — CT600A loans to
+  participators, trading-loss carry-back, charitable donations and
+  grassroots sports relief. These are genuine parity debts: a
+  micro-entity CATO would have served gets refused by CTY. **They are
+  implemented**, in that order of how often they bite (an overdrawn
+  director's loan account is the single most common complication in a
+  one-person company).
+- **Scope that defines a different product** — FRS 102 small-company
+  accounts, charities to £6.5m. These are not features CTY lacks but
+  companies CTY isn't for: serving them means building a substantially
+  different accounts product. They are **declared out of scope**, a
+  product boundary rather than a debt.
+
+**The D1 test is amended accordingly:** *did CATO do this for a
+micro-entity?* That is the classification question for the free tier
+from now on. "CATO for micro-entities, free" is still one sentence,
+still true, and the founding story survives: ex-CATO users in the
+second bucket need a different product, not a crippled version of this
+one.
+
+**Property income** stays refused for now: it was in CATO's flow, but a
+micro-entity whose income is rent is a different computation path
+(property business, not trade) with its own loss rules. It remains an
+honest, named gap in `cato-comparison.md` — neither promised nor
+declared out of scope.
+
+**Constraint carried forward.** Public copy still never claims full
+CATO parity: the comparison doc's honesty section lists what remains
+(property income, FRS 102, charities, joint CH filing).
+
+---
+
+## D4 (2026-08-24) — The agent is the paid tier; everything else is free
+
+**Decision.** The paid tier is the agent interface (D2) grown into the
+accountant-in-a-box, and nothing else. D1's "above the line is fair
+paid territory" narrows accordingly: the Companies House register
+cross-checks, the plausibility layer, the derived P&L reserve, the
+WebFiling co-pilot, year-2 prefill and deadline reminders all ride
+free. The public sentence is: **"The filing is free. The accountant
+is paid."**
+
+**Why this line.** Three candidate paid surfaces were priced against
+each other:
+
+- *Everything above the D1 line* (D1's original framing) — collides
+  with correctness: "pay us or we won't tell you your dividend was
+  unlawful" is the optics D1 tried to escape.
+- *The assistance cluster only* (co-pilot, prefill, reminders) — clean
+  but thin: convenience features priced against a few pounds, not a
+  product.
+- *The agent only* — unambiguous under the D1 test (CATO never
+  interviewed anyone), and the one feature priced against what the
+  buyer actually pays today: an accountant's £300–800, because the
+  expensive problem was never typing figures into boxes but "I have a
+  bank export and a shoebox and I don't know what goes where."
+
+A side effect strengthens the founding story: the free tier becomes
+not just CATO parity but strictly better than CATO — every check and
+derivation included — with no asterisks anywhere.
+
+**What the paid product is.** The D2 MCP server grown from
+transcription to the accountant's pre-work: bank-export
+categorisation into the form's bookkeeping categories with per-line
+provenance, the allowability interview (capital vs revenue, use of
+home, the disallowables), director's-loan-account reconstruction
+(feeding the CT600A logic), dividends checked against reserves as
+declared. Output is where CTY begins: the guided form filled in,
+engine-validated, human-reviewed, human-filed. D2's three rules are
+unchanged — no submit tool, no credentials, the engine is the
+authority. Scope extension is plan work in `plan-mcp.md`.
+
+**Charging mechanics.** Chosen to preserve the working principle (no
+server of ours, no accounts, no user data):
+
+- **Merchant-of-record checkout** on the static site — Paddle or
+  Lemon Squeezy, not raw Stripe: the MoR is legally the seller and
+  handles UK/EU VAT on digital goods; the site stays static.
+- **A signed licence key**, issued automatically at purchase. The key
+  is a signed payload (tax year + expiry); the MCP server verifies
+  the signature offline against an embedded public key. No
+  activation server, no phone-home, nothing of ours to switch off —
+  the same permanence promise as the filings.
+- **Entered at `.mcpb` install time** via the bundle manifest's
+  `user_config`, stored in the OS keychain by the host.
+- **Per-tax-year, not per-filing, not subscription.** Per-filing
+  needs metering, metering needs state, state needs a server —
+  rejected. A "tax year 2026–27" key is one purchase per annual
+  ritual; next year's key is a new purchase, not a renewal to manage.
+  This supersedes D1's per-filing sketch.
+- **Bring your own Claude.** The intelligence is the user's own
+  Claude subscription, billed by Anthropic; our price is a pure
+  software licence with zero marginal cost, and the copy says so.
+
+**GPL position.** Everything stays GPL-3.0 in the open repo,
+including the agent layer; what is sold is the signed, packaged,
+supported bundle plus the key. A determined person can clone, strip
+the key check, and build their own — that person was never a
+customer, and their ability to do it is the openness claim made
+credible. **Constraint:** we are sole copyright holders, which keeps
+dual-licensing available later — but only while it stays that way.
+Outside contributions to the agent layer are accepted under a CLA or
+not at all; merging third-party code without one forecloses
+relicensing permanently.
+
+**Deliberately left open.**
+
+- *Price.* The comparable is now "a fraction of an accountant", not
+  an assisted-filing fee; £50–100 per tax year is the band to test.
+  Nothing is committed.
+- *Support boundary.* Paid users expect support, and "the AI
+  misunderstood my shoebox" is open-ended. The engine-validates-
+  everything architecture is the structural defence; a stated support
+  boundary goes in the paid tier's terms when they are written.
+- *ChatGPT / remote connectors.* Unchanged from D2: hosting an
+  endpoint breaks the working principle and remains a separate future
+  decision.
+
+---
+
 ## Open questions
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side
+
+**Resolved by D3 (2026-08-23).** Original text kept for the record:
 
 Sourcing the CATO comparison (`cato-comparison.md`) surfaced that CATO's
 captured flow handled tax cases CTY v1 deliberately refuses: CT600A
@@ -137,7 +267,3 @@ To resolve, some mix of:
 - **Something between** — parity as a roadmap commitment ("the gaps are
   listed, they're being closed, refusals name them"), with the D1 test
   amended to "did CATO do this *for a micro-entity*?" in the meantime.
-
-Undecided. Whatever the resolution, the constraint from
-`cato-comparison.md` stands now: public copy never claims full CATO
-parity while the gap exists.
