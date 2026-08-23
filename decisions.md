@@ -309,4 +309,18 @@ The options, roughly:
   activity, no mixed trade-and-property, no property losses brought
   forward — and refuse the rest by name.
 
+**Costed (2026-08-24): `plan-property-income.md`.** The plan prices all
+three options and surfaces two things that bear on the choice. First, the
+unit of work is really *property income plus non-trading loan
+relationships*: a company's mortgage interest is a loan-relationship
+debit, not a property expense, and CTY models no such thing — so property
+income without it would refuse the mortgaged landlord, which is nearly
+every incorporated landlord there is. Second, the parity premise is
+unsourced: [MAP] shows CATO had property income pages, but [ELIG] says
+CATO excluded investment and commercial property management companies. If
+those exclusions kept property-only companies out, then under D3's test —
+*did CATO do this for a micro-entity?* — this is not a parity debt at all,
+and the out-of-scope option gets much stronger. **That sourcing question
+is the first thing to settle, before any code.**
+
 Until this is decided, the refusal stands and the gap stays named.
