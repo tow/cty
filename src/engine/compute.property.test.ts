@@ -142,13 +142,53 @@ describe("engine invariants", () => {
     );
   });
 
-  it("FY parts sum exactly to whole-pound taxable profits", () => {
+  it("FY parts sum exactly to box 315", () => {
+    // HMRC's rule: "[315] must equal the sum of all iterations of [335]
+    // plus the sum of all iterations of [385]".
     fc.assert(
       fc.property(arbInput, (input) => {
         const c = compute(input);
         const sum = c.fyParts.reduce((a, p) => a + p.profits, 0);
-        expect(sum).toBe(Math.floor(c.taxableTotalProfits / 100) * 100);
+        expect(sum).toBe(c.wholePounds.taxableTotalProfits);
         for (const p of c.fyParts) expect(p.profits % 100).toBe(0);
+      }),
+    );
+  });
+
+  it("derives every whole-pound box from the rounded leaves", () => {
+    // The arithmetic HMRC's rules demand between boxes. Rounding each box
+    // down on its own breaks these as soon as figures carry pence.
+    fc.assert(
+      fc.property(arbInput, (input) => {
+        const w = compute(input).wholePounds;
+        for (const v of Object.values(w)) expect(v % 100).toBe(0);
+        expect(w.netTradingProfits).toBe(w.tradingProfit - w.lossesUsedAgainstTrading); // 165
+        expect(w.profitsBeforeOtherDeductions).toBe(w.netTradingProfits + w.nonTradingProfits); // 235
+        expect(w.deductionsTotal).toBe(
+          w.lossSetAgainstSamePeriod + w.lossesUsedAgainstOtherProfits,
+        ); // 295
+        expect(w.profitsBeforeDonations).toBe(
+          w.profitsBeforeOtherDeductions - w.deductionsTotal,
+        ); // 300
+        expect(w.taxableTotalProfits).toBe(
+          w.profitsBeforeDonations - w.qualifyingDonationsUsed,
+        ); // 315
+        // And none of them may go negative.
+        for (const v of Object.values(w)) expect(v).toBeGreaterThanOrEqual(0);
+      }),
+    );
+  });
+
+  it("keeps the whole-pound boxes within a pound of the pence figures", () => {
+    // Rounding may move a derived total by at most a pound per rounded leaf;
+    // a larger gap would mean the box no longer describes the computation.
+    fc.assert(
+      fc.property(arbInput, (input) => {
+        const c = compute(input);
+        expect(c.wholePounds.taxableTotalProfits).toBeLessThanOrEqual(c.taxableTotalProfits + 200);
+        expect(c.wholePounds.taxableTotalProfits).toBeGreaterThanOrEqual(
+          c.taxableTotalProfits - 400,
+        );
       }),
     );
   });

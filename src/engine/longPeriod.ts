@@ -82,6 +82,28 @@ function combine(a: Computation, b: Computation): Computation {
     qualifyingDonationsUsed: a.qualifyingDonationsUsed + b.qualifyingDonationsUsed,
     donationsUnrelieved: a.donationsUnrelieved + b.donationsUnrelieved,
     taxableTotalProfits: a.taxableTotalProfits + b.taxableTotalProfits,
+    // Each return carries its own whole-pound boxes; the combined view is
+    // for the accounts and the summary display, so summing is right here —
+    // no CT600 is ever generated from it.
+    wholePounds: {
+      tradingProfit: a.wholePounds.tradingProfit + b.wholePounds.tradingProfit,
+      lossesUsedAgainstTrading:
+        a.wholePounds.lossesUsedAgainstTrading + b.wholePounds.lossesUsedAgainstTrading,
+      netTradingProfits: a.wholePounds.netTradingProfits + b.wholePounds.netTradingProfits,
+      nonTradingProfits: a.wholePounds.nonTradingProfits + b.wholePounds.nonTradingProfits,
+      profitsBeforeOtherDeductions:
+        a.wholePounds.profitsBeforeOtherDeductions + b.wholePounds.profitsBeforeOtherDeductions,
+      lossSetAgainstSamePeriod:
+        a.wholePounds.lossSetAgainstSamePeriod + b.wholePounds.lossSetAgainstSamePeriod,
+      lossesUsedAgainstOtherProfits:
+        a.wholePounds.lossesUsedAgainstOtherProfits + b.wholePounds.lossesUsedAgainstOtherProfits,
+      deductionsTotal: a.wholePounds.deductionsTotal + b.wholePounds.deductionsTotal,
+      profitsBeforeDonations:
+        a.wholePounds.profitsBeforeDonations + b.wholePounds.profitsBeforeDonations,
+      qualifyingDonationsUsed:
+        a.wholePounds.qualifyingDonationsUsed + b.wholePounds.qualifyingDonationsUsed,
+      taxableTotalProfits: a.wholePounds.taxableTotalProfits + b.wholePounds.taxableTotalProfits,
+    },
     fyParts: [...a.fyParts, ...b.fyParts],
     totalMarginalRelief: a.totalMarginalRelief + b.totalMarginalRelief,
     corporationTaxDue: a.corporationTaxDue + b.corporationTaxDue,

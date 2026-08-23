@@ -21,6 +21,14 @@ jobs:
       - run: npx tsc --noEmit
       - name: Tests (incl. IRmark oracle, CT600 XSD, Arelle validation)
         run: IRMARK_ORACLE=python ARELLE_PYTHON=python npx vitest run
+      # A far larger randomised document corpus than the default 300 the
+      # normal test run uses. Every defect found on 2026-08-24 lived between
+      # the computed pence and the whole-pound boxes, where only a generated
+      # document meeting a real validator can see it. The seed rotates with
+      # the run number so successive runs explore different inputs; a failure
+      # names the seed and case index to reproduce.
+      - name: Document corpus against HMRC's schema and business rules
+        run: CORPUS_SIZE=2000 CORPUS_SEED=${{ github.run_number }} IRMARK_ORACLE=python npx vitest run src/docs/corpus.test.ts
       - name: Rust core tests
         run: cargo test --lib
         working-directory: src-tauri

@@ -128,9 +128,29 @@ A ladder, cheapest first, each rung gating the next:
 2. **Tax engine** — property-based tests plus worked examples cross-checked against HMRC's marginal relief calculator
 3. **Schema validity in CI** — generated CT600s validate against the XSD; generated iXBRL validates clean in Arelle, across a corpus of edge cases (first year, no comparatives, straddling period, nil boxes)
 4. **Business rules** — the in-app rule checks agree with the technical pack's rule set
-5. **TPVS** — full submissions accepted by the test service, including SDST's recognition scenarios
-6. **Test-in-Live** — real credentials, production validation, no filing
-7. **A real filing** — the pilot user
+5. **The document corpus** — thousands of randomised returns generated, prepared, and put through the CT600 schema and HMRC's Schematron business rules on every CI run (`src/testing/corpus.ts`, `src/docs/corpus.test.ts`)
+6. **TPVS** — full submissions accepted by the test service, including SDST's recognition scenarios
+7. **Test-in-Live** — real credentials, production validation, no filing
+8. **A real filing** — the pilot user
+
+**Why rung 5 exists.** Rungs 2 and 3 were both green while five real defects sat in
+the code, because they test different things than they appear to. The engine's
+property tests prove the *pence* arithmetic; the schema proves the XML *shape*.
+Neither can see the layer between them — the translation into whole-pound boxes —
+and that is where all five lived: subtractions between boxes broken by rounding
+each box independently, financial-year apportionment rounded down where HMRC
+rounds to nearest, a box omitted when its value was zero, and a relief window off
+by one day. Four were found only when a generated document met a real validator,
+and the fifth was actively asserted as correct by a hand-written unit test,
+because the test and the code shared one misunderstanding.
+
+The lesson generalises past this codebase: **a fixture you wrote cannot test an
+assumption you did not know you were making.** Only an oracle you did not write
+can. So the document layer gets randomised input and real validators, exactly as
+the engine does, and the corpus is checked for a floor of feature coverage and a
+ceiling on refusals so it cannot quietly decay into validating nothing. The
+seed rotates per CI run, so the corpus keeps exploring; a failure names the seed
+and case index and writes the offending input beside the document.
 
 ## 4. HMRC developer process
 

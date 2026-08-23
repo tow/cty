@@ -1,0 +1,321 @@
+/**
+ * Test-only. A generator of plausible, *valid* returns spanning the whole
+ * feature space, so the document layer can be checked against HMRC's real
+ * oracles over thousands of cases rather than a handful of hand-written
+ * fixtures.
+ *
+ * The gap this closes: the tax engine has always been property-tested over
+ * randomised inputs, but the CT600, the computations and the accounts were
+ * only ever generated from about ten fixtures. Every defect found on
+ * 2026-08-24 — the whole-pound subtraction breaks, the financial-year
+ * apportionment rounding, box 480's presence — was invisible to the engine
+ * tests and only appeared when a generated document met a real validator.
+ * Randomising the inputs and validating the documents is what makes that
+ * class of bug findable.
+ *
+ * Everything here must produce input that `validate()` accepts, otherwise
+ * `prepare()` refuses and there is no document to check. Where a
+ * combination is refused by design (loans or a carry-back in a long period
+ * of account) the generator respects the refusal rather than fighting it.
+ */
+
+import fc from "fast-check";
+import { SCHEMA_VERSION, type ISODate, type ReturnInput } from "../model/types.ts";
+import { longerThanEighteenMonths, longerThanTwelveMonths } from "../engine/dates.ts";
+
+const DAY = 86_400_000;
+const iso = (t: number): ISODate => new Date(t).toISOString().slice(0, 10);
+const parse = (d: ISODate): number => Date.parse(`${d}T00:00:00Z`);
+
+/** Amounts in pence. Pence-level values are the point: they break naive rounding. */
+const money = (maxPounds: number) =>
+  fc.integer({ min: 0, max: maxPounds * 100 }).map((n) => n);
+
+/** A whole number of pounds, for the cases a user would type roundly. */
+const roundMoney = (maxPounds: number) =>
+  fc.integer({ min: 0, max: maxPounds }).map((n) => n * 100);
+
+const amount = (maxPounds: number) => fc.oneof(money(maxPounds), roundMoney(maxPounds));
+
+const entry = (maxPounds: number) =>
+  amount(maxPounds).chain((total) =>
+    fc.integer({ min: 0, max: 100 }).map((pct) => ({
+      total,
+      disallowable: Math.round((total * pct) / 100),
+    })),
+  );
+
+/**
+ * Periods start on or after 1 April 2023 and end in the past. Lengths cover
+ * short periods, ordinary years, years straddling 1 April (where the
+ * financial-year apportionment rules bite), and long periods of account
+ * that become two returns.
+ */
+const arbPeriod = fc
+  .record({
+    startOffsetDays: fc.integer({ min: 0, max: 700 }),
+    length: fc.oneof(
+      fc.integer({ min: 30, max: 200 }), // short
+      fc.constant(365),
+      fc.constant(366),
+      fc.integer({ min: 300, max: 366 }),
+      fc.integer({ min: 367, max: 548 }), // long period of account
+    ),
+  })
+  .map(({ startOffsetDays, length }) => {
+    const start = Date.UTC(2023, 3, 1) + startOffsetDays * DAY;
+    const end = start + (length - 1) * DAY;
+    return { start, end, periodStart: iso(start), periodEnd: iso(end) };
+  })
+  // A return can only be filed after the period has ended, and a period of
+  // account cannot exceed 18 months.
+  .filter(
+    ({ end, periodStart, periodEnd }) =>
+      end < Date.now() - DAY && !longerThanEighteenMonths(periodStart, periodEnd),
+  );
+
+export interface CorpusCase {
+  input: ReturnInput;
+  /** Short description of what this case exercises, for failure messages. */
+  label: string;
+}
+
+export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
+  .record({
+    period: arbPeriod,
+    turnover: amount(900_000),
+    otherIncome: fc.oneof(fc.constant(0), amount(30_000)),
+    costOfSales: entry(400_000),
+    staffCosts: entry(200_000),
+    generalAdmin: entry(80_000),
+    motorAndTravel: entry(20_000),
+    otherExpenses: entry(40_000),
+    depreciation: amount(50_000),
+    poolBf: amount(150_000),
+    additions: amount(200_000),
+    disposals: amount(40_000),
+    lossesBf: fc.oneof(fc.constant(0), amount(300_000)),
+    associated: fc.integer({ min: 0, max: 4 }),
+    employees: fc.integer({ min: 0, max: 10 }),
+    // Claims and reliefs
+    claimSamePeriod: fc.boolean(),
+    wantCarryBack: fc.boolean(),
+    priorProfits: amount(300_000),
+    charitable: fc.oneof(fc.constant(0), amount(40_000)),
+    grassrootsBody: fc.oneof(fc.constant(0), amount(10_000)),
+    // Straddles the £2,500 relief cap in both directions.
+    grassrootsDirect: fc.oneof(fc.constant(0), amount(1_500), amount(9_000)),
+    secondPeriodShare: fc.integer({ min: 0, max: 100 }),
+    // Loans to participators
+    wantLoans: fc.boolean(),
+    loanCount: fc.integer({ min: 1, max: 3 }),
+    loanAmounts: fc.array(amount(80_000), { minLength: 3, maxLength: 3 }),
+    earlierLoans: fc.oneof(fc.constant(0), amount(50_000)),
+    loansOnlyFromEarlierPeriods: fc.boolean(),
+    repaidBefore: fc.boolean(),
+    repaymentCount: fc.integer({ min: 0, max: 2 }),
+    repaymentPct: fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 2, maxLength: 2 }),
+    // Days after the period end — straddles the nine-month relief window.
+    repaymentOffsets: fc.array(fc.integer({ min: 1, max: 400 }), { minLength: 2, maxLength: 2 }),
+    repaymentWriteOff: fc.array(fc.boolean(), { minLength: 2, maxLength: 2 }),
+    // Balance sheet shape
+    fixedAssets: amount(200_000),
+    debtors: amount(100_000),
+    cash: amount(150_000),
+    creditorsWithin: amount(120_000),
+    creditorsAfter: amount(60_000),
+    shareCapital: fc.oneof(fc.constant(100), roundMoney(5_000)),
+    notPaid: fc.boolean(),
+    dividends: fc.oneof(fc.constant(0), amount(30_000)),
+    hasPrior: fc.boolean(),
+  })
+  .map((r): CorpusCase => {
+    const { periodStart, periodEnd, start, end } = r.period;
+    const lengthDays = Math.round((end - start) / DAY) + 1;
+    // Calendar months, exactly as the engine decides it — a day count gets
+    // this wrong around leap years and silently generates refused input.
+    const isLong = longerThanTwelveMonths(periodStart, periodEnd);
+    const labels: string[] = [`${lengthDays}d`];
+
+    // A long period of account is two returns; loans and carry-back are
+    // refused there (see refusals.ts), so the generator honours that.
+    const wantCarryBack = r.wantCarryBack && !isLong;
+    const wantLoans = r.wantLoans && !isLong;
+
+    const donations = {
+      charitable: r.charitable,
+      grassrootsBody: r.grassrootsBody,
+      grassrootsDirect: r.grassrootsDirect,
+      ...(isLong
+        ? {
+            charitableInSecondPeriod: Math.round((r.charitable * r.secondPeriodShare) / 100),
+            grassrootsBodyInSecondPeriod: Math.round(
+              (r.grassrootsBody * r.secondPeriodShare) / 100,
+            ),
+            grassrootsDirectInSecondPeriod: Math.round(
+              (r.grassrootsDirect * r.secondPeriodShare) / 100,
+            ),
+          }
+        : {}),
+    };
+    if (r.charitable + r.grassrootsBody + r.grassrootsDirect > 0) labels.push("donations");
+    if (isLong) labels.push("long-period");
+
+    // Loans: either loans made this period, or only earlier periods' loans
+    // still outstanding (which files a CT600A whose tax is nil).
+    const loans =
+      wantLoans && !r.loansOnlyFromEarlierPeriods
+        ? r.loanAmounts
+            .slice(0, r.loanCount)
+            .map((a, i) => ({ name: `Participator ${i + 1}`, amount: Math.max(100, a) }))
+        : [];
+    const earlierOnly = wantLoans && r.loansOnlyFromEarlierPeriods;
+    // Several repayments may land on one participator's account, which the
+    // schedule has to total and date by the last of them — a path worth
+    // exercising. Shares are divided so the total can never exceed the loan.
+    const uniqueRepayments = loans.length
+      ? r.repaymentPct
+          .slice(0, r.repaymentCount)
+          .map((pct, i) => {
+            const loan = loans[i % loans.length]!;
+            const share = Math.round((loan.amount * pct) / 100 / Math.max(1, r.repaymentCount));
+            return {
+              name: loan.name,
+              amount: Math.max(100, share),
+              date: iso(end + r.repaymentOffsets[i]! * DAY),
+              releasedOrWrittenOff: r.repaymentWriteOff[i]!,
+            };
+          })
+          // Only repayments that have actually happened can be claimed, and
+          // they must not exceed the loan they repay.
+          .filter((rep) => parse(rep.date) < Date.now() - DAY)
+          .filter((rep, _i, all) => {
+            const loan = loans.find((l) => l.name === rep.name)!;
+            const total = all
+              .filter((o) => o.name === rep.name)
+              .reduce((a, o) => a + o.amount, 0);
+            return total <= loan.amount;
+          })
+      : [];
+    const participatorLoans =
+      wantLoans && (loans.length > 0 || earlierOnly)
+        ? {
+            repaidBeforePeriodEnd: r.repaidBefore,
+            loans,
+            repayments: uniqueRepayments,
+            outstandingFromEarlierPeriods: earlierOnly ? Math.max(100, r.earlierLoans) : r.earlierLoans,
+          }
+        : undefined;
+    if (participatorLoans) labels.push(earlierOnly ? "loans-earlier-only" : "loans");
+
+    const carryBack = wantCarryBack
+      ? {
+          priorPeriodStart: iso(start - 365 * DAY),
+          priorPeriodEnd: iso(start - DAY),
+          priorTaxableProfits: r.priorProfits,
+        }
+      : undefined;
+    if (carryBack) labels.push("carry-back");
+    if (r.claimSamePeriod) labels.push("same-period-claim");
+
+    // The balance sheet has to balance or the return is refused, so the
+    // reserve is set to whatever makes it balance.
+    const notPaid = r.notPaid ? Math.min(100, r.shareCapital) : 0;
+    const assets = notPaid + r.fixedAssets + r.debtors + r.cash;
+    const netAssets = assets - r.creditorsWithin - r.creditorsAfter;
+    const current = {
+      calledUpShareCapitalNotPaid: notPaid,
+      fixedAssets: r.fixedAssets,
+      debtors: r.debtors,
+      cashAtBankAndInHand: r.cash,
+      creditorsDueWithinOneYear: r.creditorsWithin,
+      creditorsDueAfterOneYear: r.creditorsAfter,
+      calledUpShareCapital: r.shareCapital,
+      profitAndLossReserve: netAssets - r.shareCapital,
+    };
+
+    const input: ReturnInput = {
+      schemaVersion: SCHEMA_VERSION,
+      company: {
+        name: "Corpus Testing Ltd",
+        registrationNumber: "12345678",
+        utr: "1234567890",
+        periodStart,
+        periodEnd,
+        associatedCompanies: r.associated,
+        directorName: "Jane Doe",
+        averageEmployees: r.employees,
+        principalActivity: "Software development",
+      },
+      income: { turnover: r.turnover, otherIncome: r.otherIncome },
+      expenses: {
+        costOfSales: r.costOfSales,
+        staffCosts: r.staffCosts,
+        premisesCosts: { total: 0, disallowable: 0 },
+        repairsAndMaintenance: { total: 0, disallowable: 0 },
+        generalAdmin: r.generalAdmin,
+        motorAndTravel: r.motorAndTravel,
+        advertising: { total: 0, disallowable: 0 },
+        legalAndProfessional: { total: 0, disallowable: 0 },
+        bankChargesAndInterest: { total: 0, disallowable: 0 },
+        depreciationAndDisposalLosses: r.depreciation,
+        otherExpenses: r.otherExpenses,
+      },
+      capitalAllowances: {
+        mainPoolBroughtForward: r.poolBf,
+        additionsQualifyingForAIA: r.additions,
+        disposalProceeds: r.disposals,
+        ...(isLong
+          ? {
+              additionsInSecondPeriod: Math.round((r.additions * r.secondPeriodShare) / 100),
+              disposalsInSecondPeriod: Math.round((r.disposals * r.secondPeriodShare) / 100),
+            }
+          : {}),
+      },
+      losses: {
+        broughtForward: r.lossesBf,
+        claimAgainstSamePeriod: r.claimSamePeriod,
+        ...(carryBack ? { carryBack } : {}),
+      },
+      donations,
+      ...(participatorLoans ? { participatorLoans } : {}),
+      ...(carryBack
+        ? {
+            repayment: {
+              bankName: "Example Bank",
+              sortCode: "123456",
+              accountNumber: "12345678",
+              accountName: "Corpus Testing Ltd",
+            },
+          }
+        : {}),
+      dividendsPaid: r.dividends,
+      balanceSheet: {
+        current,
+        ...(r.hasPrior
+          ? {
+              prior: {
+                calledUpShareCapitalNotPaid: notPaid,
+                fixedAssets: 0,
+                debtors: 0,
+                cashAtBankAndInHand: r.shareCapital,
+                creditorsDueWithinOneYear: 0,
+                creditorsDueAfterOneYear: 0,
+                calledUpShareCapital: r.shareCapital,
+                profitAndLossReserve: 0,
+              },
+            }
+          : {}),
+      },
+    };
+
+    return { input, label: labels.join("+") };
+  });
+
+/**
+ * A deterministic corpus: the same seed always yields the same cases, so a
+ * failure reported by CI reproduces exactly.
+ */
+export function corpusCases(count: number, seed: number): CorpusCase[] {
+  return fc.sample(arbReturnInput, { numRuns: count, seed });
+}

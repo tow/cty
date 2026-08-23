@@ -16,7 +16,12 @@
  * boxes and the tax can never disagree.
  */
 
-import type { ParticipatorLoansInput, ParticipatorRepayment, Pence } from "../model/types.ts";
+import type {
+  ISODate,
+  ParticipatorLoansInput,
+  ParticipatorRepayment,
+  Pence,
+} from "../model/types.ts";
 import { parseISO } from "./dates.ts";
 
 /**
@@ -32,12 +37,32 @@ export interface RepaymentClassified extends ParticipatorRepayment {
   reliefDueNow: boolean;
 }
 
+/**
+ * One row of part 2 exactly as the schedule states it. HMRC's rule 9407
+ * requires box A30 to equal the sum of the row amounts, so the rows are
+ * whole-pounded here and the totals derived from them — summing the raw
+ * amounts and rounding afterwards gives a different answer whenever pence
+ * are involved.
+ *
+ * Repayments on one participator's account are a single row totalling them,
+ * dated by the last, per HMRC's guide; each release or write-off is its own.
+ */
+export interface ReliefRow {
+  name: string;
+  /** Whole pounds; exactly one of these two is set */
+  repaid?: Pence;
+  releasedOrWrittenOff?: Pence;
+  date: ISODate;
+}
+
 export interface ParticipatorLoansComputation {
   /** A15 — total loans outstanding at the period end, whole pounds (pence value) */
   totalLoans: Pence;
   /** A20 — s455 tax chargeable on A15 */
   taxChargeable: Pence;
   repayments: RepaymentClassified[];
+  /** Part-2 rows as the schedule states them; the totals below sum these */
+  reliefRows: ReliefRow[];
   /** A30 — part-2 amounts repaid, whole pounds */
   totalRepaid: Pence;
   /** A35 — part-2 amounts released or written off, whole pounds */
@@ -55,19 +80,23 @@ export interface ParticipatorLoansComputation {
 const wholePounds = (p: Pence): Pence => Math.floor(p / 100) * 100;
 
 /**
- * The part-2 window: after the period end, up to nine months and one day —
- * the same date corporation tax for the period falls due.
+ * The part-2 window: after the period end, and *before* nine months and one
+ * day after it — that is, up to and including nine months after the period
+ * end. Nine months and one day is the date the tax falls due; the repayment
+ * has to beat it, not land on it (HMRC's rule 9406, which states the same
+ * bound a second way: for a period ending on the last day of a month, the
+ * repayment must be before the first day of the month ten months later).
  *
- * Adding nine months clamps to the end of the target month before the extra
- * day is added, so a period ending 31 May closes on 1 March, not 4 March:
- * naive month arithmetic would overflow "31 February" into March.
+ * Adding nine months clamps to the end of the target month, so a period
+ * ending 31 May closes on 28 February: naive month arithmetic would
+ * overflow "31 February" into March and buy the user days they don't have.
  */
 export function withinNineMonths(periodEnd: string, date: string): boolean {
   const end = parseISO(periodEnd);
   const targetMonth = end.getUTCMonth() + 9;
   const lastDayOfTargetMonth = new Date(Date.UTC(end.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
   const limit = new Date(
-    Date.UTC(end.getUTCFullYear(), targetMonth, Math.min(end.getUTCDate(), lastDayOfTargetMonth) + 1),
+    Date.UTC(end.getUTCFullYear(), targetMonth, Math.min(end.getUTCDate(), lastDayOfTargetMonth)),
   );
   const d = parseISO(date);
   return d > end && d <= limit;
@@ -85,12 +114,33 @@ export function computeParticipatorLoans(
     reliefDueNow: withinNineMonths(periodEnd, r.date),
   }));
   const part2 = repayments.filter((r) => r.reliefDueNow);
-  const totalRepaid = part2
-    .filter((r) => !r.releasedOrWrittenOff)
-    .reduce((a, r) => a + wholePounds(r.amount), 0);
-  const totalReleased = part2
-    .filter((r) => r.releasedOrWrittenOff)
-    .reduce((a, r) => a + wholePounds(r.amount), 0);
+
+  // Repayments on one account become one row, totalled and dated by the
+  // last of them; releases and write-offs stay separate.
+  const repaidByName = new Map<string, ParticipatorRepayment[]>();
+  for (const r of part2.filter((r) => !r.releasedOrWrittenOff)) {
+    const key = r.name.trim();
+    repaidByName.set(key, [...(repaidByName.get(key) ?? []), r]);
+  }
+  const reliefRows: ReliefRow[] = [];
+  for (const [name, rs] of repaidByName) {
+    reliefRows.push({
+      name,
+      repaid: wholePounds(rs.reduce((a, r) => a + r.amount, 0)),
+      date: rs.map((r) => r.date).sort().at(-1)!,
+    });
+  }
+  for (const r of part2.filter((r) => r.releasedOrWrittenOff)) {
+    reliefRows.push({
+      name: r.name.trim(),
+      releasedOrWrittenOff: wholePounds(r.amount),
+      date: r.date,
+    });
+  }
+
+  // A30 and A35 sum the stated rows, not the raw amounts (rule 9407).
+  const totalRepaid = reliefRows.reduce((a, row) => a + (row.repaid ?? 0), 0);
+  const totalReleased = reliefRows.reduce((a, row) => a + (row.releasedOrWrittenOff ?? 0), 0);
   const totalRelieved = totalRepaid + totalReleased;
   const reliefDue = Math.min(Math.round(totalRelieved * S455_RATE), taxChargeable);
 
@@ -102,6 +152,7 @@ export function computeParticipatorLoans(
     totalLoans,
     taxChargeable,
     repayments,
+    reliefRows,
     totalRepaid,
     totalReleased,
     totalRelieved,

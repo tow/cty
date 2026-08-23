@@ -13,7 +13,7 @@
  * box 329 (StartingOrSmallCompaniesRate) set to "yes".
  */
 
-import type { ParticipatorRepayment, ReturnInput } from "../model/types.ts";
+import type { ReturnInput } from "../model/types.ts";
 import type { Computation } from "../engine/compute.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 
@@ -30,9 +30,19 @@ const ct = (
   ...children: (XmlElement | string | undefined)[]
 ): XmlElement => el(`ct:${name}`, attrs, ...children);
 
-/** Whole pounds, rounded down, in HMRC "N.00" transmission format. */
+/**
+ * Whole pounds, rounded down, in HMRC "N.00" transmission format. Use it
+ * only for standalone box values: anything HMRC's rules relate to another
+ * box by arithmetic must come from the engine's whole-pound chain
+ * (`comp.wholePounds`) instead, or the rounding breaks the relationship.
+ */
 function pounds(pence: number): string {
   return `${Math.floor(pence / 100)}.00`;
+}
+
+/** Format a value that is already a whole number of pounds. */
+function wholePounds(pence: number): string {
+  return `${pence / 100}.00`;
 }
 
 /** Pounds and pence, e.g. "22750.00". */
@@ -100,8 +110,9 @@ export function buildCT600(
   const fyOne = comp.fyParts[0]!;
   const fyTwo = comp.fyParts[1];
 
+  const wp = comp.wholePounds;
   const hasDeductions =
-    comp.lossSetAgainstSamePeriod > 0 || comp.lossesUsedAgainstOtherProfits > 0;
+    wp.lossSetAgainstSamePeriod > 0 || wp.lossesUsedAgainstOtherProfits > 0;
   const pl = comp.participatorLoans;
   const filesCT600A = pl !== undefined;
 
@@ -147,52 +158,44 @@ export function buildCT600(
       ct(
         "Income",
         {},
-        comp.tradingProfit > 0
+        wp.tradingProfit > 0
           ? ct(
               "Trading",
               {},
-              ct("Profits", {}, pounds(comp.tradingProfit)),
-              comp.lossesUsedAgainstTrading > 0
-                ? ct("LossesBroughtForward", {}, pounds(comp.lossesUsedAgainstTrading))
+              ct("Profits", {}, wholePounds(wp.tradingProfit)),
+              wp.lossesUsedAgainstTrading > 0
+                ? ct("LossesBroughtForward", {}, wholePounds(wp.lossesUsedAgainstTrading))
                 : undefined,
-              ct("NetProfits", {}, pounds(comp.tradingProfit - comp.lossesUsedAgainstTrading)),
+              ct("NetProfits", {}, wholePounds(wp.netTradingProfits)),
             )
           : undefined,
-        comp.nonTradingProfits > 0
-          ? ct("NonTradingLoanProfitsAndGains", {}, pounds(comp.nonTradingProfits))
+        wp.nonTradingProfits > 0
+          ? ct("NonTradingLoanProfitsAndGains", {}, wholePounds(wp.nonTradingProfits))
           : undefined,
       ),
-      ct(
-        "ProfitsBeforeOtherDeductions",
-        {},
-        pounds(comp.tradingProfit - comp.lossesUsedAgainstTrading + comp.nonTradingProfits),
-      ),
+      ct("ProfitsBeforeOtherDeductions", {}, wholePounds(wp.profitsBeforeOtherDeductions)),
       hasDeductions
         ? ct(
             "DeductionsAndReliefs",
             {},
-            comp.lossSetAgainstSamePeriod > 0
-              ? ct("TradingLosses", {}, pounds(comp.lossSetAgainstSamePeriod))
+            wp.lossSetAgainstSamePeriod > 0
+              ? ct("TradingLosses", {}, wholePounds(wp.lossSetAgainstSamePeriod))
               : undefined,
-            comp.lossesUsedAgainstOtherProfits > 0
-              ? ct("TradingLossesCarriedForward", {}, pounds(comp.lossesUsedAgainstOtherProfits))
+            wp.lossesUsedAgainstOtherProfits > 0
+              ? ct("TradingLossesCarriedForward", {}, wholePounds(wp.lossesUsedAgainstOtherProfits))
               : undefined,
-            ct(
-              "Total",
-              {},
-              pounds(comp.lossSetAgainstSamePeriod + comp.lossesUsedAgainstOtherProfits),
-            ),
+            ct("Total", {}, wholePounds(wp.deductionsTotal)),
           )
         : undefined,
       ct(
         "ChargesAndReliefs",
         {},
-        ct("ProfitsBeforeDonationsAndGroupRelief", {}, pounds(comp.profitsBeforeDonations)),
-        comp.qualifyingDonationsUsed > 0
-          ? ct("QualifyingDonations", {}, pounds(comp.qualifyingDonationsUsed))
+        ct("ProfitsBeforeDonationsAndGroupRelief", {}, wholePounds(wp.profitsBeforeDonations)),
+        wp.qualifyingDonationsUsed > 0
+          ? ct("QualifyingDonations", {}, wholePounds(wp.qualifyingDonationsUsed))
           : undefined,
       ),
-      ct("ChargeableProfits", {}, pounds(comp.taxableTotalProfits)),
+      ct("ChargeableProfits", {}, wholePounds(wp.taxableTotalProfits)),
       ct(
         "CorporationTaxChargeable",
         {},
@@ -235,9 +238,10 @@ export function buildCT600(
       "CalculationOfTaxOutstandingOrOverpaid",
       {},
       ct("NetCorporationTaxLiability", {}, poundsPence(comp.corporationTaxDue)),
-      comp.s455TaxPayable > 0
-        ? ct("LoansToParticipators", {}, poundsPence(comp.s455TaxPayable))
-        : undefined,
+      // Rule 9428: box 480 must be present and equal A80 whenever A80 is —
+      // and the schedule always states A80, including as 0.00 when a
+      // company's only participator loans are ones from earlier periods.
+      filesCT600A ? ct("LoansToParticipators", {}, poundsPence(comp.s455TaxPayable)) : undefined,
       ct("TaxChargeable", {}, poundsPence(comp.totalTaxPayable)),
       ct("TaxPayable", {}, poundsPence(comp.totalTaxPayable)),
     ),
@@ -359,38 +363,20 @@ function buildCT600A(input: ReturnInput, comp: Computation): XmlElement {
     ct("Loan", {}, ct("Name", {}, l.name.trim()), ct("AmountOfLoan", {}, pounds(l.amount))),
   );
 
-  // Part 2: repayments within nine months and one day of the period end.
-  const part2 = pl.repayments.filter((r) => r.reliefDueNow);
-  const repaidByName = new Map<string, ParticipatorRepayment[]>();
-  for (const r of part2.filter((r) => !r.releasedOrWrittenOff)) {
-    const key = r.name.trim();
-    repaidByName.set(key, [...(repaidByName.get(key) ?? []), r]);
-  }
-  const reliefRows: XmlElement[] = [];
-  for (const [name, rs] of repaidByName) {
-    const total = rs.reduce((a, r) => a + r.amount, 0);
-    const lastDate = rs.map((r) => r.date).sort().at(-1)!;
-    reliefRows.push(
-      ct(
-        "Loan",
-        {},
-        ct("Name", {}, name),
-        ct("AmountRepaid", {}, pounds(total)),
-        ct("Date", {}, lastDate),
-      ),
-    );
-  }
-  for (const r of part2.filter((r) => r.releasedOrWrittenOff)) {
-    reliefRows.push(
-      ct(
-        "Loan",
-        {},
-        ct("Name", {}, r.name.trim()),
-        ct("AmountReleasedOrWrittenOff", {}, pounds(r.amount)),
-        ct("Date", {}, r.date),
-      ),
-    );
-  }
+  // Part 2 rows come from the engine already whole-pounded, so boxes A30 and
+  // A35 are exactly the sum of what is stated here (rule 9407).
+  const reliefRows = pl.reliefRows.map((row) =>
+    ct(
+      "Loan",
+      {},
+      ct("Name", {}, row.name),
+      row.repaid !== undefined ? ct("AmountRepaid", {}, wholePounds(row.repaid)) : undefined,
+      row.releasedOrWrittenOff !== undefined
+        ? ct("AmountReleasedOrWrittenOff", {}, wholePounds(row.releasedOrWrittenOff))
+        : undefined,
+      ct("Date", {}, row.date),
+    ),
+  );
 
   return ct(
     "LoansByCloseCompanies",
@@ -410,11 +396,11 @@ function buildCT600A(input: ReturnInput, comp: Computation): XmlElement {
           "ReliefEarlierThan",
           {},
           ...reliefRows,
-          pl.totalRepaid > 0 ? ct("TotalAmountRepaid", {}, pounds(pl.totalRepaid)) : undefined,
+          pl.totalRepaid > 0 ? ct("TotalAmountRepaid", {}, wholePounds(pl.totalRepaid)) : undefined,
           pl.totalReleased > 0
-            ? ct("TotalAmountReleasedOrWritten", {}, pounds(pl.totalReleased))
+            ? ct("TotalAmountReleasedOrWritten", {}, wholePounds(pl.totalReleased))
             : undefined,
-          ct("TotalLoans", {}, pounds(pl.totalRelieved)),
+          ct("TotalLoans", {}, wholePounds(pl.totalRelieved)),
           ct("ReliefDue", {}, poundsPence(pl.reliefDue)),
         )
       : undefined,

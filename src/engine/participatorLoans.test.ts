@@ -50,8 +50,16 @@ function baseInput(): ReturnInput {
   };
 }
 
-describe("the nine-month-and-a-day relief window", () => {
-  // Period ends 31 March 2025: the window closes on 1 January 2026.
+describe("the nine-month relief window", () => {
+  /**
+   * Boundaries transcribed from HMRC's rule 9406, not from intuition: the
+   * repayment must fall BEFORE nine months and one day after the period
+   * end. An earlier version of this file asserted the boundary date was
+   * inside the window; the rule says it is the first day outside, and only
+   * the business-rules oracle caught it.
+   */
+  // Period ends 31 March 2025: tax is due 1 January 2026, so the last day
+  // that earns relief here is 31 December 2025.
   it("excludes the period end itself", () => {
     expect(withinNineMonths("2025-03-31", "2025-03-31")).toBe(false);
   });
@@ -59,15 +67,15 @@ describe("the nine-month-and-a-day relief window", () => {
     expect(withinNineMonths("2025-03-31", "2025-04-01")).toBe(true);
   });
   it("includes the last day of the window", () => {
-    expect(withinNineMonths("2025-03-31", "2026-01-01")).toBe(true);
+    expect(withinNineMonths("2025-03-31", "2025-12-31")).toBe(true);
   });
-  it("excludes the day after the window closes", () => {
-    expect(withinNineMonths("2025-03-31", "2026-01-02")).toBe(false);
+  it("excludes the day the tax falls due", () => {
+    expect(withinNineMonths("2025-03-31", "2026-01-01")).toBe(false);
   });
   it("handles a period ending on the 31st of a short-successor month", () => {
-    // 31 May + 9 months = 28/29 February; the window ends the following day.
-    expect(withinNineMonths("2025-05-31", "2026-03-01")).toBe(true);
-    expect(withinNineMonths("2025-05-31", "2026-03-02")).toBe(false);
+    // 31 May + 9 months clamps to 28 February, not an overflow into March.
+    expect(withinNineMonths("2025-05-31", "2026-02-28")).toBe(true);
+    expect(withinNineMonths("2025-05-31", "2026-03-01")).toBe(false);
   });
 });
 

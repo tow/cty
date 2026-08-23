@@ -35,6 +35,35 @@ export interface FYTaxPart {
  */
 export const GRASSROOTS_DIRECT_CAP = 2_500_00;
 
+/** Whole-pound (but pence-denominated) CT600 box values; see Computation. */
+export interface WholePoundBoxes {
+  /** Box 155 */
+  tradingProfit: Pence;
+  /** Box 160 */
+  lossesUsedAgainstTrading: Pence;
+  /** Box 165 = 155 − 160 */
+  netTradingProfits: Pence;
+  /** Box 170 */
+  nonTradingProfits: Pence;
+  /** Box 235 = 165 + 170 */
+  profitsBeforeOtherDeductions: Pence;
+  /** Box 275 */
+  lossSetAgainstSamePeriod: Pence;
+  /** Box 285 */
+  lossesUsedAgainstOtherProfits: Pence;
+  /** Box 295 = 275 + 285 */
+  deductionsTotal: Pence;
+  /** Box 300 = 235 − 295 */
+  profitsBeforeDonations: Pence;
+  /** Box 305 */
+  qualifyingDonationsUsed: Pence;
+  /** Box 315 = 300 − 305 — the figure the tax is computed on */
+  taxableTotalProfits: Pence;
+}
+
+/** Round down to a whole number of pounds, staying in pence. */
+const floorToPounds = (p: Pence): Pence => Math.floor(p / 100) * 100;
+
 export interface Computation {
   periodDays: number;
 
@@ -105,6 +134,19 @@ export interface Computation {
 
   taxableTotalProfits: Pence;
 
+  /**
+   * The CT600's whole-pound view of the chain above. HMRC's business rules
+   * demand exact arithmetic between boxes — box 165 = 155 − 160, box 315 =
+   * 300 − 305, and so on — but rounding each box down independently breaks
+   * that as soon as figures carry pence, because floor(a − b) is not
+   * floor(a) − floor(b). So the leaves are rounded down once here and every
+   * total is derived from the rounded leaves. The tax is computed from this
+   * taxableTotalProfits, so the boxes and the tax cannot drift apart.
+   *
+   * Still in pence, but every value is a whole number of pounds.
+   */
+  wholePounds: WholePoundBoxes;
+
   // Tax
   fyParts: FYTaxPart[];
   totalMarginalRelief: Pence;
@@ -161,6 +203,9 @@ export function taxOnProfits(
   const periodDays = daysInclusive(periodStart, periodEnd);
   const apFraction = periodDays >= 365 ? 1 : periodDays / 365;
   const slices = fySlices(periodStart, periodEnd);
+  // Already whole pounds when it comes from wholePounds.taxableTotalProfits;
+  // floored anyway so a carry-back's re-pricing of an earlier period behaves
+  // identically.
   const ttpForTax = Math.floor(taxableTotalProfits / 100) * 100;
   const divisor = 1 + associatedCompanies;
   const fyParts: FYTaxPart[] = [];
@@ -168,10 +213,20 @@ export function taxOnProfits(
   for (let i = 0; i < slices.length; i++) {
     const s = slices[i]!;
     const p = fyParams(s.fy);
+    // HMRC's rule F032.4 fixes box 335 at round(315 × days-to-the-end-of-FY1
+    // ÷ days-in-period) — round to nearest, NOT down: flooring here is a
+    // pound out roughly half the time, and rejects the return. The final
+    // slice takes the remainder, which is what the companion rule
+    // ("315 = sum of 335 plus sum of 385") asks for.
+    // Multiply before dividing, matching the rule's own evaluation order
+    // (XPath's `round(CP * days div total)` is left-associative). Computing
+    // the day fraction first is the same sum in exact arithmetic but a
+    // different one in floating point, and the two disagree on which side
+    // of x.5 a borderline case falls.
     const profits =
       i === slices.length - 1
         ? ttpForTax - apportioned
-        : Math.floor((ttpForTax * s.days) / periodDays / 100) * 100;
+        : Math.round(((ttpForTax / 100) * s.days) / periodDays) * 100;
     apportioned += profits;
 
     const sliceShare = s.days / periodDays;
@@ -320,11 +375,45 @@ export function compute(input: ReturnInput): Computation {
 
   const taxableTotalProfits = profitsBeforeDonations - qualifyingDonationsUsed;
 
+  // --- The CT600's whole-pound chain ---
+  // Round the leaves down once, then derive every total from the rounded
+  // leaves, so each box equals the arithmetic HMRC's rules demand of it.
+  const wpTradingProfit = floorToPounds(tradingProfit);
+  const wpLossesAgainstTrading = floorToPounds(lossesUsedAgainstTrading);
+  const wpNetTrading = wpTradingProfit - wpLossesAgainstTrading;
+  const wpNonTrading = floorToPounds(nonTradingProfits);
+  const wpProfitsBeforeDeductions = wpNetTrading + wpNonTrading;
+  const wpLossSamePeriod = floorToPounds(lossSetAgainstSamePeriod);
+  const wpLossesOtherProfits = floorToPounds(lossesUsedAgainstOtherProfits);
+  const wpDeductionsTotal = wpLossSamePeriod + wpLossesOtherProfits;
+  const wpProfitsBeforeDonations = wpProfitsBeforeDeductions - wpDeductionsTotal;
+  // Relief still cannot exceed the profits it is set against, now that both
+  // are whole pounds.
+  const wpDonations = Math.min(
+    floorToPounds(qualifyingDonationsUsed),
+    Math.max(0, wpProfitsBeforeDonations),
+  );
+  const wholePounds: WholePoundBoxes = {
+    tradingProfit: wpTradingProfit,
+    lossesUsedAgainstTrading: wpLossesAgainstTrading,
+    netTradingProfits: wpNetTrading,
+    nonTradingProfits: wpNonTrading,
+    profitsBeforeOtherDeductions: wpProfitsBeforeDeductions,
+    lossSetAgainstSamePeriod: wpLossSamePeriod,
+    lossesUsedAgainstOtherProfits: wpLossesOtherProfits,
+    deductionsTotal: wpDeductionsTotal,
+    profitsBeforeDonations: wpProfitsBeforeDonations,
+    qualifyingDonationsUsed: wpDonations,
+    taxableTotalProfits: wpProfitsBeforeDonations - wpDonations,
+  };
+
   // --- Corporation tax, per financial year ---
+  // Computed on the box-315 figure, so the tax can never disagree with the
+  // boxes it is derived from.
   const { fyParts, totalMarginalRelief, corporationTaxDue } = taxOnProfits(
     periodStart,
     periodEnd,
-    taxableTotalProfits,
+    wholePounds.taxableTotalProfits,
     associatedCompanies,
   );
 
@@ -370,6 +459,7 @@ export function compute(input: ReturnInput): Computation {
     qualifyingDonationsUsed,
     donationsUnrelieved,
     taxableTotalProfits,
+    wholePounds,
     fyParts,
     totalMarginalRelief,
     corporationTaxDue,
