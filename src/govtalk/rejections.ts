@@ -71,8 +71,9 @@ const TRANSPORT: Record<string, { kind: "auth" | "integrity"; guidance: string }
  */
 function stepForBox(box: string): number {
   const COMPANY = new Set(["1", "2", "3", "4", "30", "35", "326", "975", "985"]);
-  const INCOME = new Set(["145", "155", "165", "170", "235", "300", "315"]);
-  const ALLOWANCES = new Set(["160", "690", "705", "710", "760"]);
+  const INCOME = new Set(["145", "155", "165", "170", "235", "300", "305", "315"]);
+  const ALLOWANCES = new Set(["45", "160", "275", "285", "295", "480", "690", "705", "710", "760", "780", "920", "925", "930", "935"]);
+  if (box.startsWith("A")) return 2;
   if (COMPANY.has(box)) return 0;
   if (INCOME.has(box)) return 1;
   if (ALLOWANCES.has(box)) return 2;
@@ -88,6 +89,9 @@ const PATH_STEPS: [string, number][] = [
   ["CompanyTaxReturn/CompanyTaxCalculation/Income", 1],
   ["CompanyTaxReturn/AllowancesAndCharges", 2],
   ["CompanyTaxReturn/QualifyingExpenditure", 2],
+  ["CompanyTaxReturn/LossesDeficitsAndExcess", 2],
+  ["CompanyTaxReturn/OverpaymentsAndRepayments", 2],
+  ["CompanyTaxReturn/LoansByCloseCompanies", 2],
   ["CompanyTaxReturn/CompanyTaxCalculation", REVIEW_STEP],
   ["CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid", REVIEW_STEP],
   ["CompanyTaxReturn", REVIEW_STEP],

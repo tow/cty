@@ -37,6 +37,11 @@ inspect, keep, and own.
 - **The app computes your Corporation Tax** — marginal relief, capital
   allowances, losses — and shows its working: every intermediate figure is
   visible, nothing is a black box.
+- **The awkward cases are handled, not refused.** A loss can be set against
+  the period's other income and carried back to last year's profits (which
+  produces a repayment); money a director or shareholder owed the company at
+  the year end is charged and relieved properly on the CT600A; charitable
+  and grassroots sport donations are relieved with their real limits.
 - **You review exactly what HMRC will receive**: every CT600 box by number,
   plus the generated accounts and computations documents, before anything is
   sent.
@@ -85,11 +90,16 @@ through HMRC's full validation without filing anything.
 
 ## Who it's for — and honesty about limits
 
-Micro-entities under FRS 105: single trade, 12-month accounting period, the
-straightforward cases CATO used to cover. If your situation falls outside
-what the app can compute correctly, it refuses clearly and tells you why,
-rather than filing wrong numbers. The scope is documented in
-`cty-project-plan.md`.
+Micro-entities under FRS 105: single trade, 12-month accounting period (a
+long first period is handled as the two returns HMRC expects), plus loans
+to participators, loss carry-back and qualifying donations. That is what
+CATO covered for a company of this size — CTY is CATO for micro-entities,
+not everything CATO did: a company needing FRS 102 small-company accounts,
+charity accounts, or property-income pages needs different software. If
+your situation falls outside what the app can compute correctly, it refuses
+clearly and tells you why, rather than filing wrong numbers. The full scope,
+and an honest comparison with CATO, are in `cty-project-plan.md` and
+`cato-comparison.md`.
 
 This software prepares and transmits the return **you** construct. You are
 responsible for its accuracy. It is not tax advice.

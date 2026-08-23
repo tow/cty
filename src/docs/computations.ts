@@ -168,7 +168,8 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     e.legalAndProfessional.total +
     e.bankChargesAndInterest.total +
     e.depreciationAndDisposalLosses +
-    e.otherExpenses.total;
+    e.otherExpenses.total +
+    comp.donationsPaid;
 
   const detailedPL = el(
     "table",
@@ -205,6 +206,9 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     e.repairsAndMaintenance.total + e.otherExpenses.total > 0
       ? line("Repairs and other expenses", money("dpl:OtherCosts", "dpl-admin", e.repairsAndMaintenance.total + e.otherExpenses.total))
       : "",
+    comp.donationsPaid > 0
+      ? line("Charitable and sport donations", money("dpl:CharitableDonations", "dpl-admin", comp.donationsPaid))
+      : "",
     line("Total costs", money("dpl:TotalCosts", "period", dplTotal)),
     line("Profit before tax", money("uk-core:ProfitLossBeforeTax", "period", comp.profitPerAccountsBeforeTax)),
   );
@@ -218,6 +222,9 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       "Depreciation added back",
       money("ct-comp:AdjustmentsDepreciationAmortisationAndLossOrProfitOnSale", "trade", comp.depreciationAddedBack),
     ),
+    comp.donationsAddedBack > 0
+      ? line("Donations added back", money("ct-comp:AdjustmentsDonations", "trade", comp.donationsAddedBack))
+      : "",
     ...disallowableRows,
     comp.nonTradeIncomeDeducted > 0
       ? line("Less: non-trade income", money("ct-comp:AdjustmentsOtherDeductions", "trade", comp.nonTradeIncomeDeducted))
@@ -233,14 +240,77 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       ? line("Balancing charge", money("ct-comp:MainPoolBalancingCharges", "trade", comp.balancingCharge))
       : "",
     line("Main pool written down value carried forward", money("ct-comp:MainPoolWrittenDownValue", "trade-end", comp.mainPoolCarriedForward)),
+    comp.tradingLossArising > 0
+      ? line("Adjusted trading loss of the period", money("ct-comp:AdjustedLossOfPeriod", "trade", comp.tradingLossArising))
+      : "",
     line("Net trading profits", money("ct-comp:NetTradingProfits", "company", comp.tradingProfit)),
-    comp.lossesUsed > 0
+    comp.lossesUsedAgainstTrading > 0
       ? line(
-          "Trading losses brought forward set against total profits",
-          money("ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits", "company", comp.lossesUsed),
+          "Trading losses brought forward set against trading profits",
+          money("ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits", "company", comp.lossesUsedAgainstTrading),
         )
       : "",
-    line("Profits before other deductions and reliefs", money("ct-comp:ProfitsBeforeOtherDeductionsAndReliefs", "company", comp.tradingProfit + comp.nonTradingProfits)),
+    comp.lossesUsedAgainstOtherProfits > 0
+      ? line(
+          "Trading losses brought forward set against total profits",
+          money("ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits", "company", comp.lossesUsedAgainstOtherProfits),
+        )
+      : "",
+    comp.lossSetAgainstSamePeriod > 0
+      ? line(
+          "Loss of this period set against total profits (s37(3)(a) CTA 2010)",
+          money("ct-comp:TradingLossesOfThisOrLaterAP", "company", comp.lossSetAgainstSamePeriod),
+        )
+      : "",
+    // Both of these are members of the UK trade hypercube, not the
+    // company-level one: they carry the trade dimensions, and the balance
+    // carried forward is an instant fact at the period end. Arelle rejects
+    // them (xbrldie:PrimaryItemDimensionallyInvalidError) in a company context.
+    comp.lossCarriedBack > 0
+      ? line(
+          "Loss carried back to the previous accounting period (s37(3)(b) CTA 2010)",
+          money("ct-comp:LossesCarriedBack", "trade", comp.lossCarriedBack),
+        )
+      : "",
+    comp.lossesCarriedForward > 0
+      ? line(
+          "Trading losses carried forward",
+          money("ct-comp:BalanceOfLossesBroughtForwardCarriedForward", "trade-end", comp.lossesCarriedForward),
+        )
+      : "",
+    line("Profits before other deductions and reliefs", money("ct-comp:ProfitsBeforeOtherDeductionsAndReliefs", "company", comp.tradingProfit - comp.lossesUsedAgainstTrading + comp.nonTradingProfits)),
+    ...(comp.qualifyingDonationsUsed > 0
+      ? [
+          (input.donations?.charitable ?? 0) > 0
+            ? line(
+                "Qualifying charitable donations (UK charities and CASCs)",
+                money("ct-comp:QualifyingCharitableDonationsToUKCharities", "company", input.donations!.charitable),
+              )
+            : "",
+          (input.donations?.grassrootsBody ?? 0) > 0
+            ? line(
+                "Grassroots sport payments to a qualifying governing body",
+                money("ct-comp:QualifyingGrassrootsSportPaymentsToASportGoverningBody", "company", input.donations!.grassrootsBody),
+              )
+            : "",
+          comp.grassrootsDirectAllowed > 0
+            ? line(
+                "Direct grassroots sport payments (within the £2,500 limit)",
+                money("ct-comp:DirectGrassrootsSportPaymentsWithinDirectPaymentLimit", "company", comp.grassrootsDirectAllowed),
+              )
+            : "",
+          (input.donations?.grassrootsDirect ?? 0) > comp.grassrootsDirectAllowed
+            ? line(
+                "Direct grassroots sport payments over the limit (no relief)",
+                money("ct-comp:DirectGrassrootsSportPaymentsThatExceedDirectPaymentLimit", "company", input.donations!.grassrootsDirect - comp.grassrootsDirectAllowed),
+              )
+            : "",
+          line(
+            "Qualifying donations deducted",
+            money("ct-comp:QualifyingDonations", "company", comp.qualifyingDonationsUsed),
+          ),
+        ]
+      : []),
     line("Total profits chargeable to corporation tax", money("ct-comp:TotalProfitsChargeableToCorporationTax", "company", comp.taxableTotalProfits)),
   );
 
@@ -271,8 +341,14 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.totalMarginalRelief > 0
       ? line("Marginal relief", money("ct-comp:MarginalRateReliefForRingFenceTradesPayable", "company", comp.totalMarginalRelief))
       : "",
-    line("Tax chargeable", money("ct-comp:TaxChargeable", "company", comp.corporationTaxDue)),
-    line("Tax payable", money("ct-comp:TaxPayable", "company", comp.corporationTaxDue)),
+    comp.s455TaxPayable > 0
+      ? line(
+          "Tax payable on loans to participators (s455 CTA 2010)",
+          money("ct-comp:TaxPayableOnLoansToParticipators", "company", comp.s455TaxPayable),
+        )
+      : "",
+    line("Tax chargeable", money("ct-comp:TaxChargeable", "company", comp.totalTaxPayable)),
+    line("Tax payable", money("ct-comp:TaxPayable", "company", comp.totalTaxPayable)),
   );
 
   const headerFacts = [

@@ -49,6 +49,7 @@ function combine(a: Computation, b: Computation): Computation {
     profitPerAccountsBeforeTax: a.profitPerAccountsBeforeTax + b.profitPerAccountsBeforeTax,
     depreciationAddedBack: a.depreciationAddedBack + b.depreciationAddedBack,
     otherDisallowables: a.otherDisallowables + b.otherDisallowables,
+    donationsAddedBack: a.donationsAddedBack + b.donationsAddedBack,
     totalAddBacks: a.totalAddBacks + b.totalAddBacks,
     nonTradeIncomeDeducted: a.nonTradeIncomeDeducted + b.nonTradeIncomeDeducted,
     tradingProfitBeforeCapitalAllowances:
@@ -63,13 +64,29 @@ function combine(a: Computation, b: Computation): Computation {
     tradingProfit: a.tradingProfit + b.tradingProfit,
     tradingLossArising: a.tradingLossArising + b.tradingLossArising,
     lossesBroughtForward: a.lossesBroughtForward,
+    lossesUsedAgainstTrading: a.lossesUsedAgainstTrading + b.lossesUsedAgainstTrading,
+    lossesUsedAgainstOtherProfits:
+      a.lossesUsedAgainstOtherProfits + b.lossesUsedAgainstOtherProfits,
     lossesUsed: a.lossesUsed + b.lossesUsed,
+    // Same-period and carry-back claims are refused for long periods
+    // (refusals.ts); these stay zero in both parts.
+    lossSetAgainstSamePeriod: a.lossSetAgainstSamePeriod + b.lossSetAgainstSamePeriod,
+    lossCarriedBack: a.lossCarriedBack + b.lossCarriedBack,
     lossesCarriedForward: b.lossesCarriedForward,
     nonTradingProfits: a.nonTradingProfits + b.nonTradingProfits,
+    profitsBeforeDonations: a.profitsBeforeDonations + b.profitsBeforeDonations,
+    donationsPaid: a.donationsPaid + b.donationsPaid,
+    grassrootsDirectAllowed: a.grassrootsDirectAllowed + b.grassrootsDirectAllowed,
+    qualifyingDonationsEligible:
+      a.qualifyingDonationsEligible + b.qualifyingDonationsEligible,
+    qualifyingDonationsUsed: a.qualifyingDonationsUsed + b.qualifyingDonationsUsed,
+    donationsUnrelieved: a.donationsUnrelieved + b.donationsUnrelieved,
     taxableTotalProfits: a.taxableTotalProfits + b.taxableTotalProfits,
     fyParts: [...a.fyParts, ...b.fyParts],
     totalMarginalRelief: a.totalMarginalRelief + b.totalMarginalRelief,
     corporationTaxDue: a.corporationTaxDue + b.corporationTaxDue,
+    s455TaxPayable: a.s455TaxPayable + b.s455TaxPayable,
+    totalTaxPayable: a.totalTaxPayable + b.totalTaxPayable,
     profitAfterTax: a.profitAfterTax + b.profitAfterTax,
   };
 }
@@ -99,8 +116,26 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
   const additions2 = ca.additionsInSecondPeriod ?? 0;
   const disposals2 = ca.disposalsInSecondPeriod ?? 0;
 
+  // Donations are relieved in the AP they were paid in (like capital
+  // allowances): the user allocates the second period's portion.
+  const don = input.donations;
+  const donationsFor = (idx: 0 | 1) =>
+    don
+      ? {
+          donations: {
+            charitable: idx === 0 ? don.charitable - (don.charitableInSecondPeriod ?? 0) : (don.charitableInSecondPeriod ?? 0),
+            grassrootsBody: idx === 0 ? don.grassrootsBody - (don.grassrootsBodyInSecondPeriod ?? 0) : (don.grassrootsBodyInSecondPeriod ?? 0),
+            grassrootsDirect: idx === 0 ? don.grassrootsDirect - (don.grassrootsDirectInSecondPeriod ?? 0) : (don.grassrootsDirectInSecondPeriod ?? 0),
+          },
+        }
+      : {};
+
+  // Loans to participators are refused for long periods (refusals.ts);
+  // stripped here so a mid-edit state never computes s455 in both parts.
+  const { participatorLoans: _stripped, ...base } = input;
   const partInput = (idx: 0 | 1, dates: { start: string; end: string }): ReturnInput => ({
-    ...input,
+    ...base,
+    ...donationsFor(idx),
     company: { ...input.company, periodStart: dates.start, periodEnd: dates.end },
     income: {
       turnover: split(input.income.turnover)[idx],

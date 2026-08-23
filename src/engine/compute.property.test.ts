@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { compute } from "./compute.ts";
+import { compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
+import { S455_RATE } from "./participatorLoans.ts";
 import { escapeAttr, escapeText } from "../xml/builder.ts";
 import type { ReturnInput } from "../model/types.ts";
 
@@ -25,13 +26,23 @@ const arbInput: fc.Arbitrary<ReturnInput> = fc
     associated: fc.integer({ min: 0, max: 5 }),
     startOffsetDays: fc.integer({ min: 0, max: 600 }),
     periodDays: fc.integer({ min: 30, max: 365 }),
+    // CATO-parity inputs: donations, the two current-period loss claims,
+    // and loans to participators.
+    charitable: pence(30_000),
+    grassrootsBody: pence(10_000),
+    grassrootsDirect: pence(10_000),
+    claimSamePeriod: fc.boolean(),
+    carryBackProfits: fc.option(pence(400_000), { nil: undefined }),
+    loanAmount: fc.option(pence(100_000), { nil: undefined }),
+    repaymentAmount: pence(100_000),
+    repaymentMonths: fc.integer({ min: 1, max: 14 }),
   })
   .map((r) => {
     const start = new Date(Date.UTC(2023, 3, 1) + r.startOffsetDays * 86_400_000);
     const end = new Date(start.getTime() + (r.periodDays - 1) * 86_400_000);
     const zero = { total: 0, disallowable: 0 };
     return {
-      schemaVersion: 1 as const,
+      schemaVersion: 2 as const,
       company: {
         name: "Prop Co Ltd",
         registrationNumber: "12345678",
@@ -65,7 +76,49 @@ const arbInput: fc.Arbitrary<ReturnInput> = fc
         additionsQualifyingForAIA: r.additions,
         disposalProceeds: r.disposals,
       },
-      losses: { broughtForward: r.lossesBf },
+      losses: {
+        broughtForward: r.lossesBf,
+        claimAgainstSamePeriod: r.claimSamePeriod,
+        // The prior period is the 12 months ending the day before this one.
+        ...(r.carryBackProfits !== undefined
+          ? {
+              carryBack: {
+                priorPeriodStart: new Date(start.getTime() - 365 * 86_400_000)
+                  .toISOString()
+                  .slice(0, 10),
+                priorPeriodEnd: new Date(start.getTime() - 86_400_000).toISOString().slice(0, 10),
+                priorTaxableProfits: r.carryBackProfits,
+              },
+            }
+          : {}),
+      },
+      donations: {
+        charitable: r.charitable,
+        grassrootsBody: r.grassrootsBody,
+        grassrootsDirect: r.grassrootsDirect,
+      },
+      ...(r.loanAmount !== undefined && r.loanAmount > 0
+        ? {
+            participatorLoans: {
+              loans: [{ name: "P Tester", amount: r.loanAmount }],
+              repayments: [
+                {
+                  name: "P Tester",
+                  amount: Math.min(r.repaymentAmount, r.loanAmount),
+                  date: new Date(
+                    Date.UTC(
+                      end.getUTCFullYear(),
+                      end.getUTCMonth() + r.repaymentMonths,
+                      end.getUTCDate(),
+                    ),
+                  )
+                    .toISOString()
+                    .slice(0, 10),
+                },
+              ],
+            },
+          }
+        : {}),
       balanceSheet: {
         current: {
           fixedAssets: 0,
@@ -127,15 +180,74 @@ describe("engine invariants", () => {
     );
   });
 
-  it("conserves losses", () => {
+  it("conserves losses across every relief route", () => {
     fc.assert(
       fc.property(arbInput, (input) => {
         const c = compute(input);
         expect(c.lossesUsed).toBeLessThanOrEqual(c.lossesBroughtForward);
+        expect(c.lossesUsed).toBe(c.lossesUsedAgainstTrading + c.lossesUsedAgainstOtherProfits);
+        // Every loss either relieves something or carries forward — a loss
+        // must never be used twice, nor silently vanish.
         expect(c.lossesCarriedForward).toBe(
-          c.lossesBroughtForward - c.lossesUsed + c.tradingLossArising,
+          c.lossesBroughtForward -
+            c.lossesUsed +
+            c.tradingLossArising -
+            c.lossSetAgainstSamePeriod -
+            c.lossCarriedBack,
+        );
+        expect(c.lossesCarriedForward).toBeGreaterThanOrEqual(0);
+        // This period's loss cannot be relieved beyond what arose.
+        expect(c.lossSetAgainstSamePeriod + c.lossCarriedBack).toBeLessThanOrEqual(
+          c.tradingLossArising,
         );
         expect(c.taxableTotalProfits).toBeGreaterThanOrEqual(0);
+      }),
+    );
+  });
+
+  it("never relieves a loss and a profit in the same period", () => {
+    fc.assert(
+      fc.property(arbInput, (input) => {
+        const c = compute(input);
+        // A period either makes a trading profit or a trading loss.
+        expect(Math.min(c.tradingProfit, c.tradingLossArising)).toBe(0);
+        // Brought-forward relief needs profits to bite on.
+        expect(c.lossesUsedAgainstTrading).toBeLessThanOrEqual(c.tradingProfit);
+      }),
+    );
+  });
+
+  it("keeps donation relief within what was given and what profits allow", () => {
+    fc.assert(
+      fc.property(arbInput, (input) => {
+        const c = compute(input);
+        expect(c.qualifyingDonationsUsed).toBeGreaterThanOrEqual(0);
+        expect(c.qualifyingDonationsUsed).toBeLessThanOrEqual(c.qualifyingDonationsEligible);
+        expect(c.qualifyingDonationsEligible).toBeLessThanOrEqual(c.donationsPaid);
+        // Donations can reduce profits to zero but never below.
+        expect(c.qualifyingDonationsUsed).toBeLessThanOrEqual(c.profitsBeforeDonations);
+        expect(c.taxableTotalProfits).toBe(c.profitsBeforeDonations - c.qualifyingDonationsUsed);
+        // The direct-payment cap never exceeds the annual limit.
+        expect(c.grassrootsDirectAllowed).toBeLessThanOrEqual(GRASSROOTS_DIRECT_CAP);
+      }),
+    );
+  });
+
+  it("keeps the s455 charge within its bounds and out of corporation tax", () => {
+    fc.assert(
+      fc.property(arbInput, (input) => {
+        const c = compute(input);
+        expect(c.totalTaxPayable).toBe(c.corporationTaxDue + c.s455TaxPayable);
+        expect(c.s455TaxPayable).toBeGreaterThanOrEqual(0);
+        const pl = c.participatorLoans;
+        if (pl) {
+          // Relief can cancel the charge but never turn it into a refund.
+          expect(pl.reliefDue).toBeLessThanOrEqual(pl.taxChargeable);
+          expect(pl.taxPayable).toBe(pl.taxChargeable - pl.reliefDue);
+          expect(pl.taxChargeable).toBe(Math.round(pl.totalLoans * S455_RATE));
+        } else {
+          expect(c.s455TaxPayable).toBe(0);
+        }
       }),
     );
   });
@@ -159,7 +271,8 @@ describe("engine invariants", () => {
     fc.assert(
       fc.property(arbInput, (input) => {
         const c = compute(input);
-        expect(c.profitAfterTax).toBe(c.profitPerAccountsBeforeTax - c.corporationTaxDue);
+        // Every tax the company owes at the balance sheet date, s455 included.
+        expect(c.profitAfterTax).toBe(c.profitPerAccountsBeforeTax - c.totalTaxPayable);
       }),
     );
   });

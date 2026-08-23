@@ -24,7 +24,7 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     company: {
       name: "Envelope & Co Ltd",
       registrationNumber: "87654321",
@@ -74,8 +74,9 @@ const ATTACHMENTS = {
   accountsBase64: Buffer.from("<html>a</html>").toString("base64"),
 };
 
-async function buildFullSubmission(): Promise<string> {
+async function buildFullSubmission(mutate?: (input: ReturnInput) => void): Promise<string> {
   const input = sampleInput();
+  mutate?.(input);
   const comp = compute(input);
   return buildSubmissionXml(
     {
@@ -98,6 +99,61 @@ describe.skipIf(!oracleAvailable())("HMRC business rules (Schematron)", () => {
     writeFileSync(file, xml);
     // Throws on non-zero exit; stdout then lists the failed asserts.
     execFileSync(PYTHON, ["scripts/schematron-check.py", file]);
+  });
+
+  /**
+   * The CATO-parity cases (decisions.md D3) touch the boxes HMRC's
+   * arithmetic rules police hardest — F021/F022 on the deductions total,
+   * and the CT600A chain from A20 through A80 into box 480.
+   */
+  const parityCase = (
+    name: string,
+    mutate: (input: ReturnInput) => void,
+  ) =>
+    it(`passes the business rules: ${name}`, { timeout: 120_000 }, async () => {
+      const xml = await buildFullSubmission(mutate);
+      const dir = mkdtempSync(join(tmpdir(), "sub-"));
+      const file = join(dir, "submission.xml");
+      writeFileSync(file, xml);
+      execFileSync(PYTHON, ["scripts/schematron-check.py", file]);
+    });
+
+  parityCase("loans to participators", (input) => {
+    input.participatorLoans = {
+      loans: [{ name: "Jo Bloggs", amount: 12_000_00 }],
+      repayments: [{ name: "Jo Bloggs", amount: 5_000_00, date: "2025-10-01" }],
+      outstandingFromEarlierPeriods: 1_000_00,
+    };
+  });
+
+  parityCase("qualifying donations", (input) => {
+    input.donations = { charitable: 3_000_00, grassrootsBody: 500_00, grassrootsDirect: 4_000_00 };
+  });
+
+  parityCase("a loss set against other income and carried back", (input) => {
+    input.income.turnover = 10_000_00;
+    input.income.otherIncome = 2_000_00;
+    input.expenses.costOfSales = { total: 30_000_00, disallowable: 0 };
+    input.losses = {
+      broughtForward: 0,
+      carryBack: {
+        priorPeriodStart: "2023-04-01",
+        priorPeriodEnd: "2024-03-31",
+        priorTaxableProfits: 25_000_00,
+      },
+    };
+    input.repayment = {
+      bankName: "Example Bank",
+      sortCode: "123456",
+      accountNumber: "12345678",
+      accountName: "Envelope & Co Ltd",
+    };
+  });
+
+  parityCase("brought-forward losses split across trading and other profits", (input) => {
+    input.income.turnover = 40_000_00;
+    input.income.otherIncome = 6_000_00;
+    input.losses = { broughtForward: 44_000_00 };
   });
 
   it("actually fires on a rule violation (negative control)", { timeout: 120_000 }, async () => {

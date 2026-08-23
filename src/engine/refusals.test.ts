@@ -5,7 +5,7 @@ import type { ReturnInput } from "../model/types.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     company: {
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
@@ -102,7 +102,7 @@ describe("input plausibility checks", () => {
     // ~£90k profit → ~£20k tax; creditors only £3k.
     i.balanceSheet.current.creditorsDueWithinOneYear = 3_000_00;
     i.balanceSheet.current.profitAndLossReserve = 96_900_00;
-    const w = warnings(i).find((f) => f.message.includes("corporation tax due on these figures"));
+    const w = warnings(i).find((f) => f.message.includes("tax due on these figures"));
     expect(w).toBeDefined();
   });
 

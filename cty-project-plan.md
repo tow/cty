@@ -14,11 +14,13 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - Micro-entities reporting under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
 - Single trade, 12-month accounting period (plus the long-first-period case as a stretch goal, since nearly every new company hits it)
 - Core CT600 (version 3) boxes: trading profits, capital allowances (AIA / main pool WDA), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
+- **The CATO-parity cases** (added per `decisions.md` D3, which resolved the parity gap): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), and qualifying charitable and grassroots sport donations
 - iXBRL micro-entity accounts (full members' set: P&L, balance sheet, minimal notes) and iXBRL computations
 - Submission to HMRC live endpoint, with Test-in-Live rehearsal
 
 **Out of scope for v1 (reject with a clear message):**
-- Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, loss carry-back, close company loans (CT600A), multiple trades, non-standard periods beyond the split-period case
+- Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
+- Loans to participators in a long (>12 month) period of account — the loans would need allocating between the two returns
 - Special-rate-pool (6%) assets — integral features turn up even in micro companies and AIA doesn't always cover history; refuse rather than compute wrongly
 - Amended returns — v1 files originals only; refuse with a message pointing at HMRC's amendment routes
 - ~~Companies House filing~~ **Pulled into scope as v1.1** — one data entry, two filings; re-keying the same accounts into WebFiling is the chore CATO existed to kill. Ships after the HMRC path is proven live. Full plan: `plan-v1.1-companies-house.md` (route decision: CH's package-accounts service, not the legacy XML Gateway — the user files a software-prepared iXBRL package with credentials they already have; no presenter account, no CH transport in the app until CH's API opens to software)

@@ -8,6 +8,11 @@
 import type { Pence, ReturnInput, ExpensesInput } from "../model/types.ts";
 import { fyParams } from "./financialYears.ts";
 import { daysInclusive, fySlices } from "./dates.ts";
+import {
+  computeParticipatorLoans,
+  hasParticipatorLoans,
+  type ParticipatorLoansComputation,
+} from "./participatorLoans.ts";
 
 export interface FYTaxPart {
   fy: number;
@@ -23,6 +28,13 @@ export interface FYTaxPart {
   tax: Pence;
 }
 
+/**
+ * Grassroots sport relief on DIRECT payments (not via a qualifying sport
+ * governing body) is capped at £2,500 a year, proportionately reduced for a
+ * short period (s217C CTA 2010). Payments to a governing body are uncapped.
+ */
+export const GRASSROOTS_DIRECT_CAP = 2_500_00;
+
 export interface Computation {
   periodDays: number;
 
@@ -35,6 +47,8 @@ export interface Computation {
   // Adjustments
   depreciationAddedBack: Pence;
   otherDisallowables: Pence;
+  /** Donations expensed in the accounts, added back in full (not a trading deduction) */
+  donationsAddedBack: Pence;
   totalAddBacks: Pence;
   nonTradeIncomeDeducted: Pence;
   tradingProfitBeforeCapitalAllowances: Pence;
@@ -54,17 +68,54 @@ export interface Computation {
 
   // Loss relief
   lossesBroughtForward: Pence;
+  /** Brought-forward losses set against trading profits (CT600 box 160) */
+  lossesUsedAgainstTrading: Pence;
+  /** Brought-forward losses set against other profits (CT600 box 285) */
+  lossesUsedAgainstOtherProfits: Pence;
+  /** Total brought-forward losses used this period */
   lossesUsed: Pence;
+  /** s37(3)(a): this period's loss set against this period's other profits (box 275) */
+  lossSetAgainstSamePeriod: Pence;
+  /** s37(3)(b): this period's loss carried back to the previous period */
+  lossCarriedBack: Pence;
+  /**
+   * Estimated CT repayment the carry-back produces for the earlier period,
+   * recomputed from that period's rates. An estimate: HMRC recalculates the
+   * earlier period authoritatively. Absent when no carry-back is claimed or
+   * the earlier period predates the supported rate tables.
+   */
+  carryBackRepaymentEstimate?: Pence;
   lossesCarriedForward: Pence;
 
   // Chargeable profits
   nonTradingProfits: Pence;
+  /** Total profits after loss reliefs, before donations (CT600 box 300) */
+  profitsBeforeDonations: Pence;
+
+  // Qualifying donations (deducted from total profits, after losses)
+  donationsPaid: Pence;
+  /** Direct grassroots payments within the £2,500 (prorated) cap */
+  grassrootsDirectAllowed: Pence;
+  /** Donations eligible for relief (charitable + body + capped direct) */
+  qualifyingDonationsEligible: Pence;
+  /** Relief actually given — never more than the remaining profits (box 305) */
+  qualifyingDonationsUsed: Pence;
+  /** Paid but relieving nothing: over the cap, or beyond remaining profits */
+  donationsUnrelieved: Pence;
+
   taxableTotalProfits: Pence;
 
   // Tax
   fyParts: FYTaxPart[];
   totalMarginalRelief: Pence;
   corporationTaxDue: Pence;
+
+  // Loans to participators (CT600A); absent when there are none
+  participatorLoans?: ParticipatorLoansComputation;
+  /** s455 tax payable with this return (CT600 box 480; 0 without a CT600A) */
+  s455TaxPayable: Pence;
+  /** Corporation tax plus s455 — CT600 boxes 510 and 525 */
+  totalTaxPayable: Pence;
 
   // Accounts P&L completion
   profitAfterTax: Pence;
@@ -92,6 +143,77 @@ function sumExpenses(e: ExpensesInput): { total: Pence; disallowable: Pence } {
   return { total: total + e.depreciationAndDisposalLosses, disallowable };
 }
 
+/**
+ * Corporation tax on whole-pound taxable profits for a period, per financial
+ * year. Extracted so a carry-back claim can re-price the earlier period with
+ * that period's own parameters. Tax is computed on whole-pound amounts (the
+ * CT600 boxes are whole pounds, and HMRC's calculator works from box
+ * values), time-apportioned to each FY slice; each FY's limits are prorated
+ * by slice length and divided by (1 + associated companies). With no
+ * distributions received, augmented profits equal taxable profits.
+ */
+export function taxOnProfits(
+  periodStart: string,
+  periodEnd: string,
+  taxableTotalProfits: Pence,
+  associatedCompanies: number,
+): { fyParts: FYTaxPart[]; totalMarginalRelief: Pence; corporationTaxDue: Pence } {
+  const periodDays = daysInclusive(periodStart, periodEnd);
+  const apFraction = periodDays >= 365 ? 1 : periodDays / 365;
+  const slices = fySlices(periodStart, periodEnd);
+  const ttpForTax = Math.floor(taxableTotalProfits / 100) * 100;
+  const divisor = 1 + associatedCompanies;
+  const fyParts: FYTaxPart[] = [];
+  let apportioned = 0;
+  for (let i = 0; i < slices.length; i++) {
+    const s = slices[i]!;
+    const p = fyParams(s.fy);
+    const profits =
+      i === slices.length - 1
+        ? ttpForTax - apportioned
+        : Math.floor((ttpForTax * s.days) / periodDays / 100) * 100;
+    apportioned += profits;
+
+    const sliceShare = s.days / periodDays;
+    const proratedLowerLimit = Math.round((p.lowerLimit * apFraction * sliceShare) / divisor);
+    const proratedUpperLimit = Math.round((p.upperLimit * apFraction * sliceShare) / divisor);
+
+    let rateApplied: number;
+    let marginalRelief = 0;
+    if (ttpForTax === 0) {
+      // Nil profits still need an applicable rate in box 340: HMRC's rule
+      // 9200 rejects a 0.00 rate for an ordinary company. Nil is chargeable
+      // at the small profits rate, and 19% of nothing is still nothing.
+      rateApplied = p.smallProfitsRate;
+    } else if (profits <= proratedLowerLimit) {
+      rateApplied = p.smallProfitsRate;
+    } else {
+      rateApplied = p.mainRate;
+      if (profits <= proratedUpperLimit) {
+        // 3/200 × (U − A) × N/A; N = A with no exempt distributions.
+        marginalRelief = Math.round(p.marginalReliefFraction * (proratedUpperLimit - profits));
+      }
+    }
+    const taxBeforeMarginalRelief = Math.round(profits * rateApplied);
+    fyParts.push({
+      fy: s.fy,
+      days: s.days,
+      profits,
+      proratedLowerLimit,
+      proratedUpperLimit,
+      rateApplied,
+      taxBeforeMarginalRelief,
+      marginalRelief,
+      tax: taxBeforeMarginalRelief - marginalRelief,
+    });
+  }
+  return {
+    fyParts,
+    totalMarginalRelief: fyParts.reduce((a, f) => a + f.marginalRelief, 0),
+    corporationTaxDue: fyParts.reduce((a, f) => a + f.tax, 0),
+  };
+}
+
 export function compute(input: ReturnInput): Computation {
   const { periodStart, periodEnd, associatedCompanies } = input.company;
   const periodDays = daysInclusive(periodStart, periodEnd);
@@ -100,14 +222,18 @@ export function compute(input: ReturnInput): Computation {
   const apFraction = periodDays >= 365 ? 1 : periodDays / 365;
 
   // --- Profit per accounts ---
-  const { total: totalExpenses, disallowable: otherDisallowables } = sumExpenses(input.expenses);
+  const { total: categoryExpenses, disallowable: otherDisallowables } = sumExpenses(input.expenses);
+  const don = input.donations;
+  const donationsPaid = don ? don.charitable + don.grassrootsBody + don.grassrootsDirect : 0;
+  const totalExpenses = categoryExpenses + donationsPaid;
   const turnover = input.income.turnover;
   const otherIncome = input.income.otherIncome;
   const profitPerAccountsBeforeTax = turnover + otherIncome - totalExpenses;
 
   // --- Adjust to trading result ---
   const depreciationAddedBack = input.expenses.depreciationAndDisposalLosses;
-  const totalAddBacks = depreciationAddedBack + otherDisallowables;
+  const donationsAddedBack = donationsPaid;
+  const totalAddBacks = depreciationAddedBack + otherDisallowables + donationsAddedBack;
   const tradingProfitBeforeCapitalAllowances =
     profitPerAccountsBeforeTax - otherIncome + totalAddBacks;
 
@@ -136,68 +262,77 @@ export function compute(input: ReturnInput): Computation {
   const tradingProfit = Math.max(0, tradingResult);
   const tradingLossArising = Math.max(0, -tradingResult);
 
-  // --- Loss relief (post-2017 rules: carried-forward trading losses may be
-  // set against total profits; deductions allowance is far above micro scale) ---
+  // --- Loss relief ---
+  // Brought-forward trading losses (post-2017 rules: usable against total
+  // profits; deductions allowance is far above micro scale). Set against
+  // trading profits first (box 160), then other profits (box 285).
   const nonTradingProfits = otherIncome;
-  const profitsBeforeLossRelief = tradingProfit + nonTradingProfits;
   const lossesBroughtForward = input.losses.broughtForward;
-  const lossesUsed = Math.min(lossesBroughtForward, profitsBeforeLossRelief);
-  const lossesCarriedForward = lossesBroughtForward - lossesUsed + tradingLossArising;
+  const lossesUsedAgainstTrading = Math.min(lossesBroughtForward, tradingProfit);
 
-  const taxableTotalProfits = profitsBeforeLossRelief - lossesUsed;
+  // s37(3)(a): this period's loss against this period's other profits —
+  // claimed explicitly, or implied by a carry-back claim (the Act requires
+  // the same-period claim before any carry-back).
+  const currentClaim = !!input.losses.claimAgainstSamePeriod || !!input.losses.carryBack;
+  const lossSetAgainstSamePeriod = currentClaim
+    ? Math.min(tradingLossArising, nonTradingProfits)
+    : 0;
 
-  // --- Corporation tax, per financial year ---
-  // Tax is computed on whole-pound amounts (the CT600 boxes are whole pounds,
-  // and HMRC's calculator works from box values), time-apportioned to each FY
-  // slice; each FY's limits are prorated by slice length and divided by
-  // (1 + associated companies). With no distributions received, augmented
-  // profits equal taxable profits.
-  const ttpForTax = Math.floor(taxableTotalProfits / 100) * 100;
-  const divisor = 1 + associatedCompanies;
-  const fyParts: FYTaxPart[] = [];
-  let apportioned = 0;
-  for (let i = 0; i < slices.length; i++) {
-    const s = slices[i]!;
-    const p = fyParams(s.fy);
-    const profits =
-      i === slices.length - 1
-        ? ttpForTax - apportioned
-        : Math.floor((ttpForTax * s.days) / periodDays / 100) * 100;
-    apportioned += profits;
+  const lossesUsedAgainstOtherProfits = Math.min(
+    lossesBroughtForward - lossesUsedAgainstTrading,
+    nonTradingProfits - lossSetAgainstSamePeriod,
+  );
+  const lossesUsed = lossesUsedAgainstTrading + lossesUsedAgainstOtherProfits;
 
-    const sliceShare = s.days / periodDays;
-    const proratedLowerLimit = Math.round((p.lowerLimit * apFraction * sliceShare) / divisor);
-    const proratedUpperLimit = Math.round((p.upperLimit * apFraction * sliceShare) / divisor);
-
-    let rateApplied: number;
-    let marginalRelief = 0;
-    if (ttpForTax === 0) {
-      rateApplied = 0;
-    } else if (profits <= proratedLowerLimit) {
-      rateApplied = p.smallProfitsRate;
-    } else {
-      rateApplied = p.mainRate;
-      if (profits <= proratedUpperLimit) {
-        // 3/200 × (U − A) × N/A; N = A with no exempt distributions.
-        marginalRelief = Math.round(p.marginalReliefFraction * (proratedUpperLimit - profits));
-      }
+  // s37(3)(b): carry the remainder back. Relief under s37 is all-or-nothing
+  // per period, so the claim is for the maximum the earlier period can bear.
+  const cb = input.losses.carryBack;
+  const lossRemaining = tradingLossArising - lossSetAgainstSamePeriod;
+  const lossCarriedBack = cb ? Math.min(lossRemaining, Math.max(0, cb.priorTaxableProfits)) : 0;
+  let carryBackRepaymentEstimate: Pence | undefined;
+  if (cb && lossCarriedBack > 0) {
+    try {
+      // Rates are tabled from FY2023 only, so a prior period starting before
+      // 1 April 2023 throws here: the claim still stands, it just gets no
+      // estimate rather than a wrong one.
+      const before = taxOnProfits(cb.priorPeriodStart, cb.priorPeriodEnd, cb.priorTaxableProfits, associatedCompanies);
+      const after = taxOnProfits(cb.priorPeriodStart, cb.priorPeriodEnd, cb.priorTaxableProfits - lossCarriedBack, associatedCompanies);
+      carryBackRepaymentEstimate = before.corporationTaxDue - after.corporationTaxDue;
+    } catch {
+      carryBackRepaymentEstimate = undefined;
     }
-    const taxBeforeMarginalRelief = Math.round(profits * rateApplied);
-    fyParts.push({
-      fy: s.fy,
-      days: s.days,
-      profits,
-      proratedLowerLimit,
-      proratedUpperLimit,
-      rateApplied,
-      taxBeforeMarginalRelief,
-      marginalRelief,
-      tax: taxBeforeMarginalRelief - marginalRelief,
-    });
   }
 
-  const totalMarginalRelief = fyParts.reduce((a, f) => a + f.marginalRelief, 0);
-  const corporationTaxDue = fyParts.reduce((a, f) => a + f.tax, 0);
+  const lossesCarriedForward =
+    lossesBroughtForward - lossesUsed + tradingLossArising - lossSetAgainstSamePeriod - lossCarriedBack;
+
+  const profitsBeforeDonations =
+    tradingProfit - lossesUsedAgainstTrading + nonTradingProfits - lossSetAgainstSamePeriod - lossesUsedAgainstOtherProfits;
+
+  // --- Qualifying donations (after losses; cannot create or augment a loss) ---
+  const grassrootsDirectCap = Math.round(GRASSROOTS_DIRECT_CAP * apFraction);
+  const grassrootsDirectAllowed = don ? Math.min(don.grassrootsDirect, grassrootsDirectCap) : 0;
+  const qualifyingDonationsEligible = don
+    ? don.charitable + don.grassrootsBody + grassrootsDirectAllowed
+    : 0;
+  const qualifyingDonationsUsed = Math.min(qualifyingDonationsEligible, profitsBeforeDonations);
+  const donationsUnrelieved = donationsPaid - qualifyingDonationsUsed;
+
+  const taxableTotalProfits = profitsBeforeDonations - qualifyingDonationsUsed;
+
+  // --- Corporation tax, per financial year ---
+  const { fyParts, totalMarginalRelief, corporationTaxDue } = taxOnProfits(
+    periodStart,
+    periodEnd,
+    taxableTotalProfits,
+    associatedCompanies,
+  );
+
+  // --- Loans to participators (CT600A) ---
+  const participatorLoans = hasParticipatorLoans(input)
+    ? computeParticipatorLoans(input.participatorLoans!, periodEnd)
+    : undefined;
+  const s455TaxPayable = participatorLoans?.taxPayable ?? 0;
 
   return {
     periodDays,
@@ -207,6 +342,7 @@ export function compute(input: ReturnInput): Computation {
     profitPerAccountsBeforeTax,
     depreciationAddedBack,
     otherDisallowables,
+    donationsAddedBack,
     totalAddBacks,
     nonTradeIncomeDeducted: otherIncome,
     tradingProfitBeforeCapitalAllowances,
@@ -219,13 +355,33 @@ export function compute(input: ReturnInput): Computation {
     tradingProfit,
     tradingLossArising,
     lossesBroughtForward,
+    lossesUsedAgainstTrading,
+    lossesUsedAgainstOtherProfits,
     lossesUsed,
+    lossSetAgainstSamePeriod,
+    lossCarriedBack,
+    ...(carryBackRepaymentEstimate !== undefined ? { carryBackRepaymentEstimate } : {}),
     lossesCarriedForward,
     nonTradingProfits,
+    profitsBeforeDonations,
+    donationsPaid,
+    grassrootsDirectAllowed,
+    qualifyingDonationsEligible,
+    qualifyingDonationsUsed,
+    donationsUnrelieved,
     taxableTotalProfits,
     fyParts,
     totalMarginalRelief,
     corporationTaxDue,
-    profitAfterTax: profitPerAccountsBeforeTax - corporationTaxDue,
+    ...(participatorLoans ? { participatorLoans } : {}),
+    s455TaxPayable,
+    totalTaxPayable: corporationTaxDue + s455TaxPayable,
+    // The s455 charge is a tax the company owes at the balance sheet date,
+    // so it belongs in the accounts' tax line and in creditors — even
+    // though it comes back when the loan is repaid. Excluding it would put
+    // the derived profit and loss reserve at odds with a correctly prepared
+    // balance sheet, and the balancing check would then fail on figures
+    // that were right.
+    profitAfterTax: profitPerAccountsBeforeTax - corporationTaxDue - s455TaxPayable,
   };
 }

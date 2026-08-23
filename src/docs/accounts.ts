@@ -115,6 +115,8 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
   }
 
   const e = input.expenses;
+  // Donations are money out of the company: an expense in the statutory
+  // format's Other charges (their tax treatment is the engine's business).
   const otherCharges =
     e.premisesCosts.total +
     e.repairsAndMaintenance.total +
@@ -123,7 +125,8 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     e.advertising.total +
     e.legalAndProfessional.total +
     e.bankChargesAndInterest.total +
-    e.otherExpenses.total;
+    e.otherExpenses.total +
+    comp.donationsPaid;
 
   const cur = bs.current;
   const currentAssets = (b: BalanceSheetColumn) => b.debtors + b.cashAtBankAndInHand;
@@ -168,7 +171,9 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       ),
     ),
     row("Other charges", money("uk-core:OtherOperatingExpensesFormat2", "period", otherCharges)),
-    row("Tax", money("uk-core:IncomeTaxExpenseCredit", "period", comp.corporationTaxDue)),
+    // Includes the s455 charge on any loan to a participator: it is tax the
+    // company owes at the balance sheet date (see compute.ts).
+    row("Tax", money("uk-core:IncomeTaxExpenseCredit", "period", comp.totalTaxPayable)),
     row("Profit or loss", money("uk-core:ProfitLoss", "period", comp.profitAfterTax)),
   );
 

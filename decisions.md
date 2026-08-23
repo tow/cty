@@ -145,7 +145,8 @@ one.
 micro-entity whose income is rent is a different computation path
 (property business, not trade) with its own loss rules. It remains an
 honest, named gap in `cato-comparison.md` — neither promised nor
-declared out of scope.
+declared out of scope. **Q2 raises that non-decision as an open
+question.**
 
 **Constraint carried forward.** Public copy still never claims full
 CATO parity: the comparison doc's honesty section lists what remains
@@ -274,3 +275,38 @@ To resolve, some mix of:
 - **Something between** — parity as a roadmap commitment ("the gaps are
   listed, they're being closed, refusals name them"), with the D1 test
   amended to "did CATO do this *for a micro-entity*?" in the meantime.
+
+---
+
+### Q2 (2026-08-24) — Micro-entities with property income are not covered
+
+CTY refuses property income (D3, and the honesty section of
+`cato-comparison.md`). CATO handled it; a micro-entity landlord company
+is not exotic — a one-person company holding a let flat is a common
+shape, and it is precisely the kind of filer left stranded when CATO
+closed. The refusal is currently a *deferral*, not a boundary: D3 put
+FRS 102 and charities firmly out of scope, but left property income
+"neither promised nor declared out of scope". That is the thing to
+settle.
+
+What makes it non-trivial: a property business is a separate
+computation path from the trade — income and expenses computed under
+their own rules, its own loss stream (property losses carry forward
+against future property profits, not against trading profits), and its
+own CT600 boxes (190/195 rather than the trading boxes), plus the
+question of what a company with *both* a trade and a rental looks like
+in a form built around one trade.
+
+The options, roughly:
+
+- **Implement it** as a second computation path, on the D3 grounds that
+  it hits real micro-entities. Cost: engine work comparable to the D3
+  batch, plus form and accounts surface for a second income stream.
+- **Declare it out of scope**, moving it into D3's second bucket
+  alongside FRS 102 — "a different product, not a missing feature" —
+  and say so plainly in the refusal and the public copy.
+- **Cover the simple case only** — rental as the company's sole
+  activity, no mixed trade-and-property, no property losses brought
+  forward — and refuse the rest by name.
+
+Until this is decided, the refusal stands and the gap stays named.

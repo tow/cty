@@ -9,7 +9,7 @@ import { listen } from "@tauri-apps/api/event";
 import { save, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import logoUrl from "./logo.png";
-import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
+import { READABLE_SCHEMA_VERSIONS, SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
 import { compute } from "../engine/compute.ts";
 import { validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
@@ -84,6 +84,7 @@ function emptyInput(): ReturnInput {
       disposalProceeds: 0,
     },
     losses: { broughtForward: 0 },
+    donations: { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 },
     dividendsPaid: 0,
     balanceSheet: {
       current: {
@@ -150,8 +151,15 @@ function slotId(key: string): string {
 
 function stepOfField(field: string): number {
   if (field.startsWith("company")) return 0;
-  if (field.startsWith("income") || field.startsWith("expenses")) return 1;
-  if (field.startsWith("capitalAllowances") || field.startsWith("losses")) return 2;
+  if (field.startsWith("income") || field.startsWith("expenses") || field.startsWith("donations")) return 1;
+  if (
+    field.startsWith("capitalAllowances") ||
+    field.startsWith("losses") ||
+    field.startsWith("participatorLoans") ||
+    field.startsWith("repayment")
+  ) {
+    return 2;
+  }
   if (field.startsWith("balanceSheet") || field.startsWith("dividends")) return 3;
   return 4;
 }
@@ -493,7 +501,49 @@ function renderIncome(): HTMLElement {
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
       h("p", { class: "muted" }, "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
       grid),
+    renderDonations(),
   );
+}
+
+/**
+ * Qualifying donations. Kept apart from the expense categories because
+ * their tax treatment differs in kind: they are added back and then
+ * deducted from total profits after loss relief, not from trading profit.
+ */
+function renderDonations(): HTMLElement {
+  const d = (state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 });
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Charitable and sport donations"),
+    h("p", { class: "muted" },
+      "Gift Aid donations to charities and Community Amateur Sports Clubs, and grassroots " +
+        "sport payments. Leave at zero if the company made none. Sponsorship the company got " +
+        "something back for is advertising, not a donation — put that under expenses."),
+    labelled("Donations to charities and CASCs (£)",
+      moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
+    labelled("Grassroots sport payments through a qualifying sport governing body (£)",
+      moneyInput(() => d.grassrootsBody, (v) => (d.grassrootsBody = v)), "donations.grassrootsBody"),
+    labelled("Direct grassroots sport payments — relief capped at £2,500 a year (£)",
+      moneyInput(() => d.grassrootsDirect, (v) => (d.grassrootsDirect = v)), "donations.grassrootsDirect"),
+  );
+  if (stateIsLong()) {
+    card.append(
+      h("p", { class: "muted" },
+        "Your period is longer than 12 months, so it is filed as two returns. Donations are " +
+          "relieved in the part of the period they were actually paid in — say how much of " +
+          "the above falls in the second (final) part."),
+      labelled("Of the charity donations: paid in the second period (£)",
+        moneyInput(() => d.charitableInSecondPeriod ?? 0, (v) => (d.charitableInSecondPeriod = v)),
+        "donations.charitableInSecondPeriod"),
+      labelled("Of the governing-body payments: paid in the second period (£)",
+        moneyInput(() => d.grassrootsBodyInSecondPeriod ?? 0, (v) => (d.grassrootsBodyInSecondPeriod = v)),
+        "donations.grassrootsBodyInSecondPeriod"),
+      labelled("Of the direct grassroots payments: paid in the second period (£)",
+        moneyInput(() => d.grassrootsDirectInSecondPeriod ?? 0, (v) => (d.grassrootsDirectInSecondPeriod = v)),
+        "donations.grassrootsDirectInSecondPeriod"),
+    );
+  }
+  card.append(fieldErrorSlot("donations"));
+  return card;
 }
 
 function renderAllowances(): HTMLElement {
@@ -522,11 +572,232 @@ function renderAllowances(): HTMLElement {
         : []),
       fieldErrorSlot("capitalAllowances"),
     ),
-    h("div", { class: "card" },
-      h("h2", {}, "Losses"),
-      labelled("Trading losses brought forward from earlier periods (£)", moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)), "losses.broughtForward"),
-    ),
+    renderLosses(),
+    renderParticipatorLoans(),
   );
+}
+
+/** A checkbox with a label, re-rendering the step on change. */
+function checkbox(id: string, label: string, get: () => boolean, set: (v: boolean) => void): HTMLElement {
+  const box = h("input", { type: "checkbox", id }) as HTMLInputElement;
+  box.checked = get();
+  box.addEventListener("change", () => { set(box.checked); render(); });
+  return h("div", { class: "confirm" }, box, h("label", { for: id }, label));
+}
+
+/**
+ * Losses: brought forward, plus the two claims for a loss arising THIS
+ * period — set against this period's other income (s37(3)(a)) and carried
+ * back to the previous period (s37(3)(b)). Both only appear once the
+ * figures actually show a loss; there is nothing to claim otherwise.
+ */
+function renderLosses(): HTMLElement {
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Losses"),
+    labelled("Trading losses brought forward from earlier periods (£)",
+      moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)),
+      "losses.broughtForward"),
+  );
+
+  let loss = 0;
+  let computed = false;
+  try {
+    loss = (stateIsLong() ? computeLongPeriod(state).combined : compute(state)).tradingLossArising;
+    computed = true;
+  } catch {
+    /* dates not valid yet — say so rather than asserting a profit */
+  }
+  const claiming = !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack;
+  if (loss === 0 && !claiming) {
+    card.append(h("p", { class: "muted" },
+      computed
+        ? "These figures show a trading profit. If the period made a loss, the options for " +
+            "using it appear here."
+        : "Once the accounting period dates and your figures are in, any options for using " +
+            "a loss will appear here."));
+    return card;
+  }
+
+  card.append(
+    h("h2", {}, "Using this period's loss"),
+    h("p", { class: "muted" },
+      `These figures show a trading loss of ${gbp(loss)}. Unclaimed, it carries forward ` +
+        "automatically against future profits. You can instead use it now:"),
+    checkbox("loss-same-period",
+      "Set it against this period's other income (bank interest and similar) first",
+      () => !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack,
+      (v) => {
+        state.losses.claimAgainstSamePeriod = v;
+        // The Act requires the same-period claim before any carry-back.
+        if (!v) delete state.losses.carryBack;
+      }),
+  );
+
+  const cb = state.losses.carryBack;
+  if (stateIsLong()) {
+    card.append(h("p", { class: "muted" },
+      "A first period longer than 12 months has no earlier period to carry a loss back to."));
+  } else {
+    card.append(checkbox("loss-carry-back",
+      "Carry what's left back against the previous accounting period's profits (a repayment)",
+      () => !!cb,
+      (v) => {
+        if (v) {
+          state.losses.claimAgainstSamePeriod = true;
+          state.losses.carryBack = {
+            priorPeriodStart: "",
+            priorPeriodEnd: previousDayOf(state.company.periodStart),
+            priorTaxableProfits: 0,
+          };
+        } else {
+          delete state.losses.carryBack;
+        }
+      }));
+  }
+
+  if (cb) {
+    card.append(
+      h("p", { class: "muted" },
+        "From the Corporation Tax return you filed for the previous period. The claim goes " +
+          "to the period immediately before this one, and HMRC repays the tax it already " +
+          "collected on those profits."),
+      labelled("Previous period start",
+        textInput(() => cb.priorPeriodStart, (v) => (cb.priorPeriodStart = v), "date"),
+        "losses.carryBack"),
+      labelled("Previous period end",
+        textInput(() => cb.priorPeriodEnd, (v) => (cb.priorPeriodEnd = v), "date"),
+        "losses.carryBack.end"),
+      labelled("Its profits chargeable to corporation tax — box 315 of that return (£)",
+        moneyInput(() => cb.priorTaxableProfits, (v) => (cb.priorTaxableProfits = v)),
+        "losses.carryBack.profits"),
+    );
+    const rep = state.repayment;
+    card.append(
+      h("h2", {}, "Where HMRC should pay the repayment"),
+      checkbox("repay-bank", "Give the company's bank details (recommended — otherwise HMRC sends a cheque)",
+        () => !!rep,
+        (v) => {
+          if (v) state.repayment = { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
+          else delete state.repayment;
+        }),
+    );
+    if (rep) {
+      card.append(
+        labelled("Bank or building society name", textInput(() => rep.bankName, (v) => (rep.bankName = v)), "repayment"),
+        labelled("Sort code (6 digits)", shortInput(textInput(() => rep.sortCode, (v) => (rep.sortCode = v))), "repayment.sortCode"),
+        labelled("Account number (8 digits)", shortInput(textInput(() => rep.accountNumber, (v) => (rep.accountNumber = v))), "repayment.accountNumber"),
+        labelled("Name on the account", textInput(() => rep.accountName, (v) => (rep.accountName = v)), "repayment.accountName"),
+      );
+    }
+  }
+  card.append(fieldErrorSlot("losses.carryBack"), fieldErrorSlot("repayment"));
+  return card;
+}
+
+/** The day before an ISO date, or "" if it isn't a usable date. */
+function previousDayOf(iso: string): string {
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isFinite(t) ? new Date(t - 86_400_000).toISOString().slice(0, 10) : "";
+}
+
+/**
+ * CT600A — loans to participators. Off by default: the section only exists
+ * once the user says the company lent a director or shareholder money.
+ */
+function renderParticipatorLoans(): HTMLElement {
+  const on = state.participatorLoans !== undefined;
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Loans to directors and shareholders"),
+    h("p", { class: "muted" },
+      "If your company lent money to a director or shareholder (or they overdrew their " +
+        "loan account) and it wasn't paid back by the end of the period, the company owes " +
+        "tax on it at 33.75% — refunded when the loan is repaid. This is the CT600A."),
+    checkbox("has-participator-loans",
+      "The company lent money to a director, shareholder or their family",
+      () => on,
+      (v) => {
+        if (v) state.participatorLoans = { loans: [], repayments: [] };
+        else delete state.participatorLoans;
+      }),
+  );
+  const pl = state.participatorLoans;
+  if (!pl) return card;
+
+  if (stateIsLong()) {
+    card.append(h("div", { class: "finding error" },
+      "A period longer than 12 months is filed as two returns, and loans would need " +
+        "allocating between them. CTY can't prepare that correctly — speak to an accountant."));
+    return card;
+  }
+
+  card.append(
+    checkbox("loans-repaid-before-end",
+      "Some loans made during the period were repaid, released or written off before the period ended",
+      () => !!pl.repaidBeforePeriodEnd,
+      (v) => (pl.repaidBeforePeriodEnd = v)),
+    h("h2", {}, "Loans outstanding at the end of the period"),
+    h("p", { class: "muted" },
+      "One row per person. Enter what they still owed the company on " +
+        `${state.company.periodEnd || "the period end date"} — for a loan account, the total ` +
+        "drawn out less what was paid back in."),
+  );
+
+  pl.loans.forEach((loan, i) => {
+    const nameInput = textInput(() => loan.name, (v) => (loan.name = v));
+    const amountInput = moneyInput(() => loan.amount, (v) => (loan.amount = v));
+    for (const c of [nameInput, amountInput]) wireTouch(c, "participatorLoans");
+    const remove = h("button", { class: "secondary" }, "Remove");
+    remove.addEventListener("click", () => { pl.loans.splice(i, 1); render(); });
+    card.append(h("div", { class: "walk-row" },
+      h("label", {}, "Name", nameInput),
+      h("label", {}, "Amount owed (£)", amountInput),
+      remove));
+  });
+  const addLoan = h("button", { class: "secondary" }, "Add a loan");
+  addLoan.addEventListener("click", () => { pl.loans.push({ name: "", amount: 0 }); render(); });
+  card.append(addLoan);
+
+  card.append(
+    labelled("Loans from EARLIER periods still outstanding at the end of this one (£)",
+      moneyInput(() => pl.outstandingFromEarlierPeriods ?? 0, (v) => (pl.outstandingFromEarlierPeriods = v)),
+      "participatorLoans.earlier"),
+    h("h2", {}, "Repaid since the period ended"),
+    h("p", { class: "muted" },
+      "Repayments, releases or write-offs made AFTER the period end. Those within nine " +
+        "months and a day of it cancel the tax on that amount in this return; later ones " +
+        "are claimed separately once the relief falls due."),
+  );
+  pl.repayments.forEach((r, i) => {
+    const nameInput = textInput(() => r.name, (v) => (r.name = v));
+    const amountInput = moneyInput(() => r.amount, (v) => (r.amount = v));
+    const dateInput = textInput(() => r.date, (v) => (r.date = v), "date");
+    for (const c of [nameInput, amountInput, dateInput]) wireTouch(c, "participatorLoans");
+    const kind = h("select", {}) as HTMLSelectElement;
+    kind.append(
+      h("option", { value: "repaid" }, "Repaid"),
+      h("option", { value: "written-off" }, "Released or written off"),
+    );
+    kind.value = r.releasedOrWrittenOff ? "written-off" : "repaid";
+    kind.addEventListener("change", () => {
+      r.releasedOrWrittenOff = kind.value === "written-off";
+      refreshFindings();
+    });
+    const remove = h("button", { class: "secondary" }, "Remove");
+    remove.addEventListener("click", () => { pl.repayments.splice(i, 1); render(); });
+    card.append(h("div", { class: "walk-row" },
+      h("label", {}, "Name", nameInput),
+      h("label", {}, "Amount (£)", amountInput),
+      h("label", {}, "Date", dateInput),
+      h("label", {}, "What happened", kind),
+      remove));
+  });
+  const addRepayment = h("button", { class: "secondary" }, "Add a repayment");
+  addRepayment.addEventListener("click", () => {
+    pl.repayments.push({ name: pl.loans[0]?.name ?? "", amount: 0, date: "" });
+    render();
+  });
+  card.append(addRepayment, fieldErrorSlot("participatorLoans"));
+  return card;
 }
 
 const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string][] = [
@@ -618,24 +889,57 @@ function renderReview(): HTMLElement {
     return container;
   }
 
-  const compTable = (comp: Computation) =>
-    h(
-      "table",
-      { class: "comp" },
+  const compTable = (comp: Computation) => {
+    const rows: HTMLElement[] = [
       compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
       compRow("Add back: depreciation and disallowables", comp.totalAddBacks),
       compRow("Less: non-trade income", -comp.nonTradeIncomeDeducted),
       compRow("Capital allowances", -comp.totalCapitalAllowances),
-      compRow("Trading profit", comp.tradingProfit),
-      compRow("Losses brought forward used", -comp.lossesUsed),
-      compRow("Non-trading income (interest)", comp.nonTradingProfits),
+    ];
+    if (comp.tradingLossArising > 0) {
+      rows.push(compRow("Trading loss for the period", -comp.tradingLossArising));
+    } else {
+      rows.push(compRow("Trading profit", comp.tradingProfit));
+    }
+    if (comp.lossesUsed > 0) rows.push(compRow("Losses brought forward used", -comp.lossesUsed));
+    rows.push(compRow("Non-trading income (interest)", comp.nonTradingProfits));
+    if (comp.lossSetAgainstSamePeriod > 0) {
+      rows.push(compRow("This period's loss set against other income", -comp.lossSetAgainstSamePeriod));
+    }
+    if (comp.qualifyingDonationsUsed > 0) {
+      rows.push(compRow("Qualifying donations", -comp.qualifyingDonationsUsed));
+    }
+    rows.push(
       compRow("Taxable total profits", comp.taxableTotalProfits, "total"),
       ...comp.fyParts.map((p) =>
         compRow(`FY${p.fy}: ${gbp(p.profits)} at ${(p.rateApplied * 100).toFixed(0)}%`, p.taxBeforeMarginalRelief),
       ),
       compRow("Marginal relief", -comp.totalMarginalRelief),
-      compRow("Corporation tax due", comp.corporationTaxDue, "total"),
+      compRow("Corporation tax due", comp.corporationTaxDue, comp.s455TaxPayable > 0 ? "" : "total"),
     );
+    if (comp.participatorLoans) {
+      const pl = comp.participatorLoans;
+      rows.push(
+        compRow(`Loans to participators at ${(0.3375 * 100).toFixed(2)}% (CT600A)`, pl.taxChargeable),
+      );
+      if (pl.reliefDue > 0) {
+        rows.push(compRow("Less: relief for loans repaid within nine months", -pl.reliefDue));
+      }
+      rows.push(compRow("Total tax payable", comp.totalTaxPayable, "total"));
+    }
+    if (comp.lossCarriedBack > 0) {
+      rows.push(compRow("Loss carried back to the previous period", comp.lossCarriedBack));
+      if (comp.carryBackRepaymentEstimate !== undefined) {
+        rows.push(
+          compRow("Estimated repayment for that period", comp.carryBackRepaymentEstimate),
+        );
+      }
+    }
+    if (comp.lossesCarriedForward > 0) {
+      rows.push(compRow("Losses carried forward to next year", comp.lossesCarriedForward));
+    }
+    return h("table", { class: "comp" }, ...rows);
+  };
 
   if (stateIsLong()) {
     const lp = computeLongPeriod(state);
@@ -1015,11 +1319,16 @@ async function loadReturn(): Promise<void> {
   if (typeof path !== "string") return;
   const parsed = JSON.parse(await readTextFile(path));
   const input = parsed.input ?? parsed;
-  if (input?.schemaVersion !== SCHEMA_VERSION) {
+  if (!READABLE_SCHEMA_VERSIONS.includes(input?.schemaVersion)) {
     alert("This file was saved by an incompatible version.");
     return;
   }
   state = input;
+  // Schema v1 predates donations and loans to participators. Absent groups
+  // mean "none", which is what the engine already assumes — only the
+  // donations group is materialised, because the form binds to it.
+  state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
+  state.schemaVersion = SCHEMA_VERSION;
   // Saves from before dividends existed stored a typed reserve; infer the
   // dividends that reproduce it so loading never silently changes figures.
   if (state.dividendsPaid === undefined) {
@@ -1093,6 +1402,13 @@ function renderHelp(): HTMLElement {
       h("p", {}, "Nothing was filed — a rejected return was never received. Each error is shown with the CT600 boxes it concerns and a link to the step to fix; correct the inputs and submit again.")),
     s("A period longer than 12 months",
       h("p", {}, "A long first period is filed as two returns from the same figures — the app prepares and submits both. This is normal for a company's first year.")),
+    s("If the company made a loss",
+      h("p", {}, "An unclaimed trading loss carries forward automatically against future profits — you need do nothing. On the Allowances & losses step you can instead set it against this period's other income, and carry what's left back against the previous period's profits, which produces a repayment of tax already paid. Add the company's bank details there and HMRC pays it directly.")),
+    s("Money lent to a director or shareholder",
+      h("p", {}, "If a director or shareholder owed the company money at the end of the period — including an overdrawn loan account — the company owes tax on it at 33.75% (the CT600A charge). It is refunded when the loan is repaid: repayments made within nine months and a day of the period end cancel the charge in this return, and later ones are claimed separately once the relief falls due. Enter the loans on the Allowances & losses step."),
+      h("p", {}, "In the accounts, this charge is treated like any other tax the company owes at the year end: it is included in the tax line, and it should appear in creditors alongside the corporation tax. The loan itself is money owed to the company, so it belongs in debtors.")),
+    s("Charitable and sport donations",
+      h("p", {}, "Gift Aid donations to charities and CASCs reduce the profits the company pays tax on, but only down to zero — donations cannot create or increase a loss, and any excess is simply lost. Relief on grassroots sport payments made directly (rather than through a governing body) is capped at £2,500 a year.")),
     s("Problems and questions",
       h("p", {}, "CTY is open source; report problems at the project's repository. For tax questions (as opposed to software problems), see GOV.UK or speak to an accountant.")),
   );

@@ -11,7 +11,7 @@ import type { ReturnInput } from "../model/types.ts";
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     company: {
       name: "Sample & Co Ltd",
       registrationNumber: "12345678",
@@ -130,5 +130,62 @@ describe.skipIf(!ARELLE)("Arelle validation", () => {
 
   it("accounts validate clean", { timeout: 300_000 }, () => {
     expect(arelleErrors(buildAccounts(input, comp), "accts.html")).toBe("");
+  });
+
+  // The CATO-parity cases each add concepts to the computations document:
+  // donations and the grassroots split, the loss and carry-back concepts,
+  // and the s455 charge.
+  it("computations with donations validate clean", { timeout: 300_000 }, () => {
+    const withDonations = sampleInput();
+    withDonations.donations = {
+      charitable: 5_000_00,
+      grassrootsBody: 1_000_00,
+      grassrootsDirect: 4_000_00,
+    };
+    expect(
+      arelleErrors(buildComputations(withDonations, compute(withDonations)), "comps-donations.html"),
+    ).toBe("");
+  });
+
+  it("computations with a loss carried back validate clean", { timeout: 300_000 }, () => {
+    const lossy = sampleInput();
+    lossy.income.turnover = 20_000_00;
+    lossy.income.otherIncome = 3_000_00;
+    lossy.losses = {
+      broughtForward: 0,
+      carryBack: {
+        priorPeriodStart: "2023-04-01",
+        priorPeriodEnd: "2024-03-31",
+        priorTaxableProfits: 40_000_00,
+      },
+    };
+    expect(arelleErrors(buildComputations(lossy, compute(lossy)), "comps-carryback.html")).toBe("");
+  });
+
+  it("computations with losses carried forward validate clean", { timeout: 300_000 }, () => {
+    const lossy = sampleInput();
+    lossy.income.turnover = 20_000_00;
+    lossy.income.otherIncome = 0;
+    lossy.losses = { broughtForward: 0, claimAgainstSamePeriod: true };
+    const comp = compute(lossy);
+    expect(comp.lossesCarriedForward).toBeGreaterThan(0);
+    expect(arelleErrors(buildComputations(lossy, comp), "comps-carryforward.html")).toBe("");
+  });
+
+  it("computations with loans to participators validate clean", { timeout: 300_000 }, () => {
+    const loans = sampleInput();
+    loans.participatorLoans = {
+      loans: [{ name: "Jane Doe", amount: 10_000_00 }],
+      repayments: [{ name: "Jane Doe", amount: 4_000_00, date: "2025-09-01" }],
+    };
+    expect(arelleErrors(buildComputations(loans, compute(loans)), "comps-s455.html")).toBe("");
+  });
+
+  it("accounts including donations validate clean", { timeout: 300_000 }, () => {
+    const withDonations = sampleInput();
+    withDonations.donations = { charitable: 5_000_00, grassrootsBody: 0, grassrootsDirect: 0 };
+    expect(
+      arelleErrors(buildAccounts(withDonations, compute(withDonations)), "accts-donations.html"),
+    ).toBe("");
   });
 });

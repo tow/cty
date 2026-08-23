@@ -130,23 +130,37 @@ of micro-entities CATO already excluded.
 
 ## Where CATO did more — and what CTY does about it
 
-Honesty section. The captured service structure shows CATO handled tax
-cases CTY v1 deliberately refuses [MAP]:
+Honesty section. The captured service structure showed CATO handled tax
+cases CTY v1 refused [MAP]. Following `decisions.md` D3, those split
+into gaps that were closed and scope that is deliberately someone else's
+product.
 
-- **CT600A** — loans to participators (close companies)
-- **Property income**
-- **Trading loss carry-back** (the captured flow has
-  previous-against-current and current-against-previous pages)
-- **Charitable donations relief** and grassroots sports relief
-- **FRS 102 small-company accounts** with a directors' report, dormancy
-  statements, and charity accounts to £6.5m turnover [MAP, ELIG]
+**Closed — the micro-entity tax cases CATO covered:**
+
+| CATO | CTY |
+|---|---|
+| CT600A close-company loans to participators [MAP] | The CT600A schedule: the s455 charge at 33.75%, relief for repayments within nine months and a day, and the later-repayment case named rather than silently dropped |
+| Trading loss carry-back (the captured flow has previous-against-current and current-against-previous pages) [MAP] | s37 claims: the loss against this period's other income, and the remainder carried back to the previous period, with the repayment estimated at that period's own rates |
+| Charitable donations relief and grassroots sports relief [MAP] | Qualifying donations at box 305, with the £2,500 direct-grassroots cap and the rule that donations cannot create a loss |
+
+**Still refused, and named as such:**
+
+- **Property income.** In CATO's flow, but a micro-entity whose income
+  is rent is a different computation path — a property business, not a
+  trade, with its own loss rules. An honest gap, neither promised nor
+  declared out of scope.
+- **FRS 102 small-company accounts** with a directors' report and
+  dormancy statements, and **charity accounts to £6.5m turnover**
+  [MAP, ELIG]. These are not features CTY lacks but companies CTY is
+  not for: serving them means a substantially different accounts
+  product. Out of scope by decision (D3), not by backlog.
 
 CTY's position is stated in `cty-project-plan.md` §1: refuse clearly
-rather than compute wrongly. A company needing these cases gets a plain
-message saying so and why, not a wrong return. The scope can grow;
-starting narrow and correct was the point. User-facing copy must never
-claim CTY does "everything CATO did" — it restores the micro-entity core
-of CATO, which was most of CATO's users, not all of CATO's features.
+rather than compute wrongly. A company needing a refused case gets a
+plain message saying so and why, not a wrong return. User-facing copy
+must never claim CTY does "everything CATO did" — the promise is
+"CATO for micro-entities", which was most of CATO's users, not all of
+CATO's features.
 
 **Joint filing is the other honest gap.** CATO filed your accounts with
 Companies House inside the same flow, using your CH credentials [GOV-1].

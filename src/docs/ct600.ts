@@ -13,7 +13,7 @@
  * box 329 (StartingOrSmallCompaniesRate) set to "yes".
  */
 
-import type { ReturnInput } from "../model/types.ts";
+import type { ParticipatorRepayment, ReturnInput } from "../model/types.ts";
 import type { Computation } from "../engine/compute.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 
@@ -100,6 +100,11 @@ export function buildCT600(
   const fyOne = comp.fyParts[0]!;
   const fyTwo = comp.fyParts[1];
 
+  const hasDeductions =
+    comp.lossSetAgainstSamePeriod > 0 || comp.lossesUsedAgainstOtherProfits > 0;
+  const pl = comp.participatorLoans;
+  const filesCT600A = pl !== undefined;
+
   return ct(
     "CompanyTaxReturn",
     { ReturnType: "new" },
@@ -120,6 +125,8 @@ export function buildCT600(
     ct(
       "ReturnInfoSummary",
       {},
+      // Box 45: a claim in this return reduces an earlier period's tax.
+      comp.lossCarriedBack > 0 ? ct("EarlierPeriod", {}, "yes") : undefined,
       options.multipleReturns ? ct("MultipleReturns", {}, "yes") : undefined,
       ct(
         "Accounts",
@@ -131,6 +138,7 @@ export function buildCT600(
           : undefined,
       ),
       ct("Computations", {}, ct("ThisPeriodComputations", {}, "yes")),
+      filesCT600A ? ct("SupplementaryPages", {}, ct("CT600A", {}, "yes")) : undefined,
     ),
     ct("Turnover", {}, ct("Total", {}, pounds(comp.turnover))),
     ct(
@@ -139,15 +147,15 @@ export function buildCT600(
       ct(
         "Income",
         {},
-        comp.tradingProfit > 0 || comp.lossesUsed > 0
+        comp.tradingProfit > 0
           ? ct(
               "Trading",
               {},
               ct("Profits", {}, pounds(comp.tradingProfit)),
-              comp.lossesUsed > 0
-                ? ct("LossesBroughtForward", {}, pounds(comp.lossesUsed))
+              comp.lossesUsedAgainstTrading > 0
+                ? ct("LossesBroughtForward", {}, pounds(comp.lossesUsedAgainstTrading))
                 : undefined,
-              ct("NetProfits", {}, pounds(comp.tradingProfit - comp.lossesUsed)),
+              ct("NetProfits", {}, pounds(comp.tradingProfit - comp.lossesUsedAgainstTrading)),
             )
           : undefined,
         comp.nonTradingProfits > 0
@@ -157,12 +165,32 @@ export function buildCT600(
       ct(
         "ProfitsBeforeOtherDeductions",
         {},
-        pounds(comp.tradingProfit - comp.lossesUsed + comp.nonTradingProfits),
+        pounds(comp.tradingProfit - comp.lossesUsedAgainstTrading + comp.nonTradingProfits),
       ),
+      hasDeductions
+        ? ct(
+            "DeductionsAndReliefs",
+            {},
+            comp.lossSetAgainstSamePeriod > 0
+              ? ct("TradingLosses", {}, pounds(comp.lossSetAgainstSamePeriod))
+              : undefined,
+            comp.lossesUsedAgainstOtherProfits > 0
+              ? ct("TradingLossesCarriedForward", {}, pounds(comp.lossesUsedAgainstOtherProfits))
+              : undefined,
+            ct(
+              "Total",
+              {},
+              pounds(comp.lossSetAgainstSamePeriod + comp.lossesUsedAgainstOtherProfits),
+            ),
+          )
+        : undefined,
       ct(
         "ChargesAndReliefs",
         {},
-        ct("ProfitsBeforeDonationsAndGroupRelief", {}, pounds(comp.taxableTotalProfits)),
+        ct("ProfitsBeforeDonationsAndGroupRelief", {}, pounds(comp.profitsBeforeDonations)),
+        comp.qualifyingDonationsUsed > 0
+          ? ct("QualifyingDonations", {}, pounds(comp.qualifyingDonationsUsed))
+          : undefined,
       ),
       ct("ChargeableProfits", {}, pounds(comp.taxableTotalProfits)),
       ct(
@@ -207,8 +235,11 @@ export function buildCT600(
       "CalculationOfTaxOutstandingOrOverpaid",
       {},
       ct("NetCorporationTaxLiability", {}, poundsPence(comp.corporationTaxDue)),
-      ct("TaxChargeable", {}, poundsPence(comp.corporationTaxDue)),
-      ct("TaxPayable", {}, poundsPence(comp.corporationTaxDue)),
+      comp.s455TaxPayable > 0
+        ? ct("LoansToParticipators", {}, poundsPence(comp.s455TaxPayable))
+        : undefined,
+      ct("TaxChargeable", {}, poundsPence(comp.totalTaxPayable)),
+      ct("TaxPayable", {}, poundsPence(comp.totalTaxPayable)),
     ),
     comp.aiaClaimed > 0 || comp.wdaClaimed > 0 || comp.balancingCharge > 0
       ? ct(
@@ -242,6 +273,35 @@ export function buildCT600(
           ),
         )
       : undefined,
+    // Losses, deficits and excess amounts: box 780 records the trading loss
+    // arising in the period (the amount a carry-back claim draws on).
+    comp.tradingLossArising > 0
+      ? ct(
+          "LossesDeficitsAndExcess",
+          {},
+          ct(
+            "AmountArising",
+            {},
+            ct("LossesOfTradesUK", {}, ct("Arising", {}, pounds(comp.tradingLossArising))),
+          ),
+        )
+      : undefined,
+    // Boxes 920–940: where HMRC should pay any repayment (the carry-back
+    // refund for the earlier period is paid to the latest return's details).
+    input.repayment
+      ? ct(
+          "OverpaymentsAndRepayments",
+          {},
+          ct(
+            "BankAccountDetails",
+            {},
+            ct("BankName", {}, input.repayment.bankName),
+            ct("SortCode", {}, input.repayment.sortCode.replace(/[-\s]/g, "")),
+            ct("AccountNumber", {}, input.repayment.accountNumber.replace(/\s/g, "")),
+            ct("AccountName", {}, input.repayment.accountName),
+          ),
+        )
+      : undefined,
     ct(
       "Declaration",
       {},
@@ -249,6 +309,7 @@ export function buildCT600(
       ct("Name", {}, c.directorName),
       ct("Status", {}, "Director"),
     ),
+    filesCT600A ? buildCT600A(input, comp) : undefined,
     ct(
       "AttachedFiles",
       {},
@@ -277,6 +338,90 @@ export function buildCT600(
           : undefined,
       ),
     ),
+  );
+}
+
+/**
+ * The CT600A schedule (LoansByCloseCompanies, XSD type CTA). Parts 1 and 2
+ * only — part 3 applies solely to returns filed after a later repayment's
+ * relief has already fallen due (21+ months late), which CTY surfaces as a
+ * separate-claim finding instead of preparing.
+ *
+ * Per HMRC's guide: repayments on one account are entered as a single total
+ * with the date of the last repayment; each release or write-off is its own
+ * entry.
+ */
+function buildCT600A(input: ReturnInput, comp: Computation): XmlElement {
+  const group = input.participatorLoans!;
+  const pl = comp.participatorLoans!;
+
+  const loanRows = group.loans.map((l) =>
+    ct("Loan", {}, ct("Name", {}, l.name.trim()), ct("AmountOfLoan", {}, pounds(l.amount))),
+  );
+
+  // Part 2: repayments within nine months and one day of the period end.
+  const part2 = pl.repayments.filter((r) => r.reliefDueNow);
+  const repaidByName = new Map<string, ParticipatorRepayment[]>();
+  for (const r of part2.filter((r) => !r.releasedOrWrittenOff)) {
+    const key = r.name.trim();
+    repaidByName.set(key, [...(repaidByName.get(key) ?? []), r]);
+  }
+  const reliefRows: XmlElement[] = [];
+  for (const [name, rs] of repaidByName) {
+    const total = rs.reduce((a, r) => a + r.amount, 0);
+    const lastDate = rs.map((r) => r.date).sort().at(-1)!;
+    reliefRows.push(
+      ct(
+        "Loan",
+        {},
+        ct("Name", {}, name),
+        ct("AmountRepaid", {}, pounds(total)),
+        ct("Date", {}, lastDate),
+      ),
+    );
+  }
+  for (const r of part2.filter((r) => r.releasedOrWrittenOff)) {
+    reliefRows.push(
+      ct(
+        "Loan",
+        {},
+        ct("Name", {}, r.name.trim()),
+        ct("AmountReleasedOrWrittenOff", {}, pounds(r.amount)),
+        ct("Date", {}, r.date),
+      ),
+    );
+  }
+
+  return ct(
+    "LoansByCloseCompanies",
+    {},
+    ct("BeforeEndPeriod", {}, group.repaidBeforePeriodEnd ? "yes" : "no"),
+    group.loans.length > 0
+      ? ct(
+          "LoansInformation",
+          {},
+          ...loanRows,
+          ct("TotalLoans", {}, pounds(pl.totalLoans)),
+          ct("TaxChargeable", {}, poundsPence(pl.taxChargeable)),
+        )
+      : undefined,
+    reliefRows.length > 0
+      ? ct(
+          "ReliefEarlierThan",
+          {},
+          ...reliefRows,
+          pl.totalRepaid > 0 ? ct("TotalAmountRepaid", {}, pounds(pl.totalRepaid)) : undefined,
+          pl.totalReleased > 0
+            ? ct("TotalAmountReleasedOrWritten", {}, pounds(pl.totalReleased))
+            : undefined,
+          ct("TotalLoans", {}, pounds(pl.totalRelieved)),
+          ct("ReliefDue", {}, poundsPence(pl.reliefDue)),
+        )
+      : undefined,
+    pl.totalOutstanding > 0
+      ? ct("TotalLoansOutstanding", {}, pounds(pl.totalOutstanding))
+      : undefined,
+    ct("TaxPayable", {}, poundsPence(pl.taxPayable)),
   );
 }
 

@@ -5,8 +5,9 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
-import { compute } from "./compute.ts";
+import { compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
 import {
+  daysInclusive,
   longerThanEighteenMonths,
   longerThanTwelveMonths,
   parseISO,
@@ -14,6 +15,7 @@ import {
 } from "./dates.ts";
 import { EARLIEST_SUPPORTED_FY } from "./financialYears.ts";
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
+import { withinNineMonths } from "./participatorLoans.ts";
 
 const fmt = (p: number) =>
   "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
@@ -45,6 +47,19 @@ const CRN_PREFIXES = new Set([
 const MICRO_TURNOVER_LIMIT = 1_000_000_00;
 const MICRO_BALANCE_SHEET_LIMIT = 500_000_00;
 const MICRO_EMPLOYEE_LIMIT = 10;
+
+/**
+ * "Is this a long period?" for checks that run before the dates are known
+ * to be valid. The date fields have their own errors; a half-typed date
+ * must never crash the rest of validation.
+ */
+function longPeriodOrFalse(start: string, end: string): boolean {
+  try {
+    return longerThanTwelveMonths(start, end);
+  } catch {
+    return false;
+  }
+}
 
 export function validate(input: ReturnInput): Finding[] {
   const findings: Finding[] = [];
@@ -197,6 +212,181 @@ export function validate(input: ReturnInput): Finding[] {
     err("income", "Amounts cannot be negative.");
   }
 
+  // --- Qualifying donations ---
+  const don = input.donations;
+  if (don) {
+    if (don.charitable < 0 || don.grassrootsBody < 0 || don.grassrootsDirect < 0) {
+      err("donations", "Amounts cannot be negative.");
+    }
+    const second =
+      (don.charitableInSecondPeriod ?? 0) +
+      (don.grassrootsBodyInSecondPeriod ?? 0) +
+      (don.grassrootsDirectInSecondPeriod ?? 0);
+    if (
+      (don.charitableInSecondPeriod ?? 0) < 0 ||
+      (don.grassrootsBodyInSecondPeriod ?? 0) < 0 ||
+      (don.grassrootsDirectInSecondPeriod ?? 0) < 0
+    ) {
+      err("donations", "Amounts cannot be negative.");
+    }
+    if (
+      (don.charitableInSecondPeriod ?? 0) > don.charitable ||
+      (don.grassrootsBodyInSecondPeriod ?? 0) > don.grassrootsBody ||
+      (don.grassrootsDirectInSecondPeriod ?? 0) > don.grassrootsDirect
+    ) {
+      err("donations", "The donations paid in the second period cannot exceed the total for that category.");
+    }
+    if (second > 0 && !longPeriodOrFalse(c.periodStart, c.periodEnd)) {
+      err("donations", "Second-period donation amounts only apply to a period longer than 12 months.");
+    }
+  }
+
+  // --- Loss relief claims (same period and carry-back) ---
+  const cb = input.losses.carryBack;
+  if (cb) {
+    if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
+      err(
+        "losses.carryBack",
+        "A loss cannot be carried back from a long first period — a company's first " +
+          "accounting period has no earlier period to carry it back to.",
+      );
+    }
+    if (cb.priorTaxableProfits < 0) {
+      err("losses.carryBack", "The previous period's taxable profits cannot be negative.");
+    }
+    try {
+      const priorStart = parseISO(cb.priorPeriodStart);
+      const priorEnd = parseISO(cb.priorPeriodEnd);
+      const thisStart = parseISO(c.periodStart);
+      if (priorEnd < priorStart) {
+        err("losses.carryBack", "The previous period ends before it starts.");
+      } else {
+        if (priorEnd.getTime() !== thisStart.getTime() - 86_400_000) {
+          err(
+            "losses.carryBack",
+            "The previous period must end the day before this period starts — carry-back " +
+              "goes to the immediately preceding accounting period.",
+          );
+        }
+        if (daysInclusive(cb.priorPeriodStart, cb.priorPeriodEnd) > 366) {
+          err(
+            "losses.carryBack",
+            "The previous period is longer than 12 months, which an accounting period cannot be — " +
+              "check the dates against the return you filed for it.",
+          );
+        }
+      }
+    } catch {
+      err("losses.carryBack", "Enter valid dates for the previous period (YYYY-MM-DD).");
+    }
+  }
+  const rep = input.repayment;
+  if (rep) {
+    if (rep.bankName.trim().length < 2) err("repayment", "Enter the bank or building society name.");
+    if (!/^\d{6}$/.test(rep.sortCode.replace(/[-\s]/g, ""))) {
+      err("repayment", "The sort code must be 6 digits.");
+    }
+    if (!/^\d{8}$/.test(rep.accountNumber.replace(/\s/g, ""))) {
+      err("repayment", "The account number must be 8 digits.");
+    }
+    if (rep.accountName.trim().length < 2) err("repayment", "Enter the name on the account.");
+  } else if (cb) {
+    warn(
+      "repayment",
+      "A carry-back claim normally produces a repayment for the earlier period — add the " +
+        "company's bank details so HMRC can pay it directly rather than by cheque.",
+    );
+  }
+
+  // --- Loans to participators (CT600A) ---
+  const pl = input.participatorLoans;
+  if (pl && (pl.loans.length > 0 || (pl.outstandingFromEarlierPeriods ?? 0) !== 0 || pl.repayments.length > 0)) {
+    if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
+      err(
+        "participatorLoans",
+        "Loans to participators in a period longer than 12 months are not supported: the " +
+          "period is filed as two returns and the loans would need allocating between them. " +
+          "Speak to an accountant, or file through other software.",
+      );
+    }
+    if ((pl.outstandingFromEarlierPeriods ?? 0) < 0) {
+      err("participatorLoans", "Amounts cannot be negative.");
+    }
+    const loanTotals = new Map<string, number>();
+    for (const loan of pl.loans) {
+      const name = loan.name.trim();
+      if (name.length < 2 || name.length > 56) {
+        err("participatorLoans", `Each participator's name must be 2 to 56 characters ("${name}").`);
+      }
+      if (loan.amount <= 0) {
+        err("participatorLoans", "Each loan needs an amount greater than zero.");
+      }
+      loanTotals.set(name, (loanTotals.get(name) ?? 0) + loan.amount);
+    }
+    const repaidTotals = new Map<string, number>();
+    for (const r of pl.repayments) {
+      const name = r.name.trim();
+      if (!loanTotals.has(name)) {
+        err(
+          "participatorLoans",
+          `The repayment for "${name}" doesn't match any loan above — use exactly the same name.`,
+        );
+      }
+      if (r.amount <= 0) err("participatorLoans", "Each repayment needs an amount greater than zero.");
+      repaidTotals.set(name, (repaidTotals.get(name) ?? 0) + r.amount);
+      try {
+        const d = parseISO(r.date);
+        if (c.periodEnd && d <= parseISO(c.periodEnd)) {
+          err(
+            "participatorLoans",
+            `The repayment for "${name}" is dated on or before the period end. Loans repaid ` +
+              "before the end of the period are never charged: leave them out of the loans " +
+              "list and tick the “repaid before the period end” box instead.",
+          );
+        } else if (d.getTime() > Date.now()) {
+          err(
+            "participatorLoans",
+            `The repayment for "${name}" is dated in the future — only repayments already made can be claimed.`,
+          );
+        } else if (c.periodEnd && !withinNineMonths(c.periodEnd, r.date)) {
+          warn(
+            "participatorLoans",
+            `The repayment for "${name}" is more than nine months after the period end, so its ` +
+              "relief cannot be claimed in this return. The s455 tax is charged now; claim the " +
+              "relief separately (form L2P, or next year's return) once it falls due — nine " +
+              "months after the end of the period the repayment was made in.",
+          );
+        }
+        if (r.amount >= 5_000_00 && !r.releasedOrWrittenOff) {
+          warn(
+            "participatorLoans",
+            `Repayments of £5,000 or more ("${name}"): if a similar amount was re-borrowed within ` +
+              "30 days, the repayment doesn't count for relief (the “bed and breakfasting” " +
+              "rule, s464C CTA 2010). Only enter repayments that genuinely stood.",
+          );
+        }
+      } catch {
+        err("participatorLoans", `Enter a valid date for the repayment for "${name}" (YYYY-MM-DD).`);
+      }
+    }
+    for (const [name, repaid] of repaidTotals) {
+      const loan = loanTotals.get(name);
+      if (loan !== undefined && repaid > loan) {
+        err(
+          "participatorLoans",
+          `Repayments for "${name}" exceed the loan outstanding at the period end.`,
+        );
+      }
+    }
+    if (pl.loans.length === 0 && (pl.outstandingFromEarlierPeriods ?? 0) === 0) {
+      err(
+        "participatorLoans",
+        "Add the loans made in the period (or remove the loans section) — repayments alone " +
+          "don't make a CT600A.",
+      );
+    }
+  }
+
   // Balance-sheet lines that can never be negative (the reserve can).
   const columns: [string, typeof bs][] = [["", bs]];
   if (input.balanceSheet.prior) columns.push([" (previous year)", input.balanceSheet.prior]);
@@ -277,13 +467,19 @@ export function validate(input: ReturnInput): Finding[] {
   if (findings.every((f) => f.severity !== "error")) {
     try {
       const comp = isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input);
-      if (comp.corporationTaxDue > 0 && bs.creditorsDueWithinOneYear < comp.corporationTaxDue) {
+      if (comp.totalTaxPayable > 0 && bs.creditorsDueWithinOneYear < comp.totalTaxPayable) {
+        const s455Note =
+          comp.s455TaxPayable > 0
+            ? ` That includes ${fmt(comp.s455TaxPayable)} on the loan to a participator, which ` +
+              `the company owes at the balance sheet date even though it comes back when the ` +
+              `loan is repaid.`
+            : "";
         warn(
           "balanceSheet",
           `Creditors due within one year (${fmt(bs.creditorsDueWithinOneYear)}) are less than ` +
-            `the corporation tax due on these figures (${fmt(comp.corporationTaxDue)}). The tax ` +
+            `the tax due on these figures (${fmt(comp.totalTaxPayable)}). The tax ` +
             `owed for the period normally appears in creditors — check the balance sheet ` +
-            `includes it.`,
+            `includes it.${s455Note}`,
         );
       }
       // A dividend can only come out of distributable profits (s.830 CA 2006).
@@ -312,6 +508,60 @@ export function validate(input: ReturnInput): Finding[] {
             `increase by profit — dividends reduce them. Check the balance sheet against ` +
             `the income and expenses entered.`,
         );
+      }
+      // Donations relief that couldn't be given.
+      if (don && don.grassrootsDirect > comp.grassrootsDirectAllowed) {
+        warn(
+          "donations",
+          `Relief on direct grassroots sport payments is capped at ` +
+            `${fmt(Math.round(GRASSROOTS_DIRECT_CAP * Math.min(1, comp.periodDays / 365)))} for this ` +
+            `period — ${fmt(don.grassrootsDirect - comp.grassrootsDirectAllowed)} of the amount ` +
+            `entered gets no relief. Payments made through a qualifying sport governing body ` +
+            `are not capped.`,
+        );
+      }
+      if (comp.qualifyingDonationsEligible > comp.qualifyingDonationsUsed) {
+        warn(
+          "donations",
+          `Donations cannot reduce profits below zero: ` +
+            `${fmt(comp.qualifyingDonationsEligible - comp.qualifyingDonationsUsed)} of the ` +
+            `donations gets no relief this period, and unlike a trading loss it cannot be ` +
+            `carried forward.`,
+        );
+      }
+      // Loss-relief claims that don't match the figures.
+      if (input.losses.claimAgainstSamePeriod && comp.tradingLossArising === 0 && !cb) {
+        warn(
+          "losses.claimAgainstSamePeriod",
+          "A same-period loss claim is ticked but these figures show no trading loss — the " +
+            "claim will simply not apply. Untick it if the loss has gone away.",
+        );
+      }
+      if (cb && comp.tradingLossArising === 0) {
+        warn(
+          "losses.carryBack",
+          "A carry-back is claimed but these figures show no trading loss — the claim will " +
+            "simply not apply. Remove it if the loss has gone away.",
+        );
+      }
+      if (cb && comp.lossCarriedBack === 0 && comp.tradingLossArising > 0) {
+        warn(
+          "losses.carryBack",
+          "Nothing can be carried back: the loss is fully used against this period's other " +
+            "income, or the previous period shows no taxable profits.",
+        );
+      }
+      // A loan outstanding at the period end is money owed to the company.
+      if (comp.participatorLoans) {
+        const outstanding = comp.participatorLoans.totalOutstanding;
+        if (outstanding > 0 && bs.debtors < outstanding) {
+          warn(
+            "balanceSheet",
+            `Loans to participators outstanding at the period end (${fmt(outstanding)}) exceed ` +
+              `debtors (${fmt(bs.debtors)}). A director's loan the company is owed normally ` +
+              `appears in debtors — check both figures.`,
+          );
+        }
       }
     } catch {
       /* computation not possible yet; the errors above explain why */

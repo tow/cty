@@ -6,7 +6,9 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+/** Versions this build can load; absent groups get their empty defaults. */
+export const READABLE_SCHEMA_VERSIONS = [1, 2];
 
 export type Pence = number;
 export type ISODate = string;
@@ -85,9 +87,99 @@ export interface CapitalAllowancesInput {
   disposalsInSecondPeriod?: Pence;
 }
 
+/**
+ * Carry-back claim (s37(3)(b) CTA 2010): the remainder of this period's
+ * trading loss, after the same-period set-off, carried back against the
+ * profits of the immediately preceding accounting period. Relief under s37
+ * is all-or-nothing per period — no partial amounts — so the engine claims
+ * the maximum: min(remaining loss, the prior period's taxable profits).
+ */
+export interface LossCarryBackClaim {
+  /** Start of the immediately preceding accounting period */
+  priorPeriodStart: ISODate;
+  /** End of that period; must be the day before this period starts */
+  priorPeriodEnd: ISODate;
+  /** That period's taxable total profits as filed (its CT600 box 315) */
+  priorTaxableProfits: Pence;
+}
+
 export interface LossesInput {
   /** Trading losses brought forward from earlier periods */
   broughtForward: Pence;
+  /**
+   * s37(3)(a) CTA 2010: set this period's trading loss against this
+   * period's other (non-trading) profits. Required before any carry-back.
+   */
+  claimAgainstSamePeriod?: boolean;
+  /** s37(3)(b): carry the remainder back (implies the same-period claim). */
+  carryBack?: LossCarryBackClaim;
+}
+
+/**
+ * Qualifying donations (Part 6 / Part 6A CTA 2010). Paid out of the company
+ * so they are an accounts expense (Other charges), never a trading
+ * deduction: the engine adds them back, then deducts what qualifies from
+ * total profits after loss relief (CT600 box 305). Relief cannot exceed the
+ * remaining profits; the excess simply gets no relief.
+ */
+export interface DonationsInput {
+  /** Gift Aid donations to charities and CASCs */
+  charitable: Pence;
+  /** Payments to a qualifying grassroots sport governing body (uncapped) */
+  grassrootsBody: Pence;
+  /** Direct grassroots sport payments — relief capped at £2,500 a year */
+  grassrootsDirect: Pence;
+  // Long first period of account: donations are relieved in the CT
+  // accounting period they were PAID in (like capital allowances, not
+  // time apportionment). Absent or 0 for a single-period return.
+  charitableInSecondPeriod?: Pence;
+  grassrootsBodyInSecondPeriod?: Pence;
+  grassrootsDirectInSecondPeriod?: Pence;
+}
+
+/** One participator's loans made in the period, outstanding at its end. */
+export interface ParticipatorLoan {
+  /** Participator or associate name (HMRC requires 2–56 characters) */
+  name: string;
+  /** Loans made in the period, not repaid/released before the period end */
+  amount: Pence;
+}
+
+/** A repayment, release or write-off AFTER the period end. */
+export interface ParticipatorRepayment {
+  /** Must match a loan's participator name */
+  name: string;
+  amount: Pence;
+  /** true = released or written off; false/absent = repaid */
+  releasedOrWrittenOff?: boolean;
+  /** Date of the (last) repayment, release or write-off */
+  date: ISODate;
+}
+
+/**
+ * CT600A — loans to participators of a close company (s455 CTA 2010).
+ * Tax at the dividend upper rate on loans outstanding at the period end;
+ * relief now for amounts repaid within nine months and one day of it
+ * (part 2). Amounts repaid later get relief by a separate claim once due
+ * (s458) — CTY surfaces that rather than filing part 3.
+ */
+export interface ParticipatorLoansInput {
+  /** CT600A box A5: some loans made in the period were repaid, released or written off before the period end */
+  repaidBeforePeriodEnd?: boolean;
+  loans: ParticipatorLoan[];
+  repayments: ParticipatorRepayment[];
+  /** Loans from EARLIER periods still outstanding at this period end (feeds box A75) */
+  outstandingFromEarlierPeriods?: Pence;
+}
+
+/** Bank details for any repayment from HMRC (CT600 boxes 920–940). */
+export interface RepaymentBankDetails {
+  bankName: string;
+  /** 6 digits */
+  sortCode: string;
+  /** 8 digits */
+  accountNumber: string;
+  accountName: string;
 }
 
 /** One balance-sheet column (FRS 105 micro-entity format). */
@@ -120,6 +212,12 @@ export interface ReturnInput {
   expenses: ExpensesInput;
   capitalAllowances: CapitalAllowancesInput;
   losses: LossesInput;
+  /** Absent = no donations (schema v1 saves predate the group) */
+  donations?: DonationsInput;
+  /** Absent = no loans to participators; presence means a CT600A is filed */
+  participatorLoans?: ParticipatorLoansInput;
+  /** Bank account for HMRC repayments; asked for when a carry-back is claimed */
+  repayment?: RepaymentBankDetails;
   balanceSheet: BalanceSheetInput;
   /**
    * Dividends paid in the period. The closing profit and loss reserve is

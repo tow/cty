@@ -65,3 +65,99 @@ describe("inline validation", () => {
     expect(findings().some((f) => f.includes("company name is required"))).toBe(true);
   });
 });
+
+/** Move to a numbered step by clicking its button in the step nav. */
+function goToStep(label: string): void {
+  const button = [...document.querySelectorAll("nav.steps button")].find((b) =>
+    b.textContent!.includes(label),
+  ) as HTMLButtonElement;
+  button.click();
+}
+
+function clickButton(text: string): void {
+  const button = [...document.querySelectorAll("button")].find((b) =>
+    b.textContent!.includes(text),
+  ) as HTMLButtonElement;
+  if (!button) throw new Error(`no button containing "${text}"`);
+  button.click();
+}
+
+/** Tick a checkbox by its label text (labels reference it by id, not nesting). */
+function tickCheckbox(text: string): void {
+  const label = [...document.querySelectorAll("label[for]")].find((l) =>
+    l.textContent!.includes(text),
+  );
+  if (!label) throw new Error(`no checkbox labelled "${text}"`);
+  const box = document.getElementById(label.getAttribute("for")!) as HTMLInputElement;
+  box.checked = !box.checked;
+  box.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** The expense grid's inputs sit outside labels; find them by field key. */
+function fieldInput(key: string): HTMLInputElement {
+  const input = document.querySelector(`[data-field-control="${key}"]`);
+  if (!input) throw new Error(`no control for field "${key}"`);
+  return input as HTMLInputElement;
+}
+
+function bodyText(): string {
+  return document.getElementById("app")!.textContent!;
+}
+
+/**
+ * The CATO-parity form sections (decisions.md D3). The loss claims are
+ * conditional on the figures actually showing a loss, which is the part
+ * most likely to break silently.
+ */
+describe("the parity form sections", () => {
+  // The loss options depend on a real computation, which needs valid dates.
+  beforeAll(() => {
+    goToStep("Company");
+    type(labelInput("Accounting period start"), "2024-04-01");
+    type(labelInput("Accounting period end"), "2025-03-31");
+  });
+
+  it("offers donations on the income step", () => {
+    goToStep("Income & expenses");
+    expect(bodyText()).toContain("Charitable and sport donations");
+    labelInput("Donations to charities and CASCs");
+    labelInput("Direct grassroots sport payments");
+  });
+
+  it("hides the loss claims while the company is profitable", () => {
+    goToStep("Income & expenses");
+    type(labelInput("Turnover"), "80000");
+    goToStep("Allowances & losses");
+    expect(bodyText()).toContain("These figures show a trading profit");
+    expect(bodyText()).not.toContain("Set it against this period's other income");
+  });
+
+  it("offers the loss claims once the figures show a loss", () => {
+    goToStep("Income & expenses");
+    type(labelInput("Turnover"), "1000");
+    type(fieldInput("expenses.costOfSales"), "30000");
+    goToStep("Allowances & losses");
+    expect(bodyText()).toContain("Set it against this period's other income");
+    expect(bodyText()).toContain("Carry what's left back");
+  });
+
+  it("asks for the previous period only once a carry-back is claimed", () => {
+    goToStep("Allowances & losses");
+    expect(bodyText()).not.toContain("Previous period start");
+    tickCheckbox("Carry what's left back");
+    expect(bodyText()).toContain("Previous period start");
+    labelInput("Its profits chargeable to corporation tax");
+    // The repayment needs somewhere to go.
+    expect(bodyText()).toContain("Where HMRC should pay the repayment");
+  });
+
+  it("keeps the CT600A section closed until the user says there were loans", () => {
+    goToStep("Allowances & losses");
+    expect(bodyText()).toContain("Loans to directors and shareholders");
+    expect(bodyText()).not.toContain("Loans outstanding at the end of the period");
+    tickCheckbox("The company lent money to a director");
+    expect(bodyText()).toContain("Loans outstanding at the end of the period");
+    clickButton("Add a loan");
+    expect(bodyText()).toContain("Amount owed");
+  });
+});
