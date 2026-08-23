@@ -114,10 +114,16 @@ question, answered by the real engine, with nothing written anywhere.
    esbuild, then `npx @anthropic-ai/mcpb pack`.
 4. **Signing.** `mcpb sign --self-signed` in development;
    `mcpb verify` wired into CI next to the pack step. Release signing
-   uses a real X.509 code-signing certificate — the same cert purchase
-   already budgeted for Windows app signing (`cty-project-plan.md`
-   §Distribution). Ship the `.mcpb` from the same GitHub releases page
-   as the app, under the same "download only from here" warning.
+   needs an X.509 code-signing certificate held as a local PEM key —
+   which shapes the Windows-signing choice (`cty-project-plan.md`
+   §Distribution): a traditional OV certificate (Certum, Sectigo, …)
+   can sign both the app and the bundle; Azure Artifact Signing
+   (né Trusted Signing) cannot sign `.mcpb` at all — its certs live
+   ~3 days inside Microsoft's HSM and the key is never released. If
+   Windows goes the Azure route, the bundle needs its own cert or
+   falls back to checksums-only. Ship the `.mcpb` from the same GitHub
+   releases page as the app, under the same "download only from here"
+   warning.
 5. **Test ladder.** In-process tool tests against the existing engine
    fixtures (vitest, like everything else); a manual pass in MCP
    Inspector; then the acceptance test — clean machine, double-click
