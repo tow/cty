@@ -1,0 +1,254 @@
+/**
+ * Cars and capital allowances (TODO items 1, 2 and 4). Cars sit outside the
+ * Annual Investment Allowance entirely (s38B CAA 2001), so the interesting
+ * cases are all about which relief a car actually gets and what the tool
+ * refuses when it cannot say.
+ */
+
+import { describe, expect, it } from "vitest";
+import { compute } from "./compute.ts";
+import { computeLongPeriod } from "./longPeriod.ts";
+import { fySlices, daysInclusive } from "./dates.ts";
+import { fyParams, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financialYears.ts";
+import { validate } from "./refusals.ts";
+import { buildIRenvelope } from "../docs/ct600.ts";
+import { extractBoxes, unmappedLeafPaths } from "../docs/boxes.ts";
+import { buildComputations } from "../docs/computations.ts";
+import type { ReturnInput } from "../model/types.ts";
+
+function base(): ReturnInput {
+  const zero = { total: 0, disallowable: 0 };
+  return {
+    schemaVersion: 3,
+    company: {
+      name: "Motor Trading Ltd",
+      registrationNumber: "12345678",
+      utr: "1234567890",
+      periodStart: "2024-04-01",
+      periodEnd: "2025-03-31",
+      associatedCompanies: 0,
+      directorName: "Jane Doe",
+      principalActivity: "Software development",
+      averageEmployees: 1,
+    },
+    income: { turnover: 100_000_00, otherIncome: 0 },
+    expenses: {
+      costOfSales: { ...zero },
+      staffCosts: { ...zero },
+      premisesCosts: { ...zero },
+      repairsAndMaintenance: { ...zero },
+      generalAdmin: { total: 10_000_00, disallowable: 0 },
+      motorAndTravel: { ...zero },
+      advertising: { ...zero },
+      legalAndProfessional: { ...zero },
+      bankChargesAndInterest: { ...zero },
+      depreciationAndDisposalLosses: 0,
+      otherExpenses: { ...zero },
+    },
+    capitalAllowances: {
+      mainPoolBroughtForward: 0,
+      additionsQualifyingForAIA: 0,
+      disposalProceeds: 0,
+    },
+    losses: { broughtForward: 0 },
+    balanceSheet: {
+      current: {
+        fixedAssets: 10_000_00,
+        debtors: 10_000_00,
+        cashAtBankAndInHand: 80_000_00,
+        creditorsDueWithinOneYear: 30_000_00,
+        creditorsDueAfterOneYear: 0,
+        calledUpShareCapital: 100_00,
+        profitAndLossReserve: 69_900_00,
+      },
+    },
+  };
+}
+
+const errors = (i: ReturnInput) => validate(i).filter((f) => f.severity === "error");
+const warnings = (i: ReturnInput) => validate(i).filter((f) => f.severity === "warning");
+
+describe("zero-emission cars: 100% first-year allowance", () => {
+  it("relieves the whole cost in the year and leaves the pool alone", () => {
+    const i = base();
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    const c = compute(i);
+    expect(c.zeroEmissionCarFyaClaimed).toBe(30_000_00);
+    expect(c.totalCapitalAllowances).toBe(30_000_00);
+    expect(c.mainPoolCarriedForward).toBe(0);
+    expect(c.aiaClaimed).toBe(0);
+    expect(c.wdaClaimed).toBe(0);
+  });
+
+  it("is not capped by the annual investment allowance, which cars never get", () => {
+    const i = base();
+    const cap = fyParams(2024).aiaCap;
+    i.capitalAllowances.zeroEmissionCarAdditions = cap + 50_000_00;
+    expect(compute(i).zeroEmissionCarFyaClaimed).toBe(cap + 50_000_00);
+  });
+
+  it("is not reduced for a short period — a first-year allowance is not prorated", () => {
+    const i = base();
+    i.company.periodStart = "2024-04-01";
+    i.company.periodEnd = "2024-09-30";
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    expect(compute(i).zeroEmissionCarFyaClaimed).toBe(30_000_00);
+  });
+
+  it("warns that the car has to have been new and unused", () => {
+    const i = base();
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    const w = warnings(i).filter((f) => f.field === "capitalAllowances.zeroEmissionCarAdditions");
+    expect(w).toHaveLength(1);
+    expect(w[0]!.message).toContain("new and unused");
+    expect(errors(i)).toEqual([]);
+  });
+
+  it("refuses the claim once the period starts after the allowance ended", () => {
+    // HMRC rejects box 726 outright for a period starting on or after
+    // 1 April 2026 (rule 9388), so this has to be an error, not a warning.
+    const i = base();
+    i.company.periodStart = "2026-04-01";
+    i.company.periodEnd = "2027-03-31";
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    expect(
+      errors(i).some((f) => f.field === "capitalAllowances.zeroEmissionCarAdditions"),
+    ).toBe(true);
+  });
+
+  it("allows the claim for a period starting on the last qualifying day", () => {
+    const i = base();
+    i.company.periodStart = ZERO_EMISSION_CAR_FYA_LAST_DAY;
+    i.company.periodEnd = "2027-03-30";
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    expect(
+      errors(i).some((f) => f.field === "capitalAllowances.zeroEmissionCarAdditions"),
+    ).toBe(false);
+  });
+});
+
+describe("cars that belong in the main pool", () => {
+  it("get the writing-down allowance and no annual investment allowance", () => {
+    const i = base();
+    i.capitalAllowances.carAdditionsToMainPool = 20_000_00;
+    const c = compute(i);
+    expect(c.aiaClaimed).toBe(0);
+    expect(c.mainPoolAfterAdditionsAndDisposals).toBe(20_000_00);
+    expect(c.wdaClaimed).toBe(Math.round(20_000_00 * c.mainPoolWdaRate));
+    expect(c.mainPoolCarriedForward).toBe(20_000_00 - c.wdaClaimed);
+  });
+
+  it("are relieved far more slowly than the same spend in the AIA box", () => {
+    // This is the wrong return item 1 describes: a car in the AIA box gets
+    // 100% in year one instead of the pool rate.
+    const asCar = base();
+    asCar.capitalAllowances.carAdditionsToMainPool = 20_000_00;
+    const asEquipment = base();
+    asEquipment.capitalAllowances.additionsQualifyingForAIA = 20_000_00;
+    expect(compute(asEquipment).totalCapitalAllowances).toBe(20_000_00);
+    expect(compute(asCar).totalCapitalAllowances).toBeLessThan(20_000_00 / 2);
+  });
+
+  it("stack with equipment in the same pool", () => {
+    const i = base();
+    i.capitalAllowances.mainPoolBroughtForward = 10_000_00;
+    i.capitalAllowances.carAdditionsToMainPool = 20_000_00;
+    expect(compute(i).mainPoolAfterAdditionsAndDisposals).toBe(30_000_00);
+  });
+});
+
+describe("cars this tool cannot handle", () => {
+  it("refuses a car emitting more than 50g/km — that is the special rate pool", () => {
+    const i = base();
+    i.capitalAllowances.boughtCarOverFiftyGrams = true;
+    const e = errors(i).filter((f) => f.field === "capitalAllowances.boughtCarOverFiftyGrams");
+    expect(e).toHaveLength(1);
+    expect(e[0]!.message).toContain("special rate pool");
+  });
+
+  it("says nothing when no such car was bought", () => {
+    expect(errors(base())).toEqual([]);
+    expect(warnings(base()).some((f) => f.field.startsWith("capitalAllowances"))).toBe(false);
+  });
+
+  it("rejects negative car figures and over-allocation to the second period", () => {
+    const neg = base();
+    neg.capitalAllowances.zeroEmissionCarAdditions = -1_00;
+    expect(errors(neg).some((f) => f.field === "capitalAllowances")).toBe(true);
+
+    const over = base();
+    over.capitalAllowances.carAdditionsToMainPool = 10_000_00;
+    over.capitalAllowances.carAdditionsToMainPoolInSecondPeriod = 11_000_00;
+    expect(
+      errors(over).some((f) => f.field === "capitalAllowances.carAdditionsToMainPool"),
+    ).toBe(true);
+  });
+});
+
+describe("cars across a long period of account", () => {
+  it("follow the date of purchase into the accounting period they fall in", () => {
+    const i = base();
+    i.company.periodStart = "2024-04-01";
+    i.company.periodEnd = "2025-09-30";
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    i.capitalAllowances.zeroEmissionCarsInSecondPeriod = 30_000_00;
+    i.capitalAllowances.carAdditionsToMainPool = 20_000_00;
+    i.capitalAllowances.carAdditionsToMainPoolInSecondPeriod = 0;
+    const { parts, combined } = computeLongPeriod(i);
+    expect(parts[0].computation.zeroEmissionCarFyaClaimed).toBe(0);
+    expect(parts[1].computation.zeroEmissionCarFyaClaimed).toBe(30_000_00);
+    expect(parts[0].computation.mainPoolAfterAdditionsAndDisposals).toBe(20_000_00);
+    expect(combined.zeroEmissionCarFyaClaimed).toBe(30_000_00);
+  });
+});
+
+describe("the main-pool writing-down rate follows the whole period", () => {
+  it("is the day-weighted rate across every financial year the period touches", () => {
+    // The rate has been 18% for the whole supported range, so this only
+    // bites once a future FY row differs — which is exactly the asymmetry
+    // TODO item 4 was about: the AIA cap was weighted and the rate was not.
+    const i = base();
+    i.company.periodStart = "2024-01-01";
+    i.company.periodEnd = "2024-12-31";
+    const days = daysInclusive(i.company.periodStart, i.company.periodEnd);
+    const expected = fySlices(i.company.periodStart, i.company.periodEnd).reduce(
+      (acc, s) => acc + fyParams(s.fy).mainPoolWdaRate * (s.days / days),
+      0,
+    );
+    expect(fySlices(i.company.periodStart, i.company.periodEnd).length).toBe(2);
+    expect(compute(i).mainPoolWdaRate).toBeCloseTo(expected, 12);
+  });
+
+  it("is reported in the computations document rather than hard-coded", () => {
+    const i = base();
+    i.capitalAllowances.mainPoolBroughtForward = 10_000_00;
+    const c = compute(i);
+    expect(buildComputations(i, c)).toContain(
+      `Main pool writing down allowance (${Number((c.mainPoolWdaRate * 100).toFixed(2))}%)`,
+    );
+  });
+});
+
+describe("the CT600 carries the first-year allowance", () => {
+  const ATTACHMENTS = {
+    computationsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+    accountsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+  };
+
+  it("puts it in box 726 and keeps every emitted leaf mapped", () => {
+    const i = base();
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    const c = compute(i);
+    const envelope = buildIRenvelope(i, c, ATTACHMENTS);
+    const byBox = Object.fromEntries(extractBoxes(envelope).map((b) => [b.box, b.value]));
+    expect(byBox["726"]).toBe("30000.00");
+    expect(unmappedLeafPaths(envelope)).toEqual([]);
+  });
+
+  it("omits the element entirely when no such car was bought", () => {
+    const i = base();
+    i.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
+    const envelope = buildIRenvelope(i, compute(i), ATTACHMENTS);
+    expect(extractBoxes(envelope).some((b) => b.box === "726")).toBe(false);
+  });
+});

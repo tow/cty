@@ -13,12 +13,21 @@ import {
   parseISO,
   splitFirstPeriod,
 } from "./dates.ts";
-import { EARLIEST_SUPPORTED_FY } from "./financialYears.ts";
+import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financialYears.ts";
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
 
 const fmt = (p: number) =>
   "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+
+/** An ISO date as a user would write it, e.g. "31 March 2026". */
+const longDate = (d: string) =>
+  parseISO(d).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 export interface Finding {
   severity: "error" | "warning";
@@ -185,12 +194,22 @@ export function validate(input: ReturnInput): Finding[] {
   }
 
   const ca = input.capitalAllowances;
-  if (ca.mainPoolBroughtForward < 0 || ca.additionsQualifyingForAIA < 0 || ca.disposalProceeds < 0) {
+  const zeroEmissionCars = ca.zeroEmissionCarAdditions ?? 0;
+  const poolCars = ca.carAdditionsToMainPool ?? 0;
+  if (
+    ca.mainPoolBroughtForward < 0 ||
+    ca.additionsQualifyingForAIA < 0 ||
+    ca.disposalProceeds < 0 ||
+    zeroEmissionCars < 0 ||
+    poolCars < 0
+  ) {
     err("capitalAllowances", "Amounts cannot be negative.");
   }
   const additions2 = ca.additionsInSecondPeriod ?? 0;
   const disposals2 = ca.disposalsInSecondPeriod ?? 0;
-  if (additions2 < 0 || disposals2 < 0) {
+  const zeroEmissionCars2 = ca.zeroEmissionCarsInSecondPeriod ?? 0;
+  const poolCars2 = ca.carAdditionsToMainPoolInSecondPeriod ?? 0;
+  if (additions2 < 0 || disposals2 < 0 || zeroEmissionCars2 < 0 || poolCars2 < 0) {
     err("capitalAllowances", "Amounts cannot be negative.");
   }
   if (additions2 > ca.additionsQualifyingForAIA) {
@@ -204,6 +223,57 @@ export function validate(input: ReturnInput): Finding[] {
       "capitalAllowances",
       "The disposal proceeds in the second period cannot exceed the total disposal proceeds.",
     );
+  }
+  if (zeroEmissionCars2 > zeroEmissionCars) {
+    err(
+      "capitalAllowances.zeroEmissionCarAdditions",
+      "The zero-emission cars bought in the second period cannot exceed the total.",
+    );
+  }
+  if (poolCars2 > poolCars) {
+    err(
+      "capitalAllowances.carAdditionsToMainPool",
+      "The other cars bought in the second period cannot exceed the total.",
+    );
+  }
+
+  // --- Cars (items the Annual Investment Allowance never covers) ---
+  // A car emitting over 50g/km belongs in the special rate pool at 6%,
+  // which CTY does not model. Refusing is the only honest answer: the main
+  // pool would relieve it three times too fast.
+  if (ca.boughtCarOverFiftyGrams) {
+    err(
+      "capitalAllowances.boughtCarOverFiftyGrams",
+      "A car emitting more than 50g/km of CO2 goes in the special rate pool at 6% a year, " +
+        "which this tool cannot compute. It cannot prepare this return.",
+    );
+  }
+  if (zeroEmissionCars > 0) {
+    // HMRC rejects the first-year allowance box outright once the return
+    // period starts after the relief ended (rule 9388, box 726).
+    const fyaClosed = (() => {
+      try {
+        return parseISO(c.periodStart) > parseISO(ZERO_EMISSION_CAR_FYA_LAST_DAY);
+      } catch {
+        return false;
+      }
+    })();
+    const lastDay = longDate(ZERO_EMISSION_CAR_FYA_LAST_DAY);
+    if (fyaClosed) {
+      err(
+        "capitalAllowances.zeroEmissionCarAdditions",
+        "The 100% first-year allowance for zero-emission cars covered expenditure up to " +
+          `${lastDay}, and HMRC rejects a return claiming it for a period starting after ` +
+          "that. A car bought since then goes in the main pool instead.",
+      );
+    } else {
+      warn(
+        "capitalAllowances.zeroEmissionCarAdditions",
+        "The 100% first-year allowance only covers a car that was new and unused when the " +
+          `company bought it, on or before ${lastDay}. A second-hand electric car, or one ` +
+          "bought after that date, belongs in the main pool instead.",
+      );
+    }
   }
   if (input.losses.broughtForward < 0) {
     err("losses.broughtForward", "Amounts cannot be negative.");
@@ -430,6 +500,25 @@ export function validate(input: ReturnInput): Finding[] {
         "depreciation is the writing-down of assets the company holds. Check both figures.",
     );
   }
+  // ATED. A company holding a UK dwelling worth over £500,000 is inside the
+  // Annual Tax on Enveloped Dwellings and must file an ATED return every
+  // year, whether or not it lets the place out — and relief has to be
+  // claimed on that return, so silence costs real money. There is no
+  // derivable trigger: FRS 105 carries property at cost, so a dwelling
+  // bought for £150,000 and now worth £600,000 shows as £150,000 here.
+  // Hence the question, and a warning on yes.
+  if (input.balanceSheet.ownsResidentialProperty) {
+    warn(
+      "balanceSheet.ownsResidentialProperty",
+      "The company owns residential property, so it may be within the Annual Tax on " +
+        "Enveloped Dwellings — a separate return, due every year by 30 April, for any UK " +
+        "dwelling worth over £500,000. Letting it commercially can relieve the charge, but " +
+        "the relief has to be claimed on the ATED return; a dwelling a director or a " +
+        "connected person lives in gets no relief and real tax is due. This tool files " +
+        "neither the ATED return nor the claim.",
+    );
+  }
+
   if (input.expenses.staffCosts.total > 0 && c.averageEmployees === 0) {
     warn(
       "company.averageEmployees",

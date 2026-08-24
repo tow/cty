@@ -6,9 +6,9 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3];
 
 export type Pence = number;
 export type ISODate = string;
@@ -72,7 +72,11 @@ export interface IncomeInput {
 export interface CapitalAllowancesInput {
   /** Main pool written-down value brought forward */
   mainPoolBroughtForward: Pence;
-  /** Additions qualifying for Annual Investment Allowance */
+  /**
+   * Additions qualifying for Annual Investment Allowance. Cars are excluded
+   * from the AIA by s38B CAA 2001 whatever their emissions, so they never
+   * belong here — the car fields below are their only correct home.
+   */
   additionsQualifyingForAIA: Pence;
   /**
    * When a long first period of account is split into two CT accounting
@@ -81,6 +85,29 @@ export interface CapitalAllowancesInput {
    * Absent or 0 otherwise; never more than the additions total.
    */
   additionsInSecondPeriod?: Pence;
+  /**
+   * Cars bought new and unused with zero CO2 emissions: a 100% first-year
+   * allowance (s45DA CAA 2001), so the whole cost is relieved in the year
+   * and nothing enters the main pool. The allowance runs out with
+   * expenditure incurred after ZERO_EMISSION_CAR_FYA_LAST_DAY.
+   */
+  zeroEmissionCarAdditions?: Pence;
+  /** As additionsInSecondPeriod, for zero-emission car additions. */
+  zeroEmissionCarsInSecondPeriod?: Pence;
+  /**
+   * Cars that go into the main pool at the ordinary writing-down rate: CO2
+   * emissions of 50g/km or less, and second-hand zero-emission cars (the
+   * first-year allowance needs a car that is new and unused). No AIA.
+   */
+  carAdditionsToMainPool?: Pence;
+  /** As additionsInSecondPeriod, for main-pool car additions. */
+  carAdditionsToMainPoolInSecondPeriod?: Pence;
+  /**
+   * The company bought a car emitting more than 50g/km of CO2. Those go to
+   * the special rate pool at 6%, which this tool does not model, so the
+   * answer is a refusal rather than a wrong rate.
+   */
+  boughtCarOverFiftyGrams?: boolean;
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
   /** As additionsInSecondPeriod, for disposal proceeds. */
@@ -203,6 +230,13 @@ export interface BalanceSheetInput {
   current: BalanceSheetColumn;
   /** Absent for a first accounting period. */
   prior?: BalanceSheetColumn;
+  /**
+   * Does the company hold UK residential property? Asked rather than
+   * derived: the Annual Tax on Enveloped Dwellings attaches to a dwelling
+   * worth over £500,000, and FRS 105 carries property at cost, so the
+   * balance sheet cannot tell us. Drives a warning, never a figure.
+   */
+  ownsResidentialProperty?: boolean;
 }
 
 export interface ReturnInput {

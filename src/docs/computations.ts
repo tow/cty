@@ -80,6 +80,21 @@ function line(label: string, fact: XmlElement | string): XmlElement {
   return el("tr", {}, el("td", {}, label), el("td", { class: "num" }, fact));
 }
 
+/**
+ * A whole-pound figure with no XBRL tag, formatted exactly as money() does.
+ * Used only where the computational taxonomy has no concept we have proven
+ * against Arelle: an untagged figure is still readable and still adds up,
+ * where a guessed concept name would fail validation at HMRC.
+ */
+function wholePounds(pence: number): string {
+  return Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
+}
+
+/** A rate as a plain percentage label, e.g. 0.18 → "18%". */
+function percent(value: number): string {
+  return `${Number((value * 100).toFixed(2))}%`;
+}
+
 function rate(name: string, contextRef: string, value: number, id: string): XmlElement {
   return el(
     "ix:nonFraction",
@@ -233,8 +248,21 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.aiaClaimed > 0
       ? line("Annual investment allowance", money("ct-comp:MainPoolAnnualInvestmentAllowance", "trade", comp.aiaClaimed))
       : "",
+    // Untagged on purpose: the 2024 computational taxonomy's concept for a
+    // zero-emission car first-year allowance has not been confirmed against
+    // Arelle, and an invented concept name would fail validation at HMRC.
+    // The figure still shows, and the CT600 carries it in box 726.
+    comp.zeroEmissionCarFyaClaimed > 0
+      ? line(
+          "First year allowance on zero-emission cars (100%)",
+          wholePounds(comp.zeroEmissionCarFyaClaimed),
+        )
+      : "",
     comp.wdaClaimed > 0
-      ? line("Main pool writing down allowance (18%)", money("ct-comp:MainPoolWritingDownAllowances", "trade", comp.wdaClaimed))
+      ? line(
+          `Main pool writing down allowance (${percent(comp.mainPoolWdaRate)})`,
+          money("ct-comp:MainPoolWritingDownAllowances", "trade", comp.wdaClaimed),
+        )
       : "",
     comp.balancingCharge > 0
       ? line("Balancing charge", money("ct-comp:MainPoolBalancingCharges", "trade", comp.balancingCharge))

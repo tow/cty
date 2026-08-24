@@ -317,6 +317,92 @@ debt being paid.
 
 ---
 
+## D6 (2026-08-24) — Cars get their own section, and the special rate pool is refused by name
+
+**Decision.** Cars leave the Annual Investment Allowance box and get a
+card of their own with three answers, which between them cover every car
+a micro-company can buy:
+
+- **A new, unused zero-emission car** takes a 100% first-year allowance
+  (s45DA CAA 2001). The whole cost is relieved in the year and nothing
+  enters the pool.
+- **Any other car CTY can handle** — 50g/km or less, or a second-hand
+  electric one — joins the main pool at the ordinary writing-down rate,
+  with no first-year relief.
+- **A car over 50g/km** is **refused**. It belongs in the special rate
+  pool at 6%, which CTY does not model, and the main pool would relieve
+  it three times too fast.
+
+**Why now, and why all three.** This closes Q3's first bullet, which was
+the only item in that question that could produce a **wrong return rather
+than a refusal**: cars are outside the AIA by s38B CAA 2001 whatever their
+emissions, and nothing in the app so much as mentioned a car. A director
+who bought one and entered it as equipment got 100% in year one instead of
+18%.
+
+Naming cars on the AIA box alone would not have fixed it, because there
+was no correct box to send them to instead: CTY had no first-year
+allowance at all, and no route into the main pool that did not go through
+the AIA box first. Fixing the label without building both routes would
+have turned a wrong return into a dead end. Hence all three answers
+together — and hence the refusal, which is the honest third case rather
+than an omission.
+
+**The sunset date came from HMRC's own rules, not from us.** The
+first-year allowance is refused outright once the return period starts on
+or after 1 April 2026, because HMRC rejects the claim then: the
+`CapitalAllowances` component of boxes 726/727 must not be submitted for
+such a period (assertion `a_F252.0` in `vendor/hmrc/CT-2014-v1-994.sch`,
+rule 9388 in `rejection-map.json`). The same pair of files supplied the
+box numbers, which is worth recording because the spec document that
+`src/docs/boxes.ts` was otherwise transcribed from is not in this repo:
+box 726 is the allowance, 727 the balancing charge. A period that merely
+*straddles* 31 March 2026 gets a warning instead — CTY does not capture
+the date each car was bought, and HMRC accepts the return.
+
+**Deliberately left open.**
+
+- *The computations document tags every other allowance and not this
+  one.* The taxonomy concept was never confirmed, because Arelle needs
+  network access to the HMRC and FRC schema hosts. TODO item 9.
+- *Box 760.* Whether a first-year-allowance car belongs in the qualifying
+  expenditure memorandum is unsettled without the spec document. TODO
+  item 10.
+- *Disposing of a car that took the allowance* raises a balancing charge
+  CTY has nowhere to put. TODO item 11.
+- *The special rate pool itself.* Refusing is the answer for now, not a
+  promise to build it. If it is ever built, the >50g/km question becomes
+  a figure rather than a refusal.
+- *The other two bullets of Q3* — CT600E/CT600J and the non-limited
+  organisation types — are untouched and stay open.
+
+---
+
+## D7 (2026-08-24) — ATED is asked about, because it cannot be derived
+
+**Decision.** The balance sheet step asks one yes/no question — *does the
+company own residential property?* — and a **yes** produces a warning that
+names the Annual Tax on Enveloped Dwellings, its 30 April deadline, and the
+fact that the relief has to be claimed on the ATED return. It stays a
+warning: the CT600 CTY produces is not wrong, it is silent about a
+different return.
+
+**Why ask rather than derive.** There is no derivable trigger. ATED
+attaches to **holding** a UK dwelling worth over £500,000, not to letting
+one, so a trading company CTY already serves today — a flat on the balance
+sheet, no rent at all — is inside it. And a fixed-assets threshold cannot
+find that company: FRS 105 carries property at **cost**, so a dwelling
+bought for £150,000 and now worth £600,000 shows as £150,000. The question
+is the only honest mechanism, and it is independent of D5 — this applies to
+the current product, not a future property one. Background:
+`plan-property-income.md` §6.
+
+**Deliberately left open.** CTY files neither the ATED return nor the
+relief claim, and the warning says so. Whether it ever should is not
+raised here.
+
+---
+
 ## Open questions
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side
@@ -428,6 +514,9 @@ Until this is decided, the refusal stands and the gap stays named.
 
 ### Q3 (2026-08-24) — Three parity items the CATO eligibility page surfaced
 
+**Low emission cars — the first bullet — resolved by D6 (2026-08-24). The
+other two are still open, so the question stands with its original text:**
+
 Sourcing [ELIG] for Q2 produced a definitive list of what CATO could
 report, and three items on it are not answered anywhere in CTY's scope:
 
@@ -452,3 +541,6 @@ report, and three items on it are not answered anywhere in CTY's scope:
 None of these is decided. The first is the one that matters, and it has a
 concrete code item in `TODO.md` (items 1 and 2) because it can produce a
 wrong return today, not merely a refused one.
+
+*Since written: the first was decided by D6 and the code items closed with
+it. CT600E/CT600J and the organisation types remain undecided.*

@@ -84,9 +84,13 @@ export interface Computation {
 
   // Capital allowances
   aiaClaimed: Pence;
+  /** 100% first-year allowance on new, unused zero-emission cars */
+  zeroEmissionCarFyaClaimed: Pence;
   mainPoolAfterAdditionsAndDisposals: Pence;
   balancingCharge: Pence;
   wdaClaimed: Pence;
+  /** The main-pool WDA rate actually applied, weighted across FY slices */
+  mainPoolWdaRate: number;
   totalCapitalAllowances: Pence;
   mainPoolCarriedForward: Pence;
 
@@ -303,14 +307,27 @@ export function compute(input: ReturnInput): Computation {
       slices.reduce((acc, s) => acc + fyParams(s.fy).aiaCap * (s.days / periodDays), 0),
   );
   const aiaClaimed = Math.min(ca.additionsQualifyingForAIA, aiaCap);
-  const additionsToPool = ca.additionsQualifyingForAIA - aiaClaimed;
+  // Cars are outside the AIA (s38B CAA 2001). A new, unused zero-emission
+  // car gets a 100% first-year allowance and never touches the pool; any
+  // other car CTY accepts (50g/km or less, or a second-hand electric one)
+  // joins the main pool with no first-year relief at all.
+  const zeroEmissionCarFyaClaimed = ca.zeroEmissionCarAdditions ?? 0;
+  const additionsToPool =
+    ca.additionsQualifyingForAIA - aiaClaimed + (ca.carAdditionsToMainPool ?? 0);
   const poolBeforeWda = ca.mainPoolBroughtForward + additionsToPool - ca.disposalProceeds;
   const balancingCharge = poolBeforeWda < 0 ? -poolBeforeWda : 0;
-  const wdaRate = fyParams(slices[0]!.fy).mainPoolWdaRate;
+  // The WDA rate is weighted across FY slices for the same reason the AIA
+  // cap above is: a period straddling a rate change gets a hybrid rate
+  // rather than whichever rate happened to apply on its first day.
+  const wdaRate = slices.reduce(
+    (acc, s) => acc + fyParams(s.fy).mainPoolWdaRate * (s.days / periodDays),
+    0,
+  );
   const wdaClaimed =
     poolBeforeWda > 0 ? Math.round(poolBeforeWda * wdaRate * apFraction) : 0;
   const mainPoolCarriedForward = poolBeforeWda > 0 ? poolBeforeWda - wdaClaimed : 0;
-  const totalCapitalAllowances = aiaClaimed + wdaClaimed - balancingCharge;
+  const totalCapitalAllowances =
+    aiaClaimed + zeroEmissionCarFyaClaimed + wdaClaimed - balancingCharge;
 
   // --- Trading result ---
   const tradingResult = tradingProfitBeforeCapitalAllowances - totalCapitalAllowances;
@@ -436,9 +453,11 @@ export function compute(input: ReturnInput): Computation {
     nonTradeIncomeDeducted: otherIncome,
     tradingProfitBeforeCapitalAllowances,
     aiaClaimed,
+    zeroEmissionCarFyaClaimed,
     mainPoolAfterAdditionsAndDisposals: Math.max(0, poolBeforeWda),
     balancingCharge,
     wdaClaimed,
+    mainPoolWdaRate: wdaRate,
     totalCapitalAllowances,
     mainPoolCarriedForward,
     tradingProfit,

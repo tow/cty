@@ -250,6 +250,10 @@ depend on property income at all.*
   company own residential property?") — and warn on yes. Worth doing
   independently of D5.
 
+  **Built (2026-08-24, D7).** The question sits on the balance sheet step
+  as `balanceSheet.ownsResidentialProperty`; the warning lives in
+  `src/engine/refusals.ts`. Nothing below this line was affected.
+
 - **Interest entered in the wrong place — still live, and it becomes a
   refusal.** Under D5 this narrows usefully. For a purely trading
   company there is no problem: interest on borrowing for the trade *is*
