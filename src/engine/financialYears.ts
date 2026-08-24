@@ -39,6 +39,15 @@ const LATEST_TABLED_FY = 2026;
 
 export const EARLIEST_SUPPORTED_FY = 2023;
 
+/**
+ * Last day of expenditure qualifying for the 100% first-year allowance on
+ * new, unused zero-emission cars (s45DA CAA 2001). Corroborated by HMRC's
+ * own validation from the other end: boxes 726/727 must not carry a
+ * CapitalAllowances component for a period starting on or after 1 April
+ * 2026 (a_F252.0 in vendor/hmrc/CT-2014-v1-994.sch).
+ */
+export const ZERO_EMISSION_CAR_FYA_LAST_DAY = "2026-03-31";
+
 export function fyParams(year: number): FYParams {
   if (year < EARLIEST_SUPPORTED_FY || year > LATEST_TABLED_FY) {
     throw new Error(`Financial year ${year} is outside the supported range`);

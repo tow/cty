@@ -25,6 +25,7 @@ import {
   type Officer,
 } from "../ch/lookup.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
+import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 
@@ -546,6 +547,53 @@ function renderDonations(): HTMLElement {
   return card;
 }
 
+/** The last qualifying day for the car allowance, as a user would write it. */
+function fyaLastDay(): string {
+  return new Date(`${ZERO_EMISSION_CAR_FYA_LAST_DAY}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * Cars never qualify for the AIA (s38B CAA 2001) and had nowhere correct to
+ * go before this card existed. See D6.
+ */
+function renderCars(): HTMLElement {
+  const ca = state.capitalAllowances;
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Cars"),
+    h("p", { class: "muted" },
+      "Cars never qualify for the annual investment allowance, whatever their emissions, " +
+        "so they belong here rather than in the equipment box above. A van, lorry or " +
+        "motorcycle is not a car for this purpose."),
+    labelled(`Zero-emission cars bought new and unused on or before ${fyaLastDay()} — relieved in full (£)`,
+      moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v)),
+      "capitalAllowances.zeroEmissionCarAdditions"),
+    labelled("Other cars: emissions of 50g/km or less, or a second-hand electric car (£)",
+      moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v)),
+      "capitalAllowances.carAdditionsToMainPool"),
+    checkbox("car-over-50g",
+      "The company bought a car emitting more than 50g/km of CO2",
+      () => !!ca.boughtCarOverFiftyGrams,
+      (v) => (ca.boughtCarOverFiftyGrams = v),
+      "capitalAllowances.boughtCarOverFiftyGrams"),
+  );
+  if (stateIsLong()) {
+    card.append(
+      labelled("Of the zero-emission cars: amount bought in the second period (£)",
+        moneyInput(() => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v)),
+        "capitalAllowances.zeroEmissionCarsInSecondPeriod"),
+      labelled("Of the other cars: amount bought in the second period (£)",
+        moneyInput(() => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v)),
+        "capitalAllowances.carAdditionsToMainPoolInSecondPeriod"),
+    );
+  }
+  return card;
+}
+
 function renderAllowances(): HTMLElement {
   const ca = state.capitalAllowances;
   return h(
@@ -554,7 +602,7 @@ function renderAllowances(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Capital allowances (main pool)"),
       labelled("Main pool written-down value brought forward (£)", moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v)), "capitalAllowances.mainPoolBroughtForward"),
-      labelled("Equipment bought this period qualifying for AIA (£)", moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v)), "capitalAllowances.additionsQualifyingForAIA"),
+      labelled("Equipment bought this period qualifying for AIA — not cars (£)", moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v)), "capitalAllowances.additionsQualifyingForAIA"),
       labelled("Proceeds from selling pool assets (£)", moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v)), "capitalAllowances.disposalProceeds"),
       ...(stateIsLong()
         ? [
@@ -572,17 +620,30 @@ function renderAllowances(): HTMLElement {
         : []),
       fieldErrorSlot("capitalAllowances"),
     ),
+    renderCars(),
     renderLosses(),
     renderParticipatorLoans(),
   );
 }
 
-/** A checkbox with a label, re-rendering the step on change. */
-function checkbox(id: string, label: string, get: () => boolean, set: (v: boolean) => void): HTMLElement {
+/**
+ * A checkbox with a label, re-rendering the step on change. Given a field
+ * key it also carries its own findings slot, the way labelled() does.
+ */
+function checkbox(
+  id: string,
+  label: string,
+  get: () => boolean,
+  set: (v: boolean) => void,
+  fieldKey?: string,
+): HTMLElement {
   const box = h("input", { type: "checkbox", id }) as HTMLInputElement;
   box.checked = get();
   box.addEventListener("change", () => { set(box.checked); render(); });
-  return h("div", { class: "confirm" }, box, h("label", { for: id }, label));
+  const row = h("div", { class: "confirm" }, box, h("label", { for: id }, label));
+  if (!fieldKey) return row;
+  wireTouch(box, fieldKey);
+  return h("div", {}, row, fieldErrorSlot(fieldKey));
 }
 
 /**
@@ -854,8 +915,15 @@ function renderBalanceSheet(): HTMLElement {
     moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v)),
     "dividendsPaid",
   );
+  const residential = checkbox(
+    "owns-residential-property",
+    "The company owns residential property (a house or flat), whether or not it is let",
+    () => !!state.balanceSheet.ownsResidentialProperty,
+    (v) => (state.balanceSheet.ownsResidentialProperty = v),
+    "balanceSheet.ownsResidentialProperty",
+  );
   return h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
-    grid, fieldErrorSlot("balanceSheet"), dividends, h("div", {}, toggle));
+    grid, fieldErrorSlot("balanceSheet"), dividends, residential, h("div", {}, toggle));
 }
 
 // ---------- review & submit ----------

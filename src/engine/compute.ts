@@ -84,9 +84,13 @@ export interface Computation {
 
   // Capital allowances
   aiaClaimed: Pence;
+  /** 100% first-year allowance on new, unused zero-emission cars */
+  zeroEmissionCarFyaClaimed: Pence;
   mainPoolAfterAdditionsAndDisposals: Pence;
   balancingCharge: Pence;
   wdaClaimed: Pence;
+  /** The main-pool WDA rate actually applied, weighted across FY slices */
+  mainPoolWdaRate: number;
   totalCapitalAllowances: Pence;
   mainPoolCarriedForward: Pence;
 
@@ -303,14 +307,23 @@ export function compute(input: ReturnInput): Computation {
       slices.reduce((acc, s) => acc + fyParams(s.fy).aiaCap * (s.days / periodDays), 0),
   );
   const aiaClaimed = Math.min(ca.additionsQualifyingForAIA, aiaCap);
-  const additionsToPool = ca.additionsQualifyingForAIA - aiaClaimed;
+  // Cars never get the AIA (s38B CAA 2001): a new zero-emission one takes a
+  // 100% FYA and skips the pool, any other joins the pool with no FYA.
+  const zeroEmissionCarFyaClaimed = ca.zeroEmissionCarAdditions ?? 0;
+  const additionsToPool =
+    ca.additionsQualifyingForAIA - aiaClaimed + (ca.carAdditionsToMainPool ?? 0);
   const poolBeforeWda = ca.mainPoolBroughtForward + additionsToPool - ca.disposalProceeds;
   const balancingCharge = poolBeforeWda < 0 ? -poolBeforeWda : 0;
-  const wdaRate = fyParams(slices[0]!.fy).mainPoolWdaRate;
+  // Weighted across FY slices for the same reason the AIA cap above is.
+  const wdaRate = slices.reduce(
+    (acc, s) => acc + fyParams(s.fy).mainPoolWdaRate * (s.days / periodDays),
+    0,
+  );
   const wdaClaimed =
     poolBeforeWda > 0 ? Math.round(poolBeforeWda * wdaRate * apFraction) : 0;
   const mainPoolCarriedForward = poolBeforeWda > 0 ? poolBeforeWda - wdaClaimed : 0;
-  const totalCapitalAllowances = aiaClaimed + wdaClaimed - balancingCharge;
+  const totalCapitalAllowances =
+    aiaClaimed + zeroEmissionCarFyaClaimed + wdaClaimed - balancingCharge;
 
   // --- Trading result ---
   const tradingResult = tradingProfitBeforeCapitalAllowances - totalCapitalAllowances;
@@ -436,9 +449,11 @@ export function compute(input: ReturnInput): Computation {
     nonTradeIncomeDeducted: otherIncome,
     tradingProfitBeforeCapitalAllowances,
     aiaClaimed,
+    zeroEmissionCarFyaClaimed,
     mainPoolAfterAdditionsAndDisposals: Math.max(0, poolBeforeWda),
     balancingCharge,
     wdaClaimed,
+    mainPoolWdaRate: wdaRate,
     totalCapitalAllowances,
     mainPoolCarriedForward,
     tradingProfit,

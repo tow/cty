@@ -80,6 +80,16 @@ function line(label: string, fact: XmlElement | string): XmlElement {
   return el("tr", {}, el("td", {}, label), el("td", { class: "num" }, fact));
 }
 
+/** A whole-pound figure with no XBRL tag, formatted as money() formats one. */
+function wholePounds(pence: number): string {
+  return Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
+}
+
+/** A rate as a plain percentage label, e.g. 0.18 → "18%". */
+function percent(value: number): string {
+  return `${Number((value * 100).toFixed(2))}%`;
+}
+
 function rate(name: string, contextRef: string, value: number, id: string): XmlElement {
   return el(
     "ix:nonFraction",
@@ -233,8 +243,19 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.aiaClaimed > 0
       ? line("Annual investment allowance", money("ct-comp:MainPoolAnnualInvestmentAllowance", "trade", comp.aiaClaimed))
       : "",
+    // Untagged: the taxonomy concept for this is unconfirmed and a guessed
+    // one fails at HMRC. TODO item 9; box 726 carries the figure regardless.
+    comp.zeroEmissionCarFyaClaimed > 0
+      ? line(
+          "First year allowance on zero-emission cars (100%)",
+          wholePounds(comp.zeroEmissionCarFyaClaimed),
+        )
+      : "",
     comp.wdaClaimed > 0
-      ? line("Main pool writing down allowance (18%)", money("ct-comp:MainPoolWritingDownAllowances", "trade", comp.wdaClaimed))
+      ? line(
+          `Main pool writing down allowance (${percent(comp.mainPoolWdaRate)})`,
+          money("ct-comp:MainPoolWritingDownAllowances", "trade", comp.wdaClaimed),
+        )
       : "",
     comp.balancingCharge > 0
       ? line("Balancing charge", money("ct-comp:MainPoolBalancingCharges", "trade", comp.balancingCharge))

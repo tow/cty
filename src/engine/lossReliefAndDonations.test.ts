@@ -11,7 +11,7 @@ import type { ReturnInput } from "../model/types.ts";
 function baseInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     company: {
       name: "Example Trading Ltd",
       registrationNumber: "12345678",

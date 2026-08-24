@@ -55,10 +55,16 @@ function combine(a: Computation, b: Computation): Computation {
     tradingProfitBeforeCapitalAllowances:
       a.tradingProfitBeforeCapitalAllowances + b.tradingProfitBeforeCapitalAllowances,
     aiaClaimed: a.aiaClaimed + b.aiaClaimed,
+    zeroEmissionCarFyaClaimed: a.zeroEmissionCarFyaClaimed + b.zeroEmissionCarFyaClaimed,
     mainPoolAfterAdditionsAndDisposals:
       a.mainPoolAfterAdditionsAndDisposals + b.mainPoolAfterAdditionsAndDisposals,
     balancingCharge: a.balancingCharge + b.balancingCharge,
     wdaClaimed: a.wdaClaimed + b.wdaClaimed,
+    // A display figure only: the two APs can sit in different FYs, so the
+    // whole-period view shows the day-weighted rate across both.
+    mainPoolWdaRate:
+      (a.mainPoolWdaRate * a.periodDays + b.mainPoolWdaRate * b.periodDays) /
+      (a.periodDays + b.periodDays),
     totalCapitalAllowances: a.totalCapitalAllowances + b.totalCapitalAllowances,
     mainPoolCarriedForward: b.mainPoolCarriedForward,
     tradingProfit: a.tradingProfit + b.tradingProfit,
@@ -137,6 +143,8 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
   const ca = input.capitalAllowances;
   const additions2 = ca.additionsInSecondPeriod ?? 0;
   const disposals2 = ca.disposalsInSecondPeriod ?? 0;
+  const zeroEmissionCars2 = ca.zeroEmissionCarsInSecondPeriod ?? 0;
+  const poolCars2 = ca.carAdditionsToMainPoolInSecondPeriod ?? 0;
 
   // Donations are relieved in the AP they were paid in (like capital
   // allowances): the user allocates the second period's portion.
@@ -181,12 +189,16 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
         ? {
             mainPoolBroughtForward: ca.mainPoolBroughtForward,
             additionsQualifyingForAIA: ca.additionsQualifyingForAIA - additions2,
+            zeroEmissionCarAdditions: (ca.zeroEmissionCarAdditions ?? 0) - zeroEmissionCars2,
+            carAdditionsToMainPool: (ca.carAdditionsToMainPool ?? 0) - poolCars2,
             disposalProceeds: ca.disposalProceeds - disposals2,
           }
         : {
             // Brought-forward pool is patched in below once AP1 is computed.
             mainPoolBroughtForward: 0,
             additionsQualifyingForAIA: additions2,
+            zeroEmissionCarAdditions: zeroEmissionCars2,
+            carAdditionsToMainPool: poolCars2,
             disposalProceeds: disposals2,
           },
     losses: { broughtForward: idx === 0 ? input.losses.broughtForward : 0 },

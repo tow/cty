@@ -5,7 +5,7 @@ import type { ReturnInput } from "../model/types.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     company: {
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
@@ -150,5 +150,50 @@ describe("derived-reserve era checks", () => {
     const i = base();
     i.dividendsPaid = 10_000_00;
     expect(warnings(i).some((f) => f.field === "dividendsPaid")).toBe(false);
+  });
+});
+
+/**
+ * ATED (TODO item 3). The Annual Tax on Enveloped Dwellings attaches to
+ * HOLDING a UK dwelling over £500,000, not to letting one, so it reaches
+ * ordinary trading companies CTY already serves — and nothing on an FRS 105
+ * balance sheet can reveal it, because property is carried at cost.
+ */
+describe("residential property and ATED", () => {
+  it("warns when the company says it owns residential property", () => {
+    const i = base();
+    i.balanceSheet.ownsResidentialProperty = true;
+    const w = warnings(i).find((f) => f.field === "balanceSheet.ownsResidentialProperty");
+    expect(w?.message).toContain("Enveloped Dwellings");
+    expect(w?.message).toContain("£500,000");
+  });
+
+  it("is a warning, not a refusal — the CT600 itself is still right", () => {
+    const i = base();
+    i.balanceSheet.ownsResidentialProperty = true;
+    expect(errors(i)).toEqual([]);
+  });
+
+  it("says nothing when the question is unanswered or answered no", () => {
+    const unanswered = base();
+    expect(
+      warnings(unanswered).some((f) => f.field === "balanceSheet.ownsResidentialProperty"),
+    ).toBe(false);
+    const no = base();
+    no.balanceSheet.ownsResidentialProperty = false;
+    expect(warnings(no).some((f) => f.field === "balanceSheet.ownsResidentialProperty")).toBe(
+      false,
+    );
+  });
+
+  it("reaches a trading company with no property income at all", () => {
+    // The trap: a flat on the balance sheet, no rent, and the CT600 would
+    // never mention ATED.
+    const i = base();
+    i.balanceSheet.ownsResidentialProperty = true;
+    expect(i.income.otherIncome).toBe(0);
+    expect(warnings(i).some((f) => f.field === "balanceSheet.ownsResidentialProperty")).toBe(
+      true,
+    );
   });
 });

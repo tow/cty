@@ -245,7 +245,10 @@ export function buildCT600(
       ct("TaxChargeable", {}, poundsPence(comp.totalTaxPayable)),
       ct("TaxPayable", {}, poundsPence(comp.totalTaxPayable)),
     ),
-    comp.aiaClaimed > 0 || comp.wdaClaimed > 0 || comp.balancingCharge > 0
+    comp.aiaClaimed > 0 ||
+    comp.zeroEmissionCarFyaClaimed > 0 ||
+    comp.wdaClaimed > 0 ||
+    comp.balancingCharge > 0
       ? ct(
           "AllowancesAndCharges",
           {},
@@ -262,6 +265,15 @@ export function buildCT600(
                 comp.wdaClaimed > 0
                   ? ct("CapitalAllowances", {}, pounds(comp.wdaClaimed))
                   : undefined,
+              )
+            : undefined,
+          // Box 726, after the main pool per schema order. HMRC rejects it
+          // for a period starting on or after 1 April 2026 (a_F252.0).
+          comp.zeroEmissionCarFyaClaimed > 0
+            ? ct(
+                "ZeroEmissionsCars",
+                {},
+                ct("CapitalAllowances", {}, pounds(comp.zeroEmissionCarFyaClaimed)),
               )
             : undefined,
         )

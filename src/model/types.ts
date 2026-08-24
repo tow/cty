@@ -6,9 +6,9 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3];
 
 export type Pence = number;
 export type ISODate = string;
@@ -72,7 +72,7 @@ export interface IncomeInput {
 export interface CapitalAllowancesInput {
   /** Main pool written-down value brought forward */
   mainPoolBroughtForward: Pence;
-  /** Additions qualifying for Annual Investment Allowance */
+  /** Additions qualifying for AIA. Never cars — see the car fields below. */
   additionsQualifyingForAIA: Pence;
   /**
    * When a long first period of account is split into two CT accounting
@@ -81,6 +81,17 @@ export interface CapitalAllowancesInput {
    * Absent or 0 otherwise; never more than the additions total.
    */
   additionsInSecondPeriod?: Pence;
+  // Cars are outside the AIA entirely (s38B CAA 2001); D6 has the reasoning.
+  /** New, unused zero-emission cars: 100% FYA (s45DA CAA 2001), no pool entry. */
+  zeroEmissionCarAdditions?: Pence;
+  /** As additionsInSecondPeriod, for zero-emission car additions. */
+  zeroEmissionCarsInSecondPeriod?: Pence;
+  /** Cars for the main pool: 50g/km or less, or second-hand zero-emission. */
+  carAdditionsToMainPool?: Pence;
+  /** As additionsInSecondPeriod, for main-pool car additions. */
+  carAdditionsToMainPoolInSecondPeriod?: Pence;
+  /** A car over 50g/km: special rate pool, not modelled, so refused. */
+  boughtCarOverFiftyGrams?: boolean;
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
   /** As additionsInSecondPeriod, for disposal proceeds. */
@@ -203,6 +214,12 @@ export interface BalanceSheetInput {
   current: BalanceSheetColumn;
   /** Absent for a first accounting period. */
   prior?: BalanceSheetColumn;
+  /**
+   * Does the company hold UK residential property? Asked, not derived —
+   * FRS 105 carries property at cost, so nothing here reveals an ATED
+   * dwelling (D7). Drives a warning, never a figure.
+   */
+  ownsResidentialProperty?: boolean;
 }
 
 export interface ReturnInput {

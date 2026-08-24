@@ -14,77 +14,9 @@ has confirmed yet.
 
 ## Correctness — can produce a wrong return today
 
-### 1. Cars in the AIA box get relief they are not entitled to
-
-**[verified]** `src/ui/main.ts` asks for "Equipment bought this period
-qualifying for AIA" and `src/engine/refusals.ts` validates only that the
-figure is non-negative. Cars are excluded from the Annual Investment
-Allowance (CAA 2001 s38B), so a director who buys a car and enters it
-there gets 100% relief in year one instead of an 18% writing-down
-allowance. Nothing in the app mentions cars: `grep -riE '\bcars?\b'` over
-`src/` returns nothing outside unrelated matches.
-
-This is the only path found so far that yields a **wrong return rather
-than a refusal**, which puts it ahead of everything else in this file.
-
-Minimum fix: name cars on the AIA field and refuse or warn when the user
-indicates one. Real fix: item 2.
-
-### 2. No first-year allowance route for zero-emission cars
-
-**[sourced]** CATO could report low emission cars — its exclusion list
-refuses "capital allowances (except for specific plant and machinery, AIA
-and low emission cars)", so they were explicitly in scope ([ELIG] in
-`cato-comparison.md`). CTY has no first-year allowance at all, so a
-zero-emission car entitled to a 100% FYA has nowhere correct to go even
-for a user who knows the rules — the honest answers today are the main
-pool at 18% or the AIA box, and the second one is wrong.
-
-Tracked as a parity item in `decisions.md` Q3. Fixing this fixes item 1
-properly rather than papering over it.
-
----
-
-## Checks the product should make and doesn't
-
-### 3. ATED goes unmentioned to companies that owe it
-
-**[verified — applies to the current product, not a future one]** A
-company holding a UK dwelling worth over £500,000 is inside the Annual
-Tax on Enveloped Dwellings and must file an ATED return every year. The
-property rental business relief must be *claimed on that return*, and a
-dwelling occupied by a director or connected person gets no relief at all
-and real tax is due.
-
-The trap is that ATED attaches to **holding** a dwelling, not to letting
-one — so a trading company CTY serves today, with a flat on its balance
-sheet and no rental income whatsoever, is inside ATED and will never hear
-of it from a CT600.
-
-There is no derivable trigger: FRS 105 carries property at **cost**, so a
-dwelling bought for £150,000 and now worth £600,000 is inside ATED while
-the balance sheet shows £150,000. The mechanism has to be a question —
-one yes/no on the company or balance sheet step ("does the company own
-residential property?") — with the warning on yes. Independent of D5;
-worth doing whenever.
-
-Background: `plan-property-income.md` §6.
-
----
-
-## Robustness
-
-### 4. The main-pool WDA rate is taken from the first FY slice only
-
-**[verified]** `src/engine/compute.ts:304` —
-`fyParams(slices[0]!.fy).mainPoolWdaRate`. Two lines above, the AIA cap
-*is* weighted across FY slices specifically so a future cap change lands
-correctly (`compute.ts:296–299`). The WDA rate is not, so a period
-straddling a rate change would use the earlier rate throughout.
-
-Latent: the rate has been 18% for the whole supported range, so nothing
-is wrong today. Worth aligning with the AIA treatment while the reason is
-still in view rather than discovering the asymmetry later.
+*Nothing open. Items 1–4 (cars in the AIA box, the missing first-year
+allowance, the unmentioned ATED charge and the first-slice-only WDA rate)
+were fixed together; what they left behind is items 9–11 below.*
 
 ---
 
@@ -217,6 +149,52 @@ in corpus size, and a target n can be priced directly. Local invocation is
 vitest run src/docs/corpus.test.ts`; the corpus is skipped entirely unless
 `CORPUS_SIZE` is set, so it never competes with the Arelle suite by
 accident.
+
+---
+
+## Left behind by the car work (items 1 and 2)
+
+### 9. The zero-emission car allowance is untagged in the computations
+
+**[verified]** `src/docs/computations.ts` renders "First year allowance on
+zero-emission cars (100%)" as a plain figure rather than an
+`ix:nonFraction` fact, because the 2024 computational taxonomy's concept
+for it was never confirmed: Arelle needs the HMRC and FRC schema hosts and
+those were unreachable when the line was written, and a guessed concept
+name fails validation at HMRC rather than degrading quietly. Every other
+allowance on that statement is tagged.
+
+The fix is one lookup in `ct-comp-2024.xsd` — the neighbours are
+`MainPoolAnnualInvestmentAllowance`, `MainPoolWritingDownAllowances` and
+`MainPoolBalancingCharges` — followed by an Arelle run
+(`ARELLE_PYTHON=... npx vitest run src/docs/ixbrl.test.ts`) with a
+zero-emission car in the fixture. The CT600 is unaffected: box 726 carries
+the figure either way.
+
+### 10. Box 760 may be understating qualifying expenditure
+
+**[unverified]** `src/docs/ct600.ts` reports only
+`additionsQualifyingForAIA` under `QualifyingExpenditure`. Box 760 is the
+memorandum of machinery and plant on which a first-year allowance is
+claimed, so a zero-emission car arguably belongs in it too — but the box
+numbering in `src/docs/boxes.ts` came from the spec document, which is not
+in the repo, and the label there is only "machinery and plant". Nothing is
+wrong in the computation either way; this is a memorandum box. Settle it
+against CT-specDoc before changing it.
+
+### 11. Selling a zero-emission car produces a balancing charge nobody asks for
+
+**[verified]** A car relieved in full by the first-year allowance carries
+no pool value, so disposing of it raises a balancing charge — CT600 box
+727, `ZeroEmissionsCars/BalancingCharges`. `disposalProceeds` is documented
+and labelled as main-pool disposals only, and the engine subtracts it from
+the pool, so a user who sells such a car has nowhere right to put the
+proceeds and no refusal stops them putting it in the main-pool box.
+
+Narrower than items 1 and 2 were: it needs the company to have claimed the
+allowance in an earlier period and to be selling now, and HMRC closes box
+727 for periods starting on or after 1 April 2025 anyway (rule 8009), so
+the window is small and shutting. A refusal is probably the whole fix.
 
 ---
 
