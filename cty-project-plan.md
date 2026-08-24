@@ -152,6 +152,12 @@ ceiling on refusals so it cannot quietly decay into validating nothing. The
 seed rotates per CI run, so the corpus keeps exploring; a failure names the seed
 and case index and writes the offending input beside the document.
 
+Rung 5 reaches the submission, not the two documents inside it: the accounts and
+computations are generated for every corpus case and ride along as base64, where
+neither the schema nor the business rules can see them, and only Arelle can. What
+it would take to look at them is `TODO.md` item 7; what shape that should take is
+argued in `decisions.md` Q4.
+
 ## 4. HMRC developer process
 
 1. Register as a software developer with HMRC (free): the route is the "Basic guide for XML software developers" page on GOV.UK → SDST (SDSTeam@hmrc.gov.uk) registers you and issues a 4-digit vendor ID + test credentials. **Do this on day one — turnaround is days to weeks of wall clock; build the tax engine while waiting**

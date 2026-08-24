@@ -544,3 +544,125 @@ wrong return today, not merely a refused one.
 
 *Since written: the first was decided by D6 and the code items closed with
 it. CT600E/CT600J and the organisation types remain undecided.*
+
+---
+
+### Q4 (2026-08-24) — The document corpus contains no documents
+
+The corpus (rung 5 of the test ladder, plan §3.9) is named for documents
+but validates submissions. Extending it to the two attachments is item 7
+in `TODO.md`, which prices the enabling work. What is *not* settled — and
+what should be, before that work starts — is what shape the extension
+takes, because the obvious answer looks wrong.
+
+**What is already true.** `prepare()` builds the accounts and the
+computations for every case it prepares (`prepare.ts:138,152`) — one set
+of accounts per case, one computations per return within it — so a CI run
+at `CORPUS_SIZE=2000` already produces several thousand documents a
+build. They travel inside
+`submissionXml` as base64, where the CT600 schema sees an opaque string
+and the business rules never reach. `corpus.test.ts` writes out the
+CT600, the submission and the input, and drops the rest. So the documents
+are not missing; they are unlooked-at, and the whole cost of a document
+corpus is validation, not generation. Meanwhile Arelle — the only oracle
+that reads inside an attachment — sees seven hand-written fixtures.
+
+**Why "the same thing, but for documents" is probably the wrong answer.**
+The CT600 corpus needs mass because it hunts arithmetic: every defect it
+was built for was a *value* defect (whole-pound subtraction, apportionment
+rounding, a relief window off by a day), and values are dense, so more
+samples genuinely buy more evidence. Arelle judges something else —
+dimensional validity against the definition linkbase, mandatory items,
+units, context integrity. That is *structure*, and the structure of these
+two documents varies over a small, enumerable inventory:
+
+- The computations document has some thirty optional lines, each gated by
+  a predicate of its own in `computations.ts`, plus a disallowable row per
+  expense category that carries one, plus a few context-shaping axes: one
+  financial year or two, trade-level versus company-level facts, the long
+  period's two documents against a single period's one.
+- The accounts document is smaller still — the prior-year column, the
+  unpaid-share-capital row, and whichever facts come out negative are
+  nearly the whole of it.
+
+Random sampling hits the common predicates within a few dozen cases and
+then spends the remaining nineteen hundred and fifty revalidating
+structures it has already seen; the rare combinations it reaches by luck
+or not at all, which is item 8's independent-draws problem turning up in
+a second place. Ten thousand random documents would not find a taxonomy
+violation in a fact none of them emits, and two thousand are no better
+than fifty at emitting the ordinary ones. Mass is the right instrument
+for the CT600 and the wrong one here.
+
+**So the likely shape is: cover the inventory deliberately, sample only to
+find it.** Three parts, which can be built independently:
+
+- **A shape key per document.** The unit of coverage is not the case but
+  the fact: `(concept, context shape, unit, sign)`, collected into a set
+  per document. Concept and context are what Arelle judges; sign belongs
+  in the key because it is value-dependent (`ixbrl.ts:96` sets `@sign`
+  from the number itself), and is therefore the one place where the
+  arithmetic reaches into the structure the taxonomy polices.
+- **Generate cheaply, validate rarely.** Run the full corpus as now, key
+  every document, and send to Arelle only the documents whose key set has
+  never been seen. The rotating CI seed then becomes a converging search
+  rather than a fresh two thousand each run, and it feeds the same
+  coverage ledger item 8 wants for the Schematron contexts — with one
+  difference that matters: the document inventory is finite and small, so
+  it can be driven to *complete* coverage rather than estimated with a
+  3/n bound. For the rule set a bound is the honest instrument; here it
+  would be settling for less than the evidence allows.
+- **A cheap structural check over everything else.** Every `contextRef`
+  and `unitRef` resolves; every concept exists; the dimension combination
+  appears in a table extracted once from the definition linkbase; the
+  mandatory report metadata is present. Milliseconds per document, so it
+  can run over all two thousand. But it is *our* reading of the taxonomy —
+  a fixture we wrote, and §3.9's lesson applies to it exactly — so it can
+  only ever decide what to send to Arelle, never stand in for it.
+
+**What the corpus cannot currently vary.** The generator pins the company
+name, the principal activity and the director (`corpus.ts`: "Corpus
+Testing Ltd", "Software development", "Jane Doe"). Those are precisely the
+values that land inside fact content rather than in an attribute, so the
+escaping path that the fixtures test with one `&` is never exercised by
+volume. Independent of everything above, and cheap.
+
+**What none of this would prove.** Arelle judges conformance to the
+taxonomy; ChRIS judges acceptance, and the two are not the same set. Both
+rejections the generators carry scar tissue for — 3312 for missing report
+metadata, 3321 for a stale taxonomy vintage — were learned on TPVS, from
+a validator we cannot run locally. A green document corpus lowers the
+probability of a submission-time rejection; rung 6 remains the only oracle
+for that class. Part of the value of building this is making TPVS rounds
+rarer, not making them unnecessary.
+
+**A corpus of *other people's* documents is a different thing, worth
+naming so the two don't get conflated.** Every document CTY has ever
+validated, CTY wrote; Arelle keeps that from being circular, but only
+about conformance. Real accepted micro-entity iXBRL accounts are public
+at Companies House, and they would answer a question nothing in this repo
+currently answers: what accepted filings actually contain — including
+whether the FRS-102 entry point for FRS 105 accounts is really what
+practice does, which `accounts.ts:23` justifies with "as accepted filings
+in the wild do" and no cited example. What such a corpus would *not*
+reach: the computations, which nobody publishes, and the CT600 itself.
+And CTY has no reader, so these would be reference material for a human,
+not test inputs — which also means fetching them on demand rather than
+vendoring third-party filings into the repo.
+
+**Undecided, and in this order.**
+
+1. Whether the document corpus is a fixed enumerated set committed as
+   golden files (diffable — a taxonomy bump shows up as a reviewable
+   diff — but churning on every template change), a coverage-driven set
+   derived from the random corpus at run time (no churn, no diff), or a
+   small golden set beside a derived one.
+2. Whether the shape key above is the right key. It is a guess, and the
+   cheapest way to test it is to build it: keying two thousand corpus
+   documents needs no Arelle, no network and no vendored taxonomy, and
+   the resulting count of distinct shapes settles most of this question.
+   Nobody has measured it. Until someone does, the sizing argument here
+   rests on reading the generators, not on a number.
+3. Item 7's three enabling steps (cache, vendor, batch) are prerequisites
+   for validating documents in bulk, but not for the measurement — which
+   is the argument for doing the measurement first.

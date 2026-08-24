@@ -32,8 +32,11 @@ honesty of the testing, not about a known wrong answer.
 **[verified]** `src/docs/ixbrl.test.ts` runs Arelle over seven fixtures.
 `src/docs/corpus.test.ts` puts a whole generated corpus through the CT600
 schema and HMRC's business rules, but writes only `part.ct600Xml` and
-`part.submissionXml` (lines 79–80) — the accounts and computations
-documents are never generated there at all. So the iXBRL sits today
+`part.submissionXml` (lines 79–80). The accounts and computations *are*
+generated for every case — `prepare()` builds both unconditionally
+(`prepare.ts:138,152`) and base64s them into the submission — so a
+2000-case CI run already produces them and throws them away unvalidated.
+The cost of looking is validation, not generation. So the iXBRL sits today
 exactly where the CT600 sat before the corpus existed, and that is the
 layer the one dimensional defect came from (`LossesCarriedBack` tagged in
 the company context when the taxonomy puts it in the UK trade hypercube).
@@ -74,13 +77,18 @@ Three enabling steps, cheapest first:
   validated in a loop. Loading the taxonomy dominates the cost; sharing it
   is what turned Schematron from 8s per document into 45s for 600.
 
-Only then extend the corpus to emit and validate the accounts and
-computations per case. The iXBRL varies along axes the CT600 does not, so
-the generator needs to reach them deliberately: prior-year comparatives
+Only then write those documents out and validate them. The iXBRL varies along axes the CT600 does not, so the
+generator needs to reach them deliberately: prior-year comparatives
 present and absent, nil facts, the long-period split (one accounts
 document, two sets of computations), every concept D3 added, and hostile
 free text — the company name and principal activity land inside fact
 content, not attributes.
+
+Not necessarily case by case, though: `decisions.md` Q4 argues that what
+Arelle judges is structure rather than arithmetic, that the structure of
+these two documents is a small enumerable inventory, and that the
+extension therefore wants deliberate coverage of that inventory rather
+than the CT600 corpus's mass.
 
 ### 8. The corpus samples naively, and we cannot yet say what a size proves
 
