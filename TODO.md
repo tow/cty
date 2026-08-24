@@ -108,7 +108,23 @@ the company context when the taxonomy puts it in the UK trade hypercube).
 
 Arelle is the only oracle that looks inside the two attachments, because
 the CT600 schema sees them as base64 and the business rules never reach
-them. Three enabling steps, cheapest first:
+them. What it uniquely catches is dimensional validity — whether a fact's
+context carries a dimension combination the taxonomy permits, a
+relationship declared in the definition linkbase and not expressible in
+any schema — and the taxonomy's mandatory-item rules. Both are the
+territory of the ChRIS rejections already recorded in the generators:
+error 3312 for missing mandatory report metadata (`docs/accounts.ts:36`)
+and 3321 for a stale taxonomy vintage (`docs/computations.ts:31`), both
+learned the hard way on TPVS. Which is to say: the alternative to catching
+these locally is HMRC catching them at submission.
+
+Note the suite is opt-in and silent when the oracle is absent: the tests
+are `describe.skipIf(!ARELLE)`, so they simply do not run without
+`ARELLE_PYTHON` set, which is why local runs showed them as skipped for a
+long time. Anything added here inherits that, and should stay gated the
+same way.
+
+Three enabling steps, cheapest first:
 
 - **Cache the taxonomy in CI.** Each document currently refetches the FRC
   and HMRC schemas over the network, which is most of the ~10s per
@@ -141,7 +157,17 @@ so combinations appear only by chance. Measured: 150 corpus submissions
 fired 60 of the 620 `sch:rule` contexts in
 `vendor/hmrc/CT-2014-v1-994.sch`.
 
-Two separate problems behind that.
+How that was measured, so it needn't be re-derived: lxml's
+`isoschematron.Schematron(..., store_report=True)` leaves an SVRL report on
+`.validation_report`, and every rule whose context matched appears there as
+an `svrl:fired-rule` with a `@context` attribute. Collecting that set
+across a run and differencing it against the `sch:rule` contexts in the
+rule set gives the coverage figure directly. Nothing records this today —
+`scripts/schematron-batch.py` looks only at `svrl:failed-assert` and
+discards the rest of the report, so the natural home is an optional flag on
+that script.
+
+Two separate problems sit behind those numbers.
 
 **Distribution.** All six defects were at boundaries, not in the bulk:
 fractional parts where `floor(a − b) ≠ floor(a) − floor(b)`, day fractions
@@ -166,14 +192,31 @@ which, so genuine blind spots are currently indistinguishable from
 out-of-scope rules.
 
 The artefact that fixes this is a committed coverage ledger: which rule
-contexts have ever fired, cumulative n across the rotating CI seeds (the
-seed is `github.run_number`, so evidence compounds instead of repeating),
-and an explicit list of contexts classified unreachable-given-scope. An
-unfired context that is not on that list is then a visible gap rather than
-a silence. Stratifying the corpus on the conditions that actually carry
-risk — pence present, period straddling 1 April, loss claimed, loans
-outstanding — and reporting the bound per stratum would say far more than
-one aggregate number over an unstratified sample.
+contexts have ever fired, cumulative n, and an explicit list of contexts
+classified unreachable-given-scope. An unfired context that is not on that
+list is then a visible gap rather than a silence. Stratifying the corpus on
+the conditions that actually carry risk — pence present, period straddling
+1 April, loss claimed, loans outstanding — and reporting the bound per
+stratum would say far more than one aggregate number over an unstratified
+sample.
+
+The ledger is also what makes the rotating seed worth anything. CI passes
+`CORPUS_SEED=${{ github.run_number }}`, so every run explores different
+inputs and the evidence should compound; but nothing persists between runs,
+so today each run is a fresh 2000 rather than an accumulating total. A
+committed ledger updated by CI turns those runs into a growing n and a
+growing fired-context set. Whoever picks this up should decide whether the
+ledger is committed by CI or reconstructed on demand — the first makes the
+history visible in the repo, the second avoids a bot commit on every push.
+
+Sizing, from measurements on a 10-core laptop: Schematron costs roughly
+7.8s to compile plus ~0.19s per document single-process, and 600 documents
+take about 46s spread across cores — so the runtime is near enough linear
+in corpus size, and a target n can be priced directly. Local invocation is
+`CORPUS_SIZE=2000 CORPUS_SEED=7 IRMARK_ORACLE=<python-with-lxml> npx
+vitest run src/docs/corpus.test.ts`; the corpus is skipped entirely unless
+`CORPUS_SIZE` is set, so it never competes with the Arelle suite by
+accident.
 
 ---
 
