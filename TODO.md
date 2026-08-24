@@ -88,6 +88,95 @@ still in view rather than discovering the asymmetry later.
 
 ---
 
+## Test coverage
+
+Both items below come out of 24 August 2026, when six defects were found
+between the computed pence and the whole-pound boxes (plan §3.9 rung 5
+records why that layer was blind). They are about the reach and the
+honesty of the testing, not about a known wrong answer.
+
+### 7. Arelle sees seven documents; the CT600 sees thousands
+
+**[verified]** `src/docs/ixbrl.test.ts` runs Arelle over seven fixtures.
+`src/docs/corpus.test.ts` puts a whole generated corpus through the CT600
+schema and HMRC's business rules, but writes only `part.ct600Xml` and
+`part.submissionXml` (lines 79–80) — the accounts and computations
+documents are never generated there at all. So the iXBRL sits today
+exactly where the CT600 sat before the corpus existed, and that is the
+layer the one dimensional defect came from (`LossesCarriedBack` tagged in
+the company context when the taxonomy puts it in the UK trade hypercube).
+
+Arelle is the only oracle that looks inside the two attachments, because
+the CT600 schema sees them as base64 and the business rules never reach
+them. Three enabling steps, cheapest first:
+
+- **Cache the taxonomy in CI.** Each document currently refetches the FRC
+  and HMRC schemas over the network, which is most of the ~10s per
+  document and the whole reason these tests carry 300s timeouts. An
+  `actions/cache` step on Arelle's cache directory, keyed on the taxonomy
+  versions named in `docs/computations.ts` and `docs/accounts.ts`.
+- **Vendor the taxonomies and validate offline.** `vendor/hmrc/` holds
+  only the CT600 schema and rule set; the XBRL taxonomies are not there.
+  Vendoring them as Arelle taxonomy packages (`--packages`) removes the
+  network from the equation entirely — and plan §5 already requires
+  taxonomies to ship bundled with the release rather than be fetched at
+  runtime, so this is needed anyway.
+- **Batch the validation**, mirroring `scripts/schematron-batch.py`: one
+  Arelle controller and model manager, the taxonomy loaded once, documents
+  validated in a loop. Loading the taxonomy dominates the cost; sharing it
+  is what turned Schematron from 8s per document into 45s for 600.
+
+Only then extend the corpus to emit and validate the accounts and
+computations per case. The iXBRL varies along axes the CT600 does not, so
+the generator needs to reach them deliberately: prior-year comparatives
+present and absent, nil facts, the long-period split (one accounts
+document, two sets of computations), every concept D3 added, and hostile
+free text — the company name and principal activity land inside fact
+content, not attributes.
+
+### 8. The corpus samples naively, and we cannot yet say what a size proves
+
+**[verified]** `src/testing/corpus.ts` draws every factor independently,
+so combinations appear only by chance. Measured: 150 corpus submissions
+fired 60 of the 620 `sch:rule` contexts in
+`vendor/hmrc/CT-2014-v1-994.sch`.
+
+Two separate problems behind that.
+
+**Distribution.** All six defects were at boundaries, not in the bulk:
+fractional parts where `floor(a − b) ≠ floor(a) − floor(b)`, day fractions
+landing on x.5, the last day of the nine-month relief window. Uniform
+sampling reaches those by luck. What is wanted is deliberate adversarial
+values — pence in {0, 1, 49, 50, 51, 99}; dates on month ends, 31sts, leap
+days and either side of 1 April; period lengths whose day fraction lands
+near x.5; repayment dates at the window boundary ± 1 day — and t-wise
+(pairwise) coverage across the feature factors instead of independent
+draws, so interactions show up in a few hundred cases rather than never.
+
+**What a size buys.** With no failures in n independent cases, the 95%
+upper bound on a remaining defect's per-case rate is about 3/n, so the CI
+corpus of 2000 supports "anything left affects under roughly 1 return in
+700" — and halving that figure costs twice the runtime. Two caveats matter
+more than the number itself. The bound is with respect to *the
+generator's* distribution, not the distribution of real filings. And it
+says nothing whatever about the 560 contexts that never fired. Most of
+those are unreachable by design — groups, R&D, controlled foreign
+companies, tonnage tax, boxes CTY never emits — but nobody has checked
+which, so genuine blind spots are currently indistinguishable from
+out-of-scope rules.
+
+The artefact that fixes this is a committed coverage ledger: which rule
+contexts have ever fired, cumulative n across the rotating CI seeds (the
+seed is `github.run_number`, so evidence compounds instead of repeating),
+and an explicit list of contexts classified unreachable-given-scope. An
+unfired context that is not on that list is then a visible gap rather than
+a silence. Stratifying the corpus on the conditions that actually carry
+risk — pence present, period straddling 1 April, loss claimed, loans
+outstanding — and reporting the bound per stratum would say far more than
+one aggregate number over an unstratified sample.
+
+---
+
 ## Blocked on D5 being built
 
 Not actionable until the property income work in
