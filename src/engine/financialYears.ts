@@ -41,11 +41,10 @@ export const EARLIEST_SUPPORTED_FY = 2023;
 
 /**
  * Last day of expenditure qualifying for the 100% first-year allowance on
- * new, unused zero-emission cars (s45DA CAA 2001). HMRC's own CT600
- * validation carries the same cut-off from the other end: the
- * CapitalAllowances component of boxes 726/727 must not be submitted for a
- * return period starting on or after 1 April 2026 (assertion a_F252.0 in
- * vendor/hmrc/CT-2014-v1-994.sch), which is what refusals.ts enforces.
+ * new, unused zero-emission cars (s45DA CAA 2001). Corroborated by HMRC's
+ * own validation from the other end: boxes 726/727 must not carry a
+ * CapitalAllowances component for a period starting on or after 1 April
+ * 2026 (a_F252.0 in vendor/hmrc/CT-2014-v1-994.sch).
  */
 export const ZERO_EMISSION_CAR_FYA_LAST_DAY = "2026-03-31";
 

@@ -62,10 +62,7 @@ export const BOX_MAP: Record<string, [string, string]> = {
   "AllowancesAndCharges/AIACapitalAllowancesInc": ["690", "Annual investment allowance"],
   "AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges": ["705", "Main pool: balancing charges"],
   "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances": ["710", "Main pool: capital allowances"],
-  // 726/727 from HMRC's own business rules rather than the spec doc: rules
-  // 9388 and 8009 in rejection-map.json name box 726 for the
-  // ZeroEmissionsCars CapitalAllowances component and 727 for its
-  // BalancingCharges.
+  // 726/727 from rejection-map.json rules 9388 and 8009, not the spec doc.
   "AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances": ["726", "Zero-emission cars: first-year allowance"],
   "QualifyingExpenditure/MachineryAndPlantExpenditure": ["760", "Qualifying expenditure: machinery and plant"],
   "LossesDeficitsAndExcess/AmountArising/LossesOfTradesUK/Arising": ["780", "Trading losses arising in the period"],

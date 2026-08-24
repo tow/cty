@@ -547,14 +547,6 @@ function renderDonations(): HTMLElement {
   return card;
 }
 
-/**
- * Cars are the one class of asset the Annual Investment Allowance never
- * covers (s38B CAA 2001), so they get their own card rather than a note
- * next to the AIA box: a new, unused zero-emission car takes a 100%
- * first-year allowance, anything else CTY can handle joins the main pool,
- * and a car over 50g/km is refused because the special rate pool is not
- * modelled.
- */
 /** The last qualifying day for the car allowance, as a user would write it. */
 function fyaLastDay(): string {
   return new Date(`${ZERO_EMISSION_CAR_FYA_LAST_DAY}T00:00:00Z`).toLocaleDateString("en-GB", {
@@ -565,6 +557,10 @@ function fyaLastDay(): string {
   });
 }
 
+/**
+ * Cars never qualify for the AIA (s38B CAA 2001) and had nowhere correct to
+ * go before this card existed. See D6.
+ */
 function renderCars(): HTMLElement {
   const ca = state.capitalAllowances;
   const card = h("div", { class: "card" },
@@ -572,20 +568,13 @@ function renderCars(): HTMLElement {
     h("p", { class: "muted" },
       "Cars never qualify for the annual investment allowance, whatever their emissions, " +
         "so they belong here rather than in the equipment box above. A van, lorry or " +
-        "motorcycle is not a car for this purpose — those go in the equipment box."),
-    labelled("Zero-emission cars bought new and unused this period (£)",
+        "motorcycle is not a car for this purpose."),
+    labelled(`Zero-emission cars bought new and unused on or before ${fyaLastDay()} — relieved in full (£)`,
       moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v)),
       "capitalAllowances.zeroEmissionCarAdditions"),
-    h("p", { class: "muted" },
-      "The whole cost is relieved this year (a 100% first-year allowance). The car must " +
-        "have been new and unused when the company bought it, on or before " +
-        `${fyaLastDay()}.`),
     labelled("Other cars: emissions of 50g/km or less, or a second-hand electric car (£)",
       moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v)),
       "capitalAllowances.carAdditionsToMainPool"),
-    h("p", { class: "muted" },
-      "These join the main pool and are written down at the pool rate, with no " +
-        "first-year relief."),
     checkbox("car-over-50g",
       "The company bought a car emitting more than 50g/km of CO2",
       () => !!ca.boughtCarOverFiftyGrams,
@@ -926,8 +915,6 @@ function renderBalanceSheet(): HTMLElement {
     moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v)),
     "dividendsPaid",
   );
-  // Asked, not derived: FRS 105 carries property at cost, so nothing on
-  // this sheet reveals a dwelling now worth over the ATED threshold.
   const residential = checkbox(
     "owns-residential-property",
     "The company owns residential property (a house or flat), whether or not it is let",

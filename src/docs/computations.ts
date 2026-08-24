@@ -80,12 +80,7 @@ function line(label: string, fact: XmlElement | string): XmlElement {
   return el("tr", {}, el("td", {}, label), el("td", { class: "num" }, fact));
 }
 
-/**
- * A whole-pound figure with no XBRL tag, formatted exactly as money() does.
- * Used only where the computational taxonomy has no concept we have proven
- * against Arelle: an untagged figure is still readable and still adds up,
- * where a guessed concept name would fail validation at HMRC.
- */
+/** A whole-pound figure with no XBRL tag, formatted as money() formats one. */
 function wholePounds(pence: number): string {
   return Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
 }
@@ -248,10 +243,8 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.aiaClaimed > 0
       ? line("Annual investment allowance", money("ct-comp:MainPoolAnnualInvestmentAllowance", "trade", comp.aiaClaimed))
       : "",
-    // Untagged on purpose: the 2024 computational taxonomy's concept for a
-    // zero-emission car first-year allowance has not been confirmed against
-    // Arelle, and an invented concept name would fail validation at HMRC.
-    // The figure still shows, and the CT600 carries it in box 726.
+    // Untagged: the taxonomy concept for this is unconfirmed and a guessed
+    // one fails at HMRC. TODO item 9; box 726 carries the figure regardless.
     comp.zeroEmissionCarFyaClaimed > 0
       ? line(
           "First year allowance on zero-emission cars (100%)",

@@ -237,10 +237,7 @@ export function validate(input: ReturnInput): Finding[] {
     );
   }
 
-  // --- Cars (items the Annual Investment Allowance never covers) ---
-  // A car emitting over 50g/km belongs in the special rate pool at 6%,
-  // which CTY does not model. Refusing is the only honest answer: the main
-  // pool would relieve it three times too fast.
+  // --- Cars: outside the AIA entirely (s38B CAA 2001); see D6 ---
   if (ca.boughtCarOverFiftyGrams) {
     err(
       "capitalAllowances.boughtCarOverFiftyGrams",
@@ -249,8 +246,8 @@ export function validate(input: ReturnInput): Finding[] {
     );
   }
   if (zeroEmissionCars > 0) {
-    // HMRC rejects the first-year allowance box outright once the return
-    // period starts after the relief ended (rule 9388, box 726).
+    // HMRC rejects box 726 outright once the period starts after the
+    // relief ended (rule 9388), so this is an error, not a warning.
     const fyaClosed = (() => {
       try {
         return parseISO(c.periodStart) > parseISO(ZERO_EMISSION_CAR_FYA_LAST_DAY);
@@ -500,13 +497,9 @@ export function validate(input: ReturnInput): Finding[] {
         "depreciation is the writing-down of assets the company holds. Check both figures.",
     );
   }
-  // ATED. A company holding a UK dwelling worth over £500,000 is inside the
-  // Annual Tax on Enveloped Dwellings and must file an ATED return every
-  // year, whether or not it lets the place out — and relief has to be
-  // claimed on that return, so silence costs real money. There is no
-  // derivable trigger: FRS 105 carries property at cost, so a dwelling
-  // bought for £150,000 and now worth £600,000 shows as £150,000 here.
-  // Hence the question, and a warning on yes.
+  // ATED reaches ordinary trading companies, and no figure on an FRS 105
+  // balance sheet can find them — hence a question rather than a threshold
+  // (D7). A warning: the CT600 is right, it is just silent about ATED.
   if (input.balanceSheet.ownsResidentialProperty) {
     warn(
       "balanceSheet.ownsResidentialProperty",

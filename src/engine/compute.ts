@@ -307,18 +307,14 @@ export function compute(input: ReturnInput): Computation {
       slices.reduce((acc, s) => acc + fyParams(s.fy).aiaCap * (s.days / periodDays), 0),
   );
   const aiaClaimed = Math.min(ca.additionsQualifyingForAIA, aiaCap);
-  // Cars are outside the AIA (s38B CAA 2001). A new, unused zero-emission
-  // car gets a 100% first-year allowance and never touches the pool; any
-  // other car CTY accepts (50g/km or less, or a second-hand electric one)
-  // joins the main pool with no first-year relief at all.
+  // Cars never get the AIA (s38B CAA 2001): a new zero-emission one takes a
+  // 100% FYA and skips the pool, any other joins the pool with no FYA.
   const zeroEmissionCarFyaClaimed = ca.zeroEmissionCarAdditions ?? 0;
   const additionsToPool =
     ca.additionsQualifyingForAIA - aiaClaimed + (ca.carAdditionsToMainPool ?? 0);
   const poolBeforeWda = ca.mainPoolBroughtForward + additionsToPool - ca.disposalProceeds;
   const balancingCharge = poolBeforeWda < 0 ? -poolBeforeWda : 0;
-  // The WDA rate is weighted across FY slices for the same reason the AIA
-  // cap above is: a period straddling a rate change gets a hybrid rate
-  // rather than whichever rate happened to apply on its first day.
+  // Weighted across FY slices for the same reason the AIA cap above is.
   const wdaRate = slices.reduce(
     (acc, s) => acc + fyParams(s.fy).mainPoolWdaRate * (s.days / periodDays),
     0,

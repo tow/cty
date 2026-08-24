@@ -267,9 +267,8 @@ export function buildCT600(
                   : undefined,
               )
             : undefined,
-          // Box 726. Schema order puts ZeroEmissionsCars after the main
-          // pool, and HMRC rejects the element for a period starting on or
-          // after 1 April 2026 (a_F252.0) — refusals.ts blocks that first.
+          // Box 726, after the main pool per schema order. HMRC rejects it
+          // for a period starting on or after 1 April 2026 (a_F252.0).
           comp.zeroEmissionCarFyaClaimed > 0
             ? ct(
                 "ZeroEmissionsCars",
