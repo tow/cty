@@ -126,9 +126,9 @@ A ladder, cheapest first, each rung gating the next:
 
 1. **IRmark vectors** — the ported implementation reproduces HMRC's published test vectors byte-for-byte
 2. **Tax engine** — property-based tests plus worked examples cross-checked against HMRC's marginal relief calculator
-3. **Schema validity in CI** — generated CT600s validate against the XSD; generated iXBRL validates clean in Arelle, across a corpus of edge cases (first year, no comparatives, straddling period, nil boxes)
+3. **iXBRL qualification in CI** — four committed inputs generate four accounts and five computations documents, covering the four accounts branch states and ordinary/long topology. A committed certificate maps all 256 observed structural/value obligations to witnesses and requires `uncovered: []`; parsed core facts reconcile to engine/input values and long-period identities. All nine validate offline in Arelle 2.37.75 with `validate/UK` and explicit accounts/computation classification. Temporary wrong-concept, wrong-context, wrong-dimension, missing-mandatory-fact and inconsistent-duplicate mutations prove the oracle rejects applicable invalidity classes; they are controls, not extra corpus documents. This set is exhaustive for the reviewed finite Arelle-observable model, not for tax arithmetic.
 4. **Business rules** — the in-app rule checks agree with the technical pack's rule set
-5. **The document corpus** — thousands of randomised returns generated, prepared, and put through the CT600 schema and HMRC's Schematron business rules on every CI run (`src/testing/corpus.ts`, `src/docs/corpus.test.ts`)
+5. **The filing document corpus** — keep this separate from iXBRL qualification. The target PR gate is a committed coverage-derived filing set plus permanent exact regressions, run through the CT600 XSD, independent IRmark check and HMRC Schematron rules. Rotating random exploration moves to nightly/manual execution (5,000 accepted inputs or ten minutes) and promotes failures into permanent regressions. The current 2,000-case rotating PR run is an interim runtime choice, not a coverage guarantee (`src/testing/corpus.ts`, `src/docs/corpus.test.ts`, `plan-test-corpora.md`).
 6. **TPVS** — full submissions accepted by the test service, including SDST's recognition scenarios
 7. **Test-in-Live** — real credentials, production validation, no filing
 8. **A real filing** — the pilot user
@@ -143,6 +143,14 @@ rounds to nearest, a box omitted when its value was zero, and a relief window of
 by one day. Four were found only when a generated document met a real validator,
 and the fifth was actively asserted as correct by a hand-written unit test,
 because the test and the code shared one misunderstanding.
+
+**Why rungs 3 and 5 remain separate.** Arelle checks concepts, contexts,
+dimensions and taxonomy relationships in the accounts/computations; it does
+not prove CT600 filing logic or intended fact values. Conversely, XSD,
+Schematron and IRmark validation of the submitted package do not inspect the
+base64-encoded iXBRL facts. The two corpora therefore have different coverage
+ledgers, regression rules and size arguments. See `plan-test-corpora.md` for
+the implementation sequence and the four-input/nine-document proof.
 
 The lesson generalises past this codebase: **a fixture you wrote cannot test an
 assumption you did not know you were making.** Only an oracle you did not write

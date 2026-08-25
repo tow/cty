@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compute } from "../engine/compute.ts";
-import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { buildAccounts } from "./accounts.ts";
 import { buildComputations } from "./computations.ts";
 import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
+import coverageCertificate from "../testing/ixbrl-coverage-certificate.json";
+import {
+  buildCoverageCertificate,
+  buildQualificationDocuments,
+  observeFacts,
+  type IxbrlCoverageCertificate,
+  type IxbrlQualificationCase,
+  type IxbrlQualificationDocument,
+} from "../testing/ixbrlQualification.ts";
 
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
@@ -102,63 +110,10 @@ describe("iXBRL documents", () => {
   });
 });
 
-interface QualificationCase {
-  id: string;
-  priorComparatives: "absent" | "present";
-  calledUpCapitalNotPaid: "absent" | "present";
-  topology: "ordinary" | "long";
-  input: ReturnInput;
-}
-
-interface QualificationDocument {
-  caseId: string;
-  type: "accounts" | "computation";
-  name: string;
-  html: string;
-}
-
-const cases = qualification.cases as QualificationCase[];
-
-function qualificationDocuments(): QualificationDocument[] {
-  return cases.flatMap(({ id, input }) => {
-    if (isLongPeriod(input)) {
-      const result = computeLongPeriod(input);
-      return [
-        {
-          caseId: id,
-          type: "accounts" as const,
-          name: `${id}-accounts.html`,
-          html: buildAccounts(input, result.combined),
-        },
-        ...result.parts.map((part, index) => ({
-          caseId: id,
-          type: "computation" as const,
-          name: `${id}-computation-ap${index + 1}.html`,
-          html: buildComputations(part.input, part.computation),
-        })),
-      ];
-    }
-
-    const result = compute(input);
-    return [
-      {
-        caseId: id,
-        type: "accounts" as const,
-        name: `${id}-accounts.html`,
-        html: buildAccounts(input, result),
-      },
-      {
-        caseId: id,
-        type: "computation" as const,
-        name: `${id}-computation.html`,
-        html: buildComputations(input, result),
-      },
-    ];
-  });
-}
+const cases = qualification.cases as IxbrlQualificationCase[];
 
 describe("iXBRL qualification corpus", () => {
-  const documents = qualificationDocuments();
+  const documents = buildQualificationDocuments(cases);
 
   it("commits all four accounts states and the ordinary/long topologies", () => {
     expect(cases).toHaveLength(qualification.expected.inputs);
@@ -175,6 +130,56 @@ describe("iXBRL qualification corpus", () => {
       qualification.expected.computations,
     );
     expect(documents).toHaveLength(qualification.expected.documents);
+  });
+
+  it("matches the reviewed zero-uncovered obligation certificate", () => {
+    const actual = buildCoverageCertificate(cases, documents);
+    expect(actual.uncovered).toEqual([]);
+    expect(actual.obligationCount).toBeGreaterThan(0);
+    expect(actual).toEqual(coverageCertificate as IxbrlCoverageCertificate);
+  });
+
+  it("reconciles core facts to the engine and long-period parts", () => {
+    const fact = (document: IxbrlQualificationDocument, concept: string, contextId?: string) => {
+      const matches = observeFacts(document.html).filter(
+        (candidate) => candidate.concept === concept && (!contextId || candidate.contextId === contextId),
+      );
+      expect(matches, `${document.name}: ${concept}@${contextId ?? "*"}`).toHaveLength(1);
+      return matches[0]!.value;
+    };
+    const pounds = (pence: number) => Math.round(pence / 100);
+
+    for (const document of documents) {
+      expect(fact(document, document.type === "accounts" ? "uk-bus:EntityCurrentLegalOrRegisteredName" : "ct-comp:CompanyName"))
+        .toBe(document.input.company.name);
+      if (document.type === "accounts") {
+        expect(fact(document, "uk-core:TurnoverRevenue", "period")).toBe(pounds(document.computation.turnover));
+        expect(fact(document, "uk-core:ProfitLoss", "period")).toBe(pounds(document.computation.profitAfterTax));
+        expect(fact(document, "uk-core:NetAssetsLiabilities", "end")).toBe(
+          pounds(
+            document.input.balanceSheet.current.fixedAssets
+              + document.input.balanceSheet.current.debtors
+              + document.input.balanceSheet.current.cashAtBankAndInHand
+              + (document.input.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0)
+              - document.input.balanceSheet.current.creditorsDueWithinOneYear
+              - document.input.balanceSheet.current.creditorsDueAfterOneYear,
+          ),
+        );
+      } else {
+        expect(fact(document, "ct-comp:TaxPayable")).toBe(pounds(document.computation.totalTaxPayable));
+        expect(fact(document, "ct-comp:TotalProfitsChargeableToCorporationTax")).toBe(
+          pounds(document.computation.taxableTotalProfits),
+        );
+      }
+    }
+
+    const longAccounts = documents.find((document) => document.topology === "long")!;
+    const longParts = documents.filter((document) => document.caseId === longAccounts.caseId && document.type === "computation");
+    expect(longParts).toHaveLength(2);
+    expect(longParts.reduce((sum, part) => sum + part.computation.turnover, 0)).toBe(longAccounts.computation.turnover);
+    expect(longParts.reduce((sum, part) => sum + part.computation.totalTaxPayable, 0)).toBe(
+      longAccounts.computation.totalTaxPayable,
+    );
   });
 
   it("uses profit concepts only for profits and the loss concept for losses", () => {
@@ -200,53 +205,57 @@ const ARELLE = process.env["ARELLE_PYTHON"] ?? "python3";
 
 describe("Arelle UK qualification", () => {
   const dir = mkdtempSync(join(tmpdir(), "ixbrl-qualification-"));
-  const documents = qualificationDocuments();
+  const documents = buildQualificationDocuments(cases);
 
-  function arelleMessages(batch: QualificationDocument[]): string {
-    const messages: string[] = [];
+  function runArelleBatch(batch: IxbrlQualificationDocument[]): { status: number | null; output: string } {
+    expect(batch.length).toBeGreaterThan(0);
+    expect(new Set(batch.map((document) => document.type)).size).toBe(1);
+    const files: string[] = [];
     for (const document of batch) {
       const file = join(dir, document.name);
       writeFileSync(file, document.html);
-      const out = execFileSync(
-        ARELLE,
-        [
-          "-m",
-          "arelle.CntlrCmdLine",
-          "--file",
-          file,
-          "--validate",
-          "--plugins=validate/UK",
-          "--disclosureSystem=hmrc",
-          `--parameters=type=${document.type}`,
-          "--logLevel=warning",
-          "--logFormat=%(levelname)s|%(messageCode)s|%(message)s",
-          "--internetRecheck=never",
-        ],
-        { timeout: 300_000, encoding: "utf8" },
-      );
-      if (out.trim()) messages.push(`${document.caseId}: ${out.trim()}`);
+      files.push(file);
     }
-    return messages.join("\n");
+    const result = spawnSync(
+      ARELLE,
+      [join(process.cwd(), "scripts/arelle-batch.py"), "--type", batch[0]!.type, ...files],
+      { timeout: 600_000, encoding: "utf8" },
+    );
+    return {
+      status: result.status,
+      output: [result.stdout, result.stderr].filter(Boolean).join("\n").trim(),
+    };
   }
 
   it("validates all four accounts with an explicit accounts classification", { timeout: 600_000 }, () => {
-    expect(arelleMessages(documents.filter((d) => d.type === "accounts"))).toBe("");
+    expect(runArelleBatch(documents.filter((d) => d.type === "accounts"))).toEqual({ status: 0, output: "" });
   });
 
   it("validates all five computations with an explicit computation classification", { timeout: 600_000 }, () => {
-    expect(arelleMessages(documents.filter((d) => d.type === "computation"))).toBe("");
+    expect(runArelleBatch(documents.filter((d) => d.type === "computation"))).toEqual({ status: 0, output: "" });
   });
 
-  it("proves the runner rejects a bad taxonomy concept", { timeout: 300_000 }, () => {
-    const source = documents.find((d) => d.type === "accounts")!;
-    const broken = {
-      ...source,
-      name: "negative-control-accounts.html",
-      html: source.html.replace(
-        'name="uk-core:TurnoverRevenue"',
-        'name="uk-core:DefinitelyNotAConcept"',
-      ),
+  it("rejects concept, context, dimension, mandatory-fact and duplicate mutations", { timeout: 600_000 }, () => {
+    const accounts = documents.find((d) => d.type === "accounts")!;
+    const computation = documents.find((d) => d.type === "computation")!;
+    const mutateFact = (html: string, concept: string, mutation: (fact: string) => string) => {
+      const pattern = new RegExp(`<ix:(?:nonFraction|nonNumeric)\\b[^>]*name="${concept}"[^>]*>[\\s\\S]*?<\\/ix:(?:nonFraction|nonNumeric)>`);
+      const found = html.match(pattern)?.[0];
+      expect(found, concept).toBeTruthy();
+      return html.replace(found!, mutation(found!));
     };
-    expect(arelleMessages([broken])).toMatch(/missingReferences|DefinitelyNotAConcept/);
+    const controls: IxbrlQualificationDocument[] = [
+      { ...accounts, name: "mutation-bad-concept.html", html: accounts.html.replace("uk-core:TurnoverRevenue", "uk-core:DefinitelyNotAConcept") },
+      { ...accounts, name: "mutation-wrong-context.html", html: mutateFact(accounts.html, "uk-core:TurnoverRevenue", (value) => value.replace('contextRef="period"', 'contextRef="end"')) },
+      { ...accounts, name: "mutation-duplicate.html", html: mutateFact(accounts.html, "uk-core:TurnoverRevenue", (value) => `${value}${value.replace(/>[\d,]+</, ">999999999<")}`) },
+      { ...accounts, name: "mutation-missing-mandatory.html", html: mutateFact(accounts.html, "uk-bus:EntityCurrentLegalOrRegisteredName", () => "") },
+      { ...computation, name: "mutation-wrong-dimension.html", html: computation.html.replace("ct-comp:BusinessTypeDimension\">ct-comp:Trade", "ct-comp:BusinessTypeDimension\">ct-comp:Company") },
+    ];
+    for (const type of ["accounts", "computation"] as const) {
+      const batch = controls.filter((control) => control.type === type);
+      const result = runArelleBatch(batch);
+      expect(result.status, result.output).toBe(1);
+      for (const control of batch) expect(result.output).toContain(control.name);
+    }
   });
 });

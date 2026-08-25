@@ -27,21 +27,18 @@ This section records the rationale and coverage requirements; that plan owns
 the final file layout, CI topology, failure-promotion workflow and delivery
 gates.
 
-The document tests are two corpora with different jobs. They may share the
-same valid `ReturnInput` generator, but they must remain separate test jobs,
-use separate oracles, keep separate coverage ledgers, and make separate
-claims. A larger Arelle run does not strengthen the filing-logic claim;
-passing HMRC's CT600 rules does not say that either iXBRL attachment is
-taxonomy-valid.
+The remaining document-test work described here is the filing corpus. Its
+delivered counterpart and maintenance contract are recorded in
+`plan-test-corpora.md`, not retained as open work here.
 
-Both items below come out of 24 August 2026, when six defects were found
+The filing-corpus item below comes out of 24 August 2026, when six defects were found
 between the computed pence and the whole-pound boxes (plan §3.9 rung 5
 records why that layer was blind). They are about the reach and honesty of
 the testing, not about a known wrong answer.
 
-### 7. Build and measure both document corpora explicitly
+### 7. Build and measure the filing document corpus explicitly
 
-#### Corpus A — filing logic and the submitted CT600 package (exists)
+#### Filing logic and the submitted CT600 package (exists)
 
 **[verified]** `src/docs/corpus.test.ts` generates accepted returns, runs
 each through `prepare()`, and validates every resulting CT600 against the
@@ -119,121 +116,6 @@ used as the release gate. Schematron costs roughly 7.8s to compile plus
 ten cores, so exploration depth can be set from the CI time budget. A local
 full exploration run is `CORPUS_SIZE=5000 CORPUS_SEED=7
 IRMARK_ORACLE=<python-with-lxml> npx vitest run src/docs/corpus.test.ts`.
-
-#### Corpus B — accounts and computations iXBRL (to build)
-
-**[verified]** `src/docs/ixbrl.test.ts` currently runs Arelle over seven
-hand-written documents. `src/docs/corpus.test.ts` calls `prepare()`, so the
-iXBRL is built, but the test writes and examines only `part.ct600Xml` and
-`part.submissionXml`; Arelle never sees the generated attachments. This is
-the same blind layer in which `LossesCarriedBack` was put in the company
-context although the taxonomy requires the UK trade hypercube.
-
-Arelle is the external oracle for facts that the CT600 validators cannot
-see: taxonomy concept availability, mandatory facts, period and instant
-contexts, explicit and typed dimensions, definition-linkbase relationships,
-and taxonomy entry-point compatibility. The current accounts and computations
-DTSes contain no calculation and no XBRL Formula relationships; a taxonomy
-upgrade adding either must expand the coverage contract. ChRIS errors already
-recorded in the generators show the risk: 3312 for missing mandatory report
-metadata (`docs/accounts.ts:36`) and 3321 for a stale taxonomy vintage
-(`docs/computations.ts:31`). Arelle does not prove the tax arithmetic or
-that a fact carries the intended value, so retain targeted assertions that
-generated facts reconcile to `ReturnInput`/`Computation` and that company,
-period and long-period part identities agree across the filing package.
-
-The iXBRL selection must be deliberate rather than a second copy of the
-2,000-return random sample. Generate enough accepted returns to cover:
-
-- accounts with and without prior-year comparatives; positive, zero and
-  negative balance-sheet totals; called-up capital not paid absent and
-  present; zero and non-zero employee counts;
-- profit, loss and nil computations; other income absent and present; every
-  expense line absent and present and every disallowable-adjustment concept
-  emitted at least once;
-- AIA, writing-down allowance and balancing-charge paths; every loss and
-  donation fact; zero, partial and excess relief; associated-company and
-  all three tax-rate regions; one versus two financial-year blocks;
-- no loans versus an s455 charge, and ordinary versus long periods. A long
-  period must yield one whole-period accounts document and two independently
-  valid computations documents, while the filing corpus checks which return
-  carries the accounts attachment;
-- hostile and boundary text in company name, director name and principal
-  activity: XML metacharacters, non-ASCII, long allowed values and empty
-  values wherever the input contract permits them;
-- every emitted iXBRL concept, every distinct context signature
-  (period/instant plus explicit and typed dimensions), and both presence and
-  omission of every conditional fact block.
-
-**[analysed] The current iXBRL qualification size is four inputs producing
-nine documents: four accounts and five computations.** The inventory found 38
-accounts concepts (37 unconditional, one conditional), 66 computations
-concepts (23 unconditional, 43 conditional), nine fixed current accounts
-contexts plus three prior contexts, and seven computations context signatures.
-The accounts branch condition creates four reachable combinations of prior
-comparatives absent/present and called-up capital not paid absent/present,
-which proves a four-accounts lower bound. Making one of those four inputs long
-produces one accounts plus two computations; the other three inputs produce
-one of each, hence nine documents. A prototype observer recorded 227
-fact/context, branch, representation-class and topology obligations; a
-deterministic four-input set covered all 227, and all nine passed the same
-plain Arelle mode used by `src/docs/ixbrl.test.ts`.
-
-Implement that analysis rather than retaining a magic number: give every
-conditional emission site a stable ID, commit the four exact inputs and a
-certificate mapping all obligations to witnesses, and fail CI unless it still
-reports `uncovered: []`. Mutations cover wrong concepts, contexts, dimensions,
-mandatory facts and duplicates. A calculation/Formula mutation becomes
-required only if a loaded DTS introduces that relationship. If emitter or
-taxonomy changes alter the obligation universe, regenerate and allow the
-four-input/nine-document count to grow.
-
-This is exhaustive for the finite output shapes Arelle can distinguish, not
-for tax arithmetic. For example, enumeration found six capital-allowance
-state vectors and 17 loss-relief state vectors, but the loaded DTS does not
-turn their Cartesian product into distinct validation paths. Engine property
-tests, reconciliation and Corpus A own those numeric combinations. Random
-numeric exploration remains necessary for Corpus A, not Corpus B.
-
-The qualification runner now enables Arelle's `validate/UK` plug-in and passes
-`type=accounts` or `type=computation` explicitly. The override matters: the
-plug-in auto-detects computations using an obsolete namespace and otherwise
-misclassifies the 2024 computation taxonomy as accounts, causing a spurious
-JFCVC 3312. With explicit classification, the accounts and profitable
-computations passed; HMRC.5.3 on the loss documents exposed a real emitter
-defect, a negative intermediate tagged as the company-level trading-profit
-concept. That tagging is now corrected and all nine documents are the CI gate.
-The plug-in still implements older JFCVC 4.0 metadata, so it supplements rather
-than replaces TPVS/ChRIS.
-
-The iXBRL ledger records input-state pairs, concepts emitted, context and
-dimension signatures, conditional blocks, document counts by type, and
-Arelle result. Filing regressions remain additive. A new iXBRL validity failure
-instead proves the exhaustive model incomplete: add the obligation and
-regenerate its qualification witnesses. Keep a focused emitter or
-reconciliation regression for provenance where useful, but do not let Arelle
-documents accumulate outside the exhaustive manifest.
-
-Three enabling steps, cheapest first:
-
-- **Cache the taxonomy in CI.** Each document currently refetches the FRC
-  and HMRC schemas over the network, which is most of the ~10s per document
-  and the reason these tests carry 300s timeouts. Cache Arelle's directory,
-  keyed on the taxonomy versions in `docs/computations.ts` and
-  `docs/accounts.ts`.
-- **Vendor the taxonomies and validate offline.** Package the FRC and HMRC
-  taxonomies for Arelle (`--packages`). Plan §5 already requires them to ship
-  with the release, and offline validation removes network availability from
-  the test result.
-- **Batch the validation**, mirroring `scripts/schematron-batch.py`: reuse
-  one Arelle controller, model manager and loaded taxonomy across the whole
-  selected set.
-
-Corpus B is now mandatory: `ARELLE_PYTHON` only selects a non-default Python
-interpreter, and the suite fails if Arelle or the UK plug-in is unavailable.
-Keep the filing and iXBRL corpora as separate jobs so their runtimes, failures
-and coverage claims remain visible; caching, vendoring and controller reuse
-are performance work, not conditions for whether validation runs.
 
 ---
 

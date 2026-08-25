@@ -7,6 +7,7 @@
   "license": "GPL-3.0-only",
   "scripts": {
     "test": "vitest run",
+    "ixbrl:certificate": "node --experimental-strip-types scripts/gen-ixbrl-certificate.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "build": "vite build",

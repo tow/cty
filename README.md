@@ -135,9 +135,12 @@ npm install && npm test   # includes the mandatory nine-document Arelle UK quali
 npx tauri dev             # run the app
 ```
 
-The iXBRL gate validates nine committed qualification documents and then
-checks that Arelle rejects one temporary mutated copy. The mutation is a
-runner negative control, not a tenth corpus document.
+The iXBRL gate validates nine committed qualification documents, checks the
+committed 256-obligation zero-uncovered certificate and reconciles core facts
+to engine results. It also checks that Arelle rejects temporary concept,
+context, dimension, mandatory-fact and duplicate mutations. Those mutations
+are runner controls, not additional corpus documents. CI seeds the reviewed
+taxonomy closure from `vendor/arelle/taxonomy-cache.tgz` and runs offline.
 
 To submit against HMRC's developer test service (TPVS) rather than live,
 build with the `tpvs` cargo feature — the endpoint is a compile-time

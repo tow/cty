@@ -5,6 +5,40 @@ This is the implementation plan for the two document corpora described in
 qualification suites, permanent regression inputs and a separate exploration
 loop.
 
+## Current implementation status (26 August 2026)
+
+The iXBRL qualification work is complete:
+
+- `src/testing/ixbrl-qualification.json` commits the analysed four exact
+  inputs;
+- `src/docs/ixbrl.test.ts` generates exactly four accounts and five
+  computations documents, including the long-period topology, and asserts
+  the four accounts branch combinations;
+- all nine are mandatory in the ordinary test command and run through
+  Arelle 2.37.75 with `validate/UK`, explicit `type=accounts` or
+  `type=computation`, and warning-and-higher structured logging;
+- `src/testing/ixbrl-coverage-certificate.json` commits 256 observed
+  concept/context, optionality, representation, branch and topology
+  obligations, maps every obligation to a witness and asserts
+  `uncovered: []`; `npm run ixbrl:certificate` regenerates it;
+- temporary wrong-concept, wrong-context, wrong-dimension, missing-mandatory-
+  fact and inconsistent-duplicate mutations prove that the oracle rejects
+  every applicable invalidity class. They are controls, not corpus documents;
+- facts are parsed back from the generated documents and reconciled to engine
+  results, balance-sheet inputs and whole-period/long-period-part identities;
+- the HMRC.5.3 defect found by the plug-in is fixed: a negative intermediate
+  is no longer tagged as company-level adjusted trading profit;
+- `scripts/arelle-batch.py` warms once and validates the remaining independent
+  documents concurrently; the full valid and mutation suite takes about 73
+  seconds on the development machine;
+- CI has a separate mandatory `ixbrl-corpus` job, caches Arelle's taxonomy
+  directory, seeds it from the reviewed 3.1 MB vendored closure and validates
+  offline. Arelle 2.37.75 and `tinycss2` 1.4.0 remain pinned.
+
+No iXBRL corpus implementation remains open. The filing qualification,
+regression and exploration restructuring is still open; the later phases
+retain the completed iXBRL record so its maintenance contract is not lost.
+
 ## 1. Final state
 
 Four collections exist, with one shared case format:
@@ -85,7 +119,7 @@ target:
   two computations documents; the three ordinary inputs each produce one of
   each. The lower bound is consequently four inputs and nine documents.
 
-An instrumented prototype observed 227 obligations across the fact/context
+The committed observer records 256 obligations across the fact/context
 signatures, optional present/absent states, value/text classes, four accounts
 branch combinations and ordinary/long topologies. Deterministic set cover found
 a four-input witness with `uncovered: []`, matching the lower bound. The first
@@ -392,18 +426,21 @@ Seed all already-recorded document-generation defects into `regressions/`
 during migration, even where a hand-written unit test also exists. This proves
 that the complete prepared document remains protected by the external oracle.
 
-## 7. Arelle performance work
+## 7. Arelle performance work (completed)
 
-Complete this before making the exhaustive iXBRL qualification manifest a
-mandatory PR gate:
+The qualification manifest is a mandatory PR gate. CI caches the taxonomy
+directory using an entry-point/version key and also seeds the exact reviewed
+taxonomy closure from `vendor/arelle/taxonomy-cache.tgz`, permitting a cold
+offline run. `scripts/arelle-batch.py` warms the cache once and then validates
+the independent documents concurrently. It intentionally does not pass a
+pipe-separated document list to one controller: Arelle interprets that list as
+one inline document set rather than unrelated filings. The job fails if the
+interpreter, UK plug-in or any taxonomy resource is unavailable.
 
-1. cache Arelle's taxonomy cache in CI, keyed on the entry-point versions;
-2. vendor the HMRC/FRC taxonomies as Arelle packages and validate offline;
-3. add `scripts/arelle-batch.py`, reusing one controller, model manager and
-   loaded taxonomy instead of starting Arelle for each document;
-4. make the job fail if Arelle is unavailable or zero documents were checked;
-5. preserve one deliberately invalid document as a negative control;
-6. shard the fixed set only if batching cannot keep the job below five minutes.
+Five mutation controls cover bad concepts, contexts and dimensions, a missing
+FRS mandatory fact, and inconsistent duplicate facts. The complete suite is
+below the two-minute target locally and the five-minute CI hard ceiling; shard
+only if future taxonomy growth breaks that ceiling.
 
 Do not reduce structural coverage to meet the runtime budget. Optimize or
 parallelize the oracle first.
@@ -445,18 +482,22 @@ Gate: identical commits run identical case IDs; all required filing
 obligations pass; the negative controls fail when expected; wall time is at
 most two minutes.
 
-### Phase 4 — fixed iXBRL qualification
+### Phase 4 — fixed iXBRL qualification (completed 26 August 2026)
 
-- Cache, vendor and batch Arelle.
-- Add fact/context observation and reconciliation checks.
-- Inventory every iXBRL emission site and define the finite structural/value
-  equivalence model.
-- Encode and review the analysed dependency graph, exhaust every component
-  state and run the mutation controls.
-- Commit the four-input/nine-document iXBRL qualification manifest and its
-  zero-uncovered coverage certificate; make regeneration prove the same lower
-  bound or explain the coverage-contract change.
-- Add the separate mandatory PR job.
+- commit the four exact inputs and generate the four-account/five-computation
+  qualification set deterministically;
+- assert all four accounts branch combinations and ordinary/long topology;
+- make all nine documents mandatory under Arelle `validate/UK`, with explicit
+  document classification and pinned dependencies;
+- add the wrong-concept negative control and fix the HMRC.5.3 profit/loss
+  tagging defect it helped expose;
+- generate and commit the 256-obligation zero-uncovered certificate, with a
+  deterministic regeneration command and witness mapping;
+- reconcile parsed facts to engine/input values and long-period identities;
+- add wrong-context, wrong-dimension, missing-mandatory-fact and inconsistent-
+  duplicate mutation controls;
+- vendor and cache the taxonomy closure, validate offline, batch/parallelize
+  independent documents and move the gate to its own `ixbrl-corpus` PR job.
 
 Gate: every reachable Arelle-observable state of every iXBRL dependency
 component has a PR witness, every applicable mutation control is detected, all

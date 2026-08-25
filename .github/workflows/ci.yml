@@ -15,14 +15,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install validation oracles
-        # Pin the external oracle and its UK plug-in dependency. Arelle's UK
-        # validator imports tinycss2, but arelle-release does not declare it.
-        run: pip install lxml arelle-release==2.37.75 tinycss2==1.4.0
+      - name: Install validation oracle
+        run: pip install lxml
       - run: npm ci
       - run: npx tsc --noEmit
-      - name: Tests (incl. IRmark, CT600 XSD and 9-document Arelle UK qualification)
-        run: IRMARK_ORACLE=python ARELLE_PYTHON=python npx vitest run
+      - name: Tests (incl. IRmark and CT600 XSD; iXBRL has its own mandatory job)
+        run: IRMARK_ORACLE=python npx vitest run --exclude src/docs/ixbrl.test.ts
       # A far larger randomised document corpus than the default 300 the
       # normal test run uses. Every defect found on 2026-08-24 lived between
       # the computed pence and the whole-pound boxes, where only a generated
@@ -34,6 +32,31 @@ jobs:
       - name: Rust core tests
         run: cargo test --lib
         working-directory: src-tauri
+
+  ixbrl-corpus:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache pinned FRC and HMRC taxonomy downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/Arelle
+          key: arelle-${{ runner.os }}-2.37.75-frs102-2023-ctcomp-2024
+      - name: Seed the pinned taxonomy cache
+        run: mkdir -p ~/Library/Caches/Arelle && tar -xzf vendor/arelle/taxonomy-cache.tgz -C ~/Library/Caches/Arelle
+      - name: Install pinned Arelle UK oracle
+        # Arelle's UK validator imports tinycss2 but arelle-release does not
+        # currently declare it, so both versions are explicit here.
+        run: pip install arelle-release==2.37.75 tinycss2==1.4.0
+      - run: npm ci
+      - name: Exhaustive 4-input / 9-document iXBRL qualification
+        run: ARELLE_PYTHON=python ARELLE_OFFLINE=1 ARELLE_CACHE_DIR=$HOME/Library/Caches/Arelle npx vitest run src/docs/ixbrl.test.ts
 
   build:
     strategy:
