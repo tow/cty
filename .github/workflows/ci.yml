@@ -16,10 +16,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install validation oracles
-        run: pip install lxml arelle-release
+        # Pin the external oracle and its UK plug-in dependency. Arelle's UK
+        # validator imports tinycss2, but arelle-release does not declare it.
+        run: pip install lxml arelle-release==2.37.75 tinycss2==1.4.0
       - run: npm ci
       - run: npx tsc --noEmit
-      - name: Tests (incl. IRmark oracle, CT600 XSD, Arelle validation)
+      - name: Tests (incl. IRmark, CT600 XSD and 9-document Arelle UK qualification)
         run: IRMARK_ORACLE=python ARELLE_PYTHON=python npx vitest run
       # A far larger randomised document corpus than the default 300 the
       # normal test run uses. Every defect found on 2026-08-24 lived between

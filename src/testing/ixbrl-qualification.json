@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "expected": {
+    "inputs": 4,
+    "accounts": 4,
+    "computations": 5,
+    "documents": 9
+  },
+  "cases": [
+    {
+      "id": "ixbrl-prior-paid-hostile",
+      "priorComparatives": "present",
+      "calledUpCapitalNotPaid": "present",
+      "topology": "ordinary",
+      "input": {
+        "schemaVersion": 2,
+        "company": {
+          "name": "A&B <C> “Café” 3297 Ltd",
+          "registrationNumber": "12345678",
+          "utr": "1234567890",
+          "periodStart": "2024-03-17",
+          "periodEnd": "2024-10-01",
+          "associatedCompanies": 1,
+          "directorName": "Zoë & O'Neil 3297",
+          "averageEmployees": 10,
+          "principalActivity": "R&D <software> & services — 3297"
+        },
+        "income": {
+          "turnover": 43678859,
+          "otherIncome": 379700
+        },
+        "expenses": {
+          "costOfSales": {
+            "total": 13297,
+            "disallowable": 4432
+          },
+          "staffCosts": {
+            "total": 13328,
+            "disallowable": 4442
+          },
+          "premisesCosts": {
+            "total": 13359,
+            "disallowable": 4453
+          },
+          "repairsAndMaintenance": {
+            "total": 13390,
+            "disallowable": 4463
+          },
+          "generalAdmin": {
+            "total": 13421,
+            "disallowable": 4473
+          },
+          "motorAndTravel": {
+            "total": 13452,
+            "disallowable": 4484
+          },
+          "advertising": {
+            "total": 13483,
+            "disallowable": 4494
+          },
+          "legalAndProfessional": {
+            "total": 13514,
+            "disallowable": 4504
+          },
+          "bankChargesAndInterest": {
+            "total": 13545,
+            "disallowable": 4515
+          },
+          "depreciationAndDisposalLosses": 25050,
+          "otherExpenses": {
+            "total": 13576,
+            "disallowable": 4525
+          }
+        },
+        "capitalAllowances": {
+          "mainPoolBroughtForward": 2051700,
+          "additionsQualifyingForAIA": 3053223,
+          "disposalProceeds": 3782600
+        },
+        "losses": {
+          "broughtForward": 15,
+          "claimAgainstSamePeriod": true
+        },
+        "donations": {
+          "charitable": 1000,
+          "grassrootsBody": 214500,
+          "grassrootsDirect": 726500
+        },
+        "participatorLoans": {
+          "repaidBeforePeriodEnd": false,
+          "loans": [
+            {
+              "name": "Participator 1",
+              "amount": 886900
+            },
+            {
+              "name": "Participator 2",
+              "amount": 2369525
+            }
+          ],
+          "repayments": [
+            {
+              "name": "Participator 1",
+              "amount": 292677,
+              "date": "2025-03-26",
+              "releasedOrWrittenOff": true
+            }
+          ],
+          "outstandingFromEarlierPeriods": 0
+        },
+        "dividendsPaid": 0,
+        "balanceSheet": {
+          "current": {
+            "calledUpShareCapitalNotPaid": 100,
+            "fixedAssets": 7919702,
+            "debtors": 6854000,
+            "cashAtBankAndInHand": 454025,
+            "creditorsDueWithinOneYear": 7664348,
+            "creditorsDueAfterOneYear": 4779188,
+            "calledUpShareCapital": 100,
+            "profitAndLossReserve": 2784191
+          },
+          "prior": {
+            "calledUpShareCapitalNotPaid": 100,
+            "fixedAssets": 0,
+            "debtors": 0,
+            "cashAtBankAndInHand": 100,
+            "creditorsDueWithinOneYear": 0,
+            "creditorsDueAfterOneYear": 0,
+            "calledUpShareCapital": 100,
+            "profitAndLossReserve": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "ixbrl-first-year-paid-carryback",
+      "priorComparatives": "absent",
+      "calledUpCapitalNotPaid": "absent",
+      "topology": "ordinary",
+      "input": {
+        "schemaVersion": 2,
+        "company": {
+          "name": "Corpus Testing Ltd",
+          "registrationNumber": "12345678",
+          "utr": "1234567890",
+          "periodStart": "2023-09-17",
+          "periodEnd": "2023-10-22",
+          "associatedCompanies": 0,
+          "directorName": "Jane Doe",
+          "averageEmployees": 8,
+          "principalActivity": "Software development"
+        },
+        "income": {
+          "turnover": 2347000,
+          "otherIncome": 49600
+        },
+        "expenses": {
+          "costOfSales": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "staffCosts": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "premisesCosts": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "repairsAndMaintenance": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "generalAdmin": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "motorAndTravel": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "advertising": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "legalAndProfessional": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "bankChargesAndInterest": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "depreciationAndDisposalLosses": 0,
+          "otherExpenses": {
+            "total": 0,
+            "disallowable": 0
+          }
+        },
+        "capitalAllowances": {
+          "mainPoolBroughtForward": 14771000,
+          "additionsQualifyingForAIA": 10402429,
+          "disposalProceeds": 2496300
+        },
+        "losses": {
+          "broughtForward": 0,
+          "claimAgainstSamePeriod": false,
+          "carryBack": {
+            "priorPeriodStart": "2022-09-17",
+            "priorPeriodEnd": "2023-09-16",
+            "priorTaxableProfits": 916300
+          }
+        },
+        "donations": {
+          "charitable": 0,
+          "grassrootsBody": 0,
+          "grassrootsDirect": 0
+        },
+        "repayment": {
+          "bankName": "Example Bank",
+          "sortCode": "123456",
+          "accountNumber": "12345678",
+          "accountName": "Corpus Testing Ltd"
+        },
+        "dividendsPaid": 2136600,
+        "balanceSheet": {
+          "current": {
+            "calledUpShareCapitalNotPaid": 0,
+            "fixedAssets": 8498265,
+            "debtors": 300,
+            "cashAtBankAndInHand": 5583100,
+            "creditorsDueWithinOneYear": 2,
+            "creditorsDueAfterOneYear": 12,
+            "calledUpShareCapital": 100,
+            "profitAndLossReserve": 14081551
+          }
+        }
+      }
+    },
+    {
+      "id": "ixbrl-first-year-unpaid-long-loss",
+      "priorComparatives": "absent",
+      "calledUpCapitalNotPaid": "present",
+      "topology": "long",
+      "input": {
+        "schemaVersion": 2,
+        "company": {
+          "name": "Corpus Testing Ltd",
+          "registrationNumber": "12345678",
+          "utr": "1234567890",
+          "periodStart": "2024-08-15",
+          "periodEnd": "2026-01-15",
+          "associatedCompanies": 3,
+          "directorName": "Jane Doe",
+          "averageEmployees": 10,
+          "principalActivity": "Software development"
+        },
+        "income": {
+          "turnover": 1400,
+          "otherIncome": 2991581
+        },
+        "expenses": {
+          "costOfSales": {
+            "total": 29006089,
+            "disallowable": 25815419
+          },
+          "staffCosts": {
+            "total": 4693801,
+            "disallowable": 844884
+          },
+          "premisesCosts": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "repairsAndMaintenance": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "generalAdmin": {
+            "total": 3319800,
+            "disallowable": 265584
+          },
+          "motorAndTravel": {
+            "total": 981947,
+            "disallowable": 756099
+          },
+          "advertising": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "legalAndProfessional": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "bankChargesAndInterest": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "depreciationAndDisposalLosses": 3537330,
+          "otherExpenses": {
+            "total": 1995310,
+            "disallowable": 658452
+          }
+        },
+        "capitalAllowances": {
+          "mainPoolBroughtForward": 2158700,
+          "additionsQualifyingForAIA": 10246500,
+          "disposalProceeds": 3307628,
+          "additionsInSecondPeriod": 0,
+          "disposalsInSecondPeriod": 0
+        },
+        "losses": {
+          "broughtForward": 0,
+          "claimAgainstSamePeriod": false
+        },
+        "donations": {
+          "charitable": 522500,
+          "grassrootsBody": 0,
+          "grassrootsDirect": 870195,
+          "charitableInSecondPeriod": 0,
+          "grassrootsBodyInSecondPeriod": 0,
+          "grassrootsDirectInSecondPeriod": 0
+        },
+        "dividendsPaid": 0,
+        "balanceSheet": {
+          "current": {
+            "calledUpShareCapitalNotPaid": 100,
+            "fixedAssets": 19999700,
+            "debtors": 1000,
+            "cashAtBankAndInHand": 14969537,
+            "creditorsDueWithinOneYear": 10085900,
+            "creditorsDueAfterOneYear": 5367558,
+            "calledUpShareCapital": 100,
+            "profitAndLossReserve": 19516779
+          }
+        }
+      }
+    },
+    {
+      "id": "ixbrl-prior-paid-loss",
+      "priorComparatives": "present",
+      "calledUpCapitalNotPaid": "absent",
+      "topology": "ordinary",
+      "input": {
+        "schemaVersion": 2,
+        "company": {
+          "name": "A&B <C> “Café” 0 Ltd",
+          "registrationNumber": "12345678",
+          "utr": "1234567890",
+          "periodStart": "2023-04-02",
+          "periodEnd": "2023-09-25",
+          "associatedCompanies": 2,
+          "directorName": "Zoë & O'Neil 0",
+          "averageEmployees": 9,
+          "principalActivity": "R&D <software> & services — 0"
+        },
+        "income": {
+          "turnover": 6,
+          "otherIncome": 0
+        },
+        "expenses": {
+          "costOfSales": {
+            "total": 39999995,
+            "disallowable": 1600000
+          },
+          "staffCosts": {
+            "total": 19999990,
+            "disallowable": 800000
+          },
+          "premisesCosts": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "repairsAndMaintenance": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "generalAdmin": {
+            "total": 4557763,
+            "disallowable": 45578
+          },
+          "motorAndTravel": {
+            "total": 1999999,
+            "disallowable": 1899999
+          },
+          "advertising": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "legalAndProfessional": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "bankChargesAndInterest": {
+            "total": 0,
+            "disallowable": 0
+          },
+          "depreciationAndDisposalLosses": 1411300,
+          "otherExpenses": {
+            "total": 3509900,
+            "disallowable": 3299306
+          }
+        },
+        "capitalAllowances": {
+          "mainPoolBroughtForward": 14998500,
+          "additionsQualifyingForAIA": 4449528,
+          "disposalProceeds": 6
+        },
+        "losses": {
+          "broughtForward": 0,
+          "claimAgainstSamePeriod": true
+        },
+        "donations": {
+          "charitable": 3813100,
+          "grassrootsBody": 658847,
+          "grassrootsDirect": 0
+        },
+        "participatorLoans": {
+          "repaidBeforePeriodEnd": true,
+          "loans": [],
+          "repayments": [],
+          "outstandingFromEarlierPeriods": 100
+        },
+        "dividendsPaid": 600,
+        "balanceSheet": {
+          "current": {
+            "calledUpShareCapitalNotPaid": 0,
+            "fixedAssets": 12374500,
+            "debtors": 1937900,
+            "cashAtBankAndInHand": 8121400,
+            "creditorsDueWithinOneYear": 11999996,
+            "creditorsDueAfterOneYear": 5148300,
+            "calledUpShareCapital": 467000,
+            "profitAndLossReserve": 4818504
+          },
+          "prior": {
+            "calledUpShareCapitalNotPaid": 0,
+            "fixedAssets": 0,
+            "debtors": 0,
+            "cashAtBankAndInHand": 467000,
+            "creditorsDueWithinOneYear": 0,
+            "creditorsDueAfterOneYear": 0,
+            "calledUpShareCapital": 467000,
+            "profitAndLossReserve": 0
+          }
+        }
+      }
+    }
+  ]
+}

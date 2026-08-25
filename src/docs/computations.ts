@@ -239,7 +239,6 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.nonTradeIncomeDeducted > 0
       ? line("Less: non-trade income", money("ct-comp:AdjustmentsOtherDeductions", "trade", comp.nonTradeIncomeDeducted))
       : "",
-    line("Adjusted trading profit before capital allowances", money("ct-comp:AdjustedTradingProfitOfThisPeriod", "company", comp.tradingProfitBeforeCapitalAllowances)),
     comp.aiaClaimed > 0
       ? line("Annual investment allowance", money("ct-comp:MainPoolAnnualInvestmentAllowance", "trade", comp.aiaClaimed))
       : "",
@@ -261,10 +260,37 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       ? line("Balancing charge", money("ct-comp:MainPoolBalancingCharges", "trade", comp.balancingCharge))
       : "",
     line("Main pool written down value carried forward", money("ct-comp:MainPoolWrittenDownValue", "trade-end", comp.mainPoolCarriedForward)),
+    comp.tradingProfit > 0
+      ? line(
+          "Adjusted profit for the period",
+          money("ct-comp:AdjustedProfitForThePeriod", "trade", comp.tradingProfit),
+        )
+      : "",
     comp.tradingLossArising > 0
       ? line("Adjusted trading loss of the period", money("ct-comp:AdjustedLossOfPeriod", "trade", comp.tradingLossArising))
       : "",
-    line("Net trading profits", money("ct-comp:NetTradingProfits", "company", comp.tradingProfit)),
+    // These are the company-level CT600 boxes, not intermediate trade
+    // arithmetic. In particular AdjustedTradingProfitOfThisPeriod is box
+    // 155: emitting the pre-capital-allowance result here used to create a
+    // negative "profit" fact for loss cases, which HMRC.5.3 correctly
+    // rejects. A single-trade return still carries both the trade-level
+    // adjusted result above and the company aggregate here.
+    comp.tradingProfit > 0
+      ? line(
+          "Adjusted trading profit of this period",
+          money(
+            "ct-comp:AdjustedTradingProfitOfThisPeriod",
+            "company",
+            comp.wholePounds.tradingProfit,
+          ),
+        )
+      : "",
+    comp.tradingProfit > 0
+      ? line(
+          "Net trading profits",
+          money("ct-comp:NetTradingProfits", "company", comp.wholePounds.netTradingProfits),
+        )
+      : "",
     comp.lossesUsedAgainstTrading > 0
       ? line(
           "Trading losses brought forward set against trading profits",

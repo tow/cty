@@ -128,9 +128,16 @@ shares its licence so their work and ours stay part of the same commons.
 ## Development
 
 ```sh
-npm install && npm test   # engine, IRmark, schema tests
+python3 -m venv .venv
+source .venv/bin/activate
+pip install lxml arelle-release==2.37.75 tinycss2==1.4.0
+npm install && npm test   # includes the mandatory nine-document Arelle UK qualification
 npx tauri dev             # run the app
 ```
+
+The iXBRL gate validates nine committed qualification documents and then
+checks that Arelle rejects one temporary mutated copy. The mutation is a
+runner negative control, not a tenth corpus document.
 
 To submit against HMRC's developer test service (TPVS) rather than live,
 build with the `tpvs` cargo feature — the endpoint is a compile-time
