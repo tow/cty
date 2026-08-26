@@ -1,8 +1,19 @@
 import { compute } from "../engine/compute.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import type { ReturnInput } from "../model/types.ts";
-import { buildAccounts } from "../docs/accounts.ts";
-import { buildComputations } from "../docs/computations.ts";
+import {
+  ACCOUNTS_IXBRL_CONTEXT_SITES,
+  ACCOUNTS_IXBRL_FACT_SITES,
+  ACCOUNTS_IXBRL_SCHEMA_REFS,
+  buildAccounts,
+} from "../docs/accounts.ts";
+import {
+  COMPUTATIONS_IXBRL_CONTEXT_SITES,
+  COMPUTATIONS_IXBRL_FACT_SITES,
+  COMPUTATIONS_IXBRL_SCHEMA_REFS,
+  buildComputations,
+} from "../docs/computations.ts";
+import type { IxbrlFactKind, IxbrlFactSite, IxbrlPresence } from "../docs/ixbrl.ts";
 
 export interface IxbrlQualificationCase {
   id: string;
@@ -23,13 +34,30 @@ export interface IxbrlQualificationDocument {
 }
 
 export interface IxbrlCoverageCertificate {
-  version: 1;
+  version: 2;
   obligationCount: number;
   uncovered: string[];
+  unknown: string[];
   inputCount: number;
   documentCount: number;
   accountsCount: number;
   computationsCount: number;
+  inventory: {
+    accounts: {
+      factSites: Record<string, IxbrlFactSite>;
+      contextSites: Record<string, { signature: string; presence: IxbrlPresence }>;
+      schemas: string[];
+      valueClasses: string[];
+      topologies: string[];
+    };
+    computation: {
+      factSites: Record<string, IxbrlFactSite>;
+      contextSites: Record<string, { signature: string; presence: IxbrlPresence }>;
+      schemas: string[];
+      valueClasses: string[];
+      topologies: string[];
+    };
+  };
   obligations: Record<string, string[]>;
 }
 
@@ -115,6 +143,10 @@ export interface ObservedFact {
   contextSignature: string;
   valueClass: string;
   value: number | string;
+  kind: IxbrlFactKind;
+  unitRef: string;
+  decimals: string;
+  format: string;
 }
 
 function decodeXmlText(value: string): string {
@@ -135,6 +167,16 @@ export function observeFacts(html: string): ObservedFact[] {
     const concept = attribute(attrs, "name");
     const contextId = attribute(attrs, "contextRef");
     const raw = match[3]!;
+    const unitRef = attribute(attrs, "unitRef");
+    const decimals = attribute(attrs, "decimals");
+    const format = attribute(attrs, "format");
+    const kind: IxbrlFactKind = match[1] === "nonNumeric"
+      ? "text"
+      : unitRef === "GBP"
+        ? "money"
+        : decimals === "2"
+          ? "percentage"
+          : "pure";
     let valueClass: string;
     let value: number | string;
     if (match[1] === "nonFraction") {
@@ -157,6 +199,10 @@ export function observeFacts(html: string): ObservedFact[] {
       contextSignature: contexts.get(contextId) ?? `missing:${contextId}`,
       valueClass,
       value,
+      kind,
+      unitRef,
+      decimals,
+      format,
     });
   }
   return facts;
@@ -166,55 +212,183 @@ function schemaRefs(html: string): string[] {
   return [...html.matchAll(/<link:schemaRef\b[^>]*xlink:href="([^"]+)"/g)].map((m) => m[1]!);
 }
 
+export interface ObservedContext {
+  id: string;
+  signature: string;
+}
+
+export function observeContexts(html: string): ObservedContext[] {
+  return [...contextSignatures(html)].map(([id, signature]) => ({ id, signature }));
+}
+
+const INVENTORY = {
+  accounts: {
+    facts: ACCOUNTS_IXBRL_FACT_SITES,
+    contexts: ACCOUNTS_IXBRL_CONTEXT_SITES,
+    schemas: ACCOUNTS_IXBRL_SCHEMA_REFS,
+    valueClasses: ["empty-text", "escaped-or-nonascii-text", "negative", "plain-text", "positive", "zero"],
+    topologies: ["ordinary", "long"],
+  },
+  computation: {
+    facts: COMPUTATIONS_IXBRL_FACT_SITES,
+    contexts: COMPUTATIONS_IXBRL_CONTEXT_SITES,
+    schemas: COMPUTATIONS_IXBRL_SCHEMA_REFS,
+    valueClasses: ["escaped-or-nonascii-text", "negative", "plain-text", "positive", "zero"],
+    topologies: ["ordinary", "long-ap1", "long-ap2"],
+  },
+} as const;
+
+function factGroup(site: IxbrlFactSite): string {
+  return `${site.kind}:${site.concept}@${site.contextRef}`;
+}
+
+function factAttributesMatch(fact: ObservedFact, site: IxbrlFactSite): boolean {
+  if (site.kind === "text") {
+    return fact.unitRef === "" && fact.decimals === "" && fact.format === "";
+  }
+  const expected = site.kind === "money"
+    ? ["GBP", "0", "ixt:numdotdecimal"]
+    : site.kind === "percentage"
+      ? ["pure", "2", "ixt:numdotdecimal"]
+      : ["pure", "0", "ixt:numdotdecimal"];
+  return fact.unitRef === expected[0] && fact.decimals === expected[1] && fact.format === expected[2];
+}
+
+function presenceObligations(
+  type: "accounts" | "computation",
+  category: "fact-site" | "context-site",
+  id: string,
+  presence: IxbrlPresence,
+): string[] {
+  const base = `${type}:${category}:${id}`;
+  return presence === "always" ? [`${base}:present-in-every-document`] : [`${base}:present`, `${base}:absent`];
+}
+
 export function buildCoverageCertificate(
   cases: IxbrlQualificationCase[],
   documents: IxbrlQualificationDocument[],
 ): IxbrlCoverageCertificate {
   const witnesses = new Map<string, Set<string>>();
+  const unknown = new Set<string>();
   const add = (obligation: string, documentName: string) => {
     const found = witnesses.get(obligation) ?? new Set<string>();
     found.add(documentName);
     witnesses.set(obligation, found);
   };
 
-  const conceptsByType = new Map<"accounts" | "computation", Set<string>>();
-  const documentConcepts = new Map<string, Set<string>>();
-  for (const document of documents) {
-    const facts = observeFacts(document.html);
-    const concepts = new Set(facts.map((fact) => fact.concept));
-    documentConcepts.set(document.name, concepts);
-    const all = conceptsByType.get(document.type) ?? new Set<string>();
-    for (const concept of concepts) all.add(concept);
-    conceptsByType.set(document.type, all);
-
-    add(`${document.type}:topology:${document.topology}`, document.name);
-    for (const schemaRef of schemaRefs(document.html)) {
-      add(`${document.type}:schema:${schemaRef}`, document.name);
-    }
-
-    const occurrence = new Map<string, number>();
-    for (const fact of facts) {
-      const semanticSite = `${fact.concept}@${fact.contextSignature}`;
-      const ordinal = (occurrence.get(semanticSite) ?? 0) + 1;
-      occurrence.set(semanticSite, ordinal);
-      add(`${document.type}:fact:${semanticSite}#${ordinal}`, document.name);
-      add(`${document.type}:context:${fact.contextSignature}`, document.name);
-      add(`${document.type}:value-class:${fact.valueClass}`, document.name);
-    }
-  }
-
   for (const type of ["accounts", "computation"] as const) {
+    const inventory = INVENTORY[type];
     const typedDocuments = documents.filter((document) => document.type === type);
-    for (const concept of conceptsByType.get(type) ?? []) {
-      const present = typedDocuments.filter((document) => documentConcepts.get(document.name)!.has(concept));
-      if (present.length === typedDocuments.length) continue;
-      for (const document of present) add(`${type}:optional:${concept}:present`, document.name);
-      for (const document of typedDocuments.filter((document) => !documentConcepts.get(document.name)!.has(concept))) {
-        add(`${type}:optional:${concept}:absent`, document.name);
+    const presentFacts = new Map<string, Set<string>>();
+    const presentContexts = new Map<string, Set<string>>();
+    const presentSchemas = new Map<string, Set<string>>();
+
+    for (const [siteId, site] of Object.entries(inventory.facts)) {
+      for (const obligation of presenceObligations(type, "fact-site", siteId, site.presence)) {
+        witnesses.set(obligation, new Set());
+      }
+    }
+    for (const [siteId, site] of Object.entries(inventory.contexts)) {
+      for (const obligation of presenceObligations(type, "context-site", siteId, site.presence)) {
+        witnesses.set(obligation, new Set());
+      }
+    }
+    for (const schemaRef of inventory.schemas) witnesses.set(`${type}:schema:${schemaRef}:present-in-every-document`, new Set());
+    for (const valueClass of inventory.valueClasses) witnesses.set(`${type}:value-class:${valueClass}`, new Set());
+    for (const topology of inventory.topologies) witnesses.set(`${type}:topology:${topology}`, new Set());
+
+    const definitionsByGroup = new Map<string, [string, IxbrlFactSite][]>();
+    for (const [siteId, site] of Object.entries(inventory.facts)) {
+      const group = factGroup(site);
+      definitionsByGroup.set(group, [...(definitionsByGroup.get(group) ?? []), [siteId, site]]);
+    }
+
+    for (const document of typedDocuments) {
+      const documentFactSites = new Set<string>();
+      const observedByGroup = new Map<string, ObservedFact[]>();
+      for (const observed of observeFacts(document.html)) {
+        const group = `${observed.kind}:${observed.concept}@${observed.contextId}`;
+        observedByGroup.set(group, [...(observedByGroup.get(group) ?? []), observed]);
+        add(`${type}:value-class:${observed.valueClass}`, document.name);
+      }
+      for (const [group, observedFacts] of observedByGroup) {
+        const definitions = definitionsByGroup.get(group) ?? [];
+        for (const [index, observed] of observedFacts.entries()) {
+          const definition = definitions[index];
+          if (!definition) {
+            unknown.add(`${document.name}:unknown-fact:${group}#${index + 1}`);
+            continue;
+          }
+          const [siteId, site] = definition;
+          if (!factAttributesMatch(observed, site)) {
+            unknown.add(`${document.name}:attribute-mismatch:${siteId}`);
+            continue;
+          }
+          documentFactSites.add(siteId);
+        }
+      }
+      presentFacts.set(document.name, documentFactSites);
+
+      const documentContextSites = new Set<string>();
+      for (const observed of observeContexts(document.html)) {
+        const expected = (inventory.contexts as Record<string, { signature: string }>)[observed.id];
+        if (!expected) unknown.add(`${document.name}:unknown-context:${observed.id}`);
+        else if (expected.signature !== observed.signature) unknown.add(`${document.name}:context-mismatch:${observed.id}`);
+        else documentContextSites.add(observed.id);
+      }
+      presentContexts.set(document.name, documentContextSites);
+
+      const observedSchemas = new Set(schemaRefs(document.html));
+      for (const schemaRef of observedSchemas) {
+        if (!(inventory.schemas as readonly string[]).includes(schemaRef)) {
+          unknown.add(`${document.name}:unknown-schema:${schemaRef}`);
+        }
+      }
+      presentSchemas.set(document.name, observedSchemas);
+      add(`${type}:topology:${document.topology}`, document.name);
+    }
+
+    for (const [siteId, site] of Object.entries(inventory.facts)) {
+      const present = typedDocuments.filter((document) => presentFacts.get(document.name)!.has(siteId));
+      if (site.presence === "always") {
+        if (present.length === typedDocuments.length) {
+          for (const document of present) add(`${type}:fact-site:${siteId}:present-in-every-document`, document.name);
+        }
+      } else {
+        for (const document of present) add(`${type}:fact-site:${siteId}:present`, document.name);
+        for (const document of typedDocuments.filter((candidate) => !presentFacts.get(candidate.name)!.has(siteId))) {
+          add(`${type}:fact-site:${siteId}:absent`, document.name);
+        }
+      }
+    }
+    for (const [siteId, site] of Object.entries(inventory.contexts)) {
+      const present = typedDocuments.filter((document) => presentContexts.get(document.name)!.has(siteId));
+      if (site.presence === "always") {
+        if (present.length === typedDocuments.length) {
+          for (const document of present) add(`${type}:context-site:${siteId}:present-in-every-document`, document.name);
+        }
+      } else {
+        for (const document of present) add(`${type}:context-site:${siteId}:present`, document.name);
+        for (const document of typedDocuments.filter((candidate) => !presentContexts.get(candidate.name)!.has(siteId))) {
+          add(`${type}:context-site:${siteId}:absent`, document.name);
+        }
+      }
+    }
+    for (const schemaRef of inventory.schemas) {
+      const present = typedDocuments.filter((document) => presentSchemas.get(document.name)!.has(schemaRef));
+      if (present.length === typedDocuments.length) {
+        for (const document of present) add(`${type}:schema:${schemaRef}:present-in-every-document`, document.name);
       }
     }
   }
 
+  for (const state of ["absent", "present"]) {
+    witnesses.set(`accounts:prior:${state}`, new Set());
+    witnesses.set(`accounts:not-paid:${state}`, new Set());
+    for (const notPaid of ["absent", "present"]) {
+      witnesses.set(`accounts:prior+not-paid:${state}+${notPaid}`, new Set());
+    }
+  }
   for (const record of cases) {
     const account = documents.find((document) => document.caseId === record.id && document.type === "accounts")!;
     add(`accounts:prior:${record.priorComparatives}`, account.name);
@@ -230,14 +404,34 @@ export function buildCoverageCertificate(
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([obligation, names]) => [obligation, [...names].sort()]),
   );
+  const uncovered = Object.entries(obligations)
+    .filter(([, names]) => names.length === 0)
+    .map(([obligation]) => obligation);
   return {
-    version: 1,
+    version: 2,
     obligationCount: Object.keys(obligations).length,
-    uncovered: [],
+    uncovered,
+    unknown: [...unknown].sort(),
     inputCount: cases.length,
     documentCount: documents.length,
     accountsCount: documents.filter((document) => document.type === "accounts").length,
     computationsCount: documents.filter((document) => document.type === "computation").length,
+    inventory: {
+      accounts: {
+        factSites: { ...INVENTORY.accounts.facts },
+        contextSites: { ...INVENTORY.accounts.contexts },
+        schemas: [...INVENTORY.accounts.schemas],
+        valueClasses: [...INVENTORY.accounts.valueClasses],
+        topologies: [...INVENTORY.accounts.topologies],
+      },
+      computation: {
+        factSites: { ...INVENTORY.computation.facts },
+        contextSites: { ...INVENTORY.computation.contexts },
+        schemas: [...INVENTORY.computation.schemas],
+        valueClasses: [...INVENTORY.computation.valueClasses],
+        topologies: [...INVENTORY.computation.topologies],
+      },
+    },
     obligations,
   };
 }

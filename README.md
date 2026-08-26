@@ -136,8 +136,10 @@ npx tauri dev             # run the app
 ```
 
 The iXBRL gate validates nine committed qualification documents, checks the
-committed 256-obligation zero-uncovered certificate and reconciles core facts
-to engine results. It also checks that Arelle rejects temporary concept,
+committed 226-obligation zero-uncovered certificate and reconciles core facts
+to engine results. The obligation universe comes from 118 stable fact-site
+definitions and 19 context-site definitions owned by the emitters, not from
+observing the qualification documents. It also checks that Arelle rejects temporary concept,
 context, dimension, mandatory-fact and duplicate mutations. Those mutations
 are runner controls, not additional corpus documents. CI seeds the reviewed
 taxonomy closure from `vendor/arelle/taxonomy-cache.tgz` and runs offline.

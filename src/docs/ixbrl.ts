@@ -32,6 +32,57 @@ export interface ContextSpec {
   typedDimensions?: Record<string, { element: string; value: string }>;
 }
 
+export type IxbrlFactKind = "money" | "pure" | "percentage" | "text";
+export type IxbrlPresence = "always" | "conditional";
+
+/**
+ * An emitter-owned fact definition. Tests inventory these definitions before
+ * rendering any documents, so an unexercised emission site cannot disappear
+ * from the coverage universe.
+ */
+export interface IxbrlFactSite {
+  concept: string;
+  contextRef: string;
+  kind: IxbrlFactKind;
+  presence: IxbrlPresence;
+}
+
+export interface IxbrlContextSite {
+  signature: string;
+  presence: IxbrlPresence;
+}
+
+export function defineFactSites<T extends Record<string, IxbrlFactSite>>(sites: T): T {
+  return sites;
+}
+
+export function factFromSite<T extends Record<string, IxbrlFactSite>>(
+  sites: T,
+  siteId: keyof T & string,
+  value: number | string,
+  opts: { sign?: "negative" } = {},
+): XmlElement {
+  const site = sites[siteId];
+  if (!site) throw new Error(`Unknown iXBRL emission site: ${siteId}`);
+  if (site.kind === "money") return money(site.concept, site.contextRef, value as number, opts);
+  if (site.kind === "pure") return pureFact(site.concept, site.contextRef, value as number);
+  if (site.kind === "percentage") {
+    return el(
+      "ix:nonFraction",
+      {
+        name: site.concept,
+        contextRef: site.contextRef,
+        unitRef: "pure",
+        decimals: "2",
+        format: "ixt:numdotdecimal",
+        id: `f${++factCounter}`,
+      },
+      ((value as number) * 100).toFixed(2),
+    );
+  }
+  return nonNumeric(site.concept, site.contextRef, value as string);
+}
+
 export function context(spec: ContextSpec): XmlElement {
   const periodEl =
     "instant" in spec.period
@@ -86,7 +137,7 @@ export function resetFactIds(): void {
  * Monetary fact in whole pounds. Negative values render with a minus sign
  * handled via @sign, per iXBRL transformation rules.
  */
-export function money(
+function money(
   name: string,
   contextRef: string,
   pence: number,
@@ -110,7 +161,7 @@ export function money(
 }
 
 /** Plain decimal fact (e.g. employee counts) in the pure unit. */
-export function pureFact(name: string, contextRef: string, value: number): XmlElement {
+function pureFact(name: string, contextRef: string, value: number): XmlElement {
   return el(
     "ix:nonFraction",
     {
@@ -125,7 +176,7 @@ export function pureFact(name: string, contextRef: string, value: number): XmlEl
   );
 }
 
-export function nonNumeric(name: string, contextRef: string, text: string): XmlElement {
+function nonNumeric(name: string, contextRef: string, text: string): XmlElement {
   return el("ix:nonNumeric", { name, contextRef, id: `f${++factCounter}` }, text);
 }
 

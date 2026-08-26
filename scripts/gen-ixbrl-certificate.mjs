@@ -16,5 +16,7 @@ const certificate = buildCoverageCertificate(
 writeFileSync(certificatePath, `${JSON.stringify(certificate, null, 2)}\n`);
 console.log(
   `Wrote ${Object.keys(certificate.obligations).length} obligations for ` +
+    `${Object.keys(certificate.inventory.accounts.factSites).length} accounts fact sites, ` +
+    `${Object.keys(certificate.inventory.computation.factSites).length} computation fact sites, ` +
     `${certificate.inputCount} inputs / ${certificate.documentCount} documents.`,
 );

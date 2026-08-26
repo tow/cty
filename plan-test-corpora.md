@@ -17,10 +17,14 @@ The iXBRL qualification work is complete:
 - all nine are mandatory in the ordinary test command and run through
   Arelle 2.37.75 with `validate/UK`, explicit `type=accounts` or
   `type=computation`, and warning-and-higher structured logging;
-- `src/testing/ixbrl-coverage-certificate.json` commits 256 observed
-  concept/context, optionality, representation, branch and topology
-  obligations, maps every obligation to a witness and asserts
-  `uncovered: []`; `npm run ixbrl:certificate` regenerates it;
+- the emitters own an independent inventory of 51 accounts and 67 computation
+  fact sites, plus 12 accounts and seven computation context sites. Each fact
+  definition fixes its concept, context, kind/attributes and always/conditional
+  presence rule; schema references are emitter-owned too;
+- `src/testing/ixbrl-coverage-certificate.json` commits the resulting 226
+  required fact-site, context-site, representation, schema, branch and
+  topology obligations, maps every obligation to witnesses and asserts both
+  `uncovered: []` and `unknown: []`; `npm run ixbrl:certificate` regenerates it;
 - temporary wrong-concept, wrong-context, wrong-dimension, missing-mandatory-
   fact and inconsistent-duplicate mutations prove that the oracle rejects
   every applicable invalidity class. They are controls, not corpus documents;
@@ -119,10 +123,12 @@ target:
   two computations documents; the three ordinary inputs each produce one of
   each. The lower bound is consequently four inputs and nine documents.
 
-The committed observer records 256 obligations across the fact/context
-signatures, optional present/absent states, value/text classes, four accounts
-branch combinations and ordinary/long topologies. Deterministic set cover found
-a four-input witness with `uncovered: []`, matching the lower bound. The first
+The emitter-owned inventory produces 226 obligations across stable fact sites,
+context sites, optional present/absent states, value/text classes, schema
+references, four accounts branch combinations and ordinary/long topologies.
+The observer only supplies witnesses and reports any unregistered output as
+`unknown`; it cannot manufacture the required universe. The four-input witness
+has `uncovered: []` and `unknown: []`, matching the lower bound. The first
 run used plain Arelle; the qualification runner now enables `validate/UK` and
 supplies `type=accounts` or `type=computation` explicitly. This override is
 required because the plug-in's automatic computation detection recognises an
@@ -491,8 +497,9 @@ most two minutes.
   document classification and pinned dependencies;
 - add the wrong-concept negative control and fix the HMRC.5.3 profit/loss
   tagging defect it helped expose;
-- generate and commit the 256-obligation zero-uncovered certificate, with a
-  deterministic regeneration command and witness mapping;
+- define the obligation universe in the emitters and commit the resulting
+  226-obligation zero-uncovered/zero-unknown certificate, with a deterministic
+  regeneration command and witness mapping;
 - reconcile parsed facts to engine/input values and long-period identities;
 - add wrong-context, wrong-dimension, missing-mandatory-fact and inconsistent-
   duplicate mutation controls;

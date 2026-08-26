@@ -10,19 +10,20 @@ import type { Computation } from "../engine/compute.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
   context,
+  defineFactSites,
+  factFromSite,
   gbpUnit,
   pureUnit,
   ixHeader,
   ixhtml,
-  money,
-  nonNumeric,
-  pureFact,
   resetFactIds,
 } from "./ixbrl.ts";
 
 // Micro-entities have no dedicated FRS-105 entry point; FRS 105 filings
 // reference the FRS 102 entry schema (as accepted filings in the wild do).
-const FRS105_SCHEMA = "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd";
+export const ACCOUNTS_IXBRL_SCHEMA_REFS = [
+  "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd",
+] as const;
 const NAMESPACES = {
   "xmlns:uk-bus": "http://xbrl.frc.org.uk/cd/2023-01-01/business",
   "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2023-01-01/core",
@@ -31,6 +32,96 @@ const NAMESPACES = {
 
 const DIM_MATURITIES = "uk-core:MaturitiesOrExpirationPeriodsDimension";
 const DIM_OFFICERS = "uk-bus:EntityOfficersDimension";
+
+export const ACCOUNTS_IXBRL_CONTEXT_SITES = {
+  period: { signature: "duration", presence: "always" },
+  end: { signature: "instant", presence: "always" },
+  "end-within": { signature: "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:WithinOneYear", presence: "always" },
+  "end-after": { signature: "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear", presence: "always" },
+  director: { signature: "duration|uk-bus:EntityOfficersDimension=uk-bus:Director1", presence: "always" },
+  "accounts-status": { signature: "duration|uk-bus:AccountsStatusDimension=uk-bus:AuditExempt-NoAccountantsReport", presence: "always" },
+  "legal-form": { signature: "duration|uk-bus:LegalFormEntityDimension=uk-bus:PrivateLimitedCompanyLtd", presence: "always" },
+  "accounts-type": { signature: "duration|uk-bus:AccountsTypeDimension=uk-bus:FullAccounts", presence: "always" },
+  standards: { signature: "duration|uk-bus:AccountingStandardsDimension=uk-bus:Micro-entities", presence: "always" },
+  "prior-end": { signature: "instant", presence: "conditional" },
+  "prior-end-within": { signature: "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:WithinOneYear", presence: "conditional" },
+  "prior-end-after": { signature: "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear", presence: "conditional" },
+} as const;
+
+const fact = (
+  concept: string,
+  contextRef: string,
+  kind: "money" | "pure" | "text",
+  presence: "always" | "conditional" = "always",
+) => ({ concept, contextRef, kind, presence });
+
+export const ACCOUNTS_IXBRL_FACT_SITES = defineFactSites({
+  "pnl.turnover": fact("uk-core:TurnoverRevenue", "period", "money"),
+  "pnl.other-income": fact("uk-core:OtherOperatingIncomeFormat2", "period", "money"),
+  "pnl.cost-of-sales": fact("uk-core:RawMaterialsConsumablesUsed", "period", "money"),
+  "pnl.staff-costs": fact("uk-core:StaffCostsEmployeeBenefitsExpense", "period", "money"),
+  "pnl.depreciation": fact("uk-core:DepreciationAmortisationImpairmentExpense", "period", "money"),
+  "pnl.other-charges": fact("uk-core:OtherOperatingExpensesFormat2", "period", "money"),
+  "pnl.tax": fact("uk-core:IncomeTaxExpenseCredit", "period", "money"),
+  "pnl.profit-loss": fact("uk-core:ProfitLoss", "period", "money"),
+  "balance.called-up-unpaid.current": fact("uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset", "end", "money", "conditional"),
+  "balance.called-up-unpaid.prior": fact("uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset", "prior-end", "money", "conditional"),
+  "balance.fixed-assets.current": fact("uk-core:FixedAssets", "end", "money"),
+  "balance.fixed-assets.prior": fact("uk-core:FixedAssets", "prior-end", "money", "conditional"),
+  "balance.debtors.current": fact("uk-core:Debtors", "end", "money"),
+  "balance.debtors.prior": fact("uk-core:Debtors", "prior-end", "money", "conditional"),
+  "balance.cash.current": fact("uk-core:CashBankOnHand", "end", "money"),
+  "balance.cash.prior": fact("uk-core:CashBankOnHand", "prior-end", "money", "conditional"),
+  "balance.current-assets.current": fact("uk-core:CurrentAssets", "end", "money"),
+  "balance.current-assets.prior": fact("uk-core:CurrentAssets", "prior-end", "money", "conditional"),
+  "balance.creditors-within.current": fact("uk-core:Creditors", "end-within", "money"),
+  "balance.creditors-within.prior": fact("uk-core:Creditors", "prior-end-within", "money", "conditional"),
+  "balance.net-current.current": fact("uk-core:NetCurrentAssetsLiabilities", "end", "money"),
+  "balance.net-current.prior": fact("uk-core:NetCurrentAssetsLiabilities", "prior-end", "money", "conditional"),
+  "balance.total-assets-less-current.current": fact("uk-core:TotalAssetsLessCurrentLiabilities", "end", "money"),
+  "balance.total-assets-less-current.prior": fact("uk-core:TotalAssetsLessCurrentLiabilities", "prior-end", "money", "conditional"),
+  "balance.creditors-after.current": fact("uk-core:Creditors", "end-after", "money"),
+  "balance.creditors-after.prior": fact("uk-core:Creditors", "prior-end-after", "money", "conditional"),
+  "balance.net-assets.current": fact("uk-core:NetAssetsLiabilities", "end", "money"),
+  "balance.net-assets.prior": fact("uk-core:NetAssetsLiabilities", "prior-end", "money", "conditional"),
+  "balance.equity.current": fact("uk-core:Equity", "end", "money"),
+  "balance.equity.prior": fact("uk-core:Equity", "prior-end", "money", "conditional"),
+  "statement.audit-exemption": fact("uk-direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies", "period", "text"),
+  "statement.audit-not-required": fact("uk-direp:StatementThatMembersHaveNotRequiredCompanyToObtainAnAudit", "period", "text"),
+  "statement.director-responsibilities": fact("uk-direp:StatementThatDirectorsAcknowledgeTheirResponsibilitiesUnderCompaniesAct", "period", "text"),
+  "statement.small-company-regime": fact("uk-direp:StatementThatAccountsHaveBeenPreparedInAccordanceWithProvisionsSmallCompaniesRegime", "period", "text"),
+  "statement.average-employees": fact("uk-core:AverageNumberEmployeesDuringPeriod", "period", "pure"),
+  "statement.director-name": fact("uk-bus:NameEntityOfficer", "director", "text"),
+  "statement.director-signing": fact("uk-core:DirectorSigningFinancialStatements", "director", "text"),
+  "statement.authorisation-date": fact("uk-core:DateAuthorisationFinancialStatementsForIssue", "end", "text"),
+  "header.company-name": fact("uk-bus:EntityCurrentLegalOrRegisteredName", "period", "text"),
+  "header.company-number": fact("uk-bus:UKCompaniesHouseRegisteredNumber", "period", "text"),
+  "header.period-start": fact("uk-bus:StartDateForPeriodCoveredByReport", "end", "text"),
+  "header.period-end": fact("uk-bus:EndDateForPeriodCoveredByReport", "end", "text"),
+  "header.balance-sheet-date": fact("uk-bus:BalanceSheetDate", "end", "text"),
+  "header.dormant": fact("uk-bus:EntityDormantTruefalse", "period", "text"),
+  "header.director-name": fact("uk-bus:NameEntityOfficer", "director", "text"),
+  "header.accounts-status": fact("uk-bus:AccountsStatusAuditedOrUnaudited", "accounts-status", "text"),
+  "header.legal-form": fact("uk-bus:LegalFormEntity", "legal-form", "text"),
+  "header.accounts-type": fact("uk-bus:AccountsType", "accounts-type", "text"),
+  "header.standards": fact("uk-bus:AccountingStandardsApplied", "standards", "text"),
+  "header.trading-status": fact("uk-bus:EntityTradingStatus", "period", "text"),
+  "body.principal-activity": fact("uk-bus:DescriptionPrincipalActivities", "period", "text"),
+});
+
+type AccountsFactSiteId = keyof typeof ACCOUNTS_IXBRL_FACT_SITES;
+type AccountsBalanceSite =
+  | "balance.called-up-unpaid"
+  | "balance.fixed-assets"
+  | "balance.debtors"
+  | "balance.cash"
+  | "balance.current-assets"
+  | "balance.creditors-within"
+  | "balance.net-current"
+  | "balance.total-assets-less-current"
+  | "balance.creditors-after"
+  | "balance.net-assets"
+  | "balance.equity";
 
 /**
  * HMRC's mandatory report metadata (ChRIS error 3312 without them). These
@@ -61,6 +152,8 @@ function row(label: string, cur: XmlElement | string, prior?: XmlElement | strin
 
 export function buildAccounts(input: ReturnInput, comp: Computation): string {
   resetFactIds();
+  const emit = (siteId: AccountsFactSiteId, value: number | string, opts: { sign?: "negative" } = {}) =>
+    factFromSite(ACCOUNTS_IXBRL_FACT_SITES, siteId, value, opts);
   const c = input.company;
   const bs = input.balanceSheet;
   const hasPrior = bs.prior !== undefined;
@@ -137,44 +230,40 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
 
   const bsRow = (
     label: string,
-    concept: string,
+    siteId: AccountsBalanceSite,
     value: (b: BalanceSheetColumn) => number,
     ctx: [string, string] = ["end", "prior-end"],
     opts: { sign?: "negative" } = {},
   ) =>
     row(
       label,
-      money(concept, ctx[0], value(cur), opts),
-      hasPrior ? money(concept, ctx[1], value(bs.prior!), opts) : undefined,
+      emit(`${siteId}.current` as AccountsFactSiteId, value(cur), opts),
+      hasPrior ? emit(`${siteId}.prior` as AccountsFactSiteId, value(bs.prior!), opts) : undefined,
     );
 
   const profitAndLoss = el(
     "table",
     { class: "statement" },
     el("caption", {}, "Income statement"),
-    row("Turnover", money("uk-core:TurnoverRevenue", "period", comp.turnover)),
-    row("Other income", money("uk-core:OtherOperatingIncomeFormat2", "period", comp.otherIncome)),
+    row("Turnover", emit("pnl.turnover", comp.turnover)),
+    row("Other income", emit("pnl.other-income", comp.otherIncome)),
     row(
       "Cost of raw materials and consumables",
-      money("uk-core:RawMaterialsConsumablesUsed", "period", e.costOfSales.total),
+      emit("pnl.cost-of-sales", e.costOfSales.total),
     ),
     row(
       "Staff costs",
-      money("uk-core:StaffCostsEmployeeBenefitsExpense", "period", e.staffCosts.total),
+      emit("pnl.staff-costs", e.staffCosts.total),
     ),
     row(
       "Depreciation and other amounts written off assets",
-      money(
-        "uk-core:DepreciationAmortisationImpairmentExpense",
-        "period",
-        e.depreciationAndDisposalLosses,
-      ),
+      emit("pnl.depreciation", e.depreciationAndDisposalLosses),
     ),
-    row("Other charges", money("uk-core:OtherOperatingExpensesFormat2", "period", otherCharges)),
+    row("Other charges", emit("pnl.other-charges", otherCharges)),
     // Includes the s455 charge on any loan to a participator: it is tax the
     // company owes at the balance sheet date (see compute.ts).
-    row("Tax", money("uk-core:IncomeTaxExpenseCredit", "period", comp.totalTaxPayable)),
-    row("Profit or loss", money("uk-core:ProfitLoss", "period", comp.profitAfterTax)),
+    row("Tax", emit("pnl.tax", comp.totalTaxPayable)),
+    row("Profit or loss", emit("pnl.profit-loss", comp.profitAfterTax)),
   );
 
   const balanceSheet = el(
@@ -184,34 +273,34 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     ...(notPaid(cur) > 0 || (hasPrior && notPaid(bs.prior!) > 0)
       ? [bsRow(
           "Called up share capital not paid",
-          "uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset",
+          "balance.called-up-unpaid",
           notPaid,
         )]
       : []),
-    bsRow("Fixed assets", "uk-core:FixedAssets", (b) => b.fixedAssets),
-    bsRow("Debtors", "uk-core:Debtors", (b) => b.debtors),
-    bsRow("Cash at bank and in hand", "uk-core:CashBankOnHand", (b) => b.cashAtBankAndInHand),
-    bsRow("Current assets", "uk-core:CurrentAssets", currentAssets),
+    bsRow("Fixed assets", "balance.fixed-assets", (b) => b.fixedAssets),
+    bsRow("Debtors", "balance.debtors", (b) => b.debtors),
+    bsRow("Cash at bank and in hand", "balance.cash", (b) => b.cashAtBankAndInHand),
+    bsRow("Current assets", "balance.current-assets", currentAssets),
     bsRow(
       "Creditors: amounts falling due within one year",
-      "uk-core:Creditors",
+      "balance.creditors-within",
       (b) => b.creditorsDueWithinOneYear,
       ["end-within", "prior-end-within"],
     ),
-    bsRow("Net current assets (liabilities)", "uk-core:NetCurrentAssetsLiabilities", netCurrent),
+    bsRow("Net current assets (liabilities)", "balance.net-current", netCurrent),
     bsRow(
       "Total assets less current liabilities",
-      "uk-core:TotalAssetsLessCurrentLiabilities",
+      "balance.total-assets-less-current",
       (b) => notPaid(b) + b.fixedAssets + netCurrent(b),
     ),
     bsRow(
       "Creditors: amounts falling due after more than one year",
-      "uk-core:Creditors",
+      "balance.creditors-after",
       (b) => b.creditorsDueAfterOneYear,
       ["end-after", "prior-end-after"],
     ),
-    bsRow("Net assets", "uk-core:NetAssetsLiabilities", netAssets),
-    bsRow("Capital and reserves", "uk-core:Equity", (b) => b.calledUpShareCapital + b.profitAndLossReserve),
+    bsRow("Net assets", "balance.net-assets", netAssets),
+    bsRow("Capital and reserves", "balance.equity", (b) => b.calledUpShareCapital + b.profitAndLossReserve),
   );
 
   const statements = el(
@@ -220,36 +309,32 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     el(
       "p",
       {},
-      nonNumeric(
-        "uk-direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies",
-        "period",
+      emit(
+        "statement.audit-exemption",
         `For the year ending ${c.periodEnd} the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.`,
       ),
     ),
     el(
       "p",
       {},
-      nonNumeric(
-        "uk-direp:StatementThatMembersHaveNotRequiredCompanyToObtainAnAudit",
-        "period",
+      emit(
+        "statement.audit-not-required",
         "The members have not required the company to obtain an audit in accordance with section 476 of the Companies Act 2006.",
       ),
     ),
     el(
       "p",
       {},
-      nonNumeric(
-        "uk-direp:StatementThatDirectorsAcknowledgeTheirResponsibilitiesUnderCompaniesAct",
-        "period",
+      emit(
+        "statement.director-responsibilities",
         "The directors acknowledge their responsibilities for complying with the requirements of the Act with respect to accounting records and the preparation of accounts.",
       ),
     ),
     el(
       "p",
       {},
-      nonNumeric(
-        "uk-direp:StatementThatAccountsHaveBeenPreparedInAccordanceWithProvisionsSmallCompaniesRegime",
-        "period",
+      emit(
+        "statement.small-company-regime",
         "These accounts have been prepared in accordance with the micro-entity provisions.",
       ),
     ),
@@ -257,36 +342,36 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       "p",
       {},
       "Average number of employees during the period: ",
-      pureFact("uk-core:AverageNumberEmployeesDuringPeriod", "period", c.averageEmployees),
+      emit("statement.average-employees", c.averageEmployees),
     ),
     el(
       "p",
       {},
       "Approved by the board and signed on its behalf by ",
-      nonNumeric("uk-bus:NameEntityOfficer", "director", c.directorName),
-      nonNumeric("uk-core:DirectorSigningFinancialStatements", "director", ""),
+      emit("statement.director-name", c.directorName),
+      emit("statement.director-signing", ""),
       " on ",
-      nonNumeric("uk-core:DateAuthorisationFinancialStatementsForIssue", "end", c.periodEnd),
+      emit("statement.authorisation-date", c.periodEnd),
       ".",
     ),
   );
 
   const hidden = ixHeader(
-    FRS105_SCHEMA,
+    [...ACCOUNTS_IXBRL_SCHEMA_REFS],
     [...contexts, gbpUnit(), pureUnit()],
     [
-      nonNumeric("uk-bus:EntityCurrentLegalOrRegisteredName", "period", c.name),
-      nonNumeric("uk-bus:UKCompaniesHouseRegisteredNumber", "period", c.registrationNumber),
-      nonNumeric("uk-bus:StartDateForPeriodCoveredByReport", "end", c.periodStart),
-      nonNumeric("uk-bus:EndDateForPeriodCoveredByReport", "end", c.periodEnd),
-      nonNumeric("uk-bus:BalanceSheetDate", "end", c.periodEnd),
-      nonNumeric("uk-bus:EntityDormantTruefalse", "period", "false"),
-      nonNumeric("uk-bus:NameEntityOfficer", "director", c.directorName),
-      nonNumeric("uk-bus:AccountsStatusAuditedOrUnaudited", "accounts-status", ""),
-      nonNumeric("uk-bus:LegalFormEntity", "legal-form", ""),
-      nonNumeric("uk-bus:AccountsType", "accounts-type", ""),
-      nonNumeric("uk-bus:AccountingStandardsApplied", "standards", ""),
-      nonNumeric("uk-bus:EntityTradingStatus", "period", ""),
+      emit("header.company-name", c.name),
+      emit("header.company-number", c.registrationNumber),
+      emit("header.period-start", c.periodStart),
+      emit("header.period-end", c.periodEnd),
+      emit("header.balance-sheet-date", c.periodEnd),
+      emit("header.dormant", "false"),
+      emit("header.director-name", c.directorName),
+      emit("header.accounts-status", ""),
+      emit("header.legal-form", ""),
+      emit("header.accounts-type", ""),
+      emit("header.standards", ""),
+      emit("header.trading-status", ""),
     ],
   );
 
@@ -304,7 +389,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
         "p",
         {},
         "Principal activity: ",
-        nonNumeric("uk-bus:DescriptionPrincipalActivities", "period", c.principalActivity),
+        emit("body.principal-activity", c.principalActivity),
       ),
       profitAndLoss,
       balanceSheet,

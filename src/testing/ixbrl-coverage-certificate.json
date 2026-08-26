@@ -1,342 +1,1246 @@
 {
-  "version": 1,
-  "obligationCount": 256,
+  "version": 2,
+  "obligationCount": 226,
   "uncovered": [],
+  "unknown": [],
   "inputCount": 4,
   "documentCount": 9,
   "accountsCount": 4,
   "computationsCount": 5,
+  "inventory": {
+    "accounts": {
+      "factSites": {
+        "pnl.turnover": {
+          "concept": "uk-core:TurnoverRevenue",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "pnl.other-income": {
+          "concept": "uk-core:OtherOperatingIncomeFormat2",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "pnl.cost-of-sales": {
+          "concept": "uk-core:RawMaterialsConsumablesUsed",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "pnl.staff-costs": {
+          "concept": "uk-core:StaffCostsEmployeeBenefitsExpense",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "pnl.depreciation": {
+          "concept": "uk-core:DepreciationAmortisationImpairmentExpense",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "pnl.other-charges": {
+          "concept": "uk-core:OtherOperatingExpensesFormat2",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "pnl.tax": {
+          "concept": "uk-core:IncomeTaxExpenseCredit",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "pnl.profit-loss": {
+          "concept": "uk-core:ProfitLoss",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.called-up-unpaid.current": {
+          "concept": "uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.called-up-unpaid.prior": {
+          "concept": "uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.fixed-assets.current": {
+          "concept": "uk-core:FixedAssets",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.fixed-assets.prior": {
+          "concept": "uk-core:FixedAssets",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.debtors.current": {
+          "concept": "uk-core:Debtors",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.debtors.prior": {
+          "concept": "uk-core:Debtors",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.cash.current": {
+          "concept": "uk-core:CashBankOnHand",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.cash.prior": {
+          "concept": "uk-core:CashBankOnHand",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.current-assets.current": {
+          "concept": "uk-core:CurrentAssets",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.current-assets.prior": {
+          "concept": "uk-core:CurrentAssets",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.creditors-within.current": {
+          "concept": "uk-core:Creditors",
+          "contextRef": "end-within",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.creditors-within.prior": {
+          "concept": "uk-core:Creditors",
+          "contextRef": "prior-end-within",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.net-current.current": {
+          "concept": "uk-core:NetCurrentAssetsLiabilities",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.net-current.prior": {
+          "concept": "uk-core:NetCurrentAssetsLiabilities",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.total-assets-less-current.current": {
+          "concept": "uk-core:TotalAssetsLessCurrentLiabilities",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.total-assets-less-current.prior": {
+          "concept": "uk-core:TotalAssetsLessCurrentLiabilities",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.creditors-after.current": {
+          "concept": "uk-core:Creditors",
+          "contextRef": "end-after",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.creditors-after.prior": {
+          "concept": "uk-core:Creditors",
+          "contextRef": "prior-end-after",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.net-assets.current": {
+          "concept": "uk-core:NetAssetsLiabilities",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.net-assets.prior": {
+          "concept": "uk-core:NetAssetsLiabilities",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "balance.equity.current": {
+          "concept": "uk-core:Equity",
+          "contextRef": "end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "balance.equity.prior": {
+          "concept": "uk-core:Equity",
+          "contextRef": "prior-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "statement.audit-exemption": {
+          "concept": "uk-direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "statement.audit-not-required": {
+          "concept": "uk-direp:StatementThatMembersHaveNotRequiredCompanyToObtainAnAudit",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "statement.director-responsibilities": {
+          "concept": "uk-direp:StatementThatDirectorsAcknowledgeTheirResponsibilitiesUnderCompaniesAct",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "statement.small-company-regime": {
+          "concept": "uk-direp:StatementThatAccountsHaveBeenPreparedInAccordanceWithProvisionsSmallCompaniesRegime",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "statement.average-employees": {
+          "concept": "uk-core:AverageNumberEmployeesDuringPeriod",
+          "contextRef": "period",
+          "kind": "pure",
+          "presence": "always"
+        },
+        "statement.director-name": {
+          "concept": "uk-bus:NameEntityOfficer",
+          "contextRef": "director",
+          "kind": "text",
+          "presence": "always"
+        },
+        "statement.director-signing": {
+          "concept": "uk-core:DirectorSigningFinancialStatements",
+          "contextRef": "director",
+          "kind": "text",
+          "presence": "always"
+        },
+        "statement.authorisation-date": {
+          "concept": "uk-core:DateAuthorisationFinancialStatementsForIssue",
+          "contextRef": "end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.company-name": {
+          "concept": "uk-bus:EntityCurrentLegalOrRegisteredName",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.company-number": {
+          "concept": "uk-bus:UKCompaniesHouseRegisteredNumber",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.period-start": {
+          "concept": "uk-bus:StartDateForPeriodCoveredByReport",
+          "contextRef": "end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.period-end": {
+          "concept": "uk-bus:EndDateForPeriodCoveredByReport",
+          "contextRef": "end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.balance-sheet-date": {
+          "concept": "uk-bus:BalanceSheetDate",
+          "contextRef": "end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.dormant": {
+          "concept": "uk-bus:EntityDormantTruefalse",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.director-name": {
+          "concept": "uk-bus:NameEntityOfficer",
+          "contextRef": "director",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.accounts-status": {
+          "concept": "uk-bus:AccountsStatusAuditedOrUnaudited",
+          "contextRef": "accounts-status",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.legal-form": {
+          "concept": "uk-bus:LegalFormEntity",
+          "contextRef": "legal-form",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.accounts-type": {
+          "concept": "uk-bus:AccountsType",
+          "contextRef": "accounts-type",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.standards": {
+          "concept": "uk-bus:AccountingStandardsApplied",
+          "contextRef": "standards",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.trading-status": {
+          "concept": "uk-bus:EntityTradingStatus",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        },
+        "body.principal-activity": {
+          "concept": "uk-bus:DescriptionPrincipalActivities",
+          "contextRef": "period",
+          "kind": "text",
+          "presence": "always"
+        }
+      },
+      "contextSites": {
+        "period": {
+          "signature": "duration",
+          "presence": "always"
+        },
+        "end": {
+          "signature": "instant",
+          "presence": "always"
+        },
+        "end-within": {
+          "signature": "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:WithinOneYear",
+          "presence": "always"
+        },
+        "end-after": {
+          "signature": "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear",
+          "presence": "always"
+        },
+        "director": {
+          "signature": "duration|uk-bus:EntityOfficersDimension=uk-bus:Director1",
+          "presence": "always"
+        },
+        "accounts-status": {
+          "signature": "duration|uk-bus:AccountsStatusDimension=uk-bus:AuditExempt-NoAccountantsReport",
+          "presence": "always"
+        },
+        "legal-form": {
+          "signature": "duration|uk-bus:LegalFormEntityDimension=uk-bus:PrivateLimitedCompanyLtd",
+          "presence": "always"
+        },
+        "accounts-type": {
+          "signature": "duration|uk-bus:AccountsTypeDimension=uk-bus:FullAccounts",
+          "presence": "always"
+        },
+        "standards": {
+          "signature": "duration|uk-bus:AccountingStandardsDimension=uk-bus:Micro-entities",
+          "presence": "always"
+        },
+        "prior-end": {
+          "signature": "instant",
+          "presence": "conditional"
+        },
+        "prior-end-within": {
+          "signature": "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:WithinOneYear",
+          "presence": "conditional"
+        },
+        "prior-end-after": {
+          "signature": "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear",
+          "presence": "conditional"
+        }
+      },
+      "schemas": [
+        "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd"
+      ],
+      "valueClasses": [
+        "empty-text",
+        "escaped-or-nonascii-text",
+        "negative",
+        "plain-text",
+        "positive",
+        "zero"
+      ],
+      "topologies": [
+        "ordinary",
+        "long"
+      ]
+    },
+    "computation": {
+      "factSites": {
+        "dpl.turnover": {
+          "concept": "uk-core:TurnoverRevenue",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "dpl.cost-sales": {
+          "concept": "dpl:PurchaseRawMaterialsConsumables",
+          "contextRef": "dpl-costsales",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.staff": {
+          "concept": "dpl:StaffCostsExcludingDirectors",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.premises": {
+          "concept": "dpl:RentRatesServicesCosts",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.general-admin": {
+          "concept": "dpl:OtherOperationalAdministrationCosts",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.motor-travel": {
+          "concept": "dpl:TravelSubsistenceCosts",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.advertising": {
+          "concept": "dpl:AdvertisingPromotionsMarketingCosts",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.legal": {
+          "concept": "dpl:LegalProfessionalCosts",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.bank": {
+          "concept": "dpl:BankCharges",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.depreciation": {
+          "concept": "uk-core:DepreciationAmortisationImpairmentExpense",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.repairs-other": {
+          "concept": "dpl:OtherCosts",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.donations": {
+          "concept": "dpl:CharitableDonations",
+          "contextRef": "dpl-admin",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "dpl.total-costs": {
+          "concept": "dpl:TotalCosts",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "dpl.profit-before-tax": {
+          "concept": "uk-core:ProfitLossBeforeTax",
+          "contextRef": "period",
+          "kind": "money",
+          "presence": "always"
+        },
+        "adjust.profit-accounts": {
+          "concept": "ct-comp:ProfitLossPerAccounts",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "always"
+        },
+        "adjust.depreciation": {
+          "concept": "ct-comp:AdjustmentsDepreciationAmortisationAndLossOrProfitOnSale",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "always"
+        },
+        "adjust.donations": {
+          "concept": "ct-comp:AdjustmentsDonations",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.staff": {
+          "concept": "ct-comp:AdjustmentsOtherStaffCosts",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.premises": {
+          "concept": "ct-comp:AdjustmentsRentRatesPowerAndOtherPremisesCosts",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.repairs": {
+          "concept": "ct-comp:AdjustmentsRepairsAndRenewals",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.admin": {
+          "concept": "ct-comp:AdjustmentsTelephoneFaxStationeryAndOtherOfficeCosts",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.motor": {
+          "concept": "ct-comp:AdjustmentsMotorTravelAndSubsistence",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.advertising": {
+          "concept": "ct-comp:AdjustmentsAdvertisingAndPromotions",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.legal": {
+          "concept": "ct-comp:AdjustmentsAccountancyLegalAndProfessionalFees",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.finance": {
+          "concept": "ct-comp:AdjustmentsInterestAndOtherFinancialCharges",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.cost-sales": {
+          "concept": "ct-comp:AdjustmentsOtherExpenditureNotWhollyAndExclusivelyForPurposesOfTradeOrBusiness",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.disallowable.other": {
+          "concept": "ct-comp:AdjustmentsOtherAdditions",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "adjust.non-trade-income": {
+          "concept": "ct-comp:AdjustmentsOtherDeductions",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "allowances.aia": {
+          "concept": "ct-comp:MainPoolAnnualInvestmentAllowance",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "allowances.wda": {
+          "concept": "ct-comp:MainPoolWritingDownAllowances",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "allowances.balancing-charge": {
+          "concept": "ct-comp:MainPoolBalancingCharges",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "allowances.pool-carried-forward": {
+          "concept": "ct-comp:MainPoolWrittenDownValue",
+          "contextRef": "trade-end",
+          "kind": "money",
+          "presence": "always"
+        },
+        "trade.adjusted-profit": {
+          "concept": "ct-comp:AdjustedProfitForThePeriod",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "trade.adjusted-loss": {
+          "concept": "ct-comp:AdjustedLossOfPeriod",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "company.adjusted-profit": {
+          "concept": "ct-comp:AdjustedTradingProfitOfThisPeriod",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "company.net-trading-profit": {
+          "concept": "ct-comp:NetTradingProfits",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "losses.bf-trading": {
+          "concept": "ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "losses.bf-total": {
+          "concept": "ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "losses.same-period": {
+          "concept": "ct-comp:TradingLossesOfThisOrLaterAP",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "losses.carried-back": {
+          "concept": "ct-comp:LossesCarriedBack",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "losses.carried-forward": {
+          "concept": "ct-comp:BalanceOfLossesBroughtForwardCarriedForward",
+          "contextRef": "trade-end",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "profits.before-reliefs": {
+          "concept": "ct-comp:ProfitsBeforeOtherDeductionsAndReliefs",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "always"
+        },
+        "donations.charitable": {
+          "concept": "ct-comp:QualifyingCharitableDonationsToUKCharities",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "donations.governing-body": {
+          "concept": "ct-comp:QualifyingGrassrootsSportPaymentsToASportGoverningBody",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "donations.direct-allowed": {
+          "concept": "ct-comp:DirectGrassrootsSportPaymentsWithinDirectPaymentLimit",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "donations.direct-excess": {
+          "concept": "ct-comp:DirectGrassrootsSportPaymentsThatExceedDirectPaymentLimit",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "donations.qualifying-total": {
+          "concept": "ct-comp:QualifyingDonations",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "profits.taxable-total": {
+          "concept": "ct-comp:TotalProfitsChargeableToCorporationTax",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "always"
+        },
+        "tax.associated-companies": {
+          "concept": "ct-comp:NumberOfAssociatedCompaniesInThisPeriod",
+          "contextRef": "company",
+          "kind": "pure",
+          "presence": "conditional"
+        },
+        "tax.fy1.profits": {
+          "concept": "ct-comp:FY1AmountOfProfitChargeableAtFirstRate",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "always"
+        },
+        "tax.fy1.rate": {
+          "concept": "ct-comp:FY1FirstRateOfTax",
+          "contextRef": "company",
+          "kind": "percentage",
+          "presence": "always"
+        },
+        "tax.fy1.tax": {
+          "concept": "ct-comp:FY1TaxAtFirstRate",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "always"
+        },
+        "tax.fy2.profits": {
+          "concept": "ct-comp:FY2AmountOfProfitChargeableAtFirstRate",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "tax.fy2.rate": {
+          "concept": "ct-comp:FY2FirstRateOfTax",
+          "contextRef": "company",
+          "kind": "percentage",
+          "presence": "conditional"
+        },
+        "tax.fy2.tax": {
+          "concept": "ct-comp:FY2TaxAtFirstRate",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "tax.corporation-chargeable": {
+          "concept": "ct-comp:CorporationTaxChargeable",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "always"
+        },
+        "tax.marginal-relief": {
+          "concept": "ct-comp:MarginalRateReliefForRingFenceTradesPayable",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "tax.s455": {
+          "concept": "ct-comp:TaxPayableOnLoansToParticipators",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "tax.chargeable": {
+          "concept": "ct-comp:TaxChargeable",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "always"
+        },
+        "tax.payable": {
+          "concept": "ct-comp:TaxPayable",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "always"
+        },
+        "header.company-name": {
+          "concept": "ct-comp:CompanyName",
+          "contextRef": "company-end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.tax-reference": {
+          "concept": "ct-comp:TaxReference",
+          "contextRef": "company-end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.return-start": {
+          "concept": "ct-comp:StartOfPeriodCoveredByReturn",
+          "contextRef": "company-end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.return-end": {
+          "concept": "ct-comp:EndOfPeriodCoveredByReturn",
+          "contextRef": "company-end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.accounts-start": {
+          "concept": "ct-comp:PeriodOfAccountStartDate",
+          "contextRef": "company-end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.accounts-end": {
+          "concept": "ct-comp:PeriodOfAccountEndDate",
+          "contextRef": "company-end",
+          "kind": "text",
+          "presence": "always"
+        },
+        "header.partner": {
+          "concept": "ct-comp:CompanyIsAPartnerInAFirm",
+          "contextRef": "company",
+          "kind": "text",
+          "presence": "always"
+        }
+      },
+      "contextSites": {
+        "period": {
+          "signature": "duration",
+          "presence": "always"
+        },
+        "company": {
+          "signature": "duration|ct-comp:BusinessTypeDimension=ct-comp:Company",
+          "presence": "always"
+        },
+        "company-end": {
+          "signature": "instant|ct-comp:BusinessTypeDimension=ct-comp:Company",
+          "presence": "always"
+        },
+        "trade": {
+          "signature": "duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>",
+          "presence": "always"
+        },
+        "trade-end": {
+          "signature": "instant|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>",
+          "presence": "always"
+        },
+        "dpl-admin": {
+          "signature": "duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses",
+          "presence": "always"
+        },
+        "dpl-costsales": {
+          "signature": "duration|dpl:ExpenseTypeDimension=dpl:CostSales",
+          "presence": "always"
+        }
+      },
+      "schemas": [
+        "http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd",
+        "https://xbrl.frc.org.uk/dpl/2023-01-01/dpl-2023-01-01.xsd",
+        "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd"
+      ],
+      "valueClasses": [
+        "escaped-or-nonascii-text",
+        "negative",
+        "plain-text",
+        "positive",
+        "zero"
+      ],
+      "topologies": [
+        "ordinary",
+        "long-ap1",
+        "long-ap2"
+      ]
+    }
+  },
   "obligations": {
-    "accounts:context:duration": [
+    "accounts:context-site:accounts-status:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:duration|uk-bus:AccountingStandardsDimension=uk-bus:Micro-entities": [
+    "accounts:context-site:accounts-type:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:duration|uk-bus:AccountsStatusDimension=uk-bus:AuditExempt-NoAccountantsReport": [
+    "accounts:context-site:director:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:duration|uk-bus:AccountsTypeDimension=uk-bus:FullAccounts": [
+    "accounts:context-site:end-after:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:duration|uk-bus:EntityOfficersDimension=uk-bus:Director1": [
+    "accounts:context-site:end-within:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:duration|uk-bus:LegalFormEntityDimension=uk-bus:PrivateLimitedCompanyLtd": [
+    "accounts:context-site:end:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:instant": [
+    "accounts:context-site:legal-form:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear": [
+    "accounts:context-site:period:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:context:instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:WithinOneYear": [
+    "accounts:context-site:prior-end-after:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:context-site:prior-end-after:present": [
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:context-site:prior-end-within:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:context-site:prior-end-within:present": [
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:context-site:prior-end:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:context-site:prior-end:present": [
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:context-site:standards:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-bus:AccountingStandardsApplied@duration|uk-bus:AccountingStandardsDimension=uk-bus:Micro-entities#1": [
+    "accounts:fact-site:balance.called-up-unpaid.current:absent": [
       "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-bus:AccountsStatusAuditedOrUnaudited@duration|uk-bus:AccountsStatusDimension=uk-bus:AuditExempt-NoAccountantsReport#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:AccountsType@duration|uk-bus:AccountsTypeDimension=uk-bus:FullAccounts#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:BalanceSheetDate@instant#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:DescriptionPrincipalActivities@duration#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:EndDateForPeriodCoveredByReport@instant#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:EntityCurrentLegalOrRegisteredName@duration#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:EntityDormantTruefalse@duration#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:EntityTradingStatus@duration#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:LegalFormEntity@duration|uk-bus:LegalFormEntityDimension=uk-bus:PrivateLimitedCompanyLtd#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:NameEntityOfficer@duration|uk-bus:EntityOfficersDimension=uk-bus:Director1#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:NameEntityOfficer@duration|uk-bus:EntityOfficersDimension=uk-bus:Director1#2": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:StartDateForPeriodCoveredByReport@instant#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-bus:UKCompaniesHouseRegisteredNumber@duration#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-core:AverageNumberEmployeesDuringPeriod@duration#1": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset@instant#1": [
+    "accounts:fact-site:balance.called-up-unpaid.current:present": [
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html"
     ],
-    "accounts:fact:uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset@instant#2": [
+    "accounts:fact-site:balance.called-up-unpaid.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.called-up-unpaid.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html"
     ],
-    "accounts:fact:uk-core:CashBankOnHand@instant#1": [
+    "accounts:fact-site:balance.cash.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:CashBankOnHand@instant#2": [
+    "accounts:fact-site:balance.cash.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.cash.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Creditors@instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear#1": [
+    "accounts:fact-site:balance.creditors-after.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Creditors@instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear#2": [
+    "accounts:fact-site:balance.creditors-after.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.creditors-after.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Creditors@instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:WithinOneYear#1": [
+    "accounts:fact-site:balance.creditors-within.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Creditors@instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:WithinOneYear#2": [
+    "accounts:fact-site:balance.creditors-within.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.creditors-within.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:CurrentAssets@instant#1": [
+    "accounts:fact-site:balance.current-assets.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:CurrentAssets@instant#2": [
+    "accounts:fact-site:balance.current-assets.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.current-assets.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:DateAuthorisationFinancialStatementsForIssue@instant#1": [
+    "accounts:fact-site:balance.debtors.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Debtors@instant#1": [
+    "accounts:fact-site:balance.debtors.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.debtors.prior:present": [
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.equity.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Debtors@instant#2": [
+    "accounts:fact-site:balance.equity.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.equity.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:DepreciationAmortisationImpairmentExpense@duration#1": [
+    "accounts:fact-site:balance.fixed-assets.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:DirectorSigningFinancialStatements@duration|uk-bus:EntityOfficersDimension=uk-bus:Director1#1": [
+    "accounts:fact-site:balance.fixed-assets.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.fixed-assets.prior:present": [
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.net-assets.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Equity@instant#1": [
+    "accounts:fact-site:balance.net-assets.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.net-assets.prior:present": [
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.net-current.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:Equity@instant#2": [
+    "accounts:fact-site:balance.net-current.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.net-current.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:FixedAssets@instant#1": [
+    "accounts:fact-site:balance.total-assets-less-current.current:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:FixedAssets@instant#2": [
+    "accounts:fact-site:balance.total-assets-less-current.prior:absent": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html"
+    ],
+    "accounts:fact-site:balance.total-assets-less-current.prior:present": [
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:IncomeTaxExpenseCredit@duration#1": [
+    "accounts:fact-site:body.principal-activity:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:NetAssetsLiabilities@instant#1": [
+    "accounts:fact-site:header.accounts-status:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:NetAssetsLiabilities@instant#2": [
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-core:NetCurrentAssetsLiabilities@instant#1": [
+    "accounts:fact-site:header.accounts-type:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:NetCurrentAssetsLiabilities@instant#2": [
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-core:OtherOperatingExpensesFormat2@duration#1": [
+    "accounts:fact-site:header.balance-sheet-date:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:OtherOperatingIncomeFormat2@duration#1": [
+    "accounts:fact-site:header.company-name:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:ProfitLoss@duration#1": [
+    "accounts:fact-site:header.company-number:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:RawMaterialsConsumablesUsed@duration#1": [
+    "accounts:fact-site:header.director-name:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:StaffCostsEmployeeBenefitsExpense@duration#1": [
+    "accounts:fact-site:header.dormant:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:TotalAssetsLessCurrentLiabilities@instant#1": [
+    "accounts:fact-site:header.legal-form:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-core:TotalAssetsLessCurrentLiabilities@instant#2": [
-      "ixbrl-prior-paid-hostile-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:fact:uk-core:TurnoverRevenue@duration#1": [
+    "accounts:fact-site:header.period-end:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-direp:StatementThatAccountsHaveBeenPreparedInAccordanceWithProvisionsSmallCompaniesRegime@duration#1": [
+    "accounts:fact-site:header.period-start:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies@duration#1": [
+    "accounts:fact-site:header.standards:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-direp:StatementThatDirectorsAcknowledgeTheirResponsibilitiesUnderCompaniesAct@duration#1": [
+    "accounts:fact-site:header.trading-status:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "accounts:fact:uk-direp:StatementThatMembersHaveNotRequiredCompanyToObtainAnAudit@duration#1": [
+    "accounts:fact-site:pnl.cost-of-sales:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:pnl.depreciation:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:pnl.other-charges:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:pnl.other-income:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:pnl.profit-loss:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:pnl.staff-costs:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:pnl.tax:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:pnl.turnover:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.audit-exemption:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.audit-not-required:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.authorisation-date:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.average-employees:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.director-name:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.director-responsibilities:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.director-signing:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-accounts.html",
+      "ixbrl-first-year-unpaid-long-loss-accounts.html",
+      "ixbrl-prior-paid-hostile-accounts.html",
+      "ixbrl-prior-paid-loss-accounts.html"
+    ],
+    "accounts:fact-site:statement.small-company-regime:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
@@ -347,14 +1251,6 @@
       "ixbrl-prior-paid-loss-accounts.html"
     ],
     "accounts:not-paid:present": [
-      "ixbrl-first-year-unpaid-long-loss-accounts.html",
-      "ixbrl-prior-paid-hostile-accounts.html"
-    ],
-    "accounts:optional:uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset:absent": [
-      "ixbrl-first-year-paid-carryback-accounts.html",
-      "ixbrl-prior-paid-loss-accounts.html"
-    ],
-    "accounts:optional:uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset:present": [
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html"
     ],
@@ -378,7 +1274,7 @@
     "accounts:prior+not-paid:present+present": [
       "ixbrl-prior-paid-hostile-accounts.html"
     ],
-    "accounts:schema:https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd": [
+    "accounts:schema:https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-accounts.html",
       "ixbrl-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-prior-paid-hostile-accounts.html",
@@ -424,828 +1320,631 @@
       "ixbrl-prior-paid-hostile-accounts.html",
       "ixbrl-prior-paid-loss-accounts.html"
     ],
-    "computation:context:duration": [
+    "computation:context-site:company-end:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:context:duration|ct-comp:BusinessTypeDimension=ct-comp:Company": [
+    "computation:context-site:company:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:context:duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>": [
+    "computation:context-site:dpl-admin:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:context:duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:context:duration|dpl:ExpenseTypeDimension=dpl:CostSales": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:context:instant|ct-comp:BusinessTypeDimension=ct-comp:Company": [
+    "computation:context-site:dpl-costsales:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:context:instant|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>": [
+    "computation:context-site:period:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:AdjustedLossOfPeriod@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustedProfitForThePeriod@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustedTradingProfitOfThisPeriod@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsAccountancyLegalAndProfessionalFees@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsAdvertisingAndPromotions@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsDepreciationAmortisationAndLossOrProfitOnSale@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
+    "computation:context-site:trade-end:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:AdjustmentsDonations@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsInterestAndOtherFinancialCharges@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsMotorTravelAndSubsistence@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsOtherAdditions@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsOtherDeductions@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsOtherExpenditureNotWhollyAndExclusivelyForPurposesOfTradeOrBusiness@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsOtherStaffCosts@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsRentRatesPowerAndOtherPremisesCosts@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsRepairsAndRenewals@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:AdjustmentsTelephoneFaxStationeryAndOtherOfficeCosts@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:BalanceOfLossesBroughtForwardCarriedForward@instant|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:CompanyIsAPartnerInAFirm@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
+    "computation:context-site:trade:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:CompanyName@instant|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
+    "computation:fact-site:adjust.depreciation:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:CorporationTaxChargeable@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:DirectGrassrootsSportPaymentsThatExceedDirectPaymentLimit@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:DirectGrassrootsSportPaymentsWithinDirectPaymentLimit@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:EndOfPeriodCoveredByReturn@instant|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:FY1AmountOfProfitChargeableAtFirstRate@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:FY1FirstRateOfTax@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:FY1TaxAtFirstRate@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:FY2AmountOfProfitChargeableAtFirstRate@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:FY2FirstRateOfTax@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:FY2TaxAtFirstRate@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:LossesCarriedBack@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
+    "computation:fact-site:adjust.disallowable.admin:absent": [
       "ixbrl-first-year-paid-carryback-computation.html"
     ],
-    "computation:fact:ct-comp:MainPoolAnnualInvestmentAllowance@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
+    "computation:fact-site:adjust.disallowable.admin:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.advertising:absent": [
       "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.advertising:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.cost-sales:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.cost-sales:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.finance:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.finance:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.legal:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.legal:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.motor:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.motor:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.other:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.other:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.premises:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.premises:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.repairs:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.repairs:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.staff:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.disallowable.staff:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:adjust.donations:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
+    ],
+    "computation:fact-site:adjust.donations:present": [
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:MainPoolBalancingCharges@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:MainPoolWritingDownAllowances@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
+    "computation:fact-site:adjust.non-trade-income:absent": [
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:MainPoolWrittenDownValue@instant|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
+    "computation:fact-site:adjust.non-trade-income:present": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.profit-accounts:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:MarginalRateReliefForRingFenceTradesPayable@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
+    "computation:fact-site:allowances.aia:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
+    ],
+    "computation:fact-site:allowances.aia:present": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:allowances.balancing-charge:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:allowances.balancing-charge:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:allowances.pool-carried-forward:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:allowances.wda:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:allowances.wda:present": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:company.adjusted-profit:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:company.adjusted-profit:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:company.net-trading-profit:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:company.net-trading-profit:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:donations.charitable:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:donations.charitable:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:donations.direct-allowed:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:donations.direct-allowed:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:donations.direct-excess:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:donations.direct-excess:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:donations.governing-body:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:donations.governing-body:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:donations.qualifying-total:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:donations.qualifying-total:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:dpl.advertising:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.advertising:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:dpl.bank:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.bank:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:dpl.cost-sales:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:dpl.cost-sales:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.depreciation:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:dpl.depreciation:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.donations:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
+    ],
+    "computation:fact-site:dpl.donations:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.general-admin:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:dpl.general-admin:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.legal:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.legal:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:dpl.motor-travel:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:dpl.motor-travel:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.premises:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.premises:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:dpl.profit-before-tax:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.repairs-other:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:dpl.repairs-other:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.staff:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:dpl.staff:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.total-costs:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:dpl.turnover:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:header.accounts-end:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:header.accounts-start:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:header.company-name:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:header.partner:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:header.return-end:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:header.return-start:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:header.tax-reference:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:losses.bf-total:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:losses.bf-total:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
+    ],
+    "computation:fact-site:losses.bf-trading:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:losses.bf-trading:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:losses.carried-back:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:losses.carried-back:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:losses.carried-forward:absent": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:losses.carried-forward:present": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:losses.same-period:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:losses.same-period:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:profits.before-reliefs:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:profits.taxable-total:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.associated-companies:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:tax.associated-companies:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.chargeable:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.corporation-chargeable:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.fy1.profits:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.fy1.rate:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.fy1.tax:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.fy2.profits:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.fy2.profits:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:tax.fy2.rate:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.fy2.rate:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:tax.fy2.tax:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.fy2.tax:present": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:tax.marginal-relief:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.marginal-relief:present": [
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html"
     ],
-    "computation:fact:ct-comp:NetTradingProfits@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
+    "computation:fact-site:tax.payable:present-in-every-document": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.s455:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:tax.s455:present": [
       "ixbrl-prior-paid-hostile-computation.html"
     ],
-    "computation:fact:ct-comp:NumberOfAssociatedCompaniesInThisPeriod@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:PeriodOfAccountEndDate@instant|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:PeriodOfAccountStartDate@instant|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:ProfitLossPerAccounts@duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:ProfitsBeforeOtherDeductionsAndReliefs@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:QualifyingCharitableDonationsToUKCharities@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+    "computation:fact-site:trade.adjusted-loss:absent": [
       "ixbrl-prior-paid-hostile-computation.html"
     ],
-    "computation:fact:ct-comp:QualifyingDonations@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
+    "computation:fact-site:trade.adjusted-loss:present": [
+      "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:trade.adjusted-profit:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:trade.adjusted-profit:present": [
       "ixbrl-prior-paid-hostile-computation.html"
     ],
-    "computation:fact:ct-comp:QualifyingGrassrootsSportPaymentsToASportGoverningBody@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:StartOfPeriodCoveredByReturn@instant|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
+    "computation:schema:http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:TaxChargeable@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
+    "computation:schema:https://xbrl.frc.org.uk/dpl/2023-01-01/dpl-2023-01-01.xsd:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
-    "computation:fact:ct-comp:TaxPayable@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:TaxPayableOnLoansToParticipators@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:TaxReference@instant|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:TotalProfitsChargeableToCorporationTax@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
-    ],
-    "computation:fact:ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:ct-comp:TradingLossesOfThisOrLaterAP@duration|ct-comp:BusinessTypeDimension=ct-comp:Company#1": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:fact:dpl:AdvertisingPromotionsMarketingCosts@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:dpl:BankCharges@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:dpl:CharitableDonations@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:dpl:LegalProfessionalCosts@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:dpl:OtherCosts@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:dpl:OtherOperationalAdministrationCosts@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:dpl:PurchaseRawMaterialsConsumables@duration|dpl:ExpenseTypeDimension=dpl:CostSales#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:dpl:RentRatesServicesCosts@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact:dpl:StaffCostsExcludingDirectors@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:dpl:TotalCosts@duration#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:dpl:TravelSubsistenceCosts@duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:uk-core:DepreciationAmortisationImpairmentExpense@duration#1": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:uk-core:ProfitLossBeforeTax@duration#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:fact:uk-core:TurnoverRevenue@duration#1": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustedLossOfPeriod:absent": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustedLossOfPeriod:present": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustedProfitForThePeriod:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustedProfitForThePeriod:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustedTradingProfitOfThisPeriod:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustedTradingProfitOfThisPeriod:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsAccountancyLegalAndProfessionalFees:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsAccountancyLegalAndProfessionalFees:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsAdvertisingAndPromotions:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsAdvertisingAndPromotions:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsDonations:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsDonations:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsInterestAndOtherFinancialCharges:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsInterestAndOtherFinancialCharges:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsMotorTravelAndSubsistence:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsMotorTravelAndSubsistence:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherAdditions:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherAdditions:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherDeductions:absent": [
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherDeductions:present": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherExpenditureNotWhollyAndExclusivelyForPurposesOfTradeOrBusiness:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherExpenditureNotWhollyAndExclusivelyForPurposesOfTradeOrBusiness:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherStaffCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsOtherStaffCosts:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsRentRatesPowerAndOtherPremisesCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsRentRatesPowerAndOtherPremisesCosts:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsRepairsAndRenewals:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsRepairsAndRenewals:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsTelephoneFaxStationeryAndOtherOfficeCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:ct-comp:AdjustmentsTelephoneFaxStationeryAndOtherOfficeCosts:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:BalanceOfLossesBroughtForwardCarriedForward:absent": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:BalanceOfLossesBroughtForwardCarriedForward:present": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:DirectGrassrootsSportPaymentsThatExceedDirectPaymentLimit:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:DirectGrassrootsSportPaymentsThatExceedDirectPaymentLimit:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:DirectGrassrootsSportPaymentsWithinDirectPaymentLimit:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:DirectGrassrootsSportPaymentsWithinDirectPaymentLimit:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:FY2AmountOfProfitChargeableAtFirstRate:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:FY2AmountOfProfitChargeableAtFirstRate:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:FY2FirstRateOfTax:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:FY2FirstRateOfTax:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:FY2TaxAtFirstRate:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:FY2TaxAtFirstRate:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:LossesCarriedBack:absent": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:LossesCarriedBack:present": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:ct-comp:MainPoolAnnualInvestmentAllowance:absent": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
-    ],
-    "computation:optional:ct-comp:MainPoolAnnualInvestmentAllowance:present": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:MainPoolBalancingCharges:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:MainPoolBalancingCharges:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:MainPoolWritingDownAllowances:absent": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:MainPoolWritingDownAllowances:present": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:MarginalRateReliefForRingFenceTradesPayable:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:MarginalRateReliefForRingFenceTradesPayable:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html"
-    ],
-    "computation:optional:ct-comp:NetTradingProfits:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:NetTradingProfits:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:NumberOfAssociatedCompaniesInThisPeriod:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:ct-comp:NumberOfAssociatedCompaniesInThisPeriod:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:QualifyingCharitableDonationsToUKCharities:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:QualifyingCharitableDonationsToUKCharities:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:QualifyingDonations:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:QualifyingDonations:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:QualifyingGrassrootsSportPaymentsToASportGoverningBody:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:QualifyingGrassrootsSportPaymentsToASportGoverningBody:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:TaxPayableOnLoansToParticipators:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:TaxPayableOnLoansToParticipators:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
-    ],
-    "computation:optional:ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:ct-comp:TradingLossesOfThisOrLaterAP:absent": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:ct-comp:TradingLossesOfThisOrLaterAP:present": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:dpl:AdvertisingPromotionsMarketingCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:AdvertisingPromotionsMarketingCosts:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:dpl:BankCharges:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:BankCharges:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:dpl:CharitableDonations:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html"
-    ],
-    "computation:optional:dpl:CharitableDonations:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:LegalProfessionalCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:LegalProfessionalCosts:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:dpl:OtherCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:dpl:OtherCosts:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:OtherOperationalAdministrationCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:dpl:OtherOperationalAdministrationCosts:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:PurchaseRawMaterialsConsumables:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:dpl:PurchaseRawMaterialsConsumables:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:RentRatesServicesCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:RentRatesServicesCosts:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:optional:dpl:StaffCostsExcludingDirectors:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:dpl:StaffCostsExcludingDirectors:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:dpl:TravelSubsistenceCosts:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:dpl:TravelSubsistenceCosts:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:optional:uk-core:DepreciationAmortisationImpairmentExpense:absent": [
-      "ixbrl-first-year-paid-carryback-computation.html"
-    ],
-    "computation:optional:uk-core:DepreciationAmortisationImpairmentExpense:present": [
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:schema:http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:schema:https://xbrl.frc.org.uk/dpl/2023-01-01/dpl-2023-01-01.xsd": [
-      "ixbrl-first-year-paid-carryback-computation.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html",
-      "ixbrl-prior-paid-loss-computation.html"
-    ],
-    "computation:schema:https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd": [
+    "computation:schema:https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",

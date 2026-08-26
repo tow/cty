@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compute } from "../engine/compute.ts";
@@ -115,7 +115,7 @@ const cases = qualification.cases as IxbrlQualificationCase[];
 describe("iXBRL qualification corpus", () => {
   const documents = buildQualificationDocuments(cases);
 
-  it("commits all four accounts states and the ordinary/long topologies", () => {
+  it("is cardinality-minimal for all four accounts states and document topologies", () => {
     expect(cases).toHaveLength(qualification.expected.inputs);
     expect(
       new Set(cases.map((c) => `${c.priorComparatives}/${c.calledUpCapitalNotPaid}`)),
@@ -132,11 +132,49 @@ describe("iXBRL qualification corpus", () => {
     expect(documents).toHaveLength(qualification.expected.documents);
   });
 
+  it("has no removable qualification input", () => {
+    for (const removed of cases) {
+      const reducedCases = cases.filter((candidate) => candidate.id !== removed.id);
+      const reduced = buildCoverageCertificate(
+        reducedCases,
+        buildQualificationDocuments(reducedCases),
+      );
+      expect(reduced.uncovered.length, removed.id).toBeGreaterThan(0);
+    }
+  });
+
   it("matches the reviewed zero-uncovered obligation certificate", () => {
     const actual = buildCoverageCertificate(cases, documents);
     expect(actual.uncovered).toEqual([]);
+    expect(actual.unknown).toEqual([]);
     expect(actual.obligationCount).toBeGreaterThan(0);
     expect(actual).toEqual(coverageCertificate as IxbrlCoverageCertificate);
+  });
+
+  it("detects both missing defined sites and unregistered emitted facts", () => {
+    const accountIndex = documents.findIndex((document) => document.type === "accounts");
+    const account = documents[accountIndex]!;
+    const turnoverPattern = /<ix:nonFraction\b[^>]*name="uk-core:TurnoverRevenue"[^>]*>[\s\S]*?<\/ix:nonFraction>/;
+    const withoutTurnover = documents.map((document, index) => index === accountIndex
+      ? { ...account, html: account.html.replace(turnoverPattern, "") }
+      : document);
+    expect(buildCoverageCertificate(cases, withoutTurnover).uncovered).toContain(
+      "accounts:fact-site:pnl.turnover:present-in-every-document",
+    );
+
+    const unknownConcept = documents.map((document, index) => index === accountIndex
+      ? { ...account, html: account.html.replace("uk-core:TurnoverRevenue", "uk-core:UnregisteredCoverageConcept") }
+      : document);
+    expect(buildCoverageCertificate(cases, unknownConcept).unknown).toContain(
+      `${account.name}:unknown-fact:money:uk-core:UnregisteredCoverageConcept@period#1`,
+    );
+  });
+
+  it("prevents emitter facts from bypassing the independent site inventory", () => {
+    for (const relativePath of ["src/docs/accounts.ts", "src/docs/computations.ts"]) {
+      const source = readFileSync(join(process.cwd(), relativePath), "utf8");
+      expect(source, relativePath).not.toMatch(/\bel\(\s*["']ix:non(?:Fraction|Numeric)["']/);
+    }
   });
 
   it("reconciles core facts to the engine and long-period parts", () => {
