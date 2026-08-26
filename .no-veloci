@@ -1,0 +1,3 @@
+Personal / non-ArcticRex repo. Tasks stay here (TODO.md) and never go to the
+Veloci task store. Enforced by ~/.claude/hooks/no-veloci.sh. Telemetry is
+unaffected — token spend still reports to the company sub.
