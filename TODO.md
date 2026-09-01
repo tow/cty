@@ -74,31 +74,27 @@ choice, not a coverage-derived target. Its rotating seed discovers new cases
 but does not reliably rerun yesterday's cases, so on its own it is not a
 regression suite.
 
-Replace that single random run with three layers:
+Replace that single random run with one explicitly counted universe and two
+ways of exercising it:
 
-1. **A fixed qualification corpus, mandatory on every PR.** Build a
-   deterministic pairwise covering set from explicit feature states and add
-   the named money/date boundaries above. Commit the factor assignments (or
-   a generated case manifest), so the exact cases remain stable even when
-   the generator changes. Do not choose the case count first. Inventory the
-   filing obligations, select a deterministic covering set, and commit the
-   resulting manifest. The real count is whatever is required for every
-   supported CT600 element/box to be emitted, every in-scope Schematron context
-   to fire, every named boundary to be represented, and every declared
-   high-risk feature interaction to have a witness.
+1. **The submission-structure universe.** Complete IRenvelope normalization now
+   identifies 159,178 distinct individual submission structures. The separate
+   638,032 source-state assignments generate 840,832 duplicate-inclusive
+   documents and must not be used as the external-oracle denominator. The
+   definitions and rerun method are in
+   [`filing-universe-methodology.md`](filing-universe-methodology.md).
 2. **Committed regression cases, mandatory on every PR.** Every corpus
    failure is reduced to the smallest readable `ReturnInput` that still
    fails and added permanently with the defect it guards. A seed and case
    index are reproduction aids, not the regression artefact. No bug is
    considered closed while its only protection is the chance that a random
    seed produces it again.
-3. **A rotating exploration corpus, supplemental.** Continue varying the
-   seed to search beyond the fixed matrix in a scheduled job, not in place of
-   the fixed PR gate. Run **5,000 accepted inputs or ten minutes, whichever
-   comes first**. At the measured Schematron throughput that is a useful
-   nightly exploration depth without controlling PR latency. The current
-   2,000 has no special status. Record the seed and inputs for a failure and
-   promote the minimized case into layer 2 before closing it.
+3. **The valued layer.** Deterministic boundaries and seeded interior values
+   are applied over canonical submission-structure representatives. Exploration
+   visits submission keys in a seeded order without replacement and reports
+   cumulative submission-structure coverage;
+   it is not a second undefined universe and a run count is not a statistical
+   release claim. Record exact failed inputs and promote them into layer 2.
 
 Add an optional coverage-output mode to `scripts/schematron-batch.py`:
 lxml's `isoschematron.Schematron(..., store_report=True)` exposes every
@@ -116,6 +112,100 @@ used as the release gate. Schematron costs roughly 7.8s to compile plus
 ten cores, so exploration depth can be set from the CI time budget. A local
 full exploration run is `CORPUS_SIZE=5000 CORPUS_SEED=7
 IRMARK_ORACLE=<python-with-lxml> npx vitest run src/docs/corpus.test.ts`.
+
+### 8. Close the filing-universe audit gaps before calling its denominator exhaustive
+
+**Resolved 1 September 2026.** Accepted structures and value branches were
+added, the invalid sub-pound CT600A path now refuses, and valid cases outside
+the v1 product are retained in a named refusal certificate instead of being
+called illegal. The source model has 638,032 assignments; the exhaustive
+individual submission-structure denominator is 159,178. The details below
+remain as the audit trail.
+
+The structural count uses reviewed observational equivalences, not silent
+omission. Donation categories share one structural cell because every emitted
+document collapses them to the same totals and paths; their distinct cap
+arithmetic is in the valued ledger. Main-pool brought-forward value, car
+additions and AIA spill likewise share pool outcomes, but a second-period-only
+addition has its own `wda-second` state. Disposal below/equal/above the pool
+maps to the existing WDA/none/balancing outcomes. These quotients and their
+canonical witnesses are included in the generated report.
+
+The structural audit on 1 September 2026 found four different kinds of work.
+They must remain distinct in the certificate: accepted filing structures,
+accepted value/boundary profiles, valid tax cases CTY deliberately refuses,
+and invalid inputs that CTY must refuse. A case cannot disappear merely because
+it is awkward to generate.
+
+#### Correctness bugs — resolved or explicitly refused
+
+- **[verified] Sub-pound CT600A rows are accepted and emitted invalidly.** A
+  loan or repayment of 1–99p passes `validate()`, then whole-pound serialization
+  emits `0.00` into A10/A15/A20 or A25 fields whose XSD types require a non-zero
+  whole-pound amount. Refuse any row that becomes zero when whole-pounded (or
+  define a lawful aggregation rule before emission), and retain an XSD negative
+  control.
+- **[verified] The long-period carry-back refusal is over-broad.** A long period
+  of accounts is two CT accounting periods. The second can carry a loss back to
+  the first, and an established company's first part can carry back into an
+  earlier accounting period. The current single whole-period carry-back input
+  cannot express that allocation and `refusals.ts` incorrectly says every long
+  period is a company's first. Add per-part claims or retain a precisely worded,
+  explicitly tested product refusal; do not classify the tax case as illegal.
+
+#### Accepted-universe omissions — resolved
+
+- **[verified] Main-pool car additions are absent from the structural model.**
+  Cover absent/first/second/both timing where legal.
+- **[verified] AIA cap outcomes are absent.** Cover below cap, exactly at cap,
+  and above cap with the excess entering the main pool, including short and
+  long-period prorated caps.
+- **[verified] Main-pool disposal relations are incomplete.** Cover no disposal,
+  disposal below the pool (reduced positive pool/WDA), exactly exhausting the
+  pool, and exceeding it (balancing charge), with long-period timing.
+- **[verified] Repayment bank details are incorrectly tied to carry-back
+  witnesses.** Cover details absent/present independently, carry-back with and
+  without details, and details present without carry-back.
+- **[verified] Carry-back outcome states are incomplete.** Cover no current
+  profits, same-period relief first, prior profits smaller/equal/larger than the
+  remaining loss, zero prior profits/no relief, and the no-bank warning shape.
+- **[verified] Donation categories and cap outcomes are incomplete.** Cover
+  charitable, governing-body, direct-below-cap, direct-at-cap and direct-above-
+  cap payments, including exact/excess relief and long-period timing.
+- **[verified] CT600A row and tax outcomes are incomplete.** Add full release or
+  write-off relief, mixed repayment/release full relief, multiple release rows,
+  repeated same-name part-1 loans, and the supported current/earlier-period
+  combinations.
+- **[verified] Exact repeated-row cardinality is not a practical finite test
+  dimension.** HMRC's XSD permits unbounded A10/A25 rows. Declare and prove the
+  emitter/oracle equivalence used by the structural universe (normally
+  zero/one/many, with two as the canonical many witness), or impose and justify
+  an application-level maximum. Report that quotient explicitly.
+
+#### Valid v1 product refusals — reviewed
+
+- **[verified] Loans to participators in a long period are valid but refused.**
+  Add per-CT-accounting-period allocation for loans, repayments and earlier
+  outstanding balances, or retain this as a named v1 product refusal with an
+  exhaustive refusal obligation.
+- **[verified] CT600A Part 3 / later s458 relief is valid but deliberately not
+  prepared.** Model `LoanLaterReliefNow` and its row/tax shapes, or retain the
+  separate-claim route as a named product refusal with a test proving CTY never
+  implies the relief was included.
+
+#### Deliberate product-boundary refusal universe — reviewed
+
+The accepted filing denominator excludes these only because the product scope
+does. Each needs a stable refusal witness and public-scope wording: property
+businesses beyond D5's eventual narrow line, multiple trades, chargeable gains,
+R&D and the other supplementary-page regimes, groups beyond an associated-
+company count, special-rate-pool assets, amended returns, FRS 102 companies and
+charities. The refusal certificate must list every class with its decision and
+witness; it is separate from the accepted-return denominator.
+
+Gate met: every item above is either represented by accepted witnesses or
+appears in the reviewed refusal certificate. The combined certificate reports
+33 obligations and zero unknown obligations.
 
 ---
 

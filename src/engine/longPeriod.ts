@@ -74,8 +74,9 @@ function combine(a: Computation, b: Computation): Computation {
     lossesUsedAgainstOtherProfits:
       a.lossesUsedAgainstOtherProfits + b.lossesUsedAgainstOtherProfits,
     lossesUsed: a.lossesUsed + b.lossesUsed,
-    // Same-period and carry-back claims are refused for long periods
-    // (refusals.ts); these stay zero in both parts.
+    // A same-period claim is applied independently in each CT accounting
+    // period. Carry-back is refused for a long period because its prior-period
+    // relationship cannot be inferred from one whole-period input.
     lossSetAgainstSamePeriod: a.lossSetAgainstSamePeriod + b.lossSetAgainstSamePeriod,
     lossCarriedBack: a.lossCarriedBack + b.lossCarriedBack,
     lossesCarriedForward: b.lossesCarriedForward,
@@ -201,7 +202,10 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
             carAdditionsToMainPool: poolCars2,
             disposalProceeds: disposals2,
           },
-    losses: { broughtForward: idx === 0 ? input.losses.broughtForward : 0 },
+    losses: {
+      broughtForward: idx === 0 ? input.losses.broughtForward : 0,
+      ...(input.losses.claimAgainstSamePeriod ? { claimAgainstSamePeriod: true } : {}),
+    },
   });
 
   const input1 = partInput(0, ap1);

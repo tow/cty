@@ -101,6 +101,16 @@ clearly and tells you why, rather than filing wrong numbers. The full scope,
 and an honest comparison with CATO, are in `cty-project-plan.md` and
 `cato-comparison.md`.
 
+For v1, “outside” also includes multiple trades, chargeable gains, R&D or
+other supplementary-page regimes, group relief, special-rate-pool assets and
+amended returns. A long period can be filed only when it has neither a
+carry-back claim nor loans to participators, because both require figures to
+be allocated between its two Corporation Tax accounting periods. CT600A Part
+3 relief for a repayment from an earlier return is a separate claim and is
+not prepared by CTY. These are valid tax cases, not invalid ones; the app
+identifies them as product limits instead of implying that the tax treatment
+does not exist.
+
 This software prepares and transmits the return **you** construct. You are
 responsible for its accuracy. It is not tax advice.
 

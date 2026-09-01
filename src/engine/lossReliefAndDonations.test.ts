@@ -188,13 +188,14 @@ describe("carrying a loss back to the previous period", () => {
     expect(errors.some((m) => m.includes("day before this period starts"))).toBe(true);
   });
 
-  it("refuses a carry-back from a long first period", () => {
+  it("refuses long-period carry-back as an unsupported allocation, not an illegal claim", () => {
     const input = withCarryBack(-20_000_00, 40_000_00);
     input.company.periodStart = "2024-01-01";
     input.company.periodEnd = "2025-03-31";
     input.losses.carryBack!.priorPeriodEnd = "2023-12-31";
     const errors = validate(input).filter((f) => f.severity === "error").map((f) => f.message);
-    expect(errors.some((m) => m.includes("long first period"))).toBe(true);
+    expect(errors.some((m) => m.includes("must be allocated to the period"))).toBe(true);
+    expect(errors.some((m) => m.includes("has no earlier period"))).toBe(false);
   });
 
   it("asks for bank details so the repayment isn't sent by cheque", () => {

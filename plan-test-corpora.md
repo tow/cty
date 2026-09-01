@@ -5,7 +5,7 @@ This is the implementation plan for the two document corpora described in
 qualification suites, permanent regression inputs and a separate exploration
 loop.
 
-## Current implementation status (26 August 2026)
+## Current implementation status (1 September 2026)
 
 The iXBRL qualification work is complete:
 
@@ -39,21 +39,60 @@ The iXBRL qualification work is complete:
   directory, seeds it from the reviewed 3.1 MB vendored closure and validates
   offline. Arelle 2.37.75 and `tinycss2` 1.4.0 remain pinned.
 
-No iXBRL corpus implementation remains open. The filing qualification,
-regression and exploration restructuring is still open; the later phases
-retain the completed iXBRL record so its maintenance contract is not lost.
+No iXBRL corpus implementation remains open.
+
+The filing work now has separately counted source, package and submission
+models. Their definitions and executable methodology are in
+[`filing-universe-methodology.md`](filing-universe-methodology.md):
+
+- the symbolic source-state model contains **638,032 legal assignments**;
+  this inventories input/computation interactions and is not a document count;
+- materialising those assignments produces **840,832 document instances**, with
+  duplicates;
+- the old case-level observer finds **309,526 ordered one- or two-document
+  package shapes**; this is a long-period assembly diagnostic, not an
+  individual-submission denominator;
+- complete IRenvelope normalization finds **159,178 distinct individual
+  submission structures**: 145,488 ordinary, 7,286 long first-return and 6,404
+  long second-return structures;
+- six deterministic pence profiles over the individual submission structures
+  give **955,068 valued document witnesses**. This remains non-exhaustive over
+  values; named money/date boundaries and seeded exploration are separate.
+
+The committed measurement is `src/testing/filing-universe-report.json` and is
+marked `modelStatus: audited`. Its 33-entry audit certificate separates eight
+accepted structural obligations, eleven accepted value-boundary obligations
+and fourteen explicit refusals, with zero unknown obligations. The audit adds
+independent repayment-bank state, carry-back result relations and CT600A full,
+mixed and repeated-row shapes; the value ledger covers capital-pool and donation
+category/cap comparisons without duplicating an already represented output
+signature.
+
+`npm run filing:universe:check` recomputes every count and detects drift. The
+scheduled external-oracle runner still emits the duplicate 840,832 instances;
+selecting one canonical source witness for each of the 159,178 submission
+structures remains an execution optimization. Permanent regression capture and
+scheduled valued exploration remain open.
 
 ## 1. Final state
 
-Four collections exist, with one shared case format:
+The filing corpus has one universe with two layers, plus permanent regressions:
 
-1. **Filing qualification:** a committed set of accepted `ReturnInput` cases
-   selected to cover every filing obligation defined below. Every PR prepares
-   them and validates every resulting CT600 and GovTalk submission against the
-   HMRC XSD and Schematron rules. Long periods produce two submissions. The
-   resulting manifest count, `N_filing`, is recorded after selection rather
-   than chosen in advance.
-2. **iXBRL exhaustive qualification:** **four committed accepted inputs,
+1. **Filing submission-structure universe:** one canonical document for every
+   complete normalized CT600 IRenvelope structure. The audited model currently
+   counts 159,178 individual submission structures; its target is 100% through
+   XSD, Schematron and IRmark.
+2. **Source-state obligation model:** 638,032 legal symbolic assignments used
+   to inventory input, refusal and computation interactions. It is decoupled
+   from the external document-oracle denominator.
+3. **Filing valued layer:** concrete amounts and dates over each submission
+   structure. Deterministic boundaries are permanent; seeded exploration varies
+   interior values. Every valued input recomputes its observed structure;
+   transitions at named rounding boundaries are recorded rather than silently
+   treated as stable-cell witnesses. Coverage is reported as
+   submission structures visited over the audited denominator, plus the boundary
+   classes exercised; a run count alone is not a coverage claim.
+4. **iXBRL exhaustive qualification:** **four committed accepted inputs,
    producing nine documents**: four accounts documents and five computations
    documents. This is `N_ixbrl = 4 inputs / 9 documents` for the current
    emitters and taxonomy entry points. It exhausts the finite Arelle-observable
@@ -63,21 +102,16 @@ Four collections exist, with one shared case format:
    validity failure means this supposedly exhaustive model was incomplete: add
    the missing obligation and regenerate the qualification set. Do not grow a
    second, unbounded pile of Arelle documents alongside it.
-3. **Permanent regressions:** exact, human-readable filing inputs for every
+5. **Permanent regressions:** exact, human-readable filing inputs for every
    filing defect, additive because that corpus is not exhaustive. An iXBRL
    failure may also retain a small focused emitter or reconciliation test for
    provenance, but its Arelle coverage belongs in the regenerated exhaustive
    qualification manifest rather than an additional validity corpus.
-4. **Exploration:** newly generated inputs with a rotating seed. This runs on
-   a nightly schedule and by manual dispatch, not on pull requests. The filing
-   exploration budget is 5,000 accepted inputs or ten minutes, whichever comes
-   first. A failure automatically creates a branch and pull request containing
-   the exact failing input as a permanent regression case.
 
-The qualification counts are outputs of the coverage construction. PR CI gates
-on zero uncovered filing obligations and zero uncovered iXBRL dependency
-states, not a round number of inputs. No finite test set proves correctness for
-every possible `ReturnInput` outside the reviewed equivalence models.
+There is no separate “random universe”. Fixed PR cases and scheduled explored
+cases use canonical representatives of the audited submission structures.
+Source-state, package and input/refusal coverage are reported separately.
+Concrete values within a submission structure are not exhaustive.
 
 ## 2. What runs where
 
@@ -86,18 +120,24 @@ every possible `ReturnInput` outside the reviewed equivalence models.
 Run these jobs in parallel:
 
 - `test`: the existing unit, fixture and property tests;
-- `filing-corpus`: every case in the committed filing qualification manifest
-  plus all applicable permanent regressions;
+- `filing-structure`: verify the independent count proof and run a fixed
+  1,000-cell in-process materialisation/structural subset;
+- `filing-oracles`: a deterministic submission-structure subset plus every permanent regression
+  through XSD, independent IRmark and Schematron, reporting its exact
+  submission-structure fraction rather than implying completeness;
 - `ixbrl-corpus`: every case in the committed iXBRL qualification manifest,
   plus focused semantic/reconciliation regressions that do not duplicate the
   Arelle document set;
 - the existing Rust and application builds.
 
 No PR job receives a rotating seed. Re-running a commit runs the same case IDs.
-Target wall-clock budgets after batching are two minutes for `filing-corpus`
-and two minutes for the nine-document `ixbrl-corpus`; five minutes is the hard
-ceiling, not the target. The jobs run in parallel, so the slower one controls
-corpus latency.
+All 638,032 source assignments can be materialised and observed locally in
+roughly two minutes. The external-oracle target is the canonical 159,178
+individual submission structures, run as an explicitly sharded scheduled job. Full external-oracle exhaustiveness is
+therefore a scheduled/manual release gate unless batching measurements show it
+fits PR CI. Once audited, the PR subset must publish `tested / N_submission`;
+path or pair coverage
+must never be presented as complete-combination coverage.
 
 ### What “exhaustive iXBRL” means
 
@@ -162,18 +202,19 @@ only its focused semantic/provenance test is independently permanent.
 Add `.github/workflows/corpus-exploration.yml` with `schedule` and
 `workflow_dispatch` triggers. It:
 
-1. generates, prepares and validates cases in bounded batches until it reaches
-   5,000 accepted inputs or the ten-minute overall deadline;
+1. walks a seeded permutation of all current structural IDs without replacement,
+   applies a seeded value profile within each cell, and validates bounded
+   batches until the time budget expires;
 2. runs the filing XSD, independent IRmark and Schematron checks for each
    completed batch;
 3. retains the seed, generator revision and every exact input used;
 4. uploads a complete failure bundle and opens a regression PR if any oracle
    fails.
 
-Ten minutes is a ceiling for the scheduled exploration workflow, not PR
-latency. Check the deadline between batches and give the workflow a small hard
-timeout above it for artifact upload and PR creation. If 5,000 accepted inputs
-finish earlier, the job stops at 5,000.
+The report records `visited / N_submission` for the run and the cumulative union of
+visited submission-structure keys. Ten minutes may remain an initial operational ceiling,
+but it is not a corpus size and carries no statistical interpretation. Check
+the deadline between batches and leave time for artifact upload and PR capture.
 
 ## 3. Case and coverage data
 
@@ -296,11 +337,20 @@ reconciliation checks that parse the generated facts and compare them with
 `ReturnInput` and `Computation`, including company identity, period identity,
 accounts balance, tax payable and the long-period whole/part relationship.
 
-## 5. Building the fixed qualification sets
+## 5. Building the finite universes
 
-Do not choose a case count first and do not generate qualification cases afresh
-in CI. Build the manifests once through a reviewed coverage-construction
-command:
+Do not choose a case count first. Define the structural model, enumerate it,
+and let its legal combinations determine the count. Keep exact iXBRL witnesses
+committed; regenerate deterministic filing witnesses from their structural IDs.
+
+The filing source-state universe is generated from reviewed factor definitions
+and legality constraints on every run. Every emitted accounting-period return
+is then normalized and deduplicated into the individual submission-structure
+universe. Both counts and their breakdowns are committed as a drift-detected
+certificate; canonical inputs need not be committed because materialisation
+and first-witness selection are deterministic.
+
+For iXBRL:
 
 1. Give every conditional template block a stable emission-site ID and make the
    fact/context helpers report concept, context, dimensions and value class in
@@ -312,10 +362,10 @@ command:
 3. Partition unbounded inputs into reviewed equivalence classes that can change
    document structure or validator behaviour. The partition is finite and
    explicit; changing it is a coverage-contract change.
-4. Force all named regression-style boundaries into the **filing** candidate
-   pool: pence endings 0/1/49/50/51/99, month ends, leap days, either side of
-   1 April, apportionments around x.5 and the nine-month repayment boundary
-   ±1 day. For iXBRL, include only boundary classes that change its lexical
+4. Keep filing boundaries in the valued layer: pence endings 0/1/49/50/51/99,
+   month ends, leap days, either side of 1 April, apportionments around x.5 and
+   the nine-month repayment boundary ±1 day. For iXBRL, include only boundary
+   classes that change its lexical
    representation or document topology and pack them into the four witnesses;
    arithmetic-only boundaries belong to filing and engine coverage.
 5. Build the iXBRL dependency graph from emission conditions, context builders
@@ -337,31 +387,35 @@ command:
    obligation-ledger diff.
 8. Run the iXBRL mutation controls against those witnesses. A state is not
    covered unless the applicable deliberate validator error is observed.
-9. For filing, generate a broad deterministic candidate pool, select forced
-   boundary cases first, then use deterministic set
-   cover over the exhaustively enumerated assignments to cover every required
-   obligation and declared high-risk interaction. `N_filing` is the size of
-   that resulting witness set.
-10. An obligation or factor-class assignment may be classified unreachable only
+9. For filing, enumerate every legal source-state assignment, emit every part,
+   normalize complete individual IRenvelopes, and select the first stable source
+   witness for each distinct submission key. If a smaller PR oracle subset is
+   needed, record its exact numerator over the complete submission denominator
+   and separately report its path/rule coverage.
+10. A structural assignment may be classified unreachable only
    with a reviewed constraint or refusal reason. Failure to find it by random
    generation is not evidence of unreachability.
-11. Run the selected filing and exhaustive iXBRL witnesses through their real
-    external oracles.
-12. Write the full normalized inputs, IDs, tags and hashes to
-    `qualification.json`, plus a coverage certificate mapping every required
-    filing obligation and every iXBRL dependency-component state to case IDs
-    and asserting `uncovered: []`.
+11. Run the complete filing submission-structure universe in the scheduled/release gate
+    and the exhaustive iXBRL witnesses through their real external oracles.
+12. Commit the filing universe count/histogram certificate separately from the
+    full normalized iXBRL witnesses in `qualification.json`. The iXBRL
+    certificate maps every required dependency-component state to case IDs and
+    asserts `uncovered: []`; the filing certificate reports the exact complete-
+    combination denominator and every oracle run reports its numerator.
 
-This process still derives `N_filing`; no filing count is asserted in advance.
-The iXBRL analysis has now established `N_ixbrl = 4 inputs / 9 documents` for
+The current audited source model produces 638,032 assignments / 840,832
+duplicate-inclusive document instances, while the submission model contains
+159,178 individual structures. A factor, constraint or emitter change must regenerate the report
+and explain the count diff. The iXBRL analysis has established
+`N_ixbrl = 4 inputs / 9 documents` for
 the current code. The iXBRL set may be minimized only by packing independent
 component states; none may be omitted. If a component cannot be exhaustively
 enumerated, report that honestly and do not call the iXBRL result exhaustive.
 If either model grows, regenerate the manifest and allow its count to grow.
 
-Qualification regeneration is an explicit maintenance operation. Its diff
-must show case additions/removals and before/after coverage; normal test runs
-only consume the committed file.
+Universe/certificate regeneration is an explicit maintenance operation. Its
+diff must show factor, constraint or witness changes and before/after coverage;
+normal test runs verify the committed measurement.
 
 ## 6. Permanent regression capture
 
@@ -453,17 +507,33 @@ parallelize the oracle first.
 
 ## 8. Delivery sequence
 
-### Phase 1 — case contract and baseline measurement
+### Phase 1 — provisional structural model and baseline measurement (completed 31 August 2026)
 
-- Introduce `CaseRecord`, canonical hashing and stable IDs.
-- Add filing and iXBRL observation code and obligation files.
-- Extend the Schematron batch report.
-- Run the current 2,000-case seed through the observer and commit a baseline
-  report; classify reachable versus out-of-scope rules.
-- Keep current CI behaviour during this phase.
+- Define the structural dimensions and legality constraints explicitly.
+- Enumerate all combinations declared by the provisional model with stable IDs.
+- Materialise an accepted canonical `ReturnInput` for every combination.
+- Observe box paths, value signs and tax-rate branches for each part.
+- Commit the exact counts in `filing-universe-report.json` and add a drift
+  check/regeneration command.
+- Define deterministic pence profiles and signature-preserving seeded interior
+  variation; prove the s455 last-day boundary stays in its intended cell.
 
-Gate: the report accounts for every emitted CT600 path and every observed
-Schematron context, and its results are deterministic for a fixed input set.
+Gate: every modeled structural cell materialises; the report is reproducible;
+all declared value profiles preserve their observed structure.
+
+### Phase 1b — structural model audit (completed 1 September 2026)
+
+- Inventory every CT600 emitter branch, mutually exclusive outcome and repeated
+  row shape independently of the candidate generator.
+- Add the missing period, loss/donation and CT600A states found in the first
+  review and search for further omissions.
+- Prove every enumerated state has a canonical witness and every emitter-owned
+  structural branch has at least one state.
+- Recompute the denominator and mark the report `audited` only after the branch
+  inventory has zero uncovered and zero unknown states.
+
+Gate: the denominator is backed by an emitter-owned branch inventory rather
+than only by the generator's factor list; `modelStatus` is `audited`.
 
 ### Phase 2 — permanent regressions
 
@@ -475,18 +545,18 @@ Schematron context, and its results are deterministic for a fixed input set.
 Gate: adding a regression JSON file automatically runs the correct oracle,
 and deleting its fix makes the suite fail.
 
-### Phase 3 — fixed filing qualification
+### Phase 3 — filing external-oracle execution
 
-- Split the generator into factors, candidates and selection.
-- Build and review the filing qualification manifest and its zero-uncovered
-  coverage certificate.
+- Extend the Schematron batch report and classify reachable/out-of-scope rules.
 - Add batch XSD, IRmark and Schematron validation plus coverage gates.
-- Change PR CI from the rotating 2,000 cases to this committed set plus filing
-  regressions.
+- Select and persist one canonical source witness per individual submission
+  structure, then benchmark and shard all 159,178 documents.
+- If it cannot meet the PR ceiling, create a deterministic PR subset and report
+  both its exact `tested / N_submission` structure coverage and its obligation
+  coverage; run the full universe as a release/scheduled gate.
 
-Gate: identical commits run identical case IDs; all required filing
-obligations pass; the negative controls fail when expected; wall time is at
-most two minutes.
+Gate: every audited submission structure has passed the real external oracles in the release
+workflow; PR CI states its exact submission fraction; negative controls fail.
 
 ### Phase 4 — fixed iXBRL qualification (completed 26 August 2026)
 
@@ -512,16 +582,19 @@ nine generated documents pass, and Arelle cannot silently skip. Target two
 minutes and keep the hard ceiling below five through batching or sharding;
 never drop component states to meet the time target.
 
-### Phase 5 — exploration and automatic capture
+### Phase 5 — valued exploration and automatic capture
 
+- Visit submission structures in a seeded permutation without replacement,
+  then vary concrete values within each representative.
 - Add the nightly/manual workflow and time/accepted-case budgets.
 - Add failure bundles, normalized signatures and artifact upload.
 - Add deduplication and automatic regression-PR creation.
 - Exercise the entire path with an intentionally bad generated document, then
   close the test PR without merging it.
 
-Gate: an exploration-only failure leaves an exact durable input and an open
-regression PR even after the workflow runner is gone.
+Gate: the workflow reports fixed, per-run and cumulative structural coverage
+over the audited denominator; an exploration-only failure leaves an exact durable input and an
+open regression PR even after the workflow runner is gone.
 
 ### Phase 6 — cutover and maintenance rules
 
@@ -539,8 +612,13 @@ rotating run; all existing regression cases are permanent inputs.
 
 This work is complete when:
 
-- every input in the filing qualification manifest plus all filing regressions
-  runs on every PR;
+- the filing report is marked `audited`, with zero uncovered/unknown emitter
+  branches;
+- every audited filing structural cell materialises and is counted;
+- the complete audited submission-structure set passes XSD, independent IRmark
+  and Schematron in the release/scheduled gate;
+- every PR reports the exact fraction of submission structures run through those
+  external oracles, plus all filing regressions;
 - every input in the iXBRL qualification manifest plus focused iXBRL
   semantic/reconciliation regressions runs on every PR, with no parallel
   additive Arelle corpus;
@@ -548,8 +626,8 @@ This work is complete when:
   PR witness and every mutation control is detected;
 - the fixed suites meet their obligation ledgers and fail on coverage loss;
 - rerunning a commit runs byte-identical permanent inputs;
-- rotating exploration runs only nightly or manually and stops at 5,000
-  accepted inputs or ten minutes;
+- valued exploration runs only nightly or manually, visits submission structures
+  without replacement and reports cumulative coverage over the audited denominator;
 - every exploration failure uploads its exact bundle and automatically opens
   a deduplicated regression PR;
 - the regression PR cannot pass until the captured case passes its real

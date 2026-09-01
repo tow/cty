@@ -1,0 +1,1035 @@
+/**
+ * The filing corpus has one test universe with two layers:
+ *
+ * 1. A finite structural universe.  Every legal combination below is
+ *    enumerable and has one canonical ReturnInput witness.
+ * 2. Concrete value profiles over a structural case.  These vary pence and
+ *    other values without silently changing the requested structure.
+ *
+ * This deliberately models the CT600/GovTalk filing surface.  The contents
+ * of the attached iXBRL documents have their own exhaustive emitter-owned
+ * universe in ixbrlQualification.ts.
+ */
+
+import type { ReturnInput } from "../model/types.ts";
+import { compute, type Computation } from "../engine/compute.ts";
+import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
+import { validate } from "../engine/refusals.ts";
+import { buildIRenvelope } from "../docs/ct600.ts";
+import { extractBoxes } from "../docs/boxes.ts";
+import type { XmlElement } from "../xml/builder.ts";
+
+export const PERIOD_STATES = [
+  "short-one-fy",
+  "short-two-fy",
+  "ordinary-one-fy",
+  "ordinary-two-fy",
+  "long-one-one-fy",
+  "long-two-one-fy",
+  "long-two-two-fy",
+] as const;
+export type PeriodState = (typeof PERIOD_STATES)[number];
+
+export const PROFIT_PATHS = [
+  "nil",
+  "loss-unclaimed",
+  "loss-unclaimed-with-other-income",
+  "loss-same-period",
+  "loss-same-period-partial",
+  "loss-carry-back",
+  "loss-carry-back-no-current-profits",
+  "loss-carry-back-prior-smaller",
+  "loss-carry-back-prior-equal",
+  "loss-carry-back-no-relief",
+  "profit-trade-only",
+  "profit-mixed-income",
+  "profit-brought-forward-against-trade",
+  "profit-brought-forward-against-other-income",
+  "profit-brought-forward-against-trade-and-other-income",
+] as const;
+export type ProfitPath = (typeof PROFIT_PATHS)[number];
+
+export const RATE_BANDS = ["none", "small", "marginal", "main"] as const;
+export type RateBand = (typeof RATE_BANDS)[number];
+
+export const TIMING_STATES = ["absent", "single", "first", "second", "both"] as const;
+export type TimingState = (typeof TIMING_STATES)[number];
+
+export const DONATION_RELIEF_STATES = ["absent", "partial", "exact"] as const;
+export type DonationReliefState = (typeof DONATION_RELIEF_STATES)[number];
+
+export const POOL_STATES = [
+  "none",
+  "wda",
+  "wda-second",
+  "balancing-single",
+  "balancing-first",
+  "balancing-second",
+  "balancing-both",
+] as const;
+export type PoolState = (typeof POOL_STATES)[number];
+
+export const LOAN_STATES = [
+  "absent",
+  "earlier-only",
+  "current-one",
+  "current-many",
+  "repaid-within-window",
+  "repaid-outside-window",
+  "released-within-window",
+  "mixed-relief",
+  "current-and-earlier",
+  "repaid-within-window-full",
+  "repaid-within-window-aggregated",
+  "released-within-window-full",
+  "mixed-relief-full",
+  "released-within-window-many",
+  "current-many-same-name",
+] as const;
+export type LoanState = (typeof LOAN_STATES)[number];
+
+export type AssociatedState = "zero" | "positive";
+export type LoansBeforeEndState = "no" | "yes";
+export type TurnoverState = "zero" | "positive";
+export type RepaymentBankState = "absent" | "present";
+
+export interface FilingStructuralSignature {
+  period: PeriodState;
+  turnover: TurnoverState;
+  profitPath: ProfitPath;
+  rateBand: RateBand;
+  donationRelief: DonationReliefState;
+  donations: TimingState;
+  pool: PoolState;
+  aia: TimingState;
+  zeroEmissionCar: TimingState;
+  loans: LoanState;
+  loansBeforeEnd: LoansBeforeEndState;
+  repaymentBank: RepaymentBankState;
+  associatedCompanies: AssociatedState;
+}
+
+export const PENCE_PROFILES = [0, 1, 49, 50, 51, 99] as const;
+export type PenceProfile = (typeof PENCE_PROFILES)[number];
+
+/**
+ * Repeated CT600A rows are schema-unbounded. The structural quotient treats
+ * zero, one, and two-or-more rows as the distinct cardinality classes. Two is
+ * the canonical `many` witness: XSD applies the same row type independently;
+ * Schematron totals are folds over all rows; and the emitter loops without an
+ * index-dependent branch. Arithmetic across larger lists remains property-
+ * tested in the valued layer.
+ */
+export const CT600A_ROW_MULTIPLICITY_EQUIVALENCE = {
+  classes: ["zero", "one", "many"] as const,
+  canonicalManyCount: 2,
+  appliesTo: ["part-1-loans", "part-2-repayments", "part-2-releases"] as const,
+};
+
+/** Input categories that intentionally share one emitted structural cell. */
+export const OBSERVATIONAL_EQUIVALENCES = {
+  donationCategory: {
+    canonical: "charitable",
+    equivalents: ["grassroots-body", "grassroots-direct", "mixed"] as const,
+    reason: "All categories feed the same donation totals and CT600 box paths; direct-payment cap relations are valued obligations.",
+  },
+  mainPoolSource: {
+    canonical: "pool-state",
+    equivalents: ["brought-forward-pool", "main-pool-car", "aia-excess"] as const,
+    reason: "Once in the main pool, source does not alter emission; first/both timing gives WDA in both parts and second timing has its own wda-second state.",
+  },
+  disposalRelation: {
+    canonical: "pool-outcome",
+    equivalents: ["below-pool", "equal-pool", "above-pool"] as const,
+    reason: "The relations map respectively to wda, none, and balancing pool output states; exact arithmetic is a valued obligation.",
+  },
+} as const;
+
+export type FilingAuditLayer = "accepted-structure" | "accepted-value" | "refusal";
+export type FilingAuditDisposition = "covered" | "valid-v1-product-refusal" | "invalid-input-refusal";
+
+export interface FilingAuditObligation {
+  id: string;
+  layer: FilingAuditLayer;
+  disposition: FilingAuditDisposition;
+  witness: string;
+}
+
+/**
+ * Review ledger for every gap found by the 2026-09-01 model audit. Items in
+ * the valued layer are comparison/boundary branches over concrete amounts;
+ * they do not create another cross-product dimension when their resulting
+ * CT600 path/signature is already represented by a structural witness.
+ */
+export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
+  { id: "ct600a.sub-pound-loan", layer: "refusal", disposition: "invalid-input-refusal", witness: "participatorLoans.test.ts: sub-pound rows" },
+  { id: "ct600a.sub-pound-relief", layer: "refusal", disposition: "invalid-input-refusal", witness: "participatorLoans.test.ts: sub-pound rows" },
+  { id: "capital.main-pool-car", layer: "accepted-structure", disposition: "covered", witness: "pool wda/wda-second states plus observational source equivalence" },
+  { id: "capital.aia-below-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "capital.aia-at-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "capital.aia-above-cap-spill", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "capital.disposal-below-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "capital.disposal-equals-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "capital.disposal-exceeds-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "repayment-bank.independent", layer: "accepted-structure", disposition: "covered", witness: "repaymentBank factor" },
+  { id: "carry-back.outcome-relations", layer: "accepted-structure", disposition: "covered", witness: "loss-carry-back-* factors" },
+  { id: "donations.charitable", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence plus audited value branches" },
+  { id: "donations.grassroots-body", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence plus audited value branches" },
+  { id: "donations.direct-below-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "donations.direct-at-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "donations.direct-above-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "ct600a.full-release", layer: "accepted-structure", disposition: "covered", witness: "released-within-window-full factor" },
+  { id: "ct600a.mixed-full-relief", layer: "accepted-structure", disposition: "covered", witness: "mixed-relief-full factor" },
+  { id: "ct600a.multiple-releases", layer: "accepted-structure", disposition: "covered", witness: "released-within-window-many factor" },
+  { id: "ct600a.repeated-same-name-loans", layer: "accepted-structure", disposition: "covered", witness: "current-many-same-name factor" },
+  { id: "ct600a.unbounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600A_ROW_MULTIPLICITY_EQUIVALENCE" },
+  { id: "long-period.carry-back", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "lossReliefAndDonations.test.ts: long period refusal" },
+  { id: "long-period.ct600a", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: long-period participator loans" },
+  { id: "ct600a.part-3-later-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: outside-window separate claim" },
+  { id: "scope.property-business", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: trading company model" },
+  { id: "scope.multiple-trades", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: single trade input" },
+  { id: "scope.chargeable-gains", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: no gains input" },
+  { id: "scope.r-and-d-and-supplementary-pages", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: no supplementary-page input" },
+  { id: "scope.group-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: associated-company count only" },
+  { id: "scope.special-rate-pool", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "cars.test.ts: over-50g car refusal" },
+  { id: "scope.amended-return", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: original returns only" },
+  { id: "scope.frs-102", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: FRS 105 accounts" },
+  { id: "scope.charity", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: ordinary trading company" },
+] as const;
+
+export interface FilingValueProfile {
+  /** Pence ending put on a neutral turnover/expense pair. */
+  pence: PenceProfile;
+  /** Interior whole-pound variation, applied neutrally to turnover and cost. */
+  neutralDeltaPounds?: number;
+  /** Exact last day of the part-2 s455 relief window, where applicable. */
+  repaymentWindow?: "interior" | "last-day";
+}
+
+export interface FilingStructuralCase {
+  id: string;
+  signature: FilingStructuralSignature;
+}
+
+export interface ObservedFilingStructure {
+  partCount: number;
+  parts: {
+    boxPaths: string[];
+    boxValueClasses: string[];
+    rateBands: string[];
+  }[];
+}
+
+export type SubmissionRole = "ordinary" | "long-first" | "long-second";
+
+export interface ObservedSubmissionStructure {
+  role: SubmissionRole;
+  /** The old mapped-box/sign/rate observer, retained as a diagnostic. */
+  mappedBoxStructureKey: string;
+  /** Complete CT600 IRenvelope topology with values reduced to reviewed classes. */
+  submissionStructureKey: string;
+}
+
+export interface FilingObservation {
+  packageStructure: ObservedFilingStructure;
+  submissions: ObservedSubmissionStructure[];
+}
+
+const PROFITS_BEFORE_DONATIONS = new Set<ProfitPath>([
+  "loss-unclaimed-with-other-income",
+  "loss-same-period-partial",
+  "profit-trade-only",
+  "profit-mixed-income",
+  "profit-brought-forward-against-trade",
+  "profit-brought-forward-against-other-income",
+  "profit-brought-forward-against-trade-and-other-income",
+]);
+
+function isLongPeriodState(period: PeriodState): boolean {
+  return period.startsWith("long-");
+}
+
+function legalTiming(timing: TimingState, period: PeriodState, present: boolean): boolean {
+  if (!present) return timing === "absent";
+  return isLongPeriodState(period)
+    ? timing === "first" || timing === "second" || timing === "both"
+    : timing === "single";
+}
+
+export function isLegalStructuralSignature(s: FilingStructuralSignature): boolean {
+  const profitsBeforeDonations = PROFITS_BEFORE_DONATIONS.has(s.profitPath);
+  const donationsPresent = s.donationRelief !== "absent";
+  if (donationsPresent !== (s.donations !== "absent")) return false;
+  if (donationsPresent && !profitsBeforeDonations) return false;
+  if (!legalTiming(s.donations, s.period, donationsPresent)) return false;
+
+  // An exact donation exhausts the sole ordinary return, or both returns
+  // when it is allocated to both parts of a long period.  Allocating it to
+  // only one long-period part leaves the other part taxable.
+  const donationsExhaustAllProfits = s.donationRelief === "exact"
+    && (!isLongPeriodState(s.period) || s.donations === "both");
+  const taxableProfit = profitsBeforeDonations && !donationsExhaustAllProfits;
+  if (taxableProfit !== (s.rateBand !== "none")) return false;
+
+  const aiaPresent = s.aia !== "absent";
+  const zeroCarPresent = s.zeroEmissionCar !== "absent";
+  if (!legalTiming(s.aia, s.period, aiaPresent)) return false;
+  if (!legalTiming(s.zeroEmissionCar, s.period, zeroCarPresent)) return false;
+
+  if (isLongPeriodState(s.period)) {
+    if (
+      s.profitPath.startsWith("loss-carry-back")
+      || s.loans !== "absent"
+      || s.loansBeforeEnd !== "no"
+    ) return false;
+    if (s.pool === "balancing-single") return false;
+  } else if (
+    s.pool === "wda-second"
+    || s.pool === "balancing-first"
+    || s.pool === "balancing-second"
+    || s.pool === "balancing-both"
+  ) {
+    return false;
+  }
+  if (s.loans === "absent" && s.loansBeforeEnd !== "no") return false;
+  if (s.turnover === "zero") {
+    const lossPath = s.profitPath.startsWith("loss-");
+    // A nil trading result with no turnover is reachable only when capital
+    // allowances do not create a deduction: no pool, or a balancing charge,
+    // with no AIA/FYA claim. Loss paths have enough costs to absorb every
+    // currently modeled capital-allowance combination.
+    const nilWithoutAllowance = s.profitPath === "nil"
+      && s.aia === "absent"
+      && s.zeroEmissionCar === "absent"
+      && (s.pool === "none" || s.pool.startsWith("balancing-"));
+    if (!lossPath && !nilWithoutAllowance) return false;
+  }
+  return true;
+}
+
+export function structuralCaseId(s: FilingStructuralSignature): string {
+  return [
+    s.period,
+    `turnover-${s.turnover}`,
+    s.profitPath,
+    s.rateBand,
+    `don-${s.donationRelief}-${s.donations}`,
+    `pool-${s.pool}`,
+    `aia-${s.aia}`,
+    `zec-${s.zeroEmissionCar}`,
+    `loans-${s.loans}`,
+    `loans-before-end-${s.loansBeforeEnd}`,
+    `repayment-bank-${s.repaymentBank}`,
+    `assoc-${s.associatedCompanies}`,
+  ].join("__");
+}
+
+/** Enumerate the complete declared structural universe, with no sampling. */
+export function enumerateFilingStructuralUniverse(): FilingStructuralCase[] {
+  const out: FilingStructuralCase[] = [];
+  for (const period of PERIOD_STATES) {
+    for (const turnover of ["zero", "positive"] as const) {
+      for (const profitPath of PROFIT_PATHS) {
+        for (const rateBand of RATE_BANDS) {
+          for (const donationRelief of DONATION_RELIEF_STATES) {
+            for (const donations of TIMING_STATES) {
+              for (const pool of POOL_STATES) {
+                for (const aia of TIMING_STATES) {
+                  for (const zeroEmissionCar of TIMING_STATES) {
+                    for (const loans of LOAN_STATES) {
+                      for (const loansBeforeEnd of ["no", "yes"] as const) {
+                        for (const repaymentBank of ["absent", "present"] as const) {
+                          for (const associatedCompanies of ["zero", "positive"] as const) {
+                            const signature: FilingStructuralSignature = {
+                              period,
+                              turnover,
+                              profitPath,
+                              rateBand,
+                              donationRelief,
+                              donations,
+                              pool,
+                              aia,
+                              zeroEmissionCar,
+                              loans,
+                              loansBeforeEnd,
+                              repaymentBank,
+                              associatedCompanies,
+                            };
+                            if (isLegalStructuralSignature(signature)) {
+                              out.push({ id: structuralCaseId(signature), signature });
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function periodDates(period: PeriodState): { periodStart: string; periodEnd: string } {
+  switch (period) {
+    case "short-one-fy": return { periodStart: "2025-04-01", periodEnd: "2025-09-30" };
+    case "short-two-fy": return { periodStart: "2024-10-01", periodEnd: "2025-04-30" };
+    case "ordinary-one-fy": return { periodStart: "2024-04-01", periodEnd: "2025-03-31" };
+    case "ordinary-two-fy": return { periodStart: "2024-07-01", periodEnd: "2025-06-30" };
+    case "long-one-one-fy": return { periodStart: "2024-04-01", periodEnd: "2025-04-30" };
+    case "long-two-one-fy": return { periodStart: "2024-01-01", periodEnd: "2025-03-31" };
+    case "long-two-two-fy": return { periodStart: "2024-01-01", periodEnd: "2025-06-30" };
+  }
+}
+
+const DAY_MS = 86_400_000;
+const iso = (date: Date): string => date.toISOString().slice(0, 10);
+const parseDate = (date: string): Date => new Date(`${date}T00:00:00Z`);
+
+function addMonthsClamped(date: string, months: number): string {
+  const source = parseDate(date);
+  const targetMonth = source.getUTCMonth() + months;
+  const lastDay = new Date(Date.UTC(source.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
+  return iso(new Date(Date.UTC(source.getUTCFullYear(), targetMonth, Math.min(source.getUTCDate(), lastDay))));
+}
+
+function dayAfter(date: string): string {
+  return iso(new Date(parseDate(date).getTime() + DAY_MS));
+}
+
+function priorPeriod(periodStart: string): { priorPeriodStart: string; priorPeriodEnd: string } {
+  const start = parseDate(periodStart);
+  return {
+    priorPeriodStart: iso(new Date(Date.UTC(start.getUTCFullYear() - 1, start.getUTCMonth(), start.getUTCDate()))),
+    priorPeriodEnd: iso(new Date(start.getTime() - DAY_MS)),
+  };
+}
+
+function splitAmount(total: number, timing: TimingState): number | undefined {
+  if (timing === "single" || timing === "absent") return undefined;
+  if (timing === "first") return 0;
+  if (timing === "second") return total;
+  return Math.floor(total / 2);
+}
+
+function annualFraction(period: PeriodState): number {
+  const dates = periodDates(period);
+  return ((parseDate(dates.periodEnd).getTime() - parseDate(dates.periodStart).getTime()) / DAY_MS + 1) / 365;
+}
+
+function targetTaxableProfit(s: FilingStructuralSignature): number {
+  const divisor = s.associatedCompanies === "positive" ? 2 : 1;
+  const fraction = annualFraction(s.period);
+  const annual = s.rateBand === "marginal" ? 100_000_00 : s.rateBand === "main" ? 300_000_00 : 20_000_00;
+  return Math.round((annual * fraction) / divisor / 100) * 100;
+}
+
+function baseInput(s: FilingStructuralSignature): ReturnInput {
+  const dates = periodDates(s.period);
+  const zero = { total: 0, disallowable: 0 };
+  const cost = 400_000_00;
+  const aiaTotal = s.aia === "absent" ? 0 : 8_000_00;
+  const zeroCarTotal = s.zeroEmissionCar === "absent" ? 0 : 6_000_00;
+  const balancing = s.pool.startsWith("balancing");
+  const disposalTotal = balancing ? 5_000_00 : 0;
+  const poolBf = s.pool === "wda" ? 10_000_00 : 0;
+  const mainPoolCarTotal = s.pool === "wda-second" ? 10_000_00 : 0;
+  const aiaSecond = splitAmount(aiaTotal, s.aia);
+  const zeroCarSecond = splitAmount(zeroCarTotal, s.zeroEmissionCar);
+  const disposalSecond = balancing && s.pool !== "balancing-single"
+    ? splitAmount(disposalTotal, s.pool.replace("balancing-", "") as TimingState)
+    : undefined;
+
+  const input: ReturnInput = {
+    schemaVersion: 3,
+    company: {
+      name: "Structural Corpus Ltd",
+      registrationNumber: "12345678",
+      utr: "1234567890",
+      ...dates,
+      associatedCompanies: s.associatedCompanies === "positive" ? 1 : 0,
+      directorName: "Jane Doe",
+      averageEmployees: 1,
+      principalActivity: "Software development",
+    },
+    income: { turnover: 0, otherIncome: 0 },
+    expenses: {
+      costOfSales: { total: cost, disallowable: 0 },
+      staffCosts: { ...zero },
+      premisesCosts: { ...zero },
+      repairsAndMaintenance: { ...zero },
+      generalAdmin: { ...zero },
+      motorAndTravel: { ...zero },
+      advertising: { ...zero },
+      legalAndProfessional: { ...zero },
+      bankChargesAndInterest: { ...zero },
+      depreciationAndDisposalLosses: 0,
+      otherExpenses: { ...zero },
+    },
+    capitalAllowances: {
+      mainPoolBroughtForward: poolBf,
+      additionsQualifyingForAIA: aiaTotal,
+      ...(aiaSecond !== undefined ? { additionsInSecondPeriod: aiaSecond } : {}),
+      zeroEmissionCarAdditions: zeroCarTotal,
+      ...(zeroCarSecond !== undefined
+        ? { zeroEmissionCarsInSecondPeriod: zeroCarSecond }
+        : {}),
+      carAdditionsToMainPool: mainPoolCarTotal,
+      ...(s.pool === "wda-second"
+        ? { carAdditionsToMainPoolInSecondPeriod: mainPoolCarTotal }
+        : {}),
+      disposalProceeds: disposalTotal,
+      ...(disposalSecond !== undefined
+        ? { disposalsInSecondPeriod: disposalSecond }
+        : {}),
+    },
+    losses: { broughtForward: 0 },
+    balanceSheet: {
+      current: {
+        fixedAssets: 10_000_00,
+        debtors: 10_000_00,
+        cashAtBankAndInHand: 100_000_00,
+        creditorsDueWithinOneYear: 0,
+        creditorsDueAfterOneYear: 0,
+        calledUpShareCapital: 100,
+        profitAndLossReserve: 119_999_00,
+      },
+    },
+  };
+
+  const donationRelief = s.donationRelief === "partial" ? 1_000_00 : 0;
+  if (PROFITS_BEFORE_DONATIONS.has(s.profitPath)) {
+    const target = targetTaxableProfit(s) + donationRelief;
+    if (s.profitPath === "profit-mixed-income") {
+      input.income.otherIncome = 1_000_00;
+    } else if (s.profitPath === "profit-brought-forward-against-trade") {
+      input.losses.broughtForward = 1_000_00;
+    } else if (s.profitPath === "profit-brought-forward-against-other-income") {
+      input.income.otherIncome = target + 1_000_00;
+      input.losses.broughtForward = 1_000_00;
+    } else if (s.profitPath === "profit-brought-forward-against-trade-and-other-income") {
+      input.income.otherIncome = target + 1_000_00;
+      input.losses.broughtForward = 3_000_00;
+    } else if (s.profitPath === "loss-unclaimed-with-other-income") {
+      input.income.otherIncome = target;
+    } else if (s.profitPath === "loss-same-period-partial") {
+      input.income.otherIncome = target + 20_000_00;
+      input.losses.claimAgainstSamePeriod = true;
+    }
+  } else if (s.profitPath === "loss-same-period" || s.profitPath === "loss-carry-back") {
+    input.income.otherIncome = 5_000_00;
+    if (s.profitPath === "loss-same-period") input.losses.claimAgainstSamePeriod = true;
+    if (s.profitPath === "loss-carry-back") {
+      const prior = priorPeriod(input.company.periodStart);
+      input.losses.carryBack = {
+        ...prior,
+        priorTaxableProfits: 30_000_00,
+      };
+    }
+  } else if (s.profitPath.startsWith("loss-carry-back")) {
+    const prior = priorPeriod(input.company.periodStart);
+    const priorTaxableProfits = s.profitPath === "loss-carry-back-prior-smaller"
+      ? 10_000_00
+      : s.profitPath === "loss-carry-back-prior-equal"
+        ? 20_000_00
+        : s.profitPath === "loss-carry-back-no-relief"
+          ? 0
+          : 30_000_00;
+    input.losses.carryBack = {
+      ...prior,
+      priorTaxableProfits,
+    };
+  }
+  if (s.repaymentBank === "present") {
+    input.repayment = {
+      bankName: "Example Bank",
+      sortCode: "123456",
+      accountNumber: "12345678",
+      accountName: "Structural Corpus Ltd",
+    };
+  }
+
+  addLoans(input, s.loans, s.loansBeforeEnd);
+
+  // Capital allowances do not depend on turnover.  Measure them once, then
+  // choose turnover to place the trading result in the requested structural
+  // class.  Long-period timing can make the two parts differ; the combined
+  // observed structure records that rather than hiding it.
+  const preliminary = computationFor(input);
+  let desiredTradingResult: number;
+  if (PROFITS_BEFORE_DONATIONS.has(s.profitPath)) {
+    const target = targetTaxableProfit(s) + donationRelief;
+    if (s.profitPath === "profit-brought-forward-against-trade-and-other-income") {
+      desiredTradingResult = 2_000_00;
+    } else if (s.profitPath === "profit-brought-forward-against-other-income") {
+      desiredTradingResult = 0;
+    } else if (s.profitPath === "loss-unclaimed-with-other-income") {
+      desiredTradingResult = -20_000_00;
+    } else if (s.profitPath === "loss-same-period-partial") {
+      desiredTradingResult = -20_000_00;
+    } else {
+      desiredTradingResult = target + input.losses.broughtForward - input.income.otherIncome;
+    }
+  } else if (s.profitPath === "nil") {
+    desiredTradingResult = 0;
+  } else {
+    desiredTradingResult = -20_000_00;
+  }
+  if (s.turnover === "zero") {
+    input.income.turnover = 0;
+    input.expenses.costOfSales.total = -desiredTradingResult - preliminary.totalCapitalAllowances;
+  } else {
+    input.income.turnover = cost + preliminary.totalCapitalAllowances + desiredTradingResult;
+  }
+  applyDonations(input, s);
+  finalizeBalanceSheet(input);
+  return input;
+}
+
+function applyDonations(input: ReturnInput, s: FilingStructuralSignature): void {
+  if (s.donationRelief === "absent") return;
+
+  let first = 0;
+  let second = 0;
+  if (s.donationRelief === "partial") {
+    const total = 1_000_00;
+    const secondShare = splitAmount(total, s.donations);
+    second = secondShare ?? 0;
+    first = total - second;
+  } else if (isLongPeriodState(s.period)) {
+    const parts = computeLongPeriod(input).parts;
+    if (s.donations === "first" || s.donations === "both") {
+      first = parts[0].computation.profitsBeforeDonations;
+    }
+    if (s.donations === "second" || s.donations === "both") {
+      second = parts[1].computation.profitsBeforeDonations;
+    }
+  } else {
+    first = compute(input).profitsBeforeDonations;
+  }
+
+  input.donations = {
+    charitable: first + second,
+    grassrootsBody: 0,
+    grassrootsDirect: 0,
+    ...(isLongPeriodState(s.period) ? { charitableInSecondPeriod: second } : {}),
+  };
+}
+
+function addLoans(input: ReturnInput, state: LoanState, beforeEnd: LoansBeforeEndState): void {
+  if (state === "absent") return;
+  if (state === "earlier-only") {
+    input.participatorLoans = {
+      repaidBeforePeriodEnd: beforeEnd === "yes",
+      loans: [],
+      repayments: [],
+      outstandingFromEarlierPeriods: 2_000_00,
+    };
+    return;
+  }
+  const many = state === "current-many" || state === "mixed-relief" || state === "mixed-relief-full";
+  const loans = many
+    ? [{ name: "Jane Doe", amount: 10_000_00 }, { name: "John Doe", amount: 5_000_00 }]
+    : state === "current-many-same-name"
+      ? [{ name: "Jane Doe", amount: 10_000_00 }, { name: "Jane Doe", amount: 5_000_00 }]
+    : [{ name: "Jane Doe", amount: 10_000_00 }];
+  const repayments = [] as NonNullable<ReturnInput["participatorLoans"]>["repayments"];
+  const inside = addMonthsClamped(input.company.periodEnd, 6);
+  const releaseInside = addMonthsClamped(input.company.periodEnd, 5);
+  const outside = dayAfter(addMonthsClamped(input.company.periodEnd, 9));
+  if (state === "repaid-within-window" || state === "mixed-relief") {
+    repayments.push({ name: "Jane Doe", amount: 2_000_00, date: inside });
+  }
+  if (state === "repaid-within-window-full") {
+    repayments.push({ name: "Jane Doe", amount: 10_000_00, date: inside });
+  }
+  if (state === "repaid-within-window-aggregated") {
+    repayments.push(
+      { name: "Jane Doe", amount: 1_000_00, date: addMonthsClamped(input.company.periodEnd, 5) },
+      { name: "Jane Doe", amount: 2_000_00, date: inside },
+    );
+  }
+  if (state === "repaid-outside-window") {
+    repayments.push({ name: "Jane Doe", amount: 2_000_00, date: outside });
+  }
+  if (state === "released-within-window" || state === "mixed-relief") {
+    repayments.push({ name: many ? "John Doe" : "Jane Doe", amount: 1_000_00, date: releaseInside, releasedOrWrittenOff: true });
+  }
+  if (state === "released-within-window-full") {
+    repayments.push({ name: "Jane Doe", amount: 10_000_00, date: releaseInside, releasedOrWrittenOff: true });
+  }
+  if (state === "mixed-relief-full") {
+    repayments.push(
+      { name: "Jane Doe", amount: 10_000_00, date: inside },
+      { name: "John Doe", amount: 5_000_00, date: releaseInside, releasedOrWrittenOff: true },
+    );
+  }
+  if (state === "released-within-window-many") {
+    repayments.push(
+      { name: "Jane Doe", amount: 1_000_00, date: addMonthsClamped(input.company.periodEnd, 4), releasedOrWrittenOff: true },
+      { name: "Jane Doe", amount: 2_000_00, date: releaseInside, releasedOrWrittenOff: true },
+    );
+  }
+  input.participatorLoans = {
+    repaidBeforePeriodEnd: beforeEnd === "yes",
+    loans,
+    repayments,
+    ...(state === "current-and-earlier" ? { outstandingFromEarlierPeriods: 2_000_00 } : {}),
+  };
+}
+
+function computationFor(input: ReturnInput): Computation {
+  return isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input);
+}
+
+function finalizeBalanceSheet(input: ReturnInput): void {
+  const comp = computationFor(input);
+  const current = input.balanceSheet.current;
+  const loans = comp.participatorLoans?.totalOutstanding ?? 0;
+  current.debtors = Math.max(10_000_00, loans);
+  current.creditorsDueWithinOneYear = comp.totalTaxPayable;
+  const assets = (current.calledUpShareCapitalNotPaid ?? 0) + current.fixedAssets + current.debtors + current.cashAtBankAndInHand;
+  const netAssets = assets - current.creditorsDueWithinOneYear - current.creditorsDueAfterOneYear;
+  current.profitAndLossReserve = netAssets - current.calledUpShareCapital;
+}
+
+/** Materialize one exact concrete input for a structural signature. */
+export function materializeFilingCase(
+  structural: FilingStructuralCase | FilingStructuralSignature,
+  profile: FilingValueProfile = { pence: 0 },
+): ReturnInput {
+  const signature = "signature" in structural ? structural.signature : structural;
+  const input = baseInput(signature);
+  const neutralDelta = (profile.neutralDeltaPounds ?? 0) * 100 + profile.pence;
+  if (neutralDelta !== 0) {
+    // Equal movement on turnover and an allowable expense preserves every
+    // computed profit/relief branch while exercising the requested pence.
+    input.income.turnover += neutralDelta;
+    input.expenses.costOfSales.total += neutralDelta;
+  }
+  // Long-period splitting rounds each apportioned flow independently. A
+  // neutral whole-period pence movement can therefore move one penny between
+  // the two CT accounting periods. Re-anchor an exact-donation witness after
+  // that movement so it remains in the declared zero-after-donation cell.
+  if (signature.donationRelief === "exact") applyDonations(input, signature);
+  if (profile.repaymentWindow === "last-day" && input.participatorLoans) {
+    const limit = addMonthsClamped(input.company.periodEnd, 9);
+    for (const repayment of input.participatorLoans.repayments) {
+      if (!repayment.releasedOrWrittenOff && signature.loans !== "repaid-outside-window") {
+        repayment.date = limit;
+      }
+    }
+  }
+  finalizeBalanceSheet(input);
+  const errors = validate(input).filter((finding) => finding.severity === "error");
+  if (errors.length) {
+    throw new Error(`${structuralCaseId(signature)} did not materialize: ${errors.map((error) => error.message).join(" ")}`);
+  }
+  return input;
+}
+
+function valueClass(value: string): string {
+  const n = Number(value);
+  if (!Number.isFinite(n) || value.trim() === "") {
+    return value === "yes" || value === "no" ? `text:${value}` : "text";
+  }
+  return n < 0 ? "negative" : n === 0 ? "zero" : "positive";
+}
+
+/**
+ * Normalize a complete emitted tree for structure-only comparison.
+ *
+ * Element order, names, attribute names and repeated-child cardinality remain.
+ * Attribute values and exact leaf values do not: numeric leaves retain only
+ * negative/zero/positive, yes/no remain distinct, and other text is one class.
+ * Rate branches are recorded separately because 19% and 25% are both positive
+ * lexical values but exercise different tax paths.
+ */
+function normalizedSubmissionTree(element: XmlElement): unknown[] {
+  return [
+    element.name,
+    Object.keys(element.attrs).sort(),
+    element.children.map((child) =>
+      typeof child === "string" ? valueClass(child) : normalizedSubmissionTree(child)
+    ),
+  ];
+}
+
+function computationParts(input: ReturnInput): { input: ReturnInput; computation: Computation; accounts: boolean }[] {
+  if (!isLongPeriod(input)) return [{ input, computation: compute(input), accounts: true }];
+  const result = computeLongPeriod(input);
+  return result.parts.map((part, index) => ({ input: part.input, computation: part.computation, accounts: index === 0 }));
+}
+
+export function observeFiling(input: ReturnInput): FilingObservation {
+  const attachments = { computationsBase64: "eA==", accountsBase64: "eA==" };
+  const long = isLongPeriod(input);
+  const submissions: ObservedSubmissionStructure[] = [];
+  const parts = computationParts(input).map((part, index) => {
+    const envelope = buildIRenvelope(
+      part.input,
+      part.computation,
+      part.accounts ? attachments : { computationsBase64: attachments.computationsBase64 },
+      undefined,
+      long
+        ? { multipleReturns: true, accounts: part.accounts ? "different-period" : "with-accompanying-return" }
+        : {},
+    );
+    const boxes = extractBoxes(envelope);
+    const observedPart = {
+      boxPaths: [...new Set(boxes.map((box) => box.path))].sort(),
+      boxValueClasses: boxes.map((box) => `${box.path}:${valueClass(box.value)}`).sort(),
+      rateBands: part.computation.fyParts.map((fy) =>
+        fy.marginalRelief > 0 ? "marginal" : fy.rateApplied === 0.19 ? "small" : "main"
+      ),
+    };
+    submissions.push({
+      role: long ? (index === 0 ? "long-first" : "long-second") : "ordinary",
+      mappedBoxStructureKey: JSON.stringify(observedPart),
+      submissionStructureKey: JSON.stringify({
+        tree: normalizedSubmissionTree(envelope),
+        rateBands: observedPart.rateBands,
+      }),
+    });
+    return observedPart;
+  });
+  return { packageStructure: { partCount: parts.length, parts }, submissions };
+}
+
+export function observeFilingStructure(input: ReturnInput): ObservedFilingStructure {
+  return observeFiling(input).packageStructure;
+}
+
+export function observeSubmissionStructures(input: ReturnInput): ObservedSubmissionStructure[] {
+  return observeFiling(input).submissions;
+}
+
+export function observedStructureKey(input: ReturnInput): string {
+  return JSON.stringify(observeFilingStructure(input));
+}
+
+/** Deterministic seeded value variation inside one structural cell. */
+export function seededValueProfile(seed: number, index: number): FilingValueProfile {
+  let x = (seed ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  return {
+    pence: PENCE_PROFILES[(x >>> 0) % PENCE_PROFILES.length]!,
+    neutralDeltaPounds: (x >>> 8) % 5_001,
+    repaymentWindow: ((x >>> 20) & 1) === 0 ? "interior" : "last-day",
+  };
+}
+
+/**
+ * Deterministic Fisher-Yates ordering of the finite universe.  Exploration
+ * consumes this list from the front, so it cannot revisit a structural cell
+ * until every cell has been visited once.
+ */
+export function seededStructuralPermutation(
+  seed: number,
+  cases = enumerateFilingStructuralUniverse(),
+): FilingStructuralCase[] {
+  const out = [...cases];
+  let state = seed >>> 0;
+  const next = () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return state >>> 0;
+  };
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = next() % (i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+export interface FilingUniverseReport {
+  modelStatus: "provisional" | "audited";
+  sourceStateAssignmentCount: number;
+  countProof: FilingUniverseCountProof;
+  counts: Record<string, Record<string, number>>;
+  boundaryProfilesPerStructure: number;
+  exhaustiveStructuralCoverageTarget: "100%";
+  rowMultiplicityEquivalence: typeof CT600A_ROW_MULTIPLICITY_EQUIVALENCE;
+  observationalEquivalences: typeof OBSERVATIONAL_EQUIVALENCES;
+  auditCertificate: {
+    obligations: number;
+    byLayer: Record<FilingAuditLayer, number>;
+    byDisposition: Record<FilingAuditDisposition, number>;
+    unknown: 0;
+    entries: readonly FilingAuditObligation[];
+  };
+}
+
+export interface FilingUniverseCountProof {
+  ordinary: {
+    periodTopologies: number;
+    positiveTurnoverCalculationStates: number;
+    zeroTurnoverLossCalculationStates: number;
+    capitalConfigurations: number;
+    zeroTurnoverNilCapitalConfigurations: number;
+    calculationCapitalTurnoverStates: number;
+    loanStates: number;
+    repaymentBankStates: 2;
+    associatedCompanyStates: number;
+    structuralCases: number;
+    documentsPerCase: 1;
+    documents: number;
+  };
+  long: {
+    periodTopologies: number;
+    positiveTurnoverCalculationStates: number;
+    zeroTurnoverLossCalculationStates: number;
+    capitalConfigurations: number;
+    zeroTurnoverNilCapitalConfigurations: number;
+    calculationCapitalTurnoverStates: number;
+    loanStates: number;
+    repaymentBankStates: 2;
+    associatedCompanyStates: number;
+    structuralCases: number;
+    documentsPerCase: 2;
+    documents: number;
+  };
+  structuralCases: number;
+  documents: number;
+}
+
+/**
+ * An independently reviewable product/sum derivation for the current model.
+ *
+ * This deliberately does not call the enumerator or its legality predicate.
+ * It verifies the arithmetic of the declared factor model; it does not prove
+ * that the declaration contains every emitter-reachable structural state.
+ */
+export function filingUniverseCountProof(): FilingUniverseCountProof {
+  // Ordinary calculation states:
+  //   8 paths with no profits before donations;
+  //   7 profitable paths x ((absent/partial donation x 3 bands) + exact).
+  const ordinaryCalculationStates = 8 + (7 * ((2 * 3) + 1));
+  // Nine loss-path groups contribute 21 calculation states when turnover is
+  // zero. Nil/zero-turnover adds two special capital configurations: no pool
+  // or a balancing charge, in both cases without AIA or car FYA.
+  const ordinaryZeroTurnoverLossStates = 21;
+  const ordinaryCapitalConfigurations = 3 * 2 * 2;
+  const ordinaryCalculationCapitalTurnoverStates =
+    (ordinaryCalculationStates * ordinaryCapitalConfigurations)
+    + (ordinaryZeroTurnoverLossStates * ordinaryCapitalConfigurations)
+    + 2;
+  const ordinary = {
+    periodTopologies: 4,
+    positiveTurnoverCalculationStates: ordinaryCalculationStates,
+    zeroTurnoverLossCalculationStates: ordinaryZeroTurnoverLossStates,
+    capitalConfigurations: ordinaryCapitalConfigurations,
+    zeroTurnoverNilCapitalConfigurations: 2,
+    calculationCapitalTurnoverStates: ordinaryCalculationCapitalTurnoverStates,
+    // Absent permits only A5=no; each of 14 present schedule shapes permits
+    // both A5=no and A5=yes.
+    loanStates: 1 + (14 * 2),
+    repaymentBankStates: 2 as const,
+    associatedCompanyStates: 2,
+    structuralCases: 0,
+    documentsPerCase: 1 as const,
+    documents: 0,
+  };
+  ordinary.structuralCases = ordinary.periodTopologies
+    * ordinary.calculationCapitalTurnoverStates
+    * ordinary.loanStates
+    * ordinary.repaymentBankStates
+    * ordinary.associatedCompanyStates;
+  ordinary.documents = ordinary.structuralCases * ordinary.documentsPerCase;
+
+  // Long calculation states:
+  //   3 paths with no profits before donations (carry-back is refused);
+  //   7 profitable paths, each with 3 absent-donation bands, 3 timings x 3
+  //   partial-donation bands, two single-part exact timings x 3 bands, and
+  //   one exact-both state that exhausts both returns.
+  const longCalculationStates = 3 + (7 * (3 + (3 * 3) + (2 * 3) + 1));
+  // Four allowed loss-path groups contribute 40 calculation states at zero
+  // turnover. Nil adds four pool shapes (none/three balancing timings), with
+  // AIA and car FYA absent.
+  const longZeroTurnoverLossStates = 40;
+  const longCapitalConfigurations = 6 * 4 * 4;
+  const longCalculationCapitalTurnoverStates =
+    (longCalculationStates * longCapitalConfigurations)
+    + (longZeroTurnoverLossStates * longCapitalConfigurations)
+    + 4;
+  const long = {
+    periodTopologies: 3,
+    positiveTurnoverCalculationStates: longCalculationStates,
+    zeroTurnoverLossCalculationStates: longZeroTurnoverLossStates,
+    capitalConfigurations: longCapitalConfigurations,
+    zeroTurnoverNilCapitalConfigurations: 4,
+    calculationCapitalTurnoverStates: longCalculationCapitalTurnoverStates,
+    loanStates: 1,
+    repaymentBankStates: 2 as const,
+    associatedCompanyStates: 2,
+    structuralCases: 0,
+    documentsPerCase: 2 as const,
+    documents: 0,
+  };
+  long.structuralCases = long.periodTopologies
+    * long.calculationCapitalTurnoverStates
+    * long.loanStates
+    * long.repaymentBankStates
+    * long.associatedCompanyStates;
+  long.documents = long.structuralCases * long.documentsPerCase;
+
+  return {
+    ordinary,
+    long,
+    structuralCases: ordinary.structuralCases + long.structuralCases,
+    documents: ordinary.documents + long.documents,
+  };
+}
+
+export function filingUniverseReport(cases = enumerateFilingStructuralUniverse()): FilingUniverseReport {
+  const dimensions: (keyof FilingStructuralSignature)[] = [
+    "period", "turnover", "profitPath", "rateBand", "donationRelief", "donations", "pool", "aia",
+    "zeroEmissionCar", "loans", "loansBeforeEnd", "repaymentBank", "associatedCompanies",
+  ];
+  const counts: Record<string, Record<string, number>> = {};
+  for (const dimension of dimensions) {
+    counts[dimension] = {};
+    for (const record of cases) {
+      const value = record.signature[dimension];
+      counts[dimension]![value] = (counts[dimension]![value] ?? 0) + 1;
+    }
+  }
+  const byLayer: Record<FilingAuditLayer, number> = {
+    "accepted-structure": 0,
+    "accepted-value": 0,
+    refusal: 0,
+  };
+  const byDisposition: Record<FilingAuditDisposition, number> = {
+    covered: 0,
+    "valid-v1-product-refusal": 0,
+    "invalid-input-refusal": 0,
+  };
+  for (const obligation of FILING_AUDIT_OBLIGATIONS) {
+    byLayer[obligation.layer]++;
+    byDisposition[obligation.disposition]++;
+  }
+  return {
+    modelStatus: "audited",
+    sourceStateAssignmentCount: cases.length,
+    countProof: filingUniverseCountProof(),
+    counts,
+    boundaryProfilesPerStructure: PENCE_PROFILES.length,
+    exhaustiveStructuralCoverageTarget: "100%",
+    rowMultiplicityEquivalence: CT600A_ROW_MULTIPLICITY_EQUIVALENCE,
+    observationalEquivalences: OBSERVATIONAL_EQUIVALENCES,
+    auditCertificate: {
+      obligations: FILING_AUDIT_OBLIGATIONS.length,
+      byLayer,
+      byDisposition,
+      unknown: 0,
+      entries: FILING_AUDIT_OBLIGATIONS,
+    },
+  };
+}

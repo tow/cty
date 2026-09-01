@@ -134,6 +134,29 @@ describe("computeLongPeriod", () => {
     expect(lp.lossesCarriedForward).toBe(p2.computation.lossesCarriedForward);
   });
 
+  it("applies a same-period loss claim independently in both CT accounting periods", () => {
+    const input = longInput();
+    input.income.turnover = 0;
+    input.income.otherIncome = 5_480_00;
+    input.expenses.costOfSales.total = 54_800_00;
+    input.expenses.generalAdmin = { total: 0, disallowable: 0 };
+    input.expenses.depreciationAndDisposalLosses = 0;
+    input.capitalAllowances = {
+      mainPoolBroughtForward: 0,
+      additionsQualifyingForAIA: 0,
+      disposalProceeds: 0,
+    };
+    input.losses = { broughtForward: 0, claimAgainstSamePeriod: true };
+
+    const lp = computeLongPeriod(input);
+    for (const part of lp.parts) {
+      expect(part.input.losses.claimAgainstSamePeriod).toBe(true);
+      expect(part.computation.tradingLossArising).toBeGreaterThan(0);
+      expect(part.computation.lossSetAgainstSamePeriod).toBe(part.computation.nonTradingProfits);
+      expect(part.computation.taxableTotalProfits).toBe(0);
+    }
+  });
+
   it("prorates the AIA cap for the short second period", () => {
     const input = longInput();
     input.capitalAllowances.additionsQualifyingForAIA = 2_000_000_00;

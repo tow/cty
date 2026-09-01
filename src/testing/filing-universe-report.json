@@ -1,0 +1,455 @@
+{
+  "version": 3,
+  "scope": "CT600 IRenvelope submission structure; attached iXBRL has its own exhaustive universe",
+  "modelStatus": "audited",
+  "sourceStateModel": {
+    "meaning": "Legal assignments in the symbolic input/computation factor model; not distinct documents",
+    "assignments": 638032,
+    "ordinaryAssignments": 435232,
+    "longAssignments": 202800,
+    "generatedDocumentInstances": 840832,
+    "countProof": {
+      "ordinary": {
+        "periodTopologies": 4,
+        "positiveTurnoverCalculationStates": 57,
+        "zeroTurnoverLossCalculationStates": 21,
+        "capitalConfigurations": 12,
+        "zeroTurnoverNilCapitalConfigurations": 2,
+        "calculationCapitalTurnoverStates": 938,
+        "loanStates": 29,
+        "repaymentBankStates": 2,
+        "associatedCompanyStates": 2,
+        "structuralCases": 435232,
+        "documentsPerCase": 1,
+        "documents": 435232
+      },
+      "long": {
+        "periodTopologies": 3,
+        "positiveTurnoverCalculationStates": 136,
+        "zeroTurnoverLossCalculationStates": 40,
+        "capitalConfigurations": 96,
+        "zeroTurnoverNilCapitalConfigurations": 4,
+        "calculationCapitalTurnoverStates": 16900,
+        "loanStates": 1,
+        "repaymentBankStates": 2,
+        "associatedCompanyStates": 2,
+        "structuralCases": 202800,
+        "documentsPerCase": 2,
+        "documents": 405600
+      },
+      "structuralCases": 638032,
+      "documents": 840832
+    },
+    "dimensionCounts": {
+      "period": {
+        "short-one-fy": 108808,
+        "short-two-fy": 108808,
+        "ordinary-one-fy": 108808,
+        "ordinary-two-fy": 108808,
+        "long-one-one-fy": 67600,
+        "long-two-one-fy": 67600,
+        "long-two-two-fy": 67600
+      },
+      "turnover": {
+        "zero": 163984,
+        "positive": 474048
+      },
+      "profitPath": {
+        "nil": 7696,
+        "loss-unclaimed": 13440,
+        "loss-unclaimed-with-other-income": 121728,
+        "loss-same-period": 13440,
+        "loss-same-period-partial": 121728,
+        "loss-carry-back": 11136,
+        "loss-carry-back-no-current-profits": 11136,
+        "loss-carry-back-prior-smaller": 11136,
+        "loss-carry-back-prior-equal": 11136,
+        "loss-carry-back-no-relief": 11136,
+        "profit-trade-only": 60864,
+        "profit-mixed-income": 60864,
+        "profit-brought-forward-against-trade": 60864,
+        "profit-brought-forward-against-other-income": 60864,
+        "profit-brought-forward-against-trade-and-other-income": 60864
+      },
+      "rateBand": {
+        "none": 150736,
+        "small": 162432,
+        "marginal": 162432,
+        "main": 162432
+      },
+      "donationRelief": {
+        "absent": 271696,
+        "exact": 122688,
+        "partial": 243648
+      },
+      "donations": {
+        "absent": 271696,
+        "single": 200448,
+        "both": 41472,
+        "first": 62208,
+        "second": 62208
+      },
+      "pool": {
+        "none": 179036,
+        "balancing-single": 145232,
+        "wda": 178560,
+        "balancing-first": 33804,
+        "balancing-second": 33804,
+        "balancing-both": 33804,
+        "wda-second": 33792
+      },
+      "aia": {
+        "absent": 268816,
+        "single": 217152,
+        "first": 50688,
+        "second": 50688,
+        "both": 50688
+      },
+      "zeroEmissionCar": {
+        "absent": 268816,
+        "single": 217152,
+        "first": 50688,
+        "second": 50688,
+        "both": 50688
+      },
+      "loans": {
+        "absent": 217808,
+        "earlier-only": 30016,
+        "current-one": 30016,
+        "current-many": 30016,
+        "repaid-within-window": 30016,
+        "repaid-outside-window": 30016,
+        "released-within-window": 30016,
+        "mixed-relief": 30016,
+        "current-and-earlier": 30016,
+        "repaid-within-window-full": 30016,
+        "repaid-within-window-aggregated": 30016,
+        "released-within-window-full": 30016,
+        "mixed-relief-full": 30016,
+        "released-within-window-many": 30016,
+        "current-many-same-name": 30016
+      },
+      "loansBeforeEnd": {
+        "no": 427920,
+        "yes": 210112
+      },
+      "repaymentBank": {
+        "absent": 319016,
+        "present": 319016
+      },
+      "associatedCompanies": {
+        "zero": 319016,
+        "positive": 319016
+      }
+    }
+  },
+  "submissionStructureModel": {
+    "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
+    "individualShapes": 159178,
+    "ordinaryShapes": 145488,
+    "longShapes": 13690,
+    "longFirstShapes": 7286,
+    "longSecondShapes": 6404,
+    "ordinaryLongOverlap": 0,
+    "longPartOverlap": 0,
+    "exhaustiveCoverageTarget": "100%",
+    "observer": {
+      "retains": [
+        "complete element order and names",
+        "attribute names",
+        "repeated-child cardinality",
+        "attachment and long-period topology",
+        "negative/zero/positive numeric classes",
+        "yes/no classes",
+        "small/marginal/main rate branches"
+      ],
+      "ignores": [
+        "exact numeric values",
+        "exact dates",
+        "free text",
+        "attribute values",
+        "attachment contents"
+      ]
+    }
+  },
+  "packageStructureDiagnostic": {
+    "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
+    "shapes": 309526,
+    "largestSourceAssignmentEquivalenceClass": 18
+  },
+  "mappedBoxOnlyDiagnostic": {
+    "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
+    "shapes": 154436
+  },
+  "valuedLayer": {
+    "penceProfiles": [
+      0,
+      1,
+      49,
+      50,
+      51,
+      99
+    ],
+    "exhaustiveOverValues": false,
+    "submissionShapeProfileWitnesses": 955068,
+    "sourceAssignmentProfileInputs": 3828192,
+    "sourceAssignmentProfileDocumentInstances": 5044992
+  },
+  "rowMultiplicityEquivalence": {
+    "classes": [
+      "zero",
+      "one",
+      "many"
+    ],
+    "canonicalManyCount": 2,
+    "appliesTo": [
+      "part-1-loans",
+      "part-2-repayments",
+      "part-2-releases"
+    ]
+  },
+  "observationalEquivalences": {
+    "donationCategory": {
+      "canonical": "charitable",
+      "equivalents": [
+        "grassroots-body",
+        "grassroots-direct",
+        "mixed"
+      ],
+      "reason": "All categories feed the same donation totals and CT600 box paths; direct-payment cap relations are valued obligations."
+    },
+    "mainPoolSource": {
+      "canonical": "pool-state",
+      "equivalents": [
+        "brought-forward-pool",
+        "main-pool-car",
+        "aia-excess"
+      ],
+      "reason": "Once in the main pool, source does not alter emission; first/both timing gives WDA in both parts and second timing has its own wda-second state."
+    },
+    "disposalRelation": {
+      "canonical": "pool-outcome",
+      "equivalents": [
+        "below-pool",
+        "equal-pool",
+        "above-pool"
+      ],
+      "reason": "The relations map respectively to wda, none, and balancing pool output states; exact arithmetic is a valued obligation."
+    }
+  },
+  "auditCertificate": {
+    "obligations": 33,
+    "byLayer": {
+      "accepted-structure": 8,
+      "accepted-value": 11,
+      "refusal": 14
+    },
+    "byDisposition": {
+      "covered": 19,
+      "valid-v1-product-refusal": 12,
+      "invalid-input-refusal": 2
+    },
+    "unknown": 0,
+    "entries": [
+      {
+        "id": "ct600a.sub-pound-loan",
+        "layer": "refusal",
+        "disposition": "invalid-input-refusal",
+        "witness": "participatorLoans.test.ts: sub-pound rows"
+      },
+      {
+        "id": "ct600a.sub-pound-relief",
+        "layer": "refusal",
+        "disposition": "invalid-input-refusal",
+        "witness": "participatorLoans.test.ts: sub-pound rows"
+      },
+      {
+        "id": "capital.main-pool-car",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "pool wda/wda-second states plus observational source equivalence"
+      },
+      {
+        "id": "capital.aia-below-cap",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "capital.aia-at-cap",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "capital.aia-above-cap-spill",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "capital.disposal-below-pool",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "capital.disposal-equals-pool",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "capital.disposal-exceeds-pool",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "repayment-bank.independent",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "repaymentBank factor"
+      },
+      {
+        "id": "carry-back.outcome-relations",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "loss-carry-back-* factors"
+      },
+      {
+        "id": "donations.charitable",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "donation-category observational equivalence plus audited value branches"
+      },
+      {
+        "id": "donations.grassroots-body",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "donation-category observational equivalence plus audited value branches"
+      },
+      {
+        "id": "donations.direct-below-cap",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "donations.direct-at-cap",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "donations.direct-above-cap",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts: audited value branches"
+      },
+      {
+        "id": "ct600a.full-release",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "released-within-window-full factor"
+      },
+      {
+        "id": "ct600a.mixed-full-relief",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "mixed-relief-full factor"
+      },
+      {
+        "id": "ct600a.multiple-releases",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "released-within-window-many factor"
+      },
+      {
+        "id": "ct600a.repeated-same-name-loans",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "current-many-same-name factor"
+      },
+      {
+        "id": "ct600a.unbounded-row-quotient",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "CT600A_ROW_MULTIPLICITY_EQUIVALENCE"
+      },
+      {
+        "id": "long-period.carry-back",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "lossReliefAndDonations.test.ts: long period refusal"
+      },
+      {
+        "id": "long-period.ct600a",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "participatorLoans.test.ts: long-period participator loans"
+      },
+      {
+        "id": "ct600a.part-3-later-relief",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "participatorLoans.test.ts: outside-window separate claim"
+      },
+      {
+        "id": "scope.property-business",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: trading company model"
+      },
+      {
+        "id": "scope.multiple-trades",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: single trade input"
+      },
+      {
+        "id": "scope.chargeable-gains",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: no gains input"
+      },
+      {
+        "id": "scope.r-and-d-and-supplementary-pages",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: no supplementary-page input"
+      },
+      {
+        "id": "scope.group-relief",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: associated-company count only"
+      },
+      {
+        "id": "scope.special-rate-pool",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "cars.test.ts: over-50g car refusal"
+      },
+      {
+        "id": "scope.amended-return",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: original returns only"
+      },
+      {
+        "id": "scope.frs-102",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: FRS 105 accounts"
+      },
+      {
+        "id": "scope.charity",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "v1 scope: ordinary trading company"
+      }
+    ]
+  },
+  "generatedBy": "npm run filing:universe"
+}

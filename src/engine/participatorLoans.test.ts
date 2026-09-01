@@ -253,6 +253,38 @@ describe("what the loans section refuses", () => {
     expect(msgs.some((m) => m.includes("exceed the loan outstanding"))).toBe(true);
   });
 
+  it("rejects sub-pound loans and resulting relief rows before they serialize as invalid zero boxes", () => {
+    const loan = withLoans({ loans: [{ name: "Jane Doe", amount: 1 }], repayments: [] });
+    expect(errors(loan).some((m) => m.includes("loan must be at least £1"))).toBe(true);
+
+    const repayment = withLoans({
+      loans: [{ name: "Jane Doe", amount: 10_000_00 }],
+      repayments: [{ name: "Jane Doe", amount: 99, date: "2025-06-01" }],
+    });
+    expect(errors(repayment).some((m) => m.includes("repayments for \"Jane Doe\" total less than £1")))
+      .toBe(true);
+
+    const release = withLoans({
+      loans: [{ name: "Jane Doe", amount: 10_000_00 }],
+      repayments: [{ name: "Jane Doe", amount: 99, date: "2025-06-01", releasedOrWrittenOff: true }],
+    });
+    expect(errors(release).some((m) => m.includes("release or write-off must be at least £1"))).toBe(true);
+  });
+
+  it("accepts sub-pound cash repayments whose same-name aggregate emits a non-zero row", () => {
+    const input = withLoans({
+      loans: [{ name: "Jane Doe", amount: 10_000_00 }],
+      repayments: [
+        { name: "Jane Doe", amount: 60, date: "2025-05-01" },
+        { name: "Jane Doe", amount: 60, date: "2025-06-01" },
+      ],
+    });
+    expect(errors(input)).toEqual([]);
+    const comp = compute(input).participatorLoans!;
+    expect(comp.reliefRows).toHaveLength(1);
+    expect(comp.reliefRows[0]?.repaid).toBe(1_00);
+  });
+
   it("refuses loans in a long period rather than guessing the split", () => {
     const input = withLoans({ loans: [{ name: "Jane Doe", amount: 10_000_00 }], repayments: [] });
     input.company.periodStart = "2024-01-01";

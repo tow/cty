@@ -314,8 +314,10 @@ export function validate(input: ReturnInput): Finding[] {
     if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err(
         "losses.carryBack",
-        "A loss cannot be carried back from a long first period — a company's first " +
-          "accounting period has no earlier period to carry it back to.",
+        "Carry-back from a period of accounts longer than 12 months is not supported: " +
+          "the accounts are filed as two Corporation Tax accounting periods and the claim " +
+          "must be allocated to the period whose loss is being carried back. Speak to an " +
+          "accountant, or file through other software.",
       );
     }
     if (cb.priorTaxableProfits < 0) {
@@ -387,10 +389,16 @@ export function validate(input: ReturnInput): Finding[] {
       }
       if (loan.amount <= 0) {
         err("participatorLoans", "Each loan needs an amount greater than zero.");
+      } else if (loan.amount < 100) {
+        err(
+          "participatorLoans",
+          "Each loan must be at least £1 because CT600A reports individual loans in whole pounds.",
+        );
       }
       loanTotals.set(name, (loanTotals.get(name) ?? 0) + loan.amount);
     }
     const repaidTotals = new Map<string, number>();
+    const cashRepaymentRowTotals = new Map<string, number>();
     for (const r of pl.repayments) {
       const name = r.name.trim();
       if (!loanTotals.has(name)) {
@@ -399,8 +407,18 @@ export function validate(input: ReturnInput): Finding[] {
           `The repayment for "${name}" doesn't match any loan above — use exactly the same name.`,
         );
       }
-      if (r.amount <= 0) err("participatorLoans", "Each repayment needs an amount greater than zero.");
+      if (r.amount <= 0) {
+        err("participatorLoans", "Each repayment needs an amount greater than zero.");
+      } else if (r.releasedOrWrittenOff && r.amount < 100) {
+        err(
+          "participatorLoans",
+          "Each release or write-off must be at least £1 because CT600A reports it as a separate whole-pound row.",
+        );
+      }
       repaidTotals.set(name, (repaidTotals.get(name) ?? 0) + r.amount);
+      if (!r.releasedOrWrittenOff) {
+        cashRepaymentRowTotals.set(name, (cashRepaymentRowTotals.get(name) ?? 0) + r.amount);
+      }
       try {
         const d = parseISO(r.date);
         if (c.periodEnd && d <= parseISO(c.periodEnd)) {
@@ -434,6 +452,14 @@ export function validate(input: ReturnInput): Finding[] {
         }
       } catch {
         err("participatorLoans", `Enter a valid date for the repayment for "${name}" (YYYY-MM-DD).`);
+      }
+    }
+    for (const [name, repaid] of cashRepaymentRowTotals) {
+      if (repaid > 0 && repaid < 100) {
+        err(
+          "participatorLoans",
+          `The repayments for "${name}" total less than £1; CT600A reports their combined row in whole pounds.`,
+        );
       }
     }
     for (const [name, repaid] of repaidTotals) {

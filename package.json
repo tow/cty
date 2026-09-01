@@ -7,6 +7,9 @@
   "license": "GPL-3.0-only",
   "scripts": {
     "test": "vitest run",
+    "filing:universe": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/report-filing-universe.mjs",
+    "filing:universe:check": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/report-filing-universe.mjs --check",
+    "filing:oracles": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/run-filing-universe-oracles.mjs",
     "ixbrl:certificate": "node --experimental-strip-types scripts/gen-ixbrl-certificate.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
