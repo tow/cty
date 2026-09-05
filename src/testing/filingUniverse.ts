@@ -324,9 +324,8 @@ export function structuralCaseId(s: FilingStructuralSignature): string {
   ].join("__");
 }
 
-/** Enumerate the complete declared structural universe, with no sampling. */
-export function enumerateFilingStructuralUniverse(): FilingStructuralCase[] {
-  const out: FilingStructuralCase[] = [];
+/** Iterate the complete declared structural universe, with no sampling. */
+export function* iterateFilingStructuralUniverse(): Generator<FilingStructuralCase> {
   for (const period of PERIOD_STATES) {
     for (const turnover of ["zero", "positive"] as const) {
       for (const profitPath of PROFIT_PATHS) {
@@ -356,7 +355,7 @@ export function enumerateFilingStructuralUniverse(): FilingStructuralCase[] {
                               associatedCompanies,
                             };
                             if (isLegalStructuralSignature(signature)) {
-                              out.push({ id: structuralCaseId(signature), signature });
+                              yield { id: structuralCaseId(signature), signature };
                             }
                           }
                         }
@@ -371,7 +370,17 @@ export function enumerateFilingStructuralUniverse(): FilingStructuralCase[] {
       }
     }
   }
-  return out;
+}
+
+/**
+ * Materialize the complete declared universe as an array.
+ *
+ * Tests that need random access can use this compatibility helper. Corpus
+ * analysis and oracle runners must use `iterateFilingStructuralUniverse()` so
+ * hundreds of thousands of source records are not retained simultaneously.
+ */
+export function enumerateFilingStructuralUniverse(): FilingStructuralCase[] {
+  return [...iterateFilingStructuralUniverse()];
 }
 
 function periodDates(period: PeriodState): { periodStart: string; periodEnd: string } {
@@ -988,15 +997,19 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   };
 }
 
-export function filingUniverseReport(cases = enumerateFilingStructuralUniverse()): FilingUniverseReport {
+export function filingUniverseReport(
+  cases: Iterable<FilingStructuralCase> = iterateFilingStructuralUniverse(),
+): FilingUniverseReport {
   const dimensions: (keyof FilingStructuralSignature)[] = [
     "period", "turnover", "profitPath", "rateBand", "donationRelief", "donations", "pool", "aia",
     "zeroEmissionCar", "loans", "loansBeforeEnd", "repaymentBank", "associatedCompanies",
   ];
   const counts: Record<string, Record<string, number>> = {};
-  for (const dimension of dimensions) {
-    counts[dimension] = {};
-    for (const record of cases) {
+  for (const dimension of dimensions) counts[dimension] = {};
+  let sourceStateAssignmentCount = 0;
+  for (const record of cases) {
+    sourceStateAssignmentCount++;
+    for (const dimension of dimensions) {
       const value = record.signature[dimension];
       counts[dimension]![value] = (counts[dimension]![value] ?? 0) + 1;
     }
@@ -1017,7 +1030,7 @@ export function filingUniverseReport(cases = enumerateFilingStructuralUniverse()
   }
   return {
     modelStatus: "audited",
-    sourceStateAssignmentCount: cases.length,
+    sourceStateAssignmentCount,
     countProof: filingUniverseCountProof(),
     counts,
     boundaryProfilesPerStructure: PENCE_PROFILES.length,

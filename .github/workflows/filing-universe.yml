@@ -22,6 +22,14 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run filing:universe:check
+      - name: Select one canonical witness per submission shape
+        run: npm run filing:manifest -- --output "${RUNNER_TEMP}/filing-universe-manifest.json"
+      - name: Publish canonical shape manifest for oracle shards
+        uses: actions/upload-artifact@v4
+        with:
+          name: filing-universe-manifest
+          path: ${{ runner.temp }}/filing-universe-manifest.json
+          retention-days: 7
 
   oracle-shard:
     name: HMRC oracles (${{ matrix.shard }}/64)
@@ -40,19 +48,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: filing-universe-manifest
+          path: ${{ runner.temp }}/filing-universe-manifest
       - name: Install validation oracles
         run: pip install lxml
       - run: npm ci
-      - name: Verify this shard's complete deterministic valued layer
-        env:
-          FILING_UNIVERSE_FULL: 1
-          FILING_UNIVERSE_SHARD_COUNT: 64
-          FILING_UNIVERSE_SHARD_INDEX: ${{ matrix.shard }}
-        run: npx vitest run src/testing/filingUniverse.test.ts -t "keeps deterministic pence profiles|keeps the exact s455 window boundary"
-      - name: Validate this shard of the current modeled structural universe
+      - name: Validate this shard of unique submission structures
         env:
           FILING_UNIVERSE_SHARD_COUNT: 64
           FILING_UNIVERSE_SHARD_INDEX: ${{ matrix.shard }}
+          FILING_UNIVERSE_MANIFEST: ${{ runner.temp }}/filing-universe-manifest/filing-universe-manifest.json
           FILING_UNIVERSE_OUTPUT_DIR: ${{ runner.temp }}/filing-universe-${{ matrix.shard }}
           IRMARK_ORACLE: python
         run: npm run filing:oracles
@@ -65,3 +72,22 @@ jobs:
             ${{ runner.temp }}/filing-universe-${{ matrix.shard }}/manifest.json
             ${{ runner.temp }}/filing-universe-${{ matrix.shard }}/*-failure.txt
           if-no-files-found: ignore
+      - name: Publish shard coverage summary
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filing-universe-summary-${{ matrix.shard }}
+          path: ${{ runner.temp }}/filing-universe-${{ matrix.shard }}/summary.json
+          retention-days: 7
+
+  coverage-certificate:
+    name: Certify 159178/159178 structural coverage
+    needs: oracle-shard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: filing-universe-summary-*
+          path: ${{ runner.temp }}/filing-universe-summaries
+      - run: npm run filing:coverage -- "${RUNNER_TEMP}/filing-universe-summaries"

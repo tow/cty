@@ -5,7 +5,7 @@ This is the implementation plan for the two document corpora described in
 qualification suites, permanent regression inputs and a separate exploration
 loop.
 
-## Current implementation status (1 September 2026)
+## Current implementation status (5 September 2026)
 
 The iXBRL qualification work is complete:
 
@@ -68,11 +68,21 @@ mixed and repeated-row shapes; the value ledger covers capital-pool and donation
 category/cap comparisons without duplicating an already represented output
 signature.
 
-`npm run filing:universe:check` recomputes every count and detects drift. The
-scheduled external-oracle runner still emits the duplicate 840,832 instances;
-selecting one canonical source witness for each of the 159,178 submission
-structures remains an execution optimization. Permanent regression capture and
-scheduled valued exploration remain open.
+`npm run filing:universe:check` recomputes every count and detects drift. Its
+enumeration is now streaming and its retained structure keys are compact
+SHA-256 identifiers: the complete local analysis finishes in about 127 seconds
+without the hosted runner's former 2 GiB heap failure. `npm run
+filing:manifest` produces a 21 MB workflow artifact in about 109 seconds,
+containing exactly one deterministic source-state/part witness for each of the
+159,178 submission structures.
+
+The scheduled/manual external-oracle runner now consumes that manifest rather
+than emitting 840,832 duplicate-inclusive documents. Sixty-four disjoint shards
+each run XSD, independent IRmark and Schematron; a final aggregation job gates
+on `159178/159178`. A representative 2,488-document shard completes locally in
+about 172 seconds. The first complete hosted pass, permanent regression capture,
+Schematron fired-context classification and the 955,068-document valued layer
+remain open.
 
 ## 1. Final state
 

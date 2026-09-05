@@ -135,7 +135,25 @@ or silently call the transition stable.
 
 `npm run filing:universe:check` repeats the analysis and fails if the committed
 report differs byte-for-byte. The report generator is the executable counting
-method; this document explains and constrains it.
+method; this document explains and constrains it. Enumeration is streaming and
+deduplication retains SHA-256 identifiers rather than the full normalized XML
+keys, so the analysis fits the hosted runner's memory limit without changing
+the observer or any denominator.
+
+`npm run filing:manifest -- --output <path>` repeats the materialization scan
+and writes one deterministic representative for every individual submission
+shape. Each entry records the shape identifier and the first source-state index
+and part index that produce it. Generation fails unless the manifest reproduces
+the committed source, document, shape and ordinary/long role counts exactly.
+The manifest is a workflow artifact, not a checked-in pile of generated filing
+documents.
+
+The external-oracle workflow builds that manifest once, shards its 159,178
+entries without overlap, and materializes only the selected representatives.
+Every representative is checked against its recorded shape identifier before
+XSD, independent IRmark and Schematron validation. A final aggregation job
+accepts the run only when all shard summaries add to `159178/159178` against
+the committed denominator.
 
 ## When to rerun
 

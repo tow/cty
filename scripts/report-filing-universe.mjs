@@ -1,14 +1,23 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import {
   PENCE_PROFILES,
-  enumerateFilingStructuralUniverse,
   filingUniverseReport,
+  iterateFilingStructuralUniverse,
   materializeFilingCase,
   observeFiling,
 } from "../src/testing/filingUniverse.ts";
 
-const cases = enumerateFilingStructuralUniverse();
-const modelReport = filingUniverseReport(cases);
+const digest = (value) => createHash("sha256").update(value).digest("hex");
+const overlapSize = (left, right) => {
+  let count = 0;
+  for (const key of left) if (right.has(key)) count++;
+  return count;
+};
+
+// Count dimensions in one streaming pass. The full source universe used to be
+// retained here, which exhausted the 2 GiB Node heap on GitHub's macOS runner.
+const modelReport = filingUniverseReport(iterateFilingStructuralUniverse());
 const packageShapes = new Map();
 const mappedBoxSubmissionShapes = new Set();
 const submissionShapes = new Set();
@@ -17,30 +26,32 @@ const longSubmissionShapes = new Set();
 const longFirstSubmissionShapes = new Set();
 const longSecondSubmissionShapes = new Set();
 let documentCount = 0;
-for (const record of cases) {
+for (const record of iterateFilingStructuralUniverse()) {
   const observation = observeFiling(materializeFilingCase(record));
-  const packageKey = JSON.stringify(observation.packageStructure);
+  const packageKey = digest(JSON.stringify(observation.packageStructure));
   packageShapes.set(packageKey, (packageShapes.get(packageKey) ?? 0) + 1);
   for (const submission of observation.submissions) {
-    mappedBoxSubmissionShapes.add(submission.mappedBoxStructureKey);
-    submissionShapes.add(submission.submissionStructureKey);
+    const mappedBoxKey = digest(submission.mappedBoxStructureKey);
+    const submissionKey = digest(submission.submissionStructureKey);
+    mappedBoxSubmissionShapes.add(mappedBoxKey);
+    submissionShapes.add(submissionKey);
     if (submission.role === "ordinary") {
-      ordinarySubmissionShapes.add(submission.submissionStructureKey);
+      ordinarySubmissionShapes.add(submissionKey);
     } else {
-      longSubmissionShapes.add(submission.submissionStructureKey);
+      longSubmissionShapes.add(submissionKey);
       if (submission.role === "long-first") {
-        longFirstSubmissionShapes.add(submission.submissionStructureKey);
+        longFirstSubmissionShapes.add(submissionKey);
       } else {
-        longSecondSubmissionShapes.add(submission.submissionStructureKey);
+        longSecondSubmissionShapes.add(submissionKey);
       }
     }
     documentCount++;
   }
 }
 
-if (modelReport.countProof.structuralCases !== cases.length) {
+if (modelReport.countProof.structuralCases !== modelReport.sourceStateAssignmentCount) {
   throw new Error(
-    `independent count proof gives ${modelReport.countProof.structuralCases} cases; enumerator gives ${cases.length}`,
+    `independent count proof gives ${modelReport.countProof.structuralCases} cases; enumerator gives ${modelReport.sourceStateAssignmentCount}`,
   );
 }
 if (modelReport.countProof.documents !== documentCount) {
@@ -69,8 +80,8 @@ const report = {
     longShapes: longSubmissionShapes.size,
     longFirstShapes: longFirstSubmissionShapes.size,
     longSecondShapes: longSecondSubmissionShapes.size,
-    ordinaryLongOverlap: [...ordinarySubmissionShapes].filter((key) => longSubmissionShapes.has(key)).length,
-    longPartOverlap: [...longFirstSubmissionShapes].filter((key) => longSecondSubmissionShapes.has(key)).length,
+    ordinaryLongOverlap: overlapSize(ordinarySubmissionShapes, longSubmissionShapes),
+    longPartOverlap: overlapSize(longFirstSubmissionShapes, longSecondSubmissionShapes),
     exhaustiveCoverageTarget: "100%",
     observer: {
       retains: [
@@ -101,7 +112,7 @@ const report = {
     penceProfiles: PENCE_PROFILES,
     exhaustiveOverValues: false,
     submissionShapeProfileWitnesses: submissionShapes.size * PENCE_PROFILES.length,
-    sourceAssignmentProfileInputs: cases.length * PENCE_PROFILES.length,
+    sourceAssignmentProfileInputs: modelReport.sourceStateAssignmentCount * PENCE_PROFILES.length,
     sourceAssignmentProfileDocumentInstances: documentCount * PENCE_PROFILES.length,
   },
   rowMultiplicityEquivalence: modelReport.rowMultiplicityEquivalence,
