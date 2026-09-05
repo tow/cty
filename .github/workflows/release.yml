@@ -27,14 +27,14 @@ jobs:
           node-version: 22
       - run: npm ci
 
-      - name: Install trusted-signing-cli
+      - name: Install artifact-signing-cli
         if: runner.os == 'Windows' && env.HAS_WINDOWS_SIGNING == 'true'
-        run: cargo install trusted-signing-cli --locked
+        run: cargo install artifact-signing-cli --locked
 
       - name: Write Windows signing config
         if: runner.os == 'Windows' && env.HAS_WINDOWS_SIGNING == 'true'
         run: |
-          '{ "bundle": { "windows": { "signCommand": "trusted-signing-cli -e ${{ vars.AZURE_SIGNING_ENDPOINT }} -a ${{ vars.AZURE_SIGNING_ACCOUNT }} -c ${{ vars.AZURE_SIGNING_PROFILE }} %1" } } }' | Set-Content sign.conf.json
+          '{ "bundle": { "windows": { "signCommand": "artifact-signing-cli -e ${{ vars.AZURE_SIGNING_ENDPOINT }} -a ${{ vars.AZURE_SIGNING_ACCOUNT }} -c ${{ vars.AZURE_SIGNING_PROFILE }} %1" } } }' | Set-Content sign.conf.json
 
       - name: Build app (Windows, signed)
         if: runner.os == 'Windows' && env.HAS_WINDOWS_SIGNING == 'true'
