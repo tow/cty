@@ -148,12 +148,15 @@ the committed source, document, shape and ordinary/long role counts exactly.
 The manifest is a workflow artifact, not a checked-in pile of generated filing
 documents.
 
-The external-oracle workflow builds that manifest once, shards its 159,178
-entries without overlap, and materializes only the selected representatives.
-Every representative is checked against its recorded shape identifier before
-XSD, independent IRmark and Schematron validation. A final aggregation job
-accepts the run only when all shard summaries add to `159178/159178` against
-the committed denominator.
+`npm run filing:oracles:local` builds that manifest once, divides its 159,178
+entries into disjoint local batches, and materializes only each batch's selected
+representatives. Every representative is checked against its recorded shape
+identifier before XSD, independent IRmark and Schematron validation. Successful
+batch documents are deleted after validation to cap scratch space; summaries
+remain, and failed documents remain for diagnosis. A final aggregation step
+accepts the run only when all batch summaries add to `159178/159178` against
+the committed denominator. An interrupted run resumes with `npm run
+filing:oracles:local -- --resume`.
 
 ## When to rerun
 
@@ -169,10 +172,11 @@ after every filing-affecting change, including:
 - adopting a new HMRC schema or business-rule release; or
 - changing the deterministic value-profile set.
 
-The scheduled/manual filing-universe workflow reruns the drift check. A full
-regeneration and external-oracle pass are release gates before 1.0. A report
-diff must state which definition or branch changed; unexplained count drift is
-a failure, not an updated baseline.
+The full local command reruns the drift check before selecting witnesses. A
+full regeneration and external-oracle pass are release gates before 1.0. A
+report diff must state which definition or branch changed; unexplained count
+drift is a failure, not an updated baseline. The GitHub workflow is an explicit
+manual fallback only: it has no push, pull-request or scheduled trigger.
 
 ## Test ownership
 

@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { prepare } from "../src/prepare.ts";
@@ -164,4 +164,7 @@ const summary = {
   elapsedSeconds,
 };
 writeFileSync(join(root, "summary.json"), JSON.stringify(summary, null, 2));
+if (process.env.FILING_UNIVERSE_KEEP_DOCUMENTS === "0") {
+  rmSync(documentsDir, { recursive: true, force: true });
+}
 process.stdout.write(`${JSON.stringify(summary)}\n`);

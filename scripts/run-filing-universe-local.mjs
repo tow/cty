@@ -1,0 +1,95 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { resolve, join } from "node:path";
+
+function argument(name, fallback) {
+  const index = process.argv.indexOf(name);
+  return index >= 0 ? process.argv[index + 1] : fallback;
+}
+
+const outputRoot = resolve(argument("--output", ".filing-universe-local"));
+const batchCount = Number(argument("--batches", "64"));
+const resume = process.argv.includes("--resume");
+if (!Number.isInteger(batchCount) || batchCount < 1) {
+  throw new Error("--batches must be a positive integer");
+}
+
+const manifestPath = join(outputRoot, "canonical-shapes.json");
+const shardsRoot = join(outputRoot, "shards");
+mkdirSync(shardsRoot, { recursive: true });
+
+function run(label, script, args = [], env = {}) {
+  process.stdout.write(`\n${label}\n`);
+  const result = spawnSync(process.execPath, [
+    "--experimental-transform-types",
+    "--disable-warning=ExperimentalWarning",
+    script,
+    ...args,
+  ], {
+    cwd: process.cwd(),
+    env: { ...process.env, ...env },
+    stdio: "inherit",
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`${label} exited ${result.status ?? `on signal ${result.signal}`}`);
+  }
+}
+
+run(
+  "Checking the committed filing-universe denominator",
+  "scripts/report-filing-universe.mjs",
+  ["--check"],
+);
+
+if (!resume || !existsSync(manifestPath)) {
+  run(
+    "Building canonical 159,178-shape manifest",
+    "scripts/build-filing-universe-manifest.mjs",
+    ["--output", manifestPath],
+  );
+}
+
+const canonical = JSON.parse(readFileSync(manifestPath, "utf8"));
+let completedShapes = 0;
+for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
+  const shardRoot = join(shardsRoot, String(shardIndex).padStart(3, "0"));
+  const summaryPath = join(shardRoot, "summary.json");
+  if (resume && existsSync(summaryPath)) {
+    const summary = JSON.parse(readFileSync(summaryPath, "utf8"));
+    if (
+      summary.shardCount === batchCount
+      && summary.shardIndex === shardIndex
+      && summary.individualShapeUniverse === canonical.individualShapes
+    ) {
+      completedShapes += summary.testedShapes;
+      process.stdout.write(`Skipping completed batch ${shardIndex + 1}/${batchCount}; cumulative ${completedShapes}/${canonical.individualShapes}\n`);
+      continue;
+    }
+    throw new Error(`cannot resume: ${summaryPath} belongs to a different corpus or batch layout`);
+  }
+
+  run(
+    `Validating batch ${shardIndex + 1}/${batchCount}; completed ${completedShapes}/${canonical.individualShapes}`,
+    "scripts/run-filing-universe-oracles.mjs",
+    [],
+    {
+      FILING_UNIVERSE_SHARD_COUNT: String(batchCount),
+      FILING_UNIVERSE_SHARD_INDEX: String(shardIndex),
+      FILING_UNIVERSE_MANIFEST: manifestPath,
+      FILING_UNIVERSE_OUTPUT_DIR: shardRoot,
+      FILING_UNIVERSE_KEEP_DOCUMENTS: "0",
+      IRMARK_ORACLE: process.env.IRMARK_ORACLE ?? "python3",
+    },
+  );
+  const summary = JSON.parse(readFileSync(summaryPath, "utf8"));
+  completedShapes += summary.testedShapes;
+  process.stdout.write(`Completed ${completedShapes}/${canonical.individualShapes}\n`);
+}
+
+run(
+  "Certifying aggregate local coverage",
+  "scripts/check-filing-universe-coverage.mjs",
+  [shardsRoot],
+);
+process.stdout.write(`Local filing corpus passed. Results: ${outputRoot}\n`);

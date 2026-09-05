@@ -1,11 +1,9 @@
 name: Full modeled filing universe
 
 on:
-  workflow_call:
+  # Deliberate fallback only. The release corpus is run locally by default so
+  # it does not consume GitHub Actions minutes.
   workflow_dispatch:
-  schedule:
-    # Expensive external-oracle run: monthly, plus manual and release gates.
-    - cron: "0 3 1 * *"
 
 permissions:
   contents: read

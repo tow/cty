@@ -76,11 +76,15 @@ filing:manifest` produces a 21 MB workflow artifact in about 109 seconds,
 containing exactly one deterministic source-state/part witness for each of the
 159,178 submission structures.
 
-The scheduled/manual external-oracle runner now consumes that manifest rather
-than emitting 840,832 duplicate-inclusive documents. Sixty-four disjoint shards
-each run XSD, independent IRmark and Schematron; a final aggregation job gates
-on `159178/159178`. A representative 2,488-document shard completes locally in
-about 172 seconds. The first complete hosted pass, permanent regression capture,
+The external-oracle runner now consumes that manifest rather than emitting
+840,832 duplicate-inclusive documents. `npm run filing:oracles:local` processes
+64 resumable, disjoint local batches through XSD, independent IRmark and
+Schematron; a final aggregation step gates on `159178/159178`. Successful batch
+documents are removed to keep scratch use near one batch (about 177 MB in the
+measured case), while failures retain their documents and identities. A
+representative 2,488-document batch completes locally in about 172 seconds.
+The GitHub workflow has no automatic trigger and remains only as a deliberate
+manual fallback. The first complete local pass, permanent regression capture,
 Schematron fired-context classification and the 955,068-document valued layer
 remain open.
 
@@ -143,9 +147,9 @@ Run these jobs in parallel:
 No PR job receives a rotating seed. Re-running a commit runs the same case IDs.
 All 638,032 source assignments can be materialised and observed locally in
 roughly two minutes. The external-oracle target is the canonical 159,178
-individual submission structures, run as an explicitly sharded scheduled job. Full external-oracle exhaustiveness is
-therefore a scheduled/manual release gate unless batching measurements show it
-fits PR CI. Once audited, the PR subset must publish `tested / N_submission`;
+individual submission structures, run as explicitly batched local work. Full
+external-oracle exhaustiveness is therefore a local release gate rather than a
+PR job. Once audited, the PR subset must publish `tested / N_submission`;
 path or pair coverage
 must never be presented as complete-combination coverage.
 
