@@ -41,12 +41,17 @@ export const EARLIEST_SUPPORTED_FY = 2023;
 
 /**
  * Last day of expenditure qualifying for the 100% first-year allowance on
- * new, unused zero-emission cars (s45DA CAA 2001). Corroborated by HMRC's
- * own validation from the other end: boxes 726/727 must not carry a
- * CapitalAllowances component for a period starting on or after 1 April
- * 2026 (a_F252.0 in vendor/hmrc/CT-2014-v1-994.sch).
+ * new, unused zero-emission cars (s45DA CAA 2001), following the extension
+ * announced at Budget 2025.
  */
-export const ZERO_EMISSION_CAR_FYA_LAST_DAY = "2026-03-31";
+export const ZERO_EMISSION_CAR_FYA_LAST_DAY = "2027-03-31";
+
+/**
+ * HMRC's current online service still closes dedicated box 726 for periods
+ * beginning here (a_F252.0). Until its April 2027 update, HMRC directs an
+ * in-trade claim for the extended year to other-allowances box 725.
+ */
+export const ZERO_EMISSION_CAR_OTHER_ALLOWANCES_FROM = "2026-04-01";
 
 export function fyParams(year: number): FYParams {
   if (year < EARLIEST_SUPPORTED_FY || year > LATEST_TABLED_FY) {

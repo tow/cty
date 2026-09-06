@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "obligationCount": 238,
+  "obligationCount": 240,
   "uncovered": [],
   "unknown": [],
   "inputCount": 4,
@@ -555,6 +555,12 @@
         },
         "allowances.aia": {
           "concept": "ct-comp:MainPoolAnnualInvestmentAllowance",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "allowances.zero-emission-car-fya": {
+          "concept": "ct-comp:MainPoolFYAForCarsWithLowCO2Emissions",
           "contextRef": "trade",
           "kind": "money",
           "presence": "conditional"
@@ -1567,6 +1573,15 @@
     "computation:fact-site:allowances.wda:present": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:allowances.zero-emission-car-fya:absent": [
+      "ixbrl-first-year-paid-carryback-computation.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:allowances.zero-emission-car-fya:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
     ],
     "computation:fact-site:company.adjusted-profit:absent": [
       "ixbrl-first-year-paid-carryback-computation.html",

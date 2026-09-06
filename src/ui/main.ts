@@ -645,6 +645,11 @@ function renderCars(): HTMLElement {
       () => !!ca.boughtCarOverFiftyGrams,
       (v) => (ca.boughtCarOverFiftyGrams = v),
       "capitalAllowances.boughtCarOverFiftyGrams"),
+    checkbox("disposed-relieved-zero-emission-car",
+      "The company sold or otherwise disposed of a zero-emission car that previously received the 100% first-year allowance",
+      () => !!ca.disposedOfRelievedZeroEmissionCar,
+      (v) => (ca.disposedOfRelievedZeroEmissionCar = v),
+      "capitalAllowances.disposedOfRelievedZeroEmissionCar"),
   );
   if (stateIsLong()) {
     card.append(
@@ -1460,9 +1465,8 @@ async function loadReturn(): Promise<void> {
     return;
   }
   state = input;
-  // Schema v1 predates donations and loans to participators. Absent groups
-  // mean "none", which is what the engine already assumes — only the
-  // donations group is materialised, because the form binds to it.
+  // Older schemas predate some optional groups and flags. Absence means
+  // "none", which is what the engine and checkbox bindings already assume.
   state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
   state.property ??= { grossReceipts: 0, expenses: 0 };
   state.schemaVersion = SCHEMA_VERSION;

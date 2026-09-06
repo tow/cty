@@ -149,6 +149,7 @@ export const COMPUTATIONS_IXBRL_FACT_SITES = defineFactSites({
   "adjust.disallowable.other": fact("ct-comp:AdjustmentsOtherAdditions", "trade", "money", "conditional"),
   "adjust.non-trade-income": fact("ct-comp:AdjustmentsOtherDeductions", "trade", "money", "conditional"),
   "allowances.aia": fact("ct-comp:MainPoolAnnualInvestmentAllowance", "trade", "money", "conditional"),
+  "allowances.zero-emission-car-fya": fact("ct-comp:MainPoolFYAForCarsWithLowCO2Emissions", "trade", "money", "conditional"),
   "allowances.wda": fact("ct-comp:MainPoolWritingDownAllowances", "trade", "money", "conditional"),
   "allowances.balancing-charge": fact("ct-comp:MainPoolBalancingCharges", "trade", "money", "conditional"),
   "allowances.pool-carried-forward": fact("ct-comp:MainPoolWrittenDownValue", "trade-end"),
@@ -402,12 +403,10 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.aiaClaimed > 0
       ? line("Annual investment allowance", emit("allowances.aia", comp.aiaClaimed))
       : "",
-    // Untagged: the taxonomy concept for this is unconfirmed and a guessed
-    // one fails at HMRC. TODO item 9; box 726 carries the figure regardless.
     comp.zeroEmissionCarFyaClaimed > 0
       ? line(
           "First year allowance on zero-emission cars (100%)",
-          wholePounds(comp.zeroEmissionCarFyaClaimed),
+          emit("allowances.zero-emission-car-fya", comp.zeroEmissionCarFyaClaimed),
         )
       : "",
     comp.wdaClaimed > 0

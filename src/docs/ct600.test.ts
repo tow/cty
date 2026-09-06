@@ -12,7 +12,7 @@ import type { ReturnInput } from "../model/types.ts";
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     company: {
       name: 'Smith & Jones "Testing" Ltd',
       registrationNumber: "12345678",
@@ -81,6 +81,30 @@ describe("CT600 XML", () => {
       file,
     ]).toString();
     expect(out).toBe("");
+  });
+
+  it("validates an extended zero-emission-car claim routed through box 725", () => {
+    const input = sampleInput();
+    input.company.periodStart = "2026-04-01";
+    input.company.periodEnd = "2027-03-31";
+    input.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    const envelope = buildIRenvelope(input, compute(input), ATTACHMENTS, "x".repeat(28));
+    const byBox = Object.fromEntries(extractBoxes(envelope).map((box) => [box.box, box.value]));
+    expect(byBox["725"]).toBe("30000.00");
+    expect(byBox["726"]).toBeUndefined();
+    const xml = serializeDocument({
+      ...envelope,
+      attrs: { "xmlns:ct": "http://www.govtalk.gov.uk/taxation/CT/5" },
+    });
+    const dir = mkdtempSync(join(tmpdir(), "ct600-zero-car-extension-"));
+    const file = join(dir, "irenvelope.xml");
+    writeFileSync(file, xml);
+    expect(execFileSync("xmllint", [
+      "--noout",
+      "--schema",
+      "vendor/hmrc/CT-2014-v1-994.xsd",
+      file,
+    ]).toString()).toBe("");
   });
 
   it("escapes hostile company names", () => {

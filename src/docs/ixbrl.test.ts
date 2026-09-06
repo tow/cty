@@ -21,7 +21,7 @@ import {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     company: {
       name: "Sample & Co Ltd",
       registrationNumber: "12345678",

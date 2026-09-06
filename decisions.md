@@ -348,28 +348,24 @@ have turned a wrong return into a dead end. Hence all three answers
 together — and hence the refusal, which is the honest third case rather
 than an omission.
 
-**The sunset date came from HMRC's own rules, not from us.** The
-first-year allowance is refused outright once the return period starts on
-or after 1 April 2026, because HMRC rejects the claim then: the
-`CapitalAllowances` component of boxes 726/727 must not be submitted for
-such a period (assertion `a_F252.0` in `vendor/hmrc/CT-2014-v1-994.sch`,
-rule 9388 in `rejection-map.json`). The same pair of files supplied the
-box numbers, which is worth recording because the spec document that
-`src/docs/boxes.ts` was otherwise transcribed from is not in this repo:
-box 726 is the allowance, 727 the balancing charge. A period that merely
-*straddles* 31 March 2026 gets a warning instead — CTY does not capture
-the date each car was bought, and HMRC accepts the return.
+**Updated 2026-09-06.** HMRC extended the allowance to expenditure incurred
+by 31 March 2027. Its current online service still rejects dedicated box 726
+for periods beginning from 1 April 2026 (`a_F252.0` in the vendored
+Schematron), so HMRC's transitional guidance directs an in-trade claim to
+other-allowances box 725 until the service is updated. CTY follows that route
+and continues to report the expenditure in box 760. A period that straddles
+the final qualifying date gets a warning because CTY does not capture each
+car's purchase date.
+
+**The audit edges were closed 2026-09-06.** The computations use the exact
+`MainPoolFYAForCarsWithLowCO2Emissions` taxonomy fact; box 760 reports the
+zero-emission-car FYA expenditure and excludes AIA-only expenditure; and the
+Cars card hard-refuses a disposal of a car previously relieved in full,
+because the required separate disposal value and possible balancing charge
+are not modelled.
 
 **Deliberately left open.**
 
-- *The computations document tags every other allowance and not this
-  one.* The taxonomy concept was never confirmed, because Arelle needs
-  network access to the HMRC and FRC schema hosts. TODO item 9.
-- *Box 760.* Whether a first-year-allowance car belongs in the qualifying
-  expenditure memorandum is unsettled without the spec document. TODO
-  item 10.
-- *Disposing of a car that took the allowance* raises a balancing charge
-  CTY has nowhere to put. TODO item 11.
 - *The special rate pool itself.* Refusing is the answer for now, not a
   promise to build it. If it is ever built, the >50g/km question becomes
   a figure rather than a refusal.

@@ -175,4 +175,12 @@ describe("the parity form sections", () => {
     clickButton("Add a loan");
     expect(bodyText()).toContain("Amount owed");
   });
+
+  it("asks about disposals of zero-emission cars relieved in full and refuses them inline", () => {
+    goToStep("Allowances & losses");
+    const label = "disposed of a zero-emission car that previously received";
+    expect(bodyText()).toContain(label);
+    tickCheckbox(label);
+    expect(findings().some((f) => f.includes("balancing charge"))).toBe(true);
+  });
 });

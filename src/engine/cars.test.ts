@@ -19,7 +19,7 @@ import type { ReturnInput } from "../model/types.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     company: {
       name: "Motor Trading Ltd",
       registrationNumber: "12345678",
@@ -104,12 +104,10 @@ describe("zero-emission cars: 100% first-year allowance", () => {
     expect(errors(i)).toEqual([]);
   });
 
-  it("refuses the claim once the period starts after the allowance ended", () => {
-    // HMRC rejects box 726 outright for a period starting on or after
-    // 1 April 2026 (rule 9388), so this has to be an error, not a warning.
+  it("refuses the claim once the extended allowance has ended", () => {
     const i = base();
-    i.company.periodStart = "2026-04-01";
-    i.company.periodEnd = "2027-03-31";
+    i.company.periodStart = "2027-04-01";
+    i.company.periodEnd = "2028-03-31";
     i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
     expect(
       errors(i).some((f) => f.field === "capitalAllowances.zeroEmissionCarAdditions"),
@@ -164,6 +162,16 @@ describe("cars this tool cannot handle", () => {
     const e = errors(i).filter((f) => f.field === "capitalAllowances.boughtCarOverFiftyGrams");
     expect(e).toHaveLength(1);
     expect(e[0]!.message).toContain("special rate pool");
+  });
+
+  it("refuses a disposal of a zero-emission car previously relieved in full", () => {
+    const i = base();
+    i.capitalAllowances.disposedOfRelievedZeroEmissionCar = true;
+    const e = errors(i).filter(
+      (f) => f.field === "capitalAllowances.disposedOfRelievedZeroEmissionCar",
+    );
+    expect(e).toHaveLength(1);
+    expect(e[0]!.message).toContain("balancing charge");
   });
 
   it("says nothing when no such car was bought", () => {
@@ -235,14 +243,35 @@ describe("the CT600 carries the first-year allowance", () => {
     accountsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
   };
 
-  it("puts it in box 726 and keeps every emitted leaf mapped", () => {
+  it("puts the allowance in box 726 and its qualifying expenditure in box 760", () => {
     const i = base();
     i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
     const c = compute(i);
     const envelope = buildIRenvelope(i, c, ATTACHMENTS);
     const byBox = Object.fromEntries(extractBoxes(envelope).map((b) => [b.box, b.value]));
     expect(byBox["726"]).toBe("30000.00");
+    expect(byBox["760"]).toBe("30000.00");
     expect(unmappedLeafPaths(envelope)).toEqual([]);
+  });
+
+  it("uses box 725 during HMRC's extended-relief transition", () => {
+    const i = base();
+    i.company.periodStart = "2026-04-01";
+    i.company.periodEnd = "2027-03-31";
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    const envelope = buildIRenvelope(i, compute(i), ATTACHMENTS);
+    const byBox = Object.fromEntries(extractBoxes(envelope).map((b) => [b.box, b.value]));
+    expect(byBox["725"]).toBe("30000.00");
+    expect(byBox["726"]).toBeUndefined();
+    expect(byBox["760"]).toBe("30000.00");
+    expect(unmappedLeafPaths(envelope)).toEqual([]);
+  });
+
+  it("does not put Annual Investment Allowance expenditure in the FYA-only box 760", () => {
+    const i = base();
+    i.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
+    const envelope = buildIRenvelope(i, compute(i), ATTACHMENTS);
+    expect(extractBoxes(envelope).some((b) => b.box === "760")).toBe(false);
   });
 
   it("omits the element entirely when no such car was bought", () => {
@@ -250,5 +279,14 @@ describe("the CT600 carries the first-year allowance", () => {
     i.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
     const envelope = buildIRenvelope(i, compute(i), ATTACHMENTS);
     expect(extractBoxes(envelope).some((b) => b.box === "726")).toBe(false);
+  });
+});
+
+describe("the computations carry the first-year allowance", () => {
+  it("tags it with the exact low-CO2-car taxonomy concept", () => {
+    const i = base();
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    const html = buildComputations(i, compute(i));
+    expect(html).toContain('name="ct-comp:MainPoolFYAForCarsWithLowCO2Emissions"');
   });
 });

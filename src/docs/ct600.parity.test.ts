@@ -25,7 +25,7 @@ const ATTACHMENTS = {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     company: {
       name: "Example Trading Ltd",
       registrationNumber: "12345678",

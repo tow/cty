@@ -15,6 +15,7 @@
 
 import type { ReturnInput } from "../model/types.ts";
 import type { Computation } from "../engine/compute.ts";
+import { ZERO_EMISSION_CAR_OTHER_ALLOWANCES_FROM } from "../engine/financialYears.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 
 /**
@@ -270,25 +271,34 @@ export function buildCT600(
                   : undefined,
               )
             : undefined,
-          // Box 726, after the main pool per schema order. HMRC rejects it
-          // for a period starting on or after 1 April 2026 (a_F252.0).
           comp.zeroEmissionCarFyaClaimed > 0
-            ? ct(
-                "ZeroEmissionsCars",
-                {},
-                ct("CapitalAllowances", {}, pounds(comp.zeroEmissionCarFyaClaimed)),
-              )
+            ? c.periodStart >= ZERO_EMISSION_CAR_OTHER_ALLOWANCES_FROM
+              // During HMRC's extension transition, periods beginning from
+              // 1 April 2026 report an in-trade claim in box 725, because
+              // rule F252.0 closes the dedicated box 726.
+              ? ct(
+                  "Others",
+                  {},
+                  ct("CapitalAllowances", {}, pounds(comp.zeroEmissionCarFyaClaimed)),
+                )
+              : ct(
+                  "ZeroEmissionsCars",
+                  {},
+                  ct("CapitalAllowances", {}, pounds(comp.zeroEmissionCarFyaClaimed)),
+                )
             : undefined,
         )
       : undefined,
-    input.capitalAllowances.additionsQualifyingForAIA > 0
+    (input.capitalAllowances.zeroEmissionCarAdditions ?? 0) > 0
       ? ct(
           "QualifyingExpenditure",
           {},
           ct(
             "MachineryAndPlantExpenditure",
             {},
-            pounds(input.capitalAllowances.additionsQualifyingForAIA),
+            // Box 760 is expenditure on which a first-year allowance is
+            // claimed. AIA is not an FYA; a qualifying zero-emission car is.
+            pounds(input.capitalAllowances.zeroEmissionCarAdditions ?? 0),
           ),
         )
       : undefined,

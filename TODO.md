@@ -209,49 +209,42 @@ appears in the reviewed refusal certificate. The combined certificate reports
 
 ---
 
-## Left behind by the car work (items 1 and 2)
+## Completed car audit edges (2026-09-06)
 
 ### 9. The zero-emission car allowance is untagged in the computations
 
-**[verified]** `src/docs/computations.ts` renders "First year allowance on
-zero-emission cars (100%)" as a plain figure rather than an
-`ix:nonFraction` fact, because the 2024 computational taxonomy's concept
-for it was never confirmed: Arelle needs the HMRC and FRC schema hosts and
-those were unreachable when the line was written, and a guessed concept
-name fails validation at HMRC rather than degrading quietly. Every other
-allowance on that statement is tagged.
-
-The fix is one lookup in `ct-comp-2024.xsd` — the neighbours are
-`MainPoolAnnualInvestmentAllowance`, `MainPoolWritingDownAllowances` and
-`MainPoolBalancingCharges` — followed by an Arelle run
-(`ARELLE_PYTHON=... npx vitest run src/docs/ixbrl.test.ts`) with a
-zero-emission car in the fixture. The CT600 is unaffected: box 726 carries
-the figure either way.
+**[built]** The 2024 computation taxonomy contains the exact concept
+`MainPoolFYAForCarsWithLowCO2Emissions`. The computation row now emits that
+fact in the trade context. A zero-emission-car witness is in the reviewed
+iXBRL fixture and both its present and absent states are recorded in the
+coverage certificate; the full Arelle UK qualification passes.
 
 ### 10. Box 760 may be understating qualifying expenditure
 
-**[unverified]** `src/docs/ct600.ts` reports only
-`additionsQualifyingForAIA` under `QualifyingExpenditure`. Box 760 is the
-memorandum of machinery and plant on which a first-year allowance is
-claimed, so a zero-emission car arguably belongs in it too — but the box
-numbering in `src/docs/boxes.ts` came from the spec document, which is not
-in the repo, and the label there is only "machinery and plant". Nothing is
-wrong in the computation either way; this is a memorandum box. Settle it
-against CT-specDoc before changing it.
+**[settled and built]** HMRC's CT600 guide says box 760 is the total
+expenditure incurred in the accounting period on which first-year allowances
+are claimed. A zero-emission car therefore belongs in it. Annual Investment
+Allowance is not a first-year allowance, so an AIA-only return must not fill
+box 760. `src/docs/ct600.ts` now follows both sides of that rule and the car
+tests assert them.
+
+The same source review caught HMRC's later extension of the car allowance to
+31 March 2027. The eligibility date and UI have been updated. For accounting
+periods beginning from 1 April 2026, HMRC's transitional guidance says to use
+the other-allowances box while its online service still rejects box 726, so
+the generator routes the in-trade allowance to box 725 and still reports the
+qualifying expenditure in box 760.
 
 ### 11. Selling a zero-emission car produces a balancing charge nobody asks for
 
-**[verified]** A car relieved in full by the first-year allowance carries
-no pool value, so disposing of it raises a balancing charge — CT600 box
-727, `ZeroEmissionsCars/BalancingCharges`. `disposalProceeds` is documented
-and labelled as main-pool disposals only, and the engine subtracts it from
-the pool, so a user who sells such a car has nowhere right to put the
-proceeds and no refusal stops them putting it in the main-pool box.
-
-Narrower than items 1 and 2 were: it needs the company to have claimed the
-allowance in an earlier period and to be selling now, and HMRC closes box
-727 for periods starting on or after 1 April 2025 anyway (rule 8009), so
-the window is small and shutting. A refusal is probably the whole fix.
+**[built]** The versioned capital-allowance model and Cars UI now ask whether
+the company disposed of a zero-emission car that previously received the
+100% first-year allowance. A positive answer is a hard refusal explaining
+that the separate disposal value and possible balancing charge are outside
+the tool. It cannot be silently entered as a main-pool disposal. This is
+deliberately a refusal rather than a box 727 calculation: the required prior
+claim and disposal detail are not modelled, and HMRC also closes box 727 for
+periods starting on or after 1 April 2025 (rule 8009).
 
 ---
 

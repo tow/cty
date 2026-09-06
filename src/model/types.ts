@@ -6,9 +6,9 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5];
 
 export type Pence = number;
 export type ISODate = string;
@@ -110,6 +110,8 @@ export interface CapitalAllowancesInput {
   carAdditionsToMainPoolInSecondPeriod?: Pence;
   /** A car over 50g/km: special rate pool, not modelled, so refused. */
   boughtCarOverFiftyGrams?: boolean;
+  /** A disposal of a zero-emission car previously relieved by the 100% FYA. */
+  disposedOfRelievedZeroEmissionCar?: boolean;
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
   /** As additionsInSecondPeriod, for disposal proceeds. */

@@ -247,6 +247,14 @@ export function validate(input: ReturnInput): Finding[] {
         "which this tool cannot compute. It cannot prepare this return.",
     );
   }
+  if (ca.disposedOfRelievedZeroEmissionCar) {
+    err(
+      "capitalAllowances.disposedOfRelievedZeroEmissionCar",
+      "Selling or otherwise disposing of a zero-emission car that previously received the " +
+        "100% first-year allowance creates a separate disposal value and may create a balancing " +
+        "charge. This tool does not calculate or report it, so it cannot prepare this return.",
+    );
+  }
   if (zeroEmissionCars > 0) {
     // HMRC rejects box 726 outright once the period starts after the
     // relief ended (rule 9388), so this is an error, not a warning.

@@ -48,6 +48,12 @@ describe("explainError", () => {
     expect(mixed.step).toBe(0);
   });
 
+  it("routes the transitional zero-emission-car allowance box to allowances", () => {
+    const ex = explainError({ number: "0", text: "Box 725 must be corrected" });
+    expect(ex.step).toBe(2);
+    expect(ex.stepLabel).toBe("Allowances & losses");
+  });
+
   it("treats authentication failure as auth guidance with no form step", () => {
     const ex = explainError({ number: "1046", text: "Authentication Failure", kind: "fatal" });
     expect(ex.kind).toBe("auth");
