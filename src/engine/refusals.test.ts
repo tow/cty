@@ -5,8 +5,9 @@ import type { ReturnInput } from "../model/types.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 6,
+    schemaVersion: 7,
     company: {
+      legalForm: "shares",
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
       associatedCompanies: 0, directorName: "Jane Doe", principalActivity: "Software development", averageEmployees: 2,
@@ -150,6 +151,46 @@ describe("derived-reserve era checks", () => {
     const i = base();
     i.dividendsPaid = 10_000_00;
     expect(warnings(i).some((f) => f.field === "dividendsPaid")).toBe(false);
+  });
+});
+
+describe("companies limited by guarantee", () => {
+  function guaranteeCompany(): ReturnInput {
+    const input = base();
+    input.company.legalForm = "guarantee";
+    input.company.guaranteeAmountPerMember = 100;
+    input.balanceSheet.current.calledUpShareCapital = 0;
+    input.balanceSheet.current.profitAndLossReserve += 100_00;
+    return input;
+  }
+
+  it("accepts a positive per-member guarantee and reconciles equity to reserves alone", () => {
+    const input = guaranteeCompany();
+    expect(errors(input)).toEqual([]);
+    expect(warnings(input).some((f) => f.message.includes("share capital is £0"))).toBe(false);
+  });
+
+  it("requires a positive guarantee amount", () => {
+    const input = guaranteeCompany();
+    input.company.guaranteeAmountPerMember = 0;
+    expect(errors(input).some((f) => f.field === "company.guaranteeAmountPerMember")).toBe(true);
+  });
+
+  it("rejects share capital and unpaid share capital", () => {
+    const input = guaranteeCompany();
+    input.balanceSheet.current.calledUpShareCapital = 100;
+    input.balanceSheet.current.calledUpShareCapitalNotPaid = 100;
+    expect(errors(input).some((f) => f.message.includes("has no share capital"))).toBe(true);
+  });
+
+  it("uses distribution language and asks for an articles check", () => {
+    const input = guaranteeCompany();
+    input.dividendsPaid = 100_00;
+    const messages = warnings(input)
+      .filter((f) => f.field === "dividendsPaid")
+      .map((f) => f.message);
+    expect(messages.some((message) => message.includes("distributed") && message.includes("articles"))).toBe(true);
+    expect(messages.every((message) => !message.startsWith("Dividends"))).toBe(true);
   });
 });
 

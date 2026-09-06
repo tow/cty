@@ -9,8 +9,9 @@ import type { ReturnInput } from "./model/types.ts";
 function longInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 6,
+    schemaVersion: 7,
     company: {
+      legalForm: "shares",
       name: "Long Period Ltd",
       registrationNumber: "12345678",
       utr: "1234567890",

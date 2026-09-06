@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "scope": "CT600 IRenvelope submission structure; attached iXBRL has its own exhaustive universe",
   "modelStatus": "audited",
   "sourceStateModel": {
@@ -240,6 +240,27 @@
       ]
     }
   },
+  "attachmentCompositionEquivalences": {
+    "legalForm": {
+      "states": [
+        "shares",
+        "guarantee"
+      ],
+      "affects": [
+        "accounts legal-form context",
+        "guarantee note",
+        "equity presentation"
+      ],
+      "invariant": [
+        "tax computation",
+        "CT600 IRenvelope"
+      ],
+      "witnesses": [
+        "ixbrl qualification corpus",
+        "filingUniverse.test.ts composition invariant"
+      ]
+    }
+  },
   "observationalEquivalences": {
     "donationCategory": {
       "canonical": "charitable",
@@ -270,14 +291,14 @@
     }
   },
   "auditCertificate": {
-    "obligations": 38,
+    "obligations": 41,
     "byLayer": {
-      "accepted-structure": 10,
-      "accepted-value": 12,
+      "accepted-structure": 12,
+      "accepted-value": 13,
       "refusal": 16
     },
     "byDisposition": {
-      "covered": 22,
+      "covered": 25,
       "valid-v1-product-refusal": 13,
       "invalid-input-refusal": 3
     },
@@ -438,6 +459,24 @@
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
         "witness": "ct600j.test.ts: independent-return allocation refusal"
+      },
+      {
+        "id": "accounts.guarantee-legal-form",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "iXBRL qualification legal-form contexts"
+      },
+      {
+        "id": "accounts.guarantee-equity-note",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "ixbrl.test.ts and ATTACHMENT_COMPOSITION_EQUIVALENCES"
+      },
+      {
+        "id": "companies-house.guarantee-type",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "lookup.test.ts and webfiling.test.ts"
       },
       {
         "id": "long-period.carry-back",

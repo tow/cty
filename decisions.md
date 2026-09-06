@@ -439,6 +439,44 @@ both oracles and include negative controls.
 
 ---
 
+## D9 (2026-09-06) — Non-charitable companies limited by guarantee use the same tax engine and a branched accounts template
+
+**Decision.** Schema v7 records whether the private company is limited by
+shares or by guarantee. Saves from schemas v1–v6 load as share companies. A
+guarantee company also records the maximum amount each member has undertaken
+to contribute on a winding-up. That contingent amount is disclosure, not an
+asset, liability or component of equity.
+
+The Corporation Tax engine and CT600 do not branch on legal form. The accounts
+do: the legal-form context uses `uk-bus:CompanyLimitedByGuarantee`; called-up
+and unpaid share-capital rows are forbidden and omitted; net assets reconcile
+to the profit and loss reserve alone as members' funds; and a tagged note says
+that the company is limited by guarantee, has no share capital and states the
+per-member maximum. Share companies retain the existing
+`uk-bus:PrivateLimitedCompanyLtd` path.
+
+The historical `dividendsPaid` save field is retained for compatibility, but
+the guarantee-company UI and findings call the amount a distribution to
+members. A positive distribution triggers an articles check and remains
+subject to the distributable-profits check; CTY does not assume that every
+guarantee company's articles either permit or prohibit distributions.
+
+**Companies House.** The public profile exposes “Private company limited by
+guarantee without share capital”. CTY parses that field and compares it with
+the selected legal form, while preserving the register lookup's advisory
+nature. The WebFiling co-pilot removes share-capital lines, shows members'
+funds and carries the guarantee note.
+
+**Scope and proof.** This supports ordinary non-charitable FRS 105 companies
+limited by guarantee. Registered charities still need charity/SORP accounts
+and remain outside CTY. Legal form changes only the accounts attachment, so it
+is not multiplied through the 595,642 CT600 structural shapes. The iXBRL
+qualification corpus covers both legal-form members and Arelle validates the
+guarantee branch; the seeded full-document corpus generates both forms; and a
+composition test proves the computation and CT600 are invariant.
+
+---
+
 ## Open questions
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

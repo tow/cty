@@ -208,8 +208,8 @@ charities. The refusal certificate must list every class with its decision and
 witness; it is separate from the accepted-return denominator.
 
 Gate met: every item above is either represented by accepted witnesses or
-appears in the reviewed refusal certificate. After the CT600J extension, the
-combined certificate reports 38 obligations and zero unknown obligations.
+appears in the reviewed refusal certificate. After the legal-form extension,
+the combined certificate reports 41 obligations and zero unknown obligations.
 
 ---
 
@@ -230,6 +230,26 @@ cannot identify whether each reference belongs on the first CT return, the
 second, or both. The long-period splitter strips the rows as a second guard,
 so it cannot silently duplicate or invent the mapping. Decision: `decisions.md`
 D8.
+
+---
+
+## Completed company legal-form work (2026-09-06)
+
+### 13. Support non-charitable companies limited by guarantee
+
+**[built]** Schema v7 records shares or guarantee and defaults older saves to
+shares. Guarantee companies record the positive maximum per-member guarantee,
+cannot carry called-up or unpaid share capital, reconcile net assets to
+reserves alone, and emit `uk-bus:CompanyLimitedByGuarantee` plus the tagged
+no-share-capital/guarantee note. Dividend wording becomes member-distribution
+wording without guessing what the company's articles permit.
+
+The public Companies House type is parsed and compared with the selected form,
+and the WebFiling co-pilot uses members' funds and omits share-capital rows.
+Both legal forms are in the iXBRL qualification and seeded document corpus.
+Because legal form changes the accounts attachment but not the tax engine or
+CT600, a reviewed composition invariant replaces a redundant doubling of the
+595,642-shape CT600 denominator. Decision: `decisions.md` D9.
 
 ---
 

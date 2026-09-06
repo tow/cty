@@ -42,8 +42,9 @@ const arbInput: fc.Arbitrary<ReturnInput> = fc
     const end = new Date(start.getTime() + (r.periodDays - 1) * 86_400_000);
     const zero = { total: 0, disallowable: 0 };
     return {
-      schemaVersion: 6 as const,
+      schemaVersion: 7 as const,
       company: {
+        legalForm: "shares",
         name: "Prop Co Ltd",
         registrationNumber: "12345678",
         utr: "1234567890",

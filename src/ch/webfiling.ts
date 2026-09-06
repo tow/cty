@@ -10,7 +10,7 @@
  * walkthrough at the pilot filing (plan milestone 6).
  */
 
-import type { BalanceSheetColumn, Pence, ReturnInput } from "../model/types.ts";
+import type { BalanceSheetColumn, CompanyLegalForm, Pence, ReturnInput } from "../model/types.ts";
 
 export interface CopilotRow {
   label: string;
@@ -25,14 +25,15 @@ export interface CopilotGroup {
   rows: CopilotRow[];
 }
 
-function balanceSheetRows(col: BalanceSheetColumn): CopilotRow[] {
+function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm): CopilotRow[] {
+  const isGuarantee = legalForm === "guarantee";
   const notPaid = col.calledUpShareCapitalNotPaid ?? 0;
   const currentAssets = col.debtors + col.cashAtBankAndInHand;
   const netCurrentAssets = currentAssets - col.creditorsDueWithinOneYear;
   const totalLessCurrentLiabilities = notPaid + col.fixedAssets + netCurrentAssets;
   const netAssets = totalLessCurrentLiabilities - col.creditorsDueAfterOneYear;
   return [
-    { label: "Called up share capital not paid", pence: notPaid },
+    ...(!isGuarantee ? [{ label: "Called up share capital not paid", pence: notPaid }] : []),
     { label: "Fixed assets", pence: col.fixedAssets },
     { label: "Current assets", pence: currentAssets, note: "debtors plus cash at bank and in hand" },
     { label: "Creditors: amounts falling due within one year", pence: col.creditorsDueWithinOneYear },
@@ -42,7 +43,9 @@ function balanceSheetRows(col: BalanceSheetColumn): CopilotRow[] {
     { label: "Provisions for liabilities", pence: 0, note: "not captured by CTY" },
     { label: "Accruals and deferred income", pence: 0, note: "not captured by CTY — CTY's creditors figures include these" },
     { label: "Total net assets (liabilities)", pence: netAssets },
-    { label: "Capital and reserves", pence: col.calledUpShareCapital + col.profitAndLossReserve, note: "called-up share capital plus the profit and loss reserve; must equal total net assets" },
+    isGuarantee
+      ? { label: "Members' funds", pence: col.profitAndLossReserve, note: "reserves alone; the member guarantee is contingent and is not balance-sheet equity" }
+      : { label: "Capital and reserves", pence: col.calledUpShareCapital + col.profitAndLossReserve, note: "called-up share capital plus the profit and loss reserve; must equal total net assets" },
   ];
 }
 
@@ -60,16 +63,17 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
       screen: "Accounts type and date",
       rows: [
         { label: "Type of accounts", note: "Micro-entity accounts" },
+        { label: "Company type", note: input.company.legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares" },
         { label: "Accounts made up to", note: input.company.periodEnd },
       ],
     },
-    { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current) },
+    { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current, input.company.legalForm) },
   ];
 
   if (input.balanceSheet.prior) {
     groups.push({
       screen: "Balance sheet — previous year",
-      rows: balanceSheetRows(input.balanceSheet.prior),
+      rows: balanceSheetRows(input.balanceSheet.prior, input.company.legalForm),
     });
   } else {
     groups.push({
@@ -89,6 +93,12 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
       screen: "Statements and approval",
       rows: [
         { label: "Audit exemption", note: "the accounts are prepared under the micro-entity provisions and the company claims exemption from audit — WebFiling presents these statements as tick boxes" },
+        ...(input.company.legalForm === "guarantee"
+          ? [{
+              label: "Guarantee note",
+              note: `The company is limited by guarantee and has no share capital. Each member's liability is limited to £${((input.company.guaranteeAmountPerMember ?? 0) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 })} if the company is wound up.`,
+            }]
+          : []),
         { label: "Approved by", note: input.company.directorName },
         { label: "Date of approval", note: "the date you file" },
       ],

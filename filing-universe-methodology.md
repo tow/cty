@@ -29,6 +29,13 @@ their accounts and accompanying-return metadata differ. The fixed GovTalk
 wrapper does not add another distinction; if it acquires conditional structure,
 the observer must be extended to include it.
 
+Company legal form is deliberately not another factor in this CT600 universe.
+Shares versus guarantee changes the attached accounts but leaves the tax
+calculation and CT600 IRenvelope identical. Both forms are covered by the
+separate iXBRL qualification model and a composition-invariance test;
+multiplying every CT600 state by two would add workload without adding a
+distinct CT600 outcome.
+
 ## What each universe means
 
 ### Source-state assignments: 1,943,728
@@ -153,6 +160,22 @@ If row emission or business rules ever become index-dependent, these quotients
 are invalid and the factor must be repartitioned before claiming exhaustive
 structural coverage.
 
+## Attachment composition methodology
+
+An input distinction that changes an attachment but not the CT600 is not
+silently omitted and is not multiplied through this submission-structure
+universe. It is recorded as an attachment-composition equivalence with two
+proof obligations: the attachment's own exhaustive qualification must cover
+each state, and a representative composition test must prove the tax
+calculation and CT600 are invariant.
+
+Legal form is the first such quotient. The iXBRL qualification covers both
+`PrivateLimitedCompanyLtd` and `CompanyLimitedByGuarantee`, including the
+conditional guarantee note and equity presentation. The seeded full-document
+corpus generates both forms. If legal form later changes any CT600 field or tax
+calculation, this quotient becomes invalid and legal form must enter the CT600
+factor model before an exhaustive claim is made.
+
 A value profile may cross into another observed structure. The test must record
 the resulting key; it must not force the result back into the source structure
 or silently call the transition stable.
@@ -207,6 +230,7 @@ after every filing-affecting change, including:
 - a filing bug fix that changes accepted inputs, calculations or emitted XML;
 - adding, removing or repartitioning a source-state factor;
 - changing validation/refusal reachability;
+- changing an accounts-only attachment composition or its invariance proof;
 - changing a conditional CT600, CT600A or CT600J emission branch;
 - changing long-period splitting, accounts placement or attachment topology;
 - changing the observer, normalization or an observational equivalence;

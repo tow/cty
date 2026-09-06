@@ -5,8 +5,9 @@ import type { ReturnInput } from "../model/types.ts";
 function input(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 6,
+    schemaVersion: 7,
     company: {
+      legalForm: "shares",
       name: "Copilot Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
       associatedCompanies: 0, directorName: "Jane Doe", principalActivity: "Software development", averageEmployees: 3,
@@ -68,5 +69,21 @@ describe("webfilingFigures", () => {
     const groups = webfilingFigures(i);
     const prior = groups.find((g) => g.screen.includes("previous year"))!;
     expect(prior.rows.find((r) => r.label === "Fixed assets")!.pence).toBe(1_000_00);
+  });
+
+  it("adapts the walkthrough for a company limited by guarantee", () => {
+    const i = input();
+    i.company.legalForm = "guarantee";
+    i.company.guaranteeAmountPerMember = 100;
+    i.balanceSheet.current.calledUpShareCapital = 0;
+    i.balanceSheet.current.profitAndLossReserve += 100_00;
+    const groups = webfilingFigures(i);
+
+    expect(row(groups, "Company type").note).toContain("limited by guarantee without share capital");
+    expect(row(groups, "Members' funds").pence).toBe(36_000_00);
+    expect(row(groups, "Guarantee note").note).toContain("£1.00");
+    expect(groups.flatMap((group) => group.rows).some((candidate) =>
+      candidate.label === "Called up share capital not paid" || candidate.label === "Capital and reserves"
+    )).toBe(false);
   });
 });

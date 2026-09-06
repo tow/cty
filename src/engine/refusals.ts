@@ -80,6 +80,21 @@ export function validate(input: ReturnInput): Finding[] {
     findings.push({ severity: "warning", field, message });
 
   const c = input.company;
+  const legalForm = c.legalForm ?? "shares";
+  const isGuarantee = legalForm === "guarantee";
+
+  if (legalForm !== "shares" && legalForm !== "guarantee") {
+    err("company.legalForm", "Choose whether the company is limited by shares or by guarantee.");
+  }
+  if (isGuarantee) {
+    const guarantee = c.guaranteeAmountPerMember;
+    if (!Number.isInteger(guarantee) || (guarantee ?? 0) <= 0) {
+      err(
+        "company.guaranteeAmountPerMember",
+        "Enter the positive maximum amount each member has guaranteed, in pounds and pence, as stated in the company's articles or statement of guarantee.",
+      );
+    }
+  }
 
   // HMRC letters sometimes print the UTR with a trailing "K" — accept it.
   const utr = c.utr.trim().replace(/[Kk]$/, "");
@@ -601,15 +616,22 @@ export function validate(input: ReturnInput): Finding[] {
       ["Debtors", col.debtors],
       ["Creditors due within one year", col.creditorsDueWithinOneYear],
       ["Creditors due after one year", col.creditorsDueAfterOneYear],
-      ["Called-up share capital", col.calledUpShareCapital],
     ] as const) {
       if (v < 0) err("balanceSheet", `${label} cannot be negative${suffix}.`);
+    }
+    if (col.calledUpShareCapital < 0) {
+      err("balanceSheet", `Called-up share capital cannot be negative${suffix}.`);
     }
   }
   for (const [suffix, col] of columns) {
     const np = col.calledUpShareCapitalNotPaid ?? 0;
     if (np < 0) err("balanceSheet", `Share capital not paid cannot be negative${suffix}.`);
-    if (np > col.calledUpShareCapital) {
+    if (isGuarantee && (np !== 0 || col.calledUpShareCapital !== 0)) {
+      err(
+        "balanceSheet",
+        `A company limited by guarantee has no share capital${suffix}; called-up and unpaid share-capital amounts must both be zero. The member guarantee is not part of the balance sheet.`,
+      );
+    } else if (np > col.calledUpShareCapital) {
       err(
         "balanceSheet",
         `Share capital not paid cannot exceed the called-up share capital${suffix}.`,
@@ -617,8 +639,10 @@ export function validate(input: ReturnInput): Finding[] {
     }
   }
   const dividends = input.dividendsPaid ?? 0;
-  if (dividends < 0) err("dividendsPaid", "Dividends cannot be negative.");
-  if (bs.calledUpShareCapital === 0) {
+  if (dividends < 0) {
+    err("dividendsPaid", isGuarantee ? "Distributions cannot be negative." : "Dividends cannot be negative.");
+  }
+  if (!isGuarantee && bs.calledUpShareCapital === 0) {
     warn(
       "balanceSheet",
       "Called-up share capital is £0 — almost every company has at least £1 of " +
@@ -655,16 +679,17 @@ export function validate(input: ReturnInput): Finding[] {
     );
   }
 
-  // The balance sheet must balance: net assets = capital and reserves.
+  // The balance sheet must balance. A guarantee is contingent and never
+  // equity: guarantee-company net assets reconcile to reserves alone.
   const netAssets =
     balanceSheetTotal - bs.creditorsDueWithinOneYear - bs.creditorsDueAfterOneYear;
-  const capitalAndReserves = bs.calledUpShareCapital + bs.profitAndLossReserve;
+  const capitalAndReserves = (isGuarantee ? 0 : bs.calledUpShareCapital) + bs.profitAndLossReserve;
   if (netAssets !== capitalAndReserves) {
     const diff = netAssets - capitalAndReserves;
     err(
       "balanceSheet",
       `The balance sheet does not balance: net assets are ${fmt(netAssets)} but ` +
-        `called-up share capital plus the profit and loss reserve is ` +
+        `${isGuarantee ? "the profit and loss reserve is" : "called-up share capital plus the profit and loss reserve is"} ` +
         `${fmt(capitalAndReserves)} — a difference of ${fmt(Math.abs(diff))}` +
         `${diff > 0 ? " (capital and reserves too low)" : " (capital and reserves too high)"}.`,
     );
@@ -702,12 +727,18 @@ export function validate(input: ReturnInput): Finding[] {
       // A dividend can only come out of distributable profits (s.830 CA 2006).
       const distributable =
         (input.balanceSheet.prior?.profitAndLossReserve ?? 0) + comp.profitAfterTax;
+      if (isGuarantee && dividends > 0) {
+        warn(
+          "dividendsPaid",
+          `The company has distributed ${fmt(dividends)} to members. Companies limited by guarantee usually retain their profits; confirm that the company's articles permit this distribution.`,
+        );
+      }
       if (dividends > Math.max(0, distributable)) {
         warn(
           "dividendsPaid",
-          `Dividends of ${fmt(dividends)} exceed the distributable profits ` +
+          `${isGuarantee ? "Distributions" : "Dividends"} of ${fmt(dividends)} exceed the distributable profits ` +
             `(${fmt(Math.max(0, distributable))}: the opening reserve plus this year's profit ` +
-            `after tax). A company cannot lawfully pay dividends beyond its distributable ` +
+            `after tax). A company cannot lawfully make distributions beyond its distributable ` +
             `profits — check the figure, and speak to an accountant if it's right.`,
         );
       }
@@ -722,7 +753,7 @@ export function validate(input: ReturnInput): Finding[] {
           "balanceSheet",
           `The profit and loss reserve ${scope} the year's profit after tax ` +
             `(${fmt(reserveMovement)} vs ${fmt(comp.profitAfterTax)}). Reserves can only ` +
-            `increase by profit — dividends reduce them. Check the balance sheet against ` +
+            `increase by profit — owner distributions reduce them. Check the balance sheet against ` +
             `the income and expenses entered.`,
         );
       }

@@ -60,12 +60,15 @@ models. Their definitions and executable methodology are in
   values; named money/date boundaries and seeded exploration are separate.
 
 The committed measurement is `src/testing/filing-universe-report.json` and is
-marked `modelStatus: audited`. Its 38-entry audit certificate separates ten
-accepted structural obligations, twelve accepted value-boundary obligations
+marked `modelStatus: audited`. Its 41-entry audit certificate separates twelve
+accepted structural obligations, thirteen accepted value-boundary obligations
 and sixteen explicit refusals, with zero unknown obligations. Alongside the
 previous repayment-bank, carry-back and CT600A work, it includes CT600J
 absence/one/many/maximum states, the SRN/PRN semantics, the linked box chain,
-invalid inputs and the long-period refusal.
+invalid inputs and the long-period refusal. It also records the guarantee-
+company accounts and Companies House obligations without multiplying the CT600
+denominator: legal form is an accounts-only composition equivalence, proved by
+the iXBRL corpus and a CT600/tax invariance test.
 
 `npm run filing:universe:check` recomputes every count and detects drift. Its
 enumeration is streaming and its retained structure keys are compact SHA-256
@@ -112,7 +115,8 @@ The filing corpus has one universe with two layers, plus permanent regressions:
    producing nine documents**: four accounts documents and five computations
    documents. This is `N_ixbrl = 4 inputs / 9 documents` for the current
    emitters and taxonomy entry points. It exhausts the finite Arelle-observable
-   model described below: emission sites, concepts, their actual contexts and
+   model described below, including both shares and guarantee legal forms:
+   emission sites, concepts, their actual contexts and
    dimensions, value/text representation classes and document topologies.
    Every PR validates all nine documents with Arelle's UK plug-in. An iXBRL
    validity failure means this supposedly exhaustive model was incomplete: add
@@ -160,8 +164,10 @@ must never be presented as complete-combination coverage.
 The count is based on the code and taxonomies in this repository, not a round
 target:
 
-- accounts emit 38 concepts (37 unconditional and one conditional) using nine
-  current-period contexts plus three prior-period contexts;
+- accounts define 53 emission sites using ten current-period context variants
+  plus three prior-period contexts; the shares and guarantee legal-form
+  contexts are mutually exclusive, as are their legal-form facts, and the
+  guarantee note is conditional;
 - computations emit 66 concepts (23 unconditional and 43 conditional) using
   seven fixed context signatures;
 - both loaded DTSes expose dimensional relationships, but Arelle reports no
@@ -171,15 +177,16 @@ target:
   combinations are not distinct Arelle validation paths. Each emitted concept
   is tested in every context/dimension signature in which the templates can
   actually place it, and each conditional emission is also observed absent;
-- the accounts template has four reachable combinations of prior comparatives
+- the accounts template has four retained combinations of prior comparatives
   absent/present and the called-up-capital-not-paid row absent/present. Its row
   condition reads both current and prior state, so these are one component and
-  force at least four accounts witnesses;
+  force at least four accounts witnesses. One of those witnesses is the
+  guarantee form, so both legal forms are covered without adding a fifth input;
 - one of those four inputs must be long. It produces one accounts document and
   two computations documents; the three ordinary inputs each produce one of
   each. The lower bound is consequently four inputs and nine documents.
 
-The emitter-owned inventory produces 226 obligations across stable fact sites,
+The emitter-owned inventory produces 250 obligations across stable fact sites,
 context sites, optional present/absent states, value/text classes, schema
 references, four accounts branch combinations and ordinary/long topologies.
 The observer only supplies witnesses and reports any unregistered output as

@@ -95,7 +95,8 @@ are inseparable from the product.
 
 **Your figures against the public register.** Enter a company number and
 CTY reads the public Companies House page: confirms the number, fills the
-registered name, checks the company is Active, compares your period end
+registered name, checks the company is Active, verifies the selected shares-
+or-guarantee legal form, compares your period end
 with the accounts date the register expects, catches periods before
 incorporation, flags brought-forward amounts in a first period, and
 checks the approving director against the live officers list. Nothing in
@@ -106,16 +107,17 @@ GOV.UK page asked only for your credentials [GOV-1, MAP].
 arrive with accounts that "must be 'balanced', so your total assets
 should match what you owe" [GOV-1] — the balancing was *your* problem,
 done elsewhere, before you started. CTY derives the profit and loss
-reserve (opening reserve + profit after tax − dividends), so the balance
+reserve (opening reserve + profit after tax − owner distributions), so the balance
 sheet is transcription of facts you know, with the arithmetic done for
 you — and when it doesn't balance, the message shows both sides and the
 difference.
 
-**Checks that catch what DIY filings actually get wrong.** Dividends
-beyond distributable profits (an unlawful dividend), corporation tax
+**Checks that catch what DIY filings actually get wrong.** Dividends or member
+distributions beyond distributable profits, corporation tax
 missing from creditors, depreciation without fixed assets, staff costs
 without employees, negative cash that belongs in creditors as an
-overdraft, unpaid share capital exceeding the capital, UTR check-digit
+overdraft, unpaid share capital exceeding the capital, guarantee companies
+incorrectly carrying share capital, UTR check-digit
 validation, micro-entity size limits, implausible periods. CATO's job
 ended at accepting schema-valid figures; there is no trace of a
 plausibility layer in its structure [MAP].

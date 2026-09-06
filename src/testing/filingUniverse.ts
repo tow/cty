@@ -164,6 +164,22 @@ export const OBSERVATIONAL_EQUIVALENCES = {
   },
 } as const;
 
+/**
+ * Legal form changes the attached accounts, not the Corporation Tax
+ * computation or CT600 tree. It is therefore qualified in the independent
+ * iXBRL corpus and composed with representative filing cases instead of
+ * multiplying every CT600 structural assignment by an outcome-identical
+ * shares/guarantee factor.
+ */
+export const ATTACHMENT_COMPOSITION_EQUIVALENCES = {
+  legalForm: {
+    states: ["shares", "guarantee"] as const,
+    affects: ["accounts legal-form context", "guarantee note", "equity presentation"] as const,
+    invariant: ["tax computation", "CT600 IRenvelope"] as const,
+    witnesses: ["ixbrl qualification corpus", "filingUniverse.test.ts composition invariant"] as const,
+  },
+} as const;
+
 export type FilingAuditLayer = "accepted-structure" | "accepted-value" | "refusal";
 export type FilingAuditDisposition = "covered" | "valid-v1-product-refusal" | "invalid-input-refusal";
 
@@ -207,6 +223,9 @@ export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "ct600j.bounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600J_ROW_MULTIPLICITY_EQUIVALENCE" },
   { id: "ct600j.invalid-row-count-and-values", layer: "refusal", disposition: "invalid-input-refusal", witness: "ct600j.test.ts" },
   { id: "long-period.ct600j", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "ct600j.test.ts: independent-return allocation refusal" },
+  { id: "accounts.guarantee-legal-form", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification legal-form contexts" },
+  { id: "accounts.guarantee-equity-note", layer: "accepted-structure", disposition: "covered", witness: "ixbrl.test.ts and ATTACHMENT_COMPOSITION_EQUIVALENCES" },
+  { id: "companies-house.guarantee-type", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
   { id: "long-period.carry-back", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "lossReliefAndDonations.test.ts: long period refusal" },
   { id: "long-period.ct600a", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: long-period participator loans" },
   { id: "ct600a.part-3-later-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: outside-window separate claim" },
@@ -483,8 +502,9 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 6,
+    schemaVersion: 7,
     company: {
+      legalForm: "shares",
       name: "Structural Corpus Ltd",
       registrationNumber: "12345678",
       utr: "1234567890",
@@ -908,6 +928,7 @@ export interface FilingUniverseReport {
     ct600a: typeof CT600A_ROW_MULTIPLICITY_EQUIVALENCE;
     ct600j: typeof CT600J_ROW_MULTIPLICITY_EQUIVALENCE;
   };
+  attachmentCompositionEquivalences: typeof ATTACHMENT_COMPOSITION_EQUIVALENCES;
   observationalEquivalences: typeof OBSERVATIONAL_EQUIVALENCES;
   auditCertificate: {
     obligations: number;
@@ -1089,6 +1110,7 @@ export function filingUniverseReport(
       ct600a: CT600A_ROW_MULTIPLICITY_EQUIVALENCE,
       ct600j: CT600J_ROW_MULTIPLICITY_EQUIVALENCE,
     },
+    attachmentCompositionEquivalences: ATTACHMENT_COMPOSITION_EQUIVALENCES,
     observationalEquivalences: OBSERVATIONAL_EQUIVALENCES,
     auditCertificate: {
       obligations: FILING_AUDIT_OBLIGATIONS.length,

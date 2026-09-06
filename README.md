@@ -34,6 +34,11 @@ inspect, keep, and own.
 - **A guided form** collects your figures in plain bookkeeping terms — the
   same categories CATO asked for, so nothing requires an accountant to
   translate.
+- **Private companies limited by shares or by guarantee are supported.** For a
+  guarantee company, CTY records the per-member guarantee, removes share-capital
+  fields, presents reserves as members' funds and generates the required
+  limited-by-guarantee accounts note. Registered charities still need charity
+  accounts software.
 - **The app computes your Corporation Tax** — marginal relief, capital
   allowances, losses — and shows its working: every intermediate figure is
   visible, nothing is a black box.
@@ -66,7 +71,8 @@ get wrong:
 - **Your company against the public register.** As soon as you enter a
   registration number, CTY reads the company's public Companies House page
   and confirms the number exists, fills in the registered name (or offers
-  it if what you typed differs), checks the company is Active, compares
+  it if what you typed differs), checks the company is Active, verifies the
+  selected shares-or-guarantee legal form, compares
   your period end with the accounts date Companies House expects, checks
   your period doesn't start before the company was incorporated, flags
   brought-forward losses or allowances in what the register shows is the
@@ -75,13 +81,14 @@ get wrong:
   match. This uses only public pages; no account or API key is involved,
   and nothing from it is filed.
 - **Accounting consistency.** The profit and loss reserve is never typed:
-  CTY derives it (opening reserve + profit after tax − dividends), so the
+  CTY derives it (opening reserve + profit after tax − owner distributions), so the
   balance sheet is transcription of facts you know, with the arithmetic
   done for you. The balance sheet must balance (the message shows both
   sides and the difference); the corporation tax computed from your
-  figures should appear within creditors; dividends beyond distributable
-  profits are flagged (an unlawful dividend); unpaid share capital has its
-  own line and can't exceed the capital; depreciation implies fixed
+  figures should appear within creditors; dividends or member distributions
+  beyond distributable profits are flagged; share companies' unpaid share
+  capital has its own line and cannot exceed the capital, while guarantee
+  companies reconcile equity to reserves alone; depreciation implies fixed
   assets; staff costs imply employees; negative cash means an overdraft
   that belongs in creditors.
 - **Tax plausibility.** UTR check digit (HMRC's printed trailing "K" is
@@ -94,7 +101,8 @@ through HMRC's full validation without filing anything.
 
 ## Who it's for — and honesty about limits
 
-Micro-entities under FRS 105: single trade, 12-month accounting period (a
+Non-charitable private micro-entities limited by shares or guarantee under FRS
+105: single trade, 12-month accounting period (a
 long first period is handled as the two returns HMRC expects), plus loans
 to participators, loss carry-back, qualifying donations, and CATO's
 incidental-property case (gross UK property income up to £5,200, expenses no
@@ -154,9 +162,9 @@ npx tauri dev             # run the app
 ```
 
 The iXBRL gate validates nine committed qualification documents, checks the
-committed 226-obligation zero-uncovered certificate and reconciles core facts
-to engine results. The obligation universe comes from 118 stable fact-site
-definitions and 19 context-site definitions owned by the emitters, not from
+committed 250-obligation zero-uncovered certificate and reconciles core facts
+to engine results. The obligation universe comes from 126 stable fact-site
+definitions and 21 context-site definitions owned by the emitters, not from
 observing the qualification documents. It also checks that Arelle rejects temporary concept,
 context, dimension, mandatory-fact and duplicate mutations. Those mutations
 are runner controls, not additional corpus documents. CI seeds the reviewed

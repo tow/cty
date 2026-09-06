@@ -140,6 +140,7 @@ describe.skipIf(!ENABLED || !oracleAvailable())("generated document corpus", () 
       "loans",
       "loans-earlier-only",
       "long-period",
+      "limited-by-guarantee",
     ]) {
       expect(labels, `corpus contains no ${feature} case`).toContain(feature);
     }

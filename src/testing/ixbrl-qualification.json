@@ -13,8 +13,9 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 6,
+        "schemaVersion": 7,
         "company": {
+          "legalForm": "shares",
           "name": "A&B <C> “Café” 3297 Ltd",
           "registrationNumber": "12345678",
           "utr": "1234567890",
@@ -135,13 +136,15 @@
       }
     },
     {
-      "id": "ixbrl-first-year-paid-carryback",
+      "id": "ixbrl-guarantee-first-year-carryback",
       "priorComparatives": "absent",
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 6,
+        "schemaVersion": 7,
         "company": {
+          "legalForm": "guarantee",
+          "guaranteeAmountPerMember": 100,
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
           "utr": "1234567890",
@@ -237,8 +240,8 @@
             "cashAtBankAndInHand": 5583100,
             "creditorsDueWithinOneYear": 2,
             "creditorsDueAfterOneYear": 12,
-            "calledUpShareCapital": 100,
-            "profitAndLossReserve": 14081551
+            "calledUpShareCapital": 0,
+            "profitAndLossReserve": 14081651
           }
         }
       }
@@ -249,8 +252,9 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "long",
       "input": {
-        "schemaVersion": 6,
+        "schemaVersion": 7,
         "company": {
+          "legalForm": "shares",
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
           "utr": "1234567890",
@@ -348,8 +352,9 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 6,
+        "schemaVersion": 7,
         "company": {
+          "legalForm": "shares",
           "name": "A&B <C> “Café” 0 Ltd",
           "registrationNumber": "12345678",
           "utr": "1234567890",

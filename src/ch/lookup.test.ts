@@ -15,6 +15,7 @@ describe("parseCompanyPage", () => {
   it("reads name, status and accounts dates from a real page", () => {
     const p = parseCompanyPage(page)!;
     expect(p.name).toBe("GOOGLE UK LIMITED");
+    expect(p.type).toBe("Private limited Company");
     expect(p.status).toBe("Active");
     expect(p.incorporated).toBe("2000-04-20");
     expect(p.nextAccountsMadeUpTo).toBe("2025-12-31");
@@ -90,6 +91,26 @@ describe("compareWithInput", () => {
       { name: "X Ltd", periodEnd: "2025-03-31" },
     );
     expect(notes.some((n) => n.level === "warning" && n.message.includes("Dissolved"))).toBe(true);
+  });
+
+  it("confirms matching legal forms and warns on a Companies House mismatch", () => {
+    const profile = {
+      name: "MEMBERS CLUB LIMITED",
+      type: "Private company limited by guarantee without share capital",
+    };
+    const matching = compareWithInput(profile, {
+      name: "Members Club Ltd",
+      periodEnd: "2025-03-31",
+      legalForm: "guarantee",
+    });
+    expect(matching.some((note) => note.level === "ok" && note.message.includes("Company type matches"))).toBe(true);
+
+    const mismatch = compareWithInput(profile, {
+      name: "Members Club Ltd",
+      periodEnd: "2025-03-31",
+      legalForm: "shares",
+    });
+    expect(mismatch.some((note) => note.level === "warning" && note.message.includes("set to limited by shares"))).toBe(true);
   });
 });
 

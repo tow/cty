@@ -55,6 +55,7 @@ function emptyInput(): ReturnInput {
   return {
     schemaVersion: SCHEMA_VERSION,
     company: {
+      legalForm: "shares",
       name: "",
       registrationNumber: "",
       utr: "",
@@ -183,7 +184,7 @@ function isVisible(field: string): boolean {
 
 /**
  * The closing P&L reserve is derived, never typed: opening reserve +
- * profit after tax − dividends. Kept in sync on every input event.
+ * profit after tax − owner distributions. Kept in sync on every input event.
  */
 function syncDerivedReserve(): void {
   try {
@@ -390,6 +391,7 @@ function chNotes(): ChNote[] {
   }
   const notes = compareWithInput(chCheck.profile, {
     name: state.company.name,
+    legalForm: state.company.legalForm,
     periodEnd: state.company.periodEnd,
     periodStart: state.company.periodStart,
     broughtForward:
@@ -435,9 +437,47 @@ function chBlock(): HTMLElement {
 
 function renderCompany(): HTMLElement {
   const c = state.company;
+  const legalForm = h("select", {}) as HTMLSelectElement;
+  legalForm.append(
+    h("option", { value: "shares" }, "Private company limited by shares"),
+    h("option", { value: "guarantee" }, "Private company limited by guarantee"),
+  );
+  legalForm.value = c.legalForm;
+  legalForm.addEventListener("change", () => {
+    c.legalForm = legalForm.value as typeof c.legalForm;
+    if (c.legalForm === "guarantee") {
+      c.guaranteeAmountPerMember ??= 0;
+      for (const column of [state.balanceSheet.current, state.balanceSheet.prior]) {
+        if (!column) continue;
+        column.calledUpShareCapital = 0;
+        column.calledUpShareCapitalNotPaid = 0;
+      }
+    } else {
+      delete c.guaranteeAmountPerMember;
+    }
+    touched.add("company.legalForm");
+    render();
+  });
   return h(
     "div",
     { class: "card" },
+    labelled("Legal form", legalForm, "company.legalForm"),
+    ...(c.legalForm === "guarantee"
+      ? [
+          labelled(
+            "Maximum amount guaranteed by each member (£)",
+            moneyInput(
+              () => c.guaranteeAmountPerMember ?? 0,
+              (v) => (c.guaranteeAmountPerMember = v),
+            ),
+            "company.guaranteeAmountPerMember",
+          ),
+          h("p", { class: "muted" },
+            "Enter the amount each guarantor agreed to contribute if the company is wound up, " +
+              "usually £1. This is a contingent guarantee, not an asset, liability or share capital. " +
+              "This route is for a non-charitable company using FRS 105; CTY does not prepare charity/SORP accounts."),
+        ]
+      : []),
     labelled("Company name", textInput(() => c.name, (v) => (c.name = v)), "company.name"),
     labelled("Company registration number", textInput(() => c.registrationNumber, (v) => (c.registrationNumber = v.toUpperCase())), "company.registrationNumber"),
     chBlock(),
@@ -1037,7 +1077,10 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "head" }, ""), h("span", { class: "head" }, "This year (£)"),
     h("span", { class: "head" }, hasPrior ? "Prior year (£)" : ""),
   );
-  for (const [key, label] of BS_ROWS) {
+  const rows = state.company.legalForm === "guarantee"
+    ? BS_ROWS.filter(([key]) => key !== "calledUpShareCapitalNotPaid" && key !== "calledUpShareCapital")
+    : BS_ROWS;
+  for (const [key, label] of rows) {
     const cur = moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
     wireTouch(cur, `balanceSheet.current.${key}`);
     const prior = hasPrior
@@ -1046,7 +1089,7 @@ function renderBalanceSheet(): HTMLElement {
     if (hasPrior) wireTouch(prior, `balanceSheet.prior.${key}`);
     grid.append(h("span", { class: "row-label" }, label), cur, prior);
   }
-  // The closing reserve is derived (opening + profit after tax − dividends),
+  // The closing reserve is derived (opening + profit after tax − distributions),
   // shown, never typed; a prior-year reserve is typed from last year's accounts.
   syncDerivedReserve();
   const priorReserve = hasPrior
@@ -1054,7 +1097,9 @@ function renderBalanceSheet(): HTMLElement {
     : h("span", {});
   if (hasPrior) wireTouch(priorReserve, "balanceSheet.prior.profitAndLossReserve");
   grid.append(
-    h("span", { class: "row-label" }, "Profit and loss reserve (calculated: opening reserve + profit after tax − dividends)"),
+    h("span", { class: "row-label" }, state.company.legalForm === "guarantee"
+      ? "Members’ funds / profit and loss reserve (calculated: opening reserve + profit after tax − distributions)"
+      : "Profit and loss reserve (calculated: opening reserve + profit after tax − dividends)"),
     h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
   );
@@ -1070,11 +1115,18 @@ function renderBalanceSheet(): HTMLElement {
       };
     render();
   });
-  const dividends = labelled(
-    "Dividends paid to shareholders in the period (£)",
+  const distributions = labelled(
+    state.company.legalForm === "guarantee"
+      ? "Distributions paid to members in the period (£)"
+      : "Dividends paid to shareholders in the period (£)",
     moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v)),
     "dividendsPaid",
   );
+  const distributionGuidance = state.company.legalForm === "guarantee"
+    ? h("p", { class: "muted" },
+        "Most guarantee companies retain their profits. Enter a distribution only if the " +
+          "company’s articles permit payments to members; otherwise leave this at zero.")
+    : h("span", {});
   const residential = checkbox(
     "owns-residential-property",
     "The company owns residential property (a house or flat), whether or not it is let",
@@ -1083,7 +1135,7 @@ function renderBalanceSheet(): HTMLElement {
     "balanceSheet.ownsResidentialProperty",
   );
   return h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
-    grid, fieldErrorSlot("balanceSheet"), dividends, residential, h("div", {}, toggle));
+    grid, fieldErrorSlot("balanceSheet"), distributions, distributionGuidance, residential, h("div", {}, toggle));
 }
 
 // ---------- review & submit ----------
@@ -1559,6 +1611,7 @@ async function loadReturn(): Promise<void> {
   // "none", which is what the engine and checkbox bindings already assume.
   state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
   state.property ??= { grossReceipts: 0, expenses: 0 };
+  state.company.legalForm ??= "shares";
   state.schemaVersion = SCHEMA_VERSION;
   // Saves from before dividends existed stored a typed reserve; infer the
   // dividends that reproduce it so loading never silently changes figures.
@@ -1638,6 +1691,9 @@ function renderHelp(): HTMLElement {
     s("Money lent to a director or shareholder",
       h("p", {}, "If a director or shareholder owed the company money at the end of the period — including an overdrawn loan account — the company owes tax on it at 33.75% (the CT600A charge). It is refunded when the loan is repaid: repayments made within nine months and a day of the period end cancel the charge in this return, and later ones are claimed separately once the relief falls due. Enter the loans on the Allowances & losses step."),
       h("p", {}, "In the accounts, this charge is treated like any other tax the company owes at the year end: it is included in the tax line, and it should appear in creditors alongside the corporation tax. The loan itself is money owed to the company, so it belongs in debtors.")),
+    s("Companies limited by guarantee",
+      h("p", {}, "Choose ‘Private company limited by guarantee’ on the Company step and enter the maximum each member agreed to contribute if the company is wound up. CTY treats that amount as a contingent guarantee, not share capital or balance-sheet equity, and presents reserves as members’ funds."),
+      h("p", {}, "This route is for an ordinary non-charitable company using FRS 105. A registered charity needs charity/SORP accounts, which CTY does not prepare. Most guarantee companies retain their profits; enter a distribution to members only if the company’s articles permit it.")),
     s("Tax avoidance arrangements (CT600J)",
       h("p", {}, "CTY does not decide whether an arrangement is reportable. If the company has an eight-digit Scheme Reference Number (SRN), or a Promoter Reference Number (PRN) from a monitored promoter, use the gated CT600J section on the Allowances & losses step. Enter the last day of the earliest accounting period in which an advantage is expected for each reference. Check HMRC's current CT600J guidance or speak to an accountant if you are unsure.")),
     s("Charitable and sport donations",

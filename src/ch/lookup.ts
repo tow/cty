@@ -8,8 +8,11 @@
  * statutory accounts and can legitimately differ.
  */
 
+import type { CompanyLegalForm } from "../model/types.ts";
+
 export interface CompanyProfile {
   name: string;
+  type?: string;
   status?: string;
   incorporated?: string; // ISO date
   nextAccountsMadeUpTo?: string;
@@ -51,6 +54,9 @@ export function parseCompanyPage(html: string): CompanyProfile | null {
 
   const status = /id="company-status"[^>]*>\s*([^<]+?)\s*</.exec(html);
   if (status) profile.status = clean(status[1]!);
+
+  const type = /id="company-type-value"[^>]*>\s*([^<]+?)\s*</.exec(html);
+  if (type) profile.type = clean(type[1]!);
 
   const created = /id="company-creation-date"[^>]*>\s*([^<]+?)\s*</.exec(html);
   if (created) {
@@ -95,6 +101,7 @@ export function compareWithInput(
     name: string;
     periodEnd: string;
     periodStart?: string;
+    legalForm?: CompanyLegalForm;
     /** Sum of anything claimed as brought forward (losses, pool) */
     broughtForward?: number;
   },
@@ -119,6 +126,27 @@ export function compareWithInput(
     });
   } else if (profile.status === "Active") {
     notes.push({ level: "ok", message: "Company status: Active." });
+  }
+
+  if (profile.type && input.legalForm) {
+    const registeredForm = /limited by guarantee/i.test(profile.type)
+      ? "guarantee"
+      : /^private limited company$/i.test(profile.type)
+        ? "shares"
+        : undefined;
+    if (!registeredForm) {
+      notes.push({
+        level: "warning",
+        message: `Companies House describes the company type as “${profile.type}”. CTY only prepares accounts for a private company limited by shares or a private company limited by guarantee without share capital.`,
+      });
+    } else if (registeredForm !== input.legalForm) {
+      notes.push({
+        level: "warning",
+        message: `Companies House describes the company as “${profile.type}”, but CTY is set to limited by ${input.legalForm}. Change the legal form or check the registration number before filing.`,
+      });
+    } else {
+      notes.push({ level: "ok", message: `Company type matches: ${profile.type}.` });
+    }
   }
 
   if (profile.incorporated && input.periodStart) {

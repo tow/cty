@@ -6,14 +6,19 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7];
 
 export type Pence = number;
 export type ISODate = string;
+export type CompanyLegalForm = "shares" | "guarantee";
 
 export interface CompanyInput {
+  /** Private company ownership form. Saves from schemas 1–6 default to shares. */
+  legalForm: CompanyLegalForm;
+  /** Maximum amount each member guarantees on a winding-up; guarantee companies only. */
+  guaranteeAmountPerMember?: Pence;
   name: string;
   /** Companies House registration number, e.g. "12345678" */
   registrationNumber: string;
@@ -237,6 +242,7 @@ export interface BalanceSheetColumn {
   cashAtBankAndInHand: Pence;
   creditorsDueWithinOneYear: Pence;
   creditorsDueAfterOneYear: Pence;
+  /** Zero for a company limited by guarantee, which has no share capital. */
   calledUpShareCapital: Pence;
   profitAndLossReserve: Pence;
 }
@@ -272,9 +278,11 @@ export interface ReturnInput {
   repayment?: RepaymentBankDetails;
   balanceSheet: BalanceSheetInput;
   /**
-   * Dividends paid in the period. The closing profit and loss reserve is
-   * DERIVED: opening reserve + profit after tax − dividends; the stored
-   * profitAndLossReserve is kept in sync by the UI.
+   * Amount distributed to owners in the period: dividends for a share
+   * company, or any articles-permitted member distribution for a guarantee
+   * company. The closing profit and loss reserve is DERIVED: opening reserve
+   * + profit after tax − distributions; the stored profitAndLossReserve is
+   * kept in sync by the UI. The historical field name preserves saved files.
    */
   dividendsPaid?: Pence;
   /** Record of the Companies House accounts filing, once the user marks it done. */

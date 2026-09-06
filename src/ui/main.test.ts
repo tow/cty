@@ -14,6 +14,15 @@ function labelInput(text: string): HTMLInputElement {
   return label.querySelector("input")!;
 }
 
+function labelSelect(text: string): HTMLSelectElement {
+  const label = [...document.querySelectorAll("label")].find((candidate) =>
+    candidate.textContent!.includes(text),
+  );
+  const select = label?.querySelector("select");
+  if (!select) throw new Error(`no select in label containing "${text}"`);
+  return select;
+}
+
 function type(input: HTMLInputElement, value: string): void {
   input.value = value;
   input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -35,6 +44,24 @@ describe("inline validation", () => {
   it("renders the company step with error slots", () => {
     expect(document.querySelectorAll(".field-findings").length).toBeGreaterThan(3);
     expect(findings()).toEqual([]); // untouched form stays quiet
+  });
+
+  it("gates guarantee details and removes share-capital inputs", () => {
+    const legalForm = labelSelect("Legal form");
+    expect(legalForm.value).toBe("shares");
+    legalForm.value = "guarantee";
+    legalForm.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).toContain("Maximum amount guaranteed by each member");
+
+    goToStep("Balance sheet");
+    expect(bodyText()).not.toContain("Called-up share capital");
+    expect(bodyText()).toContain("Members’ funds / profit and loss reserve");
+    expect(bodyText()).toContain("Distributions paid to members");
+
+    goToStep("Company");
+    const reset = labelSelect("Legal form");
+    reset.value = "shares";
+    reset.dispatchEvent(new Event("change", { bubbles: true }));
   });
 
   it("shows a finding while typing, without waiting for blur or review", () => {

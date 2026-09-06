@@ -40,7 +40,8 @@ export const ACCOUNTS_IXBRL_CONTEXT_SITES = {
   "end-after": { signature: "instant|uk-core:MaturitiesOrExpirationPeriodsDimension=uk-core:AfterOneYear", presence: "always" },
   director: { signature: "duration|uk-bus:EntityOfficersDimension=uk-bus:Director1", presence: "always" },
   "accounts-status": { signature: "duration|uk-bus:AccountsStatusDimension=uk-bus:AuditExempt-NoAccountantsReport", presence: "always" },
-  "legal-form": { signature: "duration|uk-bus:LegalFormEntityDimension=uk-bus:PrivateLimitedCompanyLtd", presence: "always" },
+  "legal-form-shares": { signature: "duration|uk-bus:LegalFormEntityDimension=uk-bus:PrivateLimitedCompanyLtd", presence: "conditional" },
+  "legal-form-guarantee": { signature: "duration|uk-bus:LegalFormEntityDimension=uk-bus:CompanyLimitedByGuarantee", presence: "conditional" },
   "accounts-type": { signature: "duration|uk-bus:AccountsTypeDimension=uk-bus:FullAccounts", presence: "always" },
   standards: { signature: "duration|uk-bus:AccountingStandardsDimension=uk-bus:Micro-entities", presence: "always" },
   "prior-end": { signature: "instant", presence: "conditional" },
@@ -102,11 +103,13 @@ export const ACCOUNTS_IXBRL_FACT_SITES = defineFactSites({
   "header.dormant": fact("uk-bus:EntityDormantTruefalse", "period", "text"),
   "header.director-name": fact("uk-bus:NameEntityOfficer", "director", "text"),
   "header.accounts-status": fact("uk-bus:AccountsStatusAuditedOrUnaudited", "accounts-status", "text"),
-  "header.legal-form": fact("uk-bus:LegalFormEntity", "legal-form", "text"),
+  "header.legal-form.shares": fact("uk-bus:LegalFormEntity", "legal-form-shares", "text", "conditional"),
+  "header.legal-form.guarantee": fact("uk-bus:LegalFormEntity", "legal-form-guarantee", "text", "conditional"),
   "header.accounts-type": fact("uk-bus:AccountsType", "accounts-type", "text"),
   "header.standards": fact("uk-bus:AccountingStandardsApplied", "standards", "text"),
   "header.trading-status": fact("uk-bus:EntityTradingStatus", "period", "text"),
   "body.principal-activity": fact("uk-bus:DescriptionPrincipalActivities", "period", "text"),
+  "body.guarantee-note": fact("uk-core:ShareCapitalFree-textComment", "period", "text", "conditional"),
 });
 
 type AccountsFactSiteId = keyof typeof ACCOUNTS_IXBRL_FACT_SITES;
@@ -131,7 +134,6 @@ type AccountsBalanceSite =
  */
 const REPORT_METADATA_DIMS: [string, string, string][] = [
   ["accounts-status", "uk-bus:AccountsStatusDimension", "uk-bus:AuditExempt-NoAccountantsReport"],
-  ["legal-form", "uk-bus:LegalFormEntityDimension", "uk-bus:PrivateLimitedCompanyLtd"],
   ["accounts-type", "uk-bus:AccountsTypeDimension", "uk-bus:FullAccounts"],
   ["standards", "uk-bus:AccountingStandardsDimension", "uk-bus:Micro-entities"],
 ];
@@ -155,6 +157,11 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
   const emit = (siteId: AccountsFactSiteId, value: number | string, opts: { sign?: "negative" } = {}) =>
     factFromSite(ACCOUNTS_IXBRL_FACT_SITES, siteId, value, opts);
   const c = input.company;
+  const isGuarantee = c.legalForm === "guarantee";
+  const legalFormContext = isGuarantee ? "legal-form-guarantee" : "legal-form-shares";
+  const legalFormMember = isGuarantee
+    ? "uk-bus:CompanyLimitedByGuarantee"
+    : "uk-bus:PrivateLimitedCompanyLtd";
   const bs = input.balanceSheet;
   const hasPrior = bs.prior !== undefined;
   const priorEnd = hasPrior ? priorPeriodEnd(c.periodStart) : undefined;
@@ -179,6 +186,12 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       companyNumber: c.registrationNumber,
       period: { start: c.periodStart, end: c.periodEnd },
       dimensions: { [DIM_OFFICERS]: "uk-bus:Director1" },
+    }),
+    context({
+      id: legalFormContext,
+      companyNumber: c.registrationNumber,
+      period: { start: c.periodStart, end: c.periodEnd },
+      dimensions: { "uk-bus:LegalFormEntityDimension": legalFormMember },
     }),
     ...REPORT_METADATA_DIMS.map(([id, dim, member]) =>
       context({
@@ -271,7 +284,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     "table",
     { class: "statement" },
     el("caption", {}, "Balance sheet"),
-    ...(notPaid(cur) > 0 || (hasPrior && notPaid(bs.prior!) > 0)
+    ...(!isGuarantee && (notPaid(cur) > 0 || (hasPrior && notPaid(bs.prior!) > 0))
       ? [bsRow(
           "Called up share capital not paid",
           "balance.called-up-unpaid",
@@ -301,7 +314,11 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       ["end-after", "prior-end-after"],
     ),
     bsRow("Net assets", "balance.net-assets", netAssets),
-    bsRow("Capital and reserves", "balance.equity", (b) => b.calledUpShareCapital + b.profitAndLossReserve),
+    bsRow(
+      isGuarantee ? "Members' funds" : "Capital and reserves",
+      "balance.equity",
+      (b) => (isGuarantee ? 0 : b.calledUpShareCapital) + b.profitAndLossReserve,
+    ),
   );
 
   const statements = el(
@@ -369,7 +386,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       emit("header.dormant", "false"),
       emit("header.director-name", c.directorName),
       emit("header.accounts-status", ""),
-      emit("header.legal-form", ""),
+      emit(isGuarantee ? "header.legal-form.guarantee" : "header.legal-form.shares", ""),
       emit("header.accounts-type", ""),
       emit("header.standards", ""),
       emit("header.trading-status", ""),
@@ -392,12 +409,28 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
         "Principal activity: ",
         emit("body.principal-activity", c.principalActivity),
       ),
+      ...(isGuarantee
+        ? [
+            el(
+              "p",
+              { class: "company-guarantee-note" },
+              emit(
+                "body.guarantee-note",
+                `The company is limited by guarantee and has no share capital. Each member's liability is limited to ${formatGuarantee(c.guaranteeAmountPerMember ?? 0)} if the company is wound up.`,
+              ),
+            ),
+          ]
+        : []),
       profitAndLoss,
       balanceSheet,
       statements,
     ),
   );
   return serializeDocument(doc);
+}
+
+function formatGuarantee(pence: number): string {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
 }
 
 /** The day before the period start, as the prior balance sheet date. */

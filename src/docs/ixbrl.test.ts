@@ -9,6 +9,7 @@ import { buildComputations } from "./computations.ts";
 import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
 import coverageCertificate from "../testing/ixbrl-coverage-certificate.json";
+import { prepare } from "../prepare.ts";
 import {
   buildCoverageCertificate,
   buildQualificationDocuments,
@@ -21,8 +22,9 @@ import {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 6,
+    schemaVersion: 7,
     company: {
+      legalForm: "shares",
       name: "Sample & Co Ltd",
       registrationNumber: "12345678",
       utr: "1234567890",
@@ -96,6 +98,39 @@ describe("iXBRL documents", () => {
     expect(html).not.toContain('id="prior-end"');
   });
 
+  it("emits guarantee-company legal form, members' funds and the no-share-capital note", () => {
+    const guarantee = sampleInput();
+    guarantee.company.legalForm = "guarantee";
+    guarantee.company.guaranteeAmountPerMember = 100;
+    guarantee.balanceSheet.current.calledUpShareCapital = 0;
+    guarantee.balanceSheet.current.profitAndLossReserve += 100_00;
+    const html = buildAccounts(guarantee, compute(guarantee));
+
+    expect(html).toContain(
+      'dimension="uk-bus:LegalFormEntityDimension">uk-bus:CompanyLimitedByGuarantee',
+    );
+    expect(html).not.toContain("uk-bus:PrivateLimitedCompanyLtd");
+    expect(html).toContain("The company is limited by guarantee and has no share capital.");
+    expect(html).toContain("Each member's liability is limited to £1.00");
+    expect(html).toContain('name="uk-core:ShareCapitalFree-textComment"');
+    expect(html).toContain("Members' funds");
+    expect(html).not.toContain("Called up share capital not paid");
+  });
+
+  it("loads pre-v7 inputs as companies limited by shares", async () => {
+    const legacy = sampleInput();
+    (legacy as any).schemaVersion = 6;
+    delete (legacy.company as any).legalForm;
+    const prepared = await prepare(legacy as ReturnInput, {
+      mode: "test-in-live",
+      vendorId: "0000",
+      productName: "CTY",
+      productVersion: "0.0.1",
+    });
+    expect(prepared.accountsHtml).toContain("uk-bus:PrivateLimitedCompanyLtd");
+    expect(prepared.accountsHtml).not.toContain("uk-bus:CompanyLimitedByGuarantee");
+  });
+
   it("computations name the trade in the typed BusinessNameDimension", () => {
     const html = buildComputations(input, comp);
     expect(html).toContain('xbrldi:typedMember dimension="ct-comp:BusinessNameDimension"');
@@ -141,7 +176,7 @@ const cases = qualification.cases as IxbrlQualificationCase[];
 describe("iXBRL qualification corpus", () => {
   const documents = buildQualificationDocuments(cases);
 
-  it("is cardinality-minimal for all four accounts states and document topologies", () => {
+  it("is cardinality-minimal for all four accounts states, both legal forms and document topologies", () => {
     expect(cases).toHaveLength(qualification.expected.inputs);
     expect(
       new Set(cases.map((c) => `${c.priorComparatives}/${c.calledUpCapitalNotPaid}`)),
@@ -149,6 +184,9 @@ describe("iXBRL qualification corpus", () => {
       new Set(["absent/absent", "absent/present", "present/absent", "present/present"]),
     );
     expect(cases.filter((c) => c.topology === "long")).toHaveLength(1);
+    expect(new Set(cases.map((c) => c.input.company.legalForm))).toEqual(
+      new Set(["shares", "guarantee"]),
+    );
     expect(documents.filter((d) => d.type === "accounts")).toHaveLength(
       qualification.expected.accounts,
     );

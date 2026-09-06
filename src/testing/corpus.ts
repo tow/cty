@@ -124,6 +124,8 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     cash: amount(150_000),
     creditorsWithin: amount(120_000),
     creditorsAfter: amount(60_000),
+    legalForm: fc.constantFrom("shares" as const, "guarantee" as const),
+    guaranteeAmount: fc.oneof(fc.constant(100), roundMoney(100)),
     shareCapital: fc.oneof(fc.constant(100), roundMoney(5_000)),
     notPaid: fc.boolean(),
     dividends: fc.oneof(fc.constant(0), amount(30_000)),
@@ -136,6 +138,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     // this wrong around leap years and silently generates refused input.
     const isLong = longerThanTwelveMonths(periodStart, periodEnd);
     const labels: string[] = [`${lengthDays}d`];
+    if (r.legalForm === "guarantee") labels.push("limited-by-guarantee");
 
     // A long period of account is two returns; loans and carry-back are
     // refused there (see refusals.ts), so the generator honours that.
@@ -220,7 +223,8 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
 
     // The balance sheet has to balance or the return is refused, so the
     // reserve is set to whatever makes it balance.
-    const notPaid = r.notPaid ? Math.min(100, r.shareCapital) : 0;
+    const shareCapital = r.legalForm === "shares" ? r.shareCapital : 0;
+    const notPaid = r.legalForm === "shares" && r.notPaid ? Math.min(100, shareCapital) : 0;
     const assets = notPaid + r.fixedAssets + r.debtors + r.cash;
     const netAssets = assets - r.creditorsWithin - r.creditorsAfter;
     const current = {
@@ -230,13 +234,17 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
       cashAtBankAndInHand: r.cash,
       creditorsDueWithinOneYear: r.creditorsWithin,
       creditorsDueAfterOneYear: r.creditorsAfter,
-      calledUpShareCapital: r.shareCapital,
-      profitAndLossReserve: netAssets - r.shareCapital,
+      calledUpShareCapital: shareCapital,
+      profitAndLossReserve: netAssets - shareCapital,
     };
 
     const input: ReturnInput = {
       schemaVersion: SCHEMA_VERSION,
       company: {
+        legalForm: r.legalForm,
+        ...(r.legalForm === "guarantee"
+          ? { guaranteeAmountPerMember: Math.max(1, r.guaranteeAmount) }
+          : {}),
         name: "Corpus Testing Ltd",
         registrationNumber: "12345678",
         utr: "1234567890",
@@ -298,10 +306,10 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
                 calledUpShareCapitalNotPaid: notPaid,
                 fixedAssets: 0,
                 debtors: 0,
-                cashAtBankAndInHand: r.shareCapital,
+                cashAtBankAndInHand: shareCapital,
                 creditorsDueWithinOneYear: 0,
                 creditorsDueAfterOneYear: 0,
-                calledUpShareCapital: r.shareCapital,
+                calledUpShareCapital: shareCapital,
                 profitAndLossReserve: 0,
               },
             }

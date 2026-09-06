@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compute, GRASSROOTS_DIRECT_CAP } from "../engine/compute.ts";
 import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
+import { buildAccounts } from "../docs/accounts.ts";
 import { serializeDocument } from "../xml/builder.ts";
 import {
   PENCE_PROFILES,
@@ -66,6 +67,29 @@ describe("filing structural universe", () => {
       .toBe(certificate.obligations);
     expect(Object.values(certificate.byDisposition).reduce((sum, count) => sum + count, 0))
       .toBe(certificate.obligations);
+  });
+
+  it("qualifies legal form as an accounts-only composition instead of multiplying CT600 states", () => {
+    const record = universe.find(({ signature }) =>
+      signature.period === "ordinary-one-fy"
+      && signature.profitPath === "nil"
+      && signature.loans === "absent"
+      && signature.avoidanceSchemes === "absent"
+    )!;
+    const shares = materializeFilingCase(record);
+    const guarantee = structuredClone(shares);
+    guarantee.company.legalForm = "guarantee";
+    guarantee.company.guaranteeAmountPerMember = 100;
+    const capital = guarantee.balanceSheet.current.calledUpShareCapital;
+    guarantee.balanceSheet.current.calledUpShareCapital = 0;
+    guarantee.balanceSheet.current.calledUpShareCapitalNotPaid = 0;
+    guarantee.balanceSheet.current.profitAndLossReserve += capital;
+
+    const attachments = { computationsBase64: "eA==", accountsBase64: "eA==" };
+    expect(serializeDocument(buildIRenvelope(guarantee, compute(guarantee), attachments)))
+      .toBe(serializeDocument(buildIRenvelope(shares, compute(shares), attachments)));
+    expect(buildAccounts(guarantee, compute(guarantee))).toContain("CompanyLimitedByGuarantee");
+    expect(buildAccounts(shares, compute(shares))).not.toContain("CompanyLimitedByGuarantee");
   });
 
   it("materializes every declared period topology", () => {
