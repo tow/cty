@@ -8,11 +8,12 @@
  * statutory accounts and can legitimately differ.
  */
 
-import type { CompanyLegalForm } from "../model/types.ts";
+import type { CompanyLegalForm, CompanyStatus } from "../model/types.ts";
 
 export interface CompanyProfile {
   name: string;
   type?: string;
+  subtype?: string;
   status?: string;
   incorporated?: string; // ISO date
   nextAccountsMadeUpTo?: string;
@@ -58,6 +59,9 @@ export function parseCompanyPage(html: string): CompanyProfile | null {
   const type = /id="company-type-value"[^>]*>\s*([^<]+?)\s*</.exec(html);
   if (type) profile.type = clean(type[1]!);
 
+  const subtype = /id="company_subtype"[^>]*>\s*([^<]+?)\s*</.exec(html);
+  if (subtype) profile.subtype = clean(subtype[1]!);
+
   const created = /id="company-creation-date"[^>]*>\s*([^<]+?)\s*</.exec(html);
   if (created) {
     const iso = toIso(clean(created[1]!));
@@ -102,6 +106,7 @@ export function compareWithInput(
     periodEnd: string;
     periodStart?: string;
     legalForm?: CompanyLegalForm;
+    companyStatus?: CompanyStatus;
     /** Sum of anything claimed as brought forward (losses, pool) */
     broughtForward?: number;
   },
@@ -146,6 +151,27 @@ export function compareWithInput(
       });
     } else {
       notes.push({ level: "ok", message: `Company type matches: ${profile.type}.` });
+    }
+  }
+
+  if (input.companyStatus) {
+    const registeredStatus = /community interest company/i.test(profile.subtype ?? "")
+      ? "cic"
+      : "ordinary";
+    if (registeredStatus !== input.companyStatus) {
+      notes.push({
+        level: "warning",
+        message: registeredStatus === "cic"
+          ? "Companies House identifies this company as a Community Interest Company (CIC), but CTY is set to an ordinary company."
+          : "Companies House does not identify this company as a Community Interest Company (CIC), but CTY is set to CIC.",
+      });
+    } else {
+      notes.push({
+        level: "ok",
+        message: registeredStatus === "cic"
+          ? "Company status matches: Community Interest Company (CIC)."
+          : "Company status matches: ordinary company.",
+      });
     }
   }
 

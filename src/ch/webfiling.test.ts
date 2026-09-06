@@ -5,7 +5,7 @@ import type { ReturnInput } from "../model/types.ts";
 function input(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     company: {
       legalForm: "shares",
       name: "Copilot Ltd", registrationNumber: "12345678", utr: "1234567890",
@@ -85,5 +85,16 @@ describe("webfilingFigures", () => {
     expect(groups.flatMap((group) => group.rows).some((candidate) =>
       candidate.label === "Called up share capital not paid" || candidate.label === "Capital and reserves"
     )).toBe(false);
+  });
+
+  it("routes a CIC away from WebFiling and names the separate CIC34 obligation", () => {
+    const i = input();
+    i.company.status = "cic";
+    i.company.cic = { ordinaryTradingActivitiesConfirmed: true, dividendsSubjectToCap: 0 };
+    const groups = webfilingFigures(i);
+    expect(row(groups, "Companies House sign-in").note).toContain("cannot be filed through WebFiling");
+    expect(row(groups, "Company status").note).toContain("Community Interest Company");
+    expect(row(groups, "Annual CIC report").note).toContain("CIC34");
+    expect(groups.some((group) => group.screen === "CIC filing route")).toBe(true);
   });
 });

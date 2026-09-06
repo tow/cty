@@ -29,7 +29,7 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     company: {
       legalForm: "shares",
       name: "CT600J Example Ltd",
@@ -121,9 +121,9 @@ function runSchematron(xml: string): string {
 }
 
 describe("CT600J — disclosure of tax avoidance schemes", () => {
-  it("keeps schema v6 and every earlier save version readable after schema v7", () => {
-    expect(SCHEMA_VERSION).toBe(7);
-    expect(READABLE_SCHEMA_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  it("keeps schema v7 and every earlier save version readable after schema v8", () => {
+    expect(SCHEMA_VERSION).toBe(8);
+    expect(READABLE_SCHEMA_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it("is completely absent when no references were entered", () => {

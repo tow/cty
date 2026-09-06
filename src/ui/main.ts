@@ -55,6 +55,7 @@ function emptyInput(): ReturnInput {
   return {
     schemaVersion: SCHEMA_VERSION,
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "",
       registrationNumber: "",
@@ -391,6 +392,7 @@ function chNotes(): ChNote[] {
   }
   const notes = compareWithInput(chCheck.profile, {
     name: state.company.name,
+    companyStatus: state.company.status ?? "ordinary",
     legalForm: state.company.legalForm,
     periodEnd: state.company.periodEnd,
     periodStart: state.company.periodStart,
@@ -437,6 +439,29 @@ function chBlock(): HTMLElement {
 
 function renderCompany(): HTMLElement {
   const c = state.company;
+  if ((c.status ?? "ordinary") === "cic") {
+    c.cic ??= { ordinaryTradingActivitiesConfirmed: false, dividendsSubjectToCap: 0 };
+  }
+  const companyStatus = h("select", {}) as HTMLSelectElement;
+  companyStatus.append(
+    h("option", { value: "ordinary" }, "Ordinary limited company"),
+    h("option", { value: "cic" }, "Community interest company (CIC)"),
+  );
+  companyStatus.value = c.status ?? "ordinary";
+  companyStatus.addEventListener("change", () => {
+    c.status = companyStatus.value as NonNullable<typeof c.status>;
+    if (c.status === "cic") {
+      c.cic ??= { ordinaryTradingActivitiesConfirmed: false, dividendsSubjectToCap: 0 };
+      if (c.legalForm === "guarantee") {
+        state.dividendsPaid = 0;
+        c.cic.dividendsSubjectToCap = 0;
+      }
+    } else {
+      delete c.cic;
+    }
+    touched.add("company.status");
+    render();
+  });
   const legalForm = h("select", {}) as HTMLSelectElement;
   legalForm.append(
     h("option", { value: "shares" }, "Private company limited by shares"),
@@ -447,6 +472,10 @@ function renderCompany(): HTMLElement {
     c.legalForm = legalForm.value as typeof c.legalForm;
     if (c.legalForm === "guarantee") {
       c.guaranteeAmountPerMember ??= 0;
+      if (c.status === "cic") {
+        state.dividendsPaid = 0;
+        if (c.cic) c.cic.dividendsSubjectToCap = 0;
+      }
       for (const column of [state.balanceSheet.current, state.balanceSheet.prior]) {
         if (!column) continue;
         column.calledUpShareCapital = 0;
@@ -461,6 +490,37 @@ function renderCompany(): HTMLElement {
   return h(
     "div",
     { class: "card" },
+    labelled("Company status", companyStatus, "company.status"),
+    ...((c.status ?? "ordinary") === "cic"
+      ? [
+          h("div", { class: "walk" },
+            h("h3", {}, "Community interest company checks"),
+            h("p", { class: "muted" },
+              "A CIC pays Corporation Tax like another limited company, but it has a permanent asset lock and must file form CIC34 with its Companies House accounts. CTY prepares the tax return and accounts; it does not prepare CIC34 or decide whether the community interest test is met."),
+            checkbox(
+              "cic-ordinary-trading",
+              "This is an ordinary trading CIC whose activities and tax affairs otherwise fit CTY’s scope",
+              () => !!c.cic?.ordinaryTradingActivitiesConfirmed,
+              (v) => { c.cic!.ordinaryTradingActivitiesConfirmed = v; },
+              "company.cic.ordinaryTradingActivitiesConfirmed",
+            ),
+            checkbox(
+              "cic-excluded-activities",
+              "The CIC carries on political/excluded activities, or operates solely for members of a body or employees of one employer",
+              () => !!c.cic?.hasExcludedActivities,
+              (v) => { c.cic!.hasExcludedActivities = v; },
+              "company.cic.hasExcludedActivities",
+            ),
+            checkbox(
+              "cic-performance-interest",
+              "The CIC pays interest whose rate is linked to its performance",
+              () => !!c.cic?.hasPerformanceRelatedInterest,
+              (v) => { c.cic!.hasPerformanceRelatedInterest = v; },
+              "company.cic.hasPerformanceRelatedInterest",
+            ),
+          ),
+        ]
+      : []),
     labelled("Legal form", legalForm, "company.legalForm"),
     ...(c.legalForm === "guarantee"
       ? [
@@ -1072,6 +1132,8 @@ const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string][] = [
 ];
 
 function renderBalanceSheet(): HTMLElement {
+  const isCic = (state.company.status ?? "ordinary") === "cic";
+  const isGuarantee = state.company.legalForm === "guarantee";
   const hasPrior = state.balanceSheet.prior !== undefined;
   const grid = h("div", { class: "grid" },
     h("span", { class: "head" }, ""), h("span", { class: "head" }, "This year (£)"),
@@ -1115,14 +1177,29 @@ function renderBalanceSheet(): HTMLElement {
       };
     render();
   });
-  const distributions = labelled(
-    state.company.legalForm === "guarantee"
+  const distributions = isCic && isGuarantee
+    ? h("p", { class: "muted" }, "A CIC limited by guarantee cannot pay owner distributions, so this amount is fixed at £0.")
+    : labelled(
+    isGuarantee
       ? "Distributions paid to members in the period (£)"
       : "Dividends paid to shareholders in the period (£)",
     moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v)),
     "dividendsPaid",
   );
-  const distributionGuidance = state.company.legalForm === "guarantee"
+  const cicCappedDividends = isCic && !isGuarantee
+    ? labelled(
+        "Of those dividends, amount subject to the CIC 35% cap (£)",
+        moneyInput(
+          () => state.company.cic?.dividendsSubjectToCap ?? 0,
+          (v) => { state.company.cic!.dividendsSubjectToCap = v; },
+        ),
+        "company.cic.dividendsSubjectToCap",
+      )
+    : h("span", {});
+  const distributionGuidance = isCic && !isGuarantee
+    ? h("p", { class: "muted" },
+        "Enter only the portion paid to shareholders for which the CIC dividend cap applies. Dividends to a CIC or charity, or another qualifying asset-locked body specified in the articles or approved by the Regulator, can be exempt. CTY checks the entered capped portion against 35% of distributable profits; it does not decide whether a recipient is exempt.")
+    : isGuarantee && !isCic
     ? h("p", { class: "muted" },
         "Most guarantee companies retain their profits. Enter a distribution only if the " +
           "company’s articles permit payments to members; otherwise leave this at zero.")
@@ -1135,7 +1212,7 @@ function renderBalanceSheet(): HTMLElement {
     "balanceSheet.ownsResidentialProperty",
   );
   return h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
-    grid, fieldErrorSlot("balanceSheet"), distributions, distributionGuidance, residential, h("div", {}, toggle));
+    grid, fieldErrorSlot("balanceSheet"), distributions, cicCappedDividends, distributionGuidance, residential, h("div", {}, toggle));
 }
 
 // ---------- review & submit ----------
@@ -1358,6 +1435,7 @@ function chIntel(): HTMLElement {
 
 function renderCompaniesHouse(): HTMLElement {
   const container = h("div", {});
+  const isCic = (state.company.status ?? "ordinary") === "cic";
   const groups = webfilingFigures(state);
   if (chWalkIndex >= groups.length) chWalkIndex = groups.length - 1;
   const copyText = (pence: number) =>
@@ -1367,9 +1445,9 @@ function renderCompaniesHouse(): HTMLElement {
   const head = h("div", { class: "card" },
     h("h2", {}, "File your accounts at Companies House"),
     h("p", { class: "muted" },
-      "Your accounts also need filing at Companies House — sign in to WebFiling as usual and " +
-        "choose micro-entity accounts. This page walks the WebFiling screens in order with your " +
-        "figures ready to copy. Nothing is sent from here."),
+      isCic
+        ? "A CIC must file its accounts and form CIC34 together using the Companies House CIC accounts service or a supported package route; WebFiling cannot accept CIC accounts. This page keeps CTY’s figures and the separate CIC34 obligation together. Nothing is sent from here."
+        : "Your accounts also need filing at Companies House — sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Nothing is sent from here."),
     chIntel());
   const mini = h("button", { class: "secondary" },
     miniMode ? "Restore full window" : "Keep on top beside your browser");
@@ -1426,7 +1504,7 @@ function renderCompaniesHouse(): HTMLElement {
     done.addEventListener("click", () => {
       state.companiesHouse = {
         accountsFiledOn: new Date().toISOString().slice(0, 10),
-        method: "WebFiling",
+        method: isCic ? "CIC accounts service" : "WebFiling",
       };
       if (miniMode) void setMiniMode(false); else render();
     });
@@ -1435,8 +1513,9 @@ function renderCompaniesHouse(): HTMLElement {
   walk.append(nav2);
   container.append(walk);
   container.append(h("p", { class: "muted" },
-    "Screen wording on WebFiling may differ slightly; the figures map one to one. " +
-      "From April 2028 accounts must be filed by software and this step will file directly from the app."));
+    isCic
+      ? "The CIC service and CIC34 wording may change; check the live Companies House guidance before filing. CTY does not prepare or validate CIC34."
+      : "Screen wording on WebFiling may differ slightly; the figures map one to one. From April 2028 accounts must be filed by software and this step will file directly from the app."));
   return container;
 }
 
@@ -1611,6 +1690,7 @@ async function loadReturn(): Promise<void> {
   // "none", which is what the engine and checkbox bindings already assume.
   state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
   state.property ??= { grossReceipts: 0, expenses: 0 };
+  state.company.status ??= "ordinary";
   state.company.legalForm ??= "shares";
   state.schemaVersion = SCHEMA_VERSION;
   // Saves from before dividends existed stored a typed reserve; infer the
@@ -1694,6 +1774,9 @@ function renderHelp(): HTMLElement {
     s("Companies limited by guarantee",
       h("p", {}, "Choose ‘Private company limited by guarantee’ on the Company step and enter the maximum each member agreed to contribute if the company is wound up. CTY treats that amount as a contingent guarantee, not share capital or balance-sheet equity, and presents reserves as members’ funds."),
       h("p", {}, "This route is for an ordinary non-charitable company using FRS 105. A registered charity needs charity/SORP accounts, which CTY does not prepare. Most guarantee companies retain their profits; enter a distribution to members only if the company’s articles permit it.")),
+    s("Community interest companies",
+      h("p", {}, "CTY supports an ordinary trading Community Interest Company limited by shares or by guarantee. CIC status does not change the Corporation Tax calculation, but the accounts identify the CIC and the Companies House check verifies the public CIC subtype."),
+      h("p", {}, "Every CIC has a permanent asset lock and must file form CIC34 with its accounts. CTY does not prepare CIC34. Share CICs must classify the part of their dividends subject to the 35% aggregate cap; guarantee CICs cannot enter owner distributions. Political/excluded activities and performance-related interest are outside CTY’s scope.")),
     s("Tax avoidance arrangements (CT600J)",
       h("p", {}, "CTY does not decide whether an arrangement is reportable. If the company has an eight-digit Scheme Reference Number (SRN), or a Promoter Reference Number (PRN) from a monitored promoter, use the gated CT600J section on the Allowances & losses step. Enter the last day of the earliest accounting period in which an advantage is expected for each reference. Check HMRC's current CT600J guidance or speak to an accountant if you are unsure.")),
     s("Charitable and sport donations",

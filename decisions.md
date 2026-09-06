@@ -477,6 +477,57 @@ composition test proves the computation and CT600 are invariant.
 
 ---
 
+## D10 (2026-09-06) — CIC is a status over legal form, with ordinary tax and explicit asset-lock safeguards
+
+**Decision.** Schema v8 adds company status `ordinary | cic`, independently
+of `shares | guarantee`; schemas v1–v7 load as ordinary. This matches the legal
+shape: a private Community Interest Company can be limited by shares or by
+guarantee, while CIC status adds the community-interest test and permanent
+asset lock. CIC status does not create a parallel Corporation Tax engine or
+change any CT600 field.
+
+CTY supports only an ordinary-trading CIC whose tax affairs otherwise fit the
+existing scope. The user must confirm that condition. Political/excluded
+activities and activities solely for members of a body or employees of one
+employer are refused. Performance-related interest is also refused because
+its 20% cap and CIC34 disclosures cannot be recovered from CTY's aggregated
+interest input. CTY does not decide whether the community-interest test is met.
+
+**Dividends and the asset lock.** A guarantee CIC cannot use CTY's owner-
+distribution field. A share CIC records the portion of total dividends that is
+subject to the maximum aggregate dividend cap. CTY checks that portion against
+35% of distributable profits. The remainder is treated as user-classified
+exempt dividends: current Regulator guidance exempts qualifying dividends to
+CICs, charities or other permitted asset-locked bodies. CTY does not infer the
+recipient or exemption from an amount. The ordinary Companies Act
+distributable-profits check still applies to total dividends.
+
+**Accounts and Companies House.** The accounts use the FRC taxonomy member
+`uk-bus:CommunityInterestCompanyCIC` on `LegalFormEntityDimension`; the
+underlying form still controls share capital versus guarantee/members' funds.
+The public Companies House page exposes CIC status separately as
+`company_subtype`, so CTY checks status and legal form independently. CIC
+accounts cannot be filed through WebFiling: the co-pilot instead directs the
+user to the CIC accounts/package route and names the mandatory form CIC34.
+CTY prepares neither CIC34 nor its community-benefit, stakeholder, remuneration,
+asset-transfer, dividend and capped-interest disclosures.
+
+**Proof.** CIC status changes the accounts attachment and Companies House path,
+not the tax computation or CT600 IRenvelope. It is therefore an explicit
+attachment-composition equivalence, not a multiplier on the 595,642 CT600-only
+structural denominator. The four-input iXBRL qualification covers the complete
+ordinary/CIC × shares/guarantee cross without adding a redundant input, the
+seeded document corpus generates both CIC forms, and a representative
+composition test proves computation and CT600 identity.
+
+**Authority.** HMRC CTM40145 states that a CIC is liable to Corporation Tax as
+a company. The Regulator's current CIC guidance supplies the status, activity,
+asset-lock, dividend and CIC34 rules. The FRC 2023 business taxonomy defines
+`CommunityInterestCompanyCIC`; live Companies House profiles expose the CIC
+subtype separately from the company type.
+
+---
+
 ## Open questions
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

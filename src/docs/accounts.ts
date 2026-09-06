@@ -42,6 +42,7 @@ export const ACCOUNTS_IXBRL_CONTEXT_SITES = {
   "accounts-status": { signature: "duration|uk-bus:AccountsStatusDimension=uk-bus:AuditExempt-NoAccountantsReport", presence: "always" },
   "legal-form-shares": { signature: "duration|uk-bus:LegalFormEntityDimension=uk-bus:PrivateLimitedCompanyLtd", presence: "conditional" },
   "legal-form-guarantee": { signature: "duration|uk-bus:LegalFormEntityDimension=uk-bus:CompanyLimitedByGuarantee", presence: "conditional" },
+  "legal-form-cic": { signature: "duration|uk-bus:LegalFormEntityDimension=uk-bus:CommunityInterestCompanyCIC", presence: "conditional" },
   "accounts-type": { signature: "duration|uk-bus:AccountsTypeDimension=uk-bus:FullAccounts", presence: "always" },
   standards: { signature: "duration|uk-bus:AccountingStandardsDimension=uk-bus:Micro-entities", presence: "always" },
   "prior-end": { signature: "instant", presence: "conditional" },
@@ -105,6 +106,7 @@ export const ACCOUNTS_IXBRL_FACT_SITES = defineFactSites({
   "header.accounts-status": fact("uk-bus:AccountsStatusAuditedOrUnaudited", "accounts-status", "text"),
   "header.legal-form.shares": fact("uk-bus:LegalFormEntity", "legal-form-shares", "text", "conditional"),
   "header.legal-form.guarantee": fact("uk-bus:LegalFormEntity", "legal-form-guarantee", "text", "conditional"),
+  "header.legal-form.cic": fact("uk-bus:LegalFormEntity", "legal-form-cic", "text", "conditional"),
   "header.accounts-type": fact("uk-bus:AccountsType", "accounts-type", "text"),
   "header.standards": fact("uk-bus:AccountingStandardsApplied", "standards", "text"),
   "header.trading-status": fact("uk-bus:EntityTradingStatus", "period", "text"),
@@ -157,11 +159,23 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
   const emit = (siteId: AccountsFactSiteId, value: number | string, opts: { sign?: "negative" } = {}) =>
     factFromSite(ACCOUNTS_IXBRL_FACT_SITES, siteId, value, opts);
   const c = input.company;
+  const isCic = (c.status ?? "ordinary") === "cic";
   const isGuarantee = c.legalForm === "guarantee";
-  const legalFormContext = isGuarantee ? "legal-form-guarantee" : "legal-form-shares";
-  const legalFormMember = isGuarantee
-    ? "uk-bus:CompanyLimitedByGuarantee"
-    : "uk-bus:PrivateLimitedCompanyLtd";
+  const legalFormContext = isCic
+    ? "legal-form-cic"
+    : isGuarantee
+      ? "legal-form-guarantee"
+      : "legal-form-shares";
+  const legalFormMember = isCic
+    ? "uk-bus:CommunityInterestCompanyCIC"
+    : isGuarantee
+      ? "uk-bus:CompanyLimitedByGuarantee"
+      : "uk-bus:PrivateLimitedCompanyLtd";
+  const legalFormSite = isCic
+    ? "header.legal-form.cic"
+    : isGuarantee
+      ? "header.legal-form.guarantee"
+      : "header.legal-form.shares";
   const bs = input.balanceSheet;
   const hasPrior = bs.prior !== undefined;
   const priorEnd = hasPrior ? priorPeriodEnd(c.periodStart) : undefined;
@@ -386,7 +400,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       emit("header.dormant", "false"),
       emit("header.director-name", c.directorName),
       emit("header.accounts-status", ""),
-      emit(isGuarantee ? "header.legal-form.guarantee" : "header.legal-form.shares", ""),
+      emit(legalFormSite, ""),
       emit("header.accounts-type", ""),
       emit("header.standards", ""),
       emit("header.trading-status", ""),
@@ -409,6 +423,15 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
         "Principal activity: ",
         emit("body.principal-activity", c.principalActivity),
       ),
+      ...(isCic
+        ? [
+            el(
+              "p",
+              { class: "company-cic-note" },
+              "The company is a community interest company and is subject to the statutory asset lock.",
+            ),
+          ]
+        : []),
       ...(isGuarantee
         ? [
             el(

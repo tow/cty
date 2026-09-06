@@ -50,19 +50,31 @@ function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm):
 }
 
 export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
+  const isCic = (input.company.status ?? "ordinary") === "cic";
   const groups: CopilotGroup[] = [
     {
       screen: "Before you sign in, have ready",
       rows: [
-        { label: "Companies House sign-in", note: "the email and password you use for WebFiling" },
+        { label: "Companies House sign-in", note: isCic ? "the email and password for the Companies House CIC accounts service; CIC accounts cannot be filed through WebFiling" : "the email and password you use for WebFiling" },
         { label: "Company number", note: input.company.registrationNumber },
         { label: "Company authentication code", note: "the 6-character code posted to the registered office — the same one used for any online filing. Allow up to 10 working days if you need to request it" },
       ],
     },
+    ...(isCic
+      ? [{
+          screen: "CIC filing route",
+          rows: [
+            { label: "Annual CIC report", note: "Prepare form CIC34 for the same accounting date and file it with the accounts. CTY does not prepare or file CIC34." },
+            { label: "Accounts service", note: "Use the Companies House CIC accounts service or a supported iXBRL package filing route; do not use WebFiling." },
+            { label: "Asset lock", note: "Review the CIC34 disclosures for community benefit, stakeholder engagement, directors' remuneration, asset transfers, dividends and any capped interest." },
+          ],
+        }]
+      : []),
     {
       screen: "Accounts type and date",
       rows: [
         { label: "Type of accounts", note: "Micro-entity accounts" },
+        { label: "Company status", note: isCic ? "Community Interest Company (CIC)" : "Ordinary company" },
         { label: "Company type", note: input.company.legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares" },
         { label: "Accounts made up to", note: input.company.periodEnd },
       ],

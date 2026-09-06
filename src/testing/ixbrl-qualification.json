@@ -13,8 +13,9 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 7,
+        "schemaVersion": 8,
         "company": {
+          "status": "ordinary",
           "legalForm": "shares",
           "name": "A&B <C> “Café” 3297 Ltd",
           "registrationNumber": "12345678",
@@ -141,8 +142,9 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 7,
+        "schemaVersion": 8,
         "company": {
+          "status": "ordinary",
           "legalForm": "guarantee",
           "guaranteeAmountPerMember": 100,
           "name": "Corpus Testing Ltd",
@@ -247,13 +249,18 @@
       }
     },
     {
-      "id": "ixbrl-first-year-unpaid-long-loss",
+      "id": "ixbrl-cic-shares-first-year-unpaid-long-loss",
       "priorComparatives": "absent",
       "calledUpCapitalNotPaid": "present",
       "topology": "long",
       "input": {
-        "schemaVersion": 7,
+        "schemaVersion": 8,
         "company": {
+          "status": "cic",
+          "cic": {
+            "ordinaryTradingActivitiesConfirmed": true,
+            "dividendsSubjectToCap": 0
+          },
           "legalForm": "shares",
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
@@ -347,14 +354,20 @@
       }
     },
     {
-      "id": "ixbrl-prior-paid-loss",
+      "id": "ixbrl-cic-guarantee-prior-paid-loss",
       "priorComparatives": "present",
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 7,
+        "schemaVersion": 8,
         "company": {
-          "legalForm": "shares",
+          "status": "cic",
+          "cic": {
+            "ordinaryTradingActivitiesConfirmed": true,
+            "dividendsSubjectToCap": 0
+          },
+          "legalForm": "guarantee",
+          "guaranteeAmountPerMember": 100,
           "name": "A&B <C> “Café” 0 Ltd",
           "registrationNumber": "12345678",
           "utr": "1234567890",
@@ -432,17 +445,17 @@
           "repayments": [],
           "outstandingFromEarlierPeriods": 100
         },
-        "dividendsPaid": 600,
+        "dividendsPaid": 0,
         "balanceSheet": {
           "current": {
             "calledUpShareCapitalNotPaid": 0,
             "fixedAssets": 12374500,
             "debtors": 1937900,
-            "cashAtBankAndInHand": 8121400,
+            "cashAtBankAndInHand": 8122000,
             "creditorsDueWithinOneYear": 11999996,
             "creditorsDueAfterOneYear": 5148300,
-            "calledUpShareCapital": 467000,
-            "profitAndLossReserve": 4818504
+            "calledUpShareCapital": 0,
+            "profitAndLossReserve": 5286104
           },
           "prior": {
             "calledUpShareCapitalNotPaid": 0,
@@ -451,8 +464,8 @@
             "cashAtBankAndInHand": 467000,
             "creditorsDueWithinOneYear": 0,
             "creditorsDueAfterOneYear": 0,
-            "calledUpShareCapital": 467000,
-            "profitAndLossReserve": 0
+            "calledUpShareCapital": 0,
+            "profitAndLossReserve": 467000
           }
         }
       }

@@ -64,6 +64,25 @@ describe("inline validation", () => {
     reset.dispatchEvent(new Event("change", { bubbles: true }));
   });
 
+  it("gates CIC eligibility and dividend-cap inputs independently of legal form", () => {
+    const status = labelSelect("Company status");
+    expect(status.value).toBe("ordinary");
+    status.value = "cic";
+    status.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).toContain("Community interest company checks");
+    expect(bodyText()).toContain("ordinary trading CIC");
+    expect(bodyText()).toContain("form CIC34");
+
+    goToStep("Balance sheet");
+    expect(bodyText()).toContain("amount subject to the CIC 35% cap");
+
+    goToStep("Company");
+    const reset = labelSelect("Company status");
+    reset.value = "ordinary";
+    reset.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).not.toContain("Community interest company checks");
+  });
+
   it("shows a finding while typing, without waiting for blur or review", () => {
     const utr = labelInput("Unique Taxpayer");
     type(utr, "12345"); // too short

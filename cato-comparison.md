@@ -96,7 +96,7 @@ are inseparable from the product.
 **Your figures against the public register.** Enter a company number and
 CTY reads the public Companies House page: confirms the number, fills the
 registered name, checks the company is Active, verifies the selected shares-
-or-guarantee legal form, compares your period end
+or-guarantee legal form and ordinary-or-CIC status, compares your period end
 with the accounts date the register expects, catches periods before
 incorporation, flags brought-forward amounts in a first period, and
 checks the approving director against the live officers list. Nothing in
@@ -117,10 +117,19 @@ distributions beyond distributable profits, corporation tax
 missing from creditors, depreciation without fixed assets, staff costs
 without employees, negative cash that belongs in creditors as an
 overdraft, unpaid share capital exceeding the capital, guarantee companies
-incorrectly carrying share capital, UTR check-digit
+incorrectly carrying share capital, CIC guarantee companies attempting owner
+distributions, non-exempt CIC dividends above the 35% cap, unsupported CIC
+activities or performance-related interest, UTR check-digit
 validation, micro-entity size limits, implausible periods. CATO's job
 ended at accepting schema-valid figures; there is no trace of a
 plausibility layer in its structure [MAP].
+
+**CIC without a parallel tax engine.** An ordinary-trading Community Interest
+Company is taxed as a company, so CTY preserves the same computation and CT600
+while branching the accounts status, asset-lock guidance, dividend safeguards
+and Companies House route. Both share and guarantee CICs are supported. CTY
+also makes the separate CIC34 filing explicit instead of implying that a CIC
+can use ordinary WebFiling.
 
 **A rehearsal before the real thing.** Test in Live runs your actual
 return through HMRC's full validation without filing it, one click,
@@ -251,6 +260,9 @@ Companies House inside the same flow, using your CH credentials [GOV-1].
 CTY files your CT600 directly to HMRC, and for Companies House provides
 a co-pilot that walks you through CH's own free WebFiling service with
 your figures laid out for transcription — assistance, not an API filing.
+For a CIC it instead names the separate CIC accounts/package route and the
+mandatory CIC34 report, because Companies House does not accept CIC accounts
+through WebFiling and CTY does not prepare CIC34.
 That distinction is stated plainly wherever the co-pilot is described:
 anyone expecting CATO's one-click joint submission must learn the
 difference *before* they rely on it, not after. (Direct CH filing waits

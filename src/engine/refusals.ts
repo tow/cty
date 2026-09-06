@@ -80,8 +80,36 @@ export function validate(input: ReturnInput): Finding[] {
     findings.push({ severity: "warning", field, message });
 
   const c = input.company;
+  const companyStatus = c.status ?? "ordinary";
+  const isCic = companyStatus === "cic";
   const legalForm = c.legalForm ?? "shares";
   const isGuarantee = legalForm === "guarantee";
+
+  if (companyStatus !== "ordinary" && companyStatus !== "cic") {
+    err("company.status", "Choose whether this is an ordinary company or a community interest company (CIC).");
+  }
+  if (isCic) {
+    if (!c.cic?.ordinaryTradingActivitiesConfirmed) {
+      err(
+        "company.cic.ordinaryTradingActivitiesConfirmed",
+        "CTY supports a CIC only when it is an ordinary trading company whose activities and tax affairs fit CTY's scope. Confirm this or use an accountant.",
+      );
+    }
+    if (c.cic?.hasExcludedActivities) {
+      err(
+        "company.cic.hasExcludedActivities",
+        "CTY cannot support a CIC carrying on excluded political activities or operating solely for members of a body or employees of one employer.",
+      );
+    }
+    if (c.cic?.hasPerformanceRelatedInterest) {
+      err(
+        "company.cic.hasPerformanceRelatedInterest",
+        "CTY cannot support performance-related interest: CIC rules impose a separate cap and CIC34 disclosures that CTY does not calculate.",
+      );
+    }
+  } else if (c.cic !== undefined) {
+    err("company.cic", "CIC details can only be supplied when company status is community interest company (CIC).");
+  }
 
   if (legalForm !== "shares" && legalForm !== "guarantee") {
     err("company.legalForm", "Choose whether the company is limited by shares or by guarantee.");
@@ -642,6 +670,31 @@ export function validate(input: ReturnInput): Finding[] {
   if (dividends < 0) {
     err("dividendsPaid", isGuarantee ? "Distributions cannot be negative." : "Dividends cannot be negative.");
   }
+  const cappedCicDividends = c.cic?.dividendsSubjectToCap;
+  if (isCic && isGuarantee && dividends > 0) {
+    err(
+      "dividendsPaid",
+      "A CIC limited by guarantee cannot pay owner distributions. Remove the amount or use an accountant if it represents something else.",
+    );
+  }
+  if (isCic && isGuarantee && (cappedCicDividends ?? 0) !== 0) {
+    err("company.cic.dividendsSubjectToCap", "Only a CIC with share capital can enter capped dividends.");
+  }
+  if (isCic && !isGuarantee) {
+    if (dividends > 0 && cappedCicDividends === undefined) {
+      err(
+        "company.cic.dividendsSubjectToCap",
+        "Enter the part of the CIC's dividends paid to shareholders that is subject to the 35% aggregate dividend cap. Enter £0 only when every dividend is exempt.",
+      );
+    } else if (cappedCicDividends !== undefined && (!Number.isInteger(cappedCicDividends) || cappedCicDividends < 0)) {
+      err("company.cic.dividendsSubjectToCap", "CIC capped dividends must be a whole number of pence and cannot be negative.");
+    } else if ((cappedCicDividends ?? 0) > dividends) {
+      err(
+        "company.cic.dividendsSubjectToCap",
+        "Dividends subject to the CIC cap cannot exceed total dividends paid.",
+      );
+    }
+  }
   if (!isGuarantee && bs.calledUpShareCapital === 0) {
     warn(
       "balanceSheet",
@@ -727,11 +780,20 @@ export function validate(input: ReturnInput): Finding[] {
       // A dividend can only come out of distributable profits (s.830 CA 2006).
       const distributable =
         (input.balanceSheet.prior?.profitAndLossReserve ?? 0) + comp.profitAfterTax;
-      if (isGuarantee && dividends > 0) {
+      if (isGuarantee && !isCic && dividends > 0) {
         warn(
           "dividendsPaid",
           `The company has distributed ${fmt(dividends)} to members. Companies limited by guarantee usually retain their profits; confirm that the company's articles permit this distribution.`,
         );
+      }
+      if (isCic && !isGuarantee && cappedCicDividends !== undefined) {
+        const cicCap = Math.floor(Math.max(0, distributable) * 35 / 100);
+        if (cappedCicDividends > cicCap) {
+          warn(
+            "company.cic.dividendsSubjectToCap",
+            `Capped CIC dividends of ${fmt(cappedCicDividends)} exceed 35% of distributable profits (${fmt(cicCap)}). The excess breaches the CIC aggregate dividend cap; check which dividends are exempt and obtain professional advice before filing the accounts.`,
+          );
+        }
       }
       if (dividends > Math.max(0, distributable)) {
         warn(

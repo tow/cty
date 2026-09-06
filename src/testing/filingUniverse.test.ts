@@ -92,6 +92,26 @@ describe("filing structural universe", () => {
     expect(buildAccounts(shares, compute(shares))).not.toContain("CompanyLimitedByGuarantee");
   });
 
+  it("qualifies CIC status as an accounts-only composition instead of multiplying CT600 states", () => {
+    const record = universe.find(({ signature }) =>
+      signature.period === "ordinary-one-fy"
+      && signature.profitPath === "nil"
+      && signature.loans === "absent"
+      && signature.avoidanceSchemes === "absent"
+    )!;
+    const ordinary = materializeFilingCase(record);
+    const cic = structuredClone(ordinary);
+    cic.company.status = "cic";
+    cic.company.cic = { ordinaryTradingActivitiesConfirmed: true, dividendsSubjectToCap: 0 };
+
+    expect(compute(cic)).toEqual(compute(ordinary));
+    const attachments = { computationsBase64: "eA==", accountsBase64: "eA==" };
+    expect(serializeDocument(buildIRenvelope(cic, compute(cic), attachments)))
+      .toBe(serializeDocument(buildIRenvelope(ordinary, compute(ordinary), attachments)));
+    expect(buildAccounts(cic, compute(cic))).toContain("CommunityInterestCompanyCIC");
+    expect(buildAccounts(ordinary, compute(ordinary))).not.toContain("CommunityInterestCompanyCIC");
+  });
+
   it("materializes every declared period topology", () => {
     const expected = new Map([
       ["short-one-fy", [1]],

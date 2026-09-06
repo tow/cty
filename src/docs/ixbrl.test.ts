@@ -22,7 +22,7 @@ import {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     company: {
       legalForm: "shares",
       name: "Sample & Co Ltd",
@@ -117,6 +117,26 @@ describe("iXBRL documents", () => {
     expect(html).not.toContain("Called up share capital not paid");
   });
 
+  it("emits CIC status independently for share and guarantee CIC accounts", () => {
+    for (const legalForm of ["shares", "guarantee"] as const) {
+      const cic = sampleInput();
+      cic.company.status = "cic";
+      cic.company.cic = { ordinaryTradingActivitiesConfirmed: true, dividendsSubjectToCap: 0 };
+      cic.company.legalForm = legalForm;
+      if (legalForm === "guarantee") {
+        cic.company.guaranteeAmountPerMember = 100;
+        cic.balanceSheet.current.calledUpShareCapital = 0;
+        cic.balanceSheet.current.profitAndLossReserve += 100_00;
+      }
+      const html = buildAccounts(cic, compute(cic));
+      expect(html).toContain(
+        'dimension="uk-bus:LegalFormEntityDimension">uk-bus:CommunityInterestCompanyCIC',
+      );
+      expect(html).toContain("The company is a community interest company and is subject to the statutory asset lock.");
+      expect(html.includes("Members' funds")).toBe(legalForm === "guarantee");
+    }
+  });
+
   it("loads pre-v7 inputs as companies limited by shares", async () => {
     const legacy = sampleInput();
     (legacy as any).schemaVersion = 6;
@@ -129,6 +149,25 @@ describe("iXBRL documents", () => {
     });
     expect(prepared.accountsHtml).toContain("uk-bus:PrivateLimitedCompanyLtd");
     expect(prepared.accountsHtml).not.toContain("uk-bus:CompanyLimitedByGuarantee");
+    expect(prepared.accountsHtml).not.toContain("uk-bus:CommunityInterestCompanyCIC");
+  });
+
+  it("loads schema-v7 legal forms as ordinary rather than silently making them CICs", async () => {
+    const legacy = sampleInput();
+    (legacy as any).schemaVersion = 7;
+    legacy.company.legalForm = "guarantee";
+    legacy.company.guaranteeAmountPerMember = 100;
+    legacy.balanceSheet.current.calledUpShareCapital = 0;
+    legacy.balanceSheet.current.profitAndLossReserve += 100_00;
+    delete legacy.company.status;
+    const prepared = await prepare(legacy, {
+      mode: "test-in-live",
+      vendorId: "0000",
+      productName: "CTY",
+      productVersion: "0.0.1",
+    });
+    expect(prepared.accountsHtml).toContain("uk-bus:CompanyLimitedByGuarantee");
+    expect(prepared.accountsHtml).not.toContain("uk-bus:CommunityInterestCompanyCIC");
   });
 
   it("computations name the trade in the typed BusinessNameDimension", () => {
@@ -176,7 +215,7 @@ const cases = qualification.cases as IxbrlQualificationCase[];
 describe("iXBRL qualification corpus", () => {
   const documents = buildQualificationDocuments(cases);
 
-  it("is cardinality-minimal for all four accounts states, both legal forms and document topologies", () => {
+  it("is cardinality-minimal for all four accounts states, both statuses, both legal forms and document topologies", () => {
     expect(cases).toHaveLength(qualification.expected.inputs);
     expect(
       new Set(cases.map((c) => `${c.priorComparatives}/${c.calledUpCapitalNotPaid}`)),
@@ -186,6 +225,12 @@ describe("iXBRL qualification corpus", () => {
     expect(cases.filter((c) => c.topology === "long")).toHaveLength(1);
     expect(new Set(cases.map((c) => c.input.company.legalForm))).toEqual(
       new Set(["shares", "guarantee"]),
+    );
+    expect(new Set(cases.map((c) => c.input.company.status ?? "ordinary"))).toEqual(
+      new Set(["ordinary", "cic"]),
+    );
+    expect(new Set(cases.map((c) => `${c.input.company.status ?? "ordinary"}/${c.input.company.legalForm}`))).toEqual(
+      new Set(["ordinary/shares", "ordinary/guarantee", "cic/shares", "cic/guarantee"]),
     );
     expect(documents.filter((d) => d.type === "accounts")).toHaveLength(
       qualification.expected.accounts,

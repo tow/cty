@@ -19,7 +19,7 @@ import type { ReturnInput } from "../model/types.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     company: {
       legalForm: "shares",
       name: "Motor Trading Ltd",

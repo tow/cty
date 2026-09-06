@@ -26,6 +26,17 @@ describe("parseCompanyPage", () => {
   it("returns null for pages that are not a company profile", () => {
     expect(parseCompanyPage("<html><body>Page not found</body></html>")).toBeNull();
   });
+
+  it("reads the separately rendered CIC subtype from Companies House markup", () => {
+    const cic = parseCompanyPage(`
+      <h1 class="heading-xlarge">EXAMPLE COMMUNITY INTEREST COMPANY</h1>
+      <span id="company-status">Active</span>
+      <span id="company-type-value">Private company limited by guarantee without share capital</span>
+      <span id="company_subtype">Community Interest Company (CIC)</span>
+    `)!;
+    expect(cic.type).toBe("Private company limited by guarantee without share capital");
+    expect(cic.subtype).toBe("Community Interest Company (CIC)");
+  });
 });
 
 describe("compareWithInput", () => {
@@ -111,6 +122,29 @@ describe("compareWithInput", () => {
       legalForm: "shares",
     });
     expect(mismatch.some((note) => note.level === "warning" && note.message.includes("set to limited by shares"))).toBe(true);
+  });
+
+  it("confirms CIC status independently of legal form and warns on status mismatch", () => {
+    const profile = {
+      name: "EXAMPLE COMMUNITY INTEREST COMPANY",
+      type: "Private limited Company",
+      subtype: "Community Interest Company (CIC)",
+    };
+    const matching = compareWithInput(profile, {
+      name: profile.name,
+      periodEnd: "2025-03-31",
+      legalForm: "shares",
+      companyStatus: "cic",
+    });
+    expect(matching.some((note) => note.level === "ok" && note.message.includes("status matches"))).toBe(true);
+
+    const mismatch = compareWithInput(profile, {
+      name: profile.name,
+      periodEnd: "2025-03-31",
+      legalForm: "shares",
+      companyStatus: "ordinary",
+    });
+    expect(mismatch.some((note) => note.level === "warning" && note.message.includes("identifies this company as"))).toBe(true);
   });
 });
 

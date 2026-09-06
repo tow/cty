@@ -39,6 +39,12 @@ inspect, keep, and own.
   fields, presents reserves as members' funds and generates the required
   limited-by-guarantee accounts note. Registered charities still need charity
   accounts software.
+- **Ordinary-trading Community Interest Companies are supported**, whether
+  limited by shares or guarantee. CIC status leaves the tax calculation alone,
+  but CTY tags it in the accounts, checks the Companies House subtype, applies
+  the 35% aggregate cap to the non-exempt part of share dividends, and blocks
+  CIC-specific cases it cannot calculate. Every CIC must still prepare and file
+  form CIC34 with its Companies House accounts; CTY does not prepare CIC34.
 - **The app computes your Corporation Tax** — marginal relief, capital
   allowances, losses — and shows its working: every intermediate figure is
   visible, nothing is a black box.
@@ -72,7 +78,7 @@ get wrong:
   registration number, CTY reads the company's public Companies House page
   and confirms the number exists, fills in the registered name (or offers
   it if what you typed differs), checks the company is Active, verifies the
-  selected shares-or-guarantee legal form, compares
+  selected ordinary-or-CIC status and shares-or-guarantee legal form, compares
   your period end with the accounts date Companies House expects, checks
   your period doesn't start before the company was incorporated, flags
   brought-forward losses or allowances in what the register shows is the
@@ -91,6 +97,12 @@ get wrong:
   companies reconcile equity to reserves alone; depreciation implies fixed
   assets; staff costs imply employees; negative cash means an overdraft
   that belongs in creditors.
+- **CIC safeguards.** CTY requires confirmation that the company is an ordinary
+  trading CIC within scope, refuses political/excluded activities and
+  performance-related interest, prevents owner distributions from guarantee
+  CICs, and checks non-exempt share dividends against 35% of distributable
+  profits. It does not decide whether a recipient is an exempt asset-locked body
+  or whether the company satisfies the community interest test.
 - **Tax plausibility.** UTR check digit (HMRC's printed trailing "K" is
   accepted), micro-entity size limits, periods that haven't ended yet,
   periods over 18 months, disallowable amounts exceeding their category.
@@ -102,7 +114,8 @@ through HMRC's full validation without filing anything.
 ## Who it's for — and honesty about limits
 
 Non-charitable private micro-entities limited by shares or guarantee under FRS
-105: single trade, 12-month accounting period (a
+105, including ordinary-trading CICs whose affairs fit the safeguards above:
+single trade, 12-month accounting period (a
 long first period is handled as the two returns HMRC expects), plus loans
 to participators, loss carry-back, qualifying donations, and CATO's
 incidental-property case (gross UK property income up to £5,200, expenses no
@@ -162,9 +175,9 @@ npx tauri dev             # run the app
 ```
 
 The iXBRL gate validates nine committed qualification documents, checks the
-committed 250-obligation zero-uncovered certificate and reconciles core facts
-to engine results. The obligation universe comes from 126 stable fact-site
-definitions and 21 context-site definitions owned by the emitters, not from
+committed 260-obligation zero-uncovered certificate and reconciles core facts
+to engine results. The obligation universe comes from 127 stable fact-site
+definitions and 22 context-site definitions owned by the emitters, not from
 observing the qualification documents. It also checks that Arelle rejects temporary concept,
 context, dimension, mandatory-fact and duplicate mutations. Those mutations
 are runner controls, not additional corpus documents. CI seeds the reviewed

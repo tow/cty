@@ -251,6 +251,24 @@ Because legal form changes the accounts attachment but not the tax engine or
 CT600, a reviewed composition invariant replaces a redundant doubling of the
 595,642-shape CT600 denominator. Decision: `decisions.md` D9.
 
+### 14. Support ordinary-trading Community Interest Companies
+
+**[built]** Schema v8 layers `ordinary` or `cic` status over the existing
+shares/guarantee form and defaults schemas v1–v7 to ordinary. CIC accounts use
+the FRC `uk-bus:CommunityInterestCompanyCIC` legal-form member and retain the
+underlying share-capital or guarantee equity presentation. The Companies House
+check reads the separate CIC subtype; the filing co-pilot routes CICs away from
+WebFiling and names the mandatory separate CIC34 report.
+
+CTY preserves the ordinary Corporation Tax calculation. It requires the user
+to confirm an ordinary-trading case, refuses political/excluded activities and
+performance-related interest, refuses owner distributions from a guarantee
+CIC, and checks the non-exempt part of share dividends against the current 35%
+aggregate cap. It does not determine community-interest status, dividend
+exemption or CIC34 content. CIC status is an accounts-only composition
+dimension backed by the complete ordinary/CIC × shares/guarantee iXBRL cross
+and a CT600/tax invariance test. Decision: `decisions.md` D10.
+
 ---
 
 ## Completed car audit edges (2026-09-06)

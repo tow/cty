@@ -6,15 +6,31 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export type Pence = number;
 export type ISODate = string;
 export type CompanyLegalForm = "shares" | "guarantee";
+export type CompanyStatus = "ordinary" | "cic";
+
+export interface CommunityInterestCompanyInput {
+  /** User confirmation that this is an ordinary trading case within CTY's scope. */
+  ordinaryTradingActivitiesConfirmed: boolean;
+  /** Political/excluded activities that can disqualify a CIC. */
+  hasExcludedActivities?: boolean;
+  /** Performance-related interest is capped and needs CIC34 disclosure; not modelled by CTY. */
+  hasPerformanceRelatedInterest?: boolean;
+  /** Portion of dividends subject to the CIC aggregate dividend cap; share CICs only. */
+  dividendsSubjectToCap?: Pence;
+}
 
 export interface CompanyInput {
+  /** Schemas 1–7 predate CIC support and default to ordinary. */
+  status?: CompanyStatus;
+  /** CIC-only eligibility and dividend-cap inputs. */
+  cic?: CommunityInterestCompanyInput;
   /** Private company ownership form. Saves from schemas 1–6 default to shares. */
   legalForm: CompanyLegalForm;
   /** Maximum amount each member guarantees on a winding-up; guarantee companies only. */

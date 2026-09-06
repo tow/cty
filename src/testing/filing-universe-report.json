@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "scope": "CT600 IRenvelope submission structure; attached iXBRL has its own exhaustive universe",
   "modelStatus": "audited",
   "sourceStateModel": {
@@ -259,6 +259,25 @@
         "ixbrl qualification corpus",
         "filingUniverse.test.ts composition invariant"
       ]
+    },
+    "companyStatus": {
+      "states": [
+        "ordinary",
+        "cic"
+      ],
+      "affects": [
+        "accounts CIC legal-form context",
+        "asset-lock presentation",
+        "Companies House filing route"
+      ],
+      "invariant": [
+        "tax computation",
+        "CT600 IRenvelope"
+      ],
+      "witnesses": [
+        "iXBRL qualification status/form cross",
+        "filingUniverse.test.ts CIC composition invariant"
+      ]
     }
   },
   "observationalEquivalences": {
@@ -291,15 +310,15 @@
     }
   },
   "auditCertificate": {
-    "obligations": 41,
+    "obligations": 46,
     "byLayer": {
-      "accepted-structure": 12,
-      "accepted-value": 13,
-      "refusal": 16
+      "accepted-structure": 14,
+      "accepted-value": 15,
+      "refusal": 17
     },
     "byDisposition": {
-      "covered": 25,
-      "valid-v1-product-refusal": 13,
+      "covered": 29,
+      "valid-v1-product-refusal": 14,
       "invalid-input-refusal": 3
     },
     "unknown": 0,
@@ -474,6 +493,36 @@
       },
       {
         "id": "companies-house.guarantee-type",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "lookup.test.ts and webfiling.test.ts"
+      },
+      {
+        "id": "cic.tax-and-ct600-invariant",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "filingUniverse.test.ts CIC composition invariant"
+      },
+      {
+        "id": "accounts.cic-status-and-form-cross",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "iXBRL qualification corpus and Arelle"
+      },
+      {
+        "id": "cic.dividend-cap",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "refusals.test.ts: capped and exempt dividends"
+      },
+      {
+        "id": "cic.unsupported-activities",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "refusals.test.ts: excluded activities and performance-related interest"
+      },
+      {
+        "id": "companies-house.cic-subtype-and-filing-route",
         "layer": "accepted-value",
         "disposition": "covered",
         "witness": "lookup.test.ts and webfiling.test.ts"

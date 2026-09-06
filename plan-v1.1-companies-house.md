@@ -14,6 +14,11 @@ access. From the same date micro-entities must also file a P&L, with a
 confirmed opt-out from public publication — which replaces filleting as the
 least-disclosure option.
 
+Community Interest Companies are the current exception to the WebFiling
+interim: Companies House does not accept CIC accounts through WebFiling. CTY
+therefore gives CICs a CIC-service/package handoff and names the mandatory
+CIC34 report, but does not claim to prepare or file CIC34.
+
 ---
 
 ## 1. Route decision: package accounts, not the XML Gateway
@@ -77,7 +82,8 @@ and asks CH for the timeline at kick-off.
 - A **WebFiling co-pilot** for the pre-2028 interim: the same figures
   presented in WebFiling's screen order under WebFiling's field labels, so
   filing with the user's existing sign-in and company authentication code
-  becomes transcription, not re-derivation
+  becomes transcription, not re-derivation. This route is for ordinary
+  companies; CICs use the separate guided handoff above
 - **Direct submission the moment CH allows it**: when the package service
   covers micro-entities via an API open to third-party software, add the
   in-app upload (user authorises with their own CH account)
@@ -85,7 +91,8 @@ and asks CH for the timeline at kick-off.
 **Out (reject or omit, with clear messages):**
 - The XML Gateway and presenter accounts (§1)
 - Any other CH form (confirmation statements, officer changes, etc.)
-- Amended accounts, CICs, charities, audited accounts
+- Amended accounts, charities, audited accounts, and preparation or filing of
+  the separate CIC34 report
 - Joint atomic filing: HMRC and CH remain two independent filings from one
   dataset; either can succeed or fail alone, and the UI must say so plainly
 
@@ -130,7 +137,9 @@ per-line ticks, click-to-copy), a keep-on-top compact window mode for
 filing side-by-side with the browser, due-date and already-filed
 intelligence from the public register, and a mark-as-filed record saved
 with the return. Label wording remains to be calibrated against a real
-WebFiling walkthrough at the pilot filing.
+WebFiling walkthrough at the pilot filing. CIC status instead inserts a
+separate route card explaining that WebFiling cannot accept CIC accounts and
+that CIC34 must accompany them.
 
 - A "File at Companies House" view that walks WebFiling's micro-accounts
   screens in order: for each screen, the field labels WebFiling shows and
@@ -142,6 +151,8 @@ WebFiling walkthrough at the pilot filing.
   labels next to still-correct figures — never a wrong filing
 - Screen order transcribed from a real WebFiling walkthrough at build time
   (the pilot company's own filing is the natural calibration run)
+- CICs retain the reviewed figures but are directed to the CIC accounts or
+  package service; CTY does not mark CIC34 as prepared or validated
 
 ### 3.5 Watch-and-integrate (no fixed milestone)
 - Track: micro-entity support in the package service; the accounts-filing

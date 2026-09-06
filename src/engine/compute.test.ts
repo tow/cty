@@ -8,7 +8,7 @@ import type { ReturnInput } from "../model/types.ts";
 function baseInput(overrides: Partial<ReturnInput["company"]> = {}): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     company: {
       legalForm: "shares",
       name: "Example Trading Ltd",

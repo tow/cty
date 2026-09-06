@@ -5,7 +5,7 @@ import type { ReturnInput } from "../model/types.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     company: {
       legalForm: "shares",
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
@@ -191,6 +191,97 @@ describe("companies limited by guarantee", () => {
       .map((f) => f.message);
     expect(messages.some((message) => message.includes("distributed") && message.includes("articles"))).toBe(true);
     expect(messages.every((message) => !message.startsWith("Dividends"))).toBe(true);
+  });
+});
+
+describe("community interest companies", () => {
+  function cicCompany(legalForm: "shares" | "guarantee" = "shares"): ReturnInput {
+    const input = base();
+    input.company.status = "cic";
+    input.company.cic = {
+      ordinaryTradingActivitiesConfirmed: true,
+      dividendsSubjectToCap: 0,
+    };
+    if (legalForm === "guarantee") {
+      input.company.legalForm = "guarantee";
+      input.company.guaranteeAmountPerMember = 100;
+      input.balanceSheet.current.calledUpShareCapital = 0;
+      input.balanceSheet.current.profitAndLossReserve += 100_00;
+    }
+    return input;
+  }
+
+  it("accepts ordinary-trading share and guarantee CICs without changing the tax case", () => {
+    expect(errors(cicCompany("shares"))).toEqual([]);
+    expect(errors(cicCompany("guarantee"))).toEqual([]);
+  });
+
+  it("requires the ordinary-trading confirmation and refuses excluded activities", () => {
+    const input = cicCompany();
+    input.company.cic!.ordinaryTradingActivitiesConfirmed = false;
+    input.company.cic!.hasExcludedActivities = true;
+    const fields = errors(input).map((finding) => finding.field);
+    expect(fields).toContain("company.cic.ordinaryTradingActivitiesConfirmed");
+    expect(fields).toContain("company.cic.hasExcludedActivities");
+  });
+
+  it("refuses performance-related interest because CTY cannot test its cap or CIC34 disclosure", () => {
+    const input = cicCompany();
+    input.company.cic!.hasPerformanceRelatedInterest = true;
+    expect(errors(input).some((finding) => finding.field === "company.cic.hasPerformanceRelatedInterest")).toBe(true);
+  });
+
+  it("requires capped-dividend allocation and rejects impossible values", () => {
+    const missing = cicCompany();
+    missing.dividendsPaid = 10_000_00;
+    delete missing.company.cic!.dividendsSubjectToCap;
+    expect(errors(missing).some((finding) => finding.field === "company.cic.dividendsSubjectToCap")).toBe(true);
+
+    const excessive = cicCompany();
+    excessive.dividendsPaid = 10_000_00;
+    excessive.company.cic!.dividendsSubjectToCap = 10_001_00;
+    expect(errors(excessive).some((finding) => finding.message.includes("cannot exceed total"))).toBe(true);
+
+    const fractional = cicCompany();
+    fractional.company.cic!.dividendsSubjectToCap = 0.5;
+    expect(errors(fractional).some((finding) => finding.message.includes("whole number of pence"))).toBe(true);
+
+    const negative = cicCompany();
+    negative.company.cic!.dividendsSubjectToCap = -1;
+    expect(errors(negative).some((finding) => finding.message.includes("cannot be negative"))).toBe(true);
+  });
+
+  it("accepts the exact 35% boundary and warns one penny above it", () => {
+    const input = cicCompany();
+    // The base case has £69,900 of distributable profits, so its cap is £24,465.
+    input.dividendsPaid = 24_465_00;
+    input.company.cic!.dividendsSubjectToCap = 24_465_00;
+    expect(warnings(input).some((finding) =>
+      finding.field === "company.cic.dividendsSubjectToCap" && finding.message.includes("35%")
+    )).toBe(false);
+
+    input.dividendsPaid += 1;
+    input.company.cic!.dividendsSubjectToCap! += 1;
+    expect(warnings(input).some((finding) =>
+      finding.field === "company.cic.dividendsSubjectToCap" && finding.message.includes("35%")
+    )).toBe(true);
+  });
+
+  it("allows exempt dividends but refuses owner distributions from a guarantee CIC", () => {
+    const shares = cicCompany();
+    shares.dividendsPaid = 10_000_00;
+    shares.company.cic!.dividendsSubjectToCap = 0;
+    expect(errors(shares)).toEqual([]);
+
+    const guarantee = cicCompany("guarantee");
+    guarantee.dividendsPaid = 100_00;
+    expect(errors(guarantee).some((finding) => finding.message.includes("cannot pay owner distributions"))).toBe(true);
+  });
+
+  it("rejects stale CIC details on an ordinary company", () => {
+    const input = cicCompany();
+    input.company.status = "ordinary";
+    expect(errors(input).some((finding) => finding.field === "company.cic")).toBe(true);
   });
 });
 

@@ -125,6 +125,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     creditorsWithin: amount(120_000),
     creditorsAfter: amount(60_000),
     legalForm: fc.constantFrom("shares" as const, "guarantee" as const),
+    companyStatus: fc.constantFrom("ordinary" as const, "cic" as const),
     guaranteeAmount: fc.oneof(fc.constant(100), roundMoney(100)),
     shareCapital: fc.oneof(fc.constant(100), roundMoney(5_000)),
     notPaid: fc.boolean(),
@@ -139,6 +140,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     const isLong = longerThanTwelveMonths(periodStart, periodEnd);
     const labels: string[] = [`${lengthDays}d`];
     if (r.legalForm === "guarantee") labels.push("limited-by-guarantee");
+    if (r.companyStatus === "cic") labels.push(`cic-${r.legalForm}`);
 
     // A long period of account is two returns; loans and carry-back are
     // refused there (see refusals.ts), so the generator honours that.
@@ -224,6 +226,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     // The balance sheet has to balance or the return is refused, so the
     // reserve is set to whatever makes it balance.
     const shareCapital = r.legalForm === "shares" ? r.shareCapital : 0;
+    const dividends = r.companyStatus === "cic" && r.legalForm === "guarantee" ? 0 : r.dividends;
     const notPaid = r.legalForm === "shares" && r.notPaid ? Math.min(100, shareCapital) : 0;
     const assets = notPaid + r.fixedAssets + r.debtors + r.cash;
     const netAssets = assets - r.creditorsWithin - r.creditorsAfter;
@@ -241,6 +244,15 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     const input: ReturnInput = {
       schemaVersion: SCHEMA_VERSION,
       company: {
+        status: r.companyStatus,
+        ...(r.companyStatus === "cic"
+          ? {
+              cic: {
+                ordinaryTradingActivitiesConfirmed: true,
+                dividendsSubjectToCap: 0,
+              },
+            }
+          : {}),
         legalForm: r.legalForm,
         ...(r.legalForm === "guarantee"
           ? { guaranteeAmountPerMember: Math.max(1, r.guaranteeAmount) }
@@ -297,7 +309,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
             },
           }
         : {}),
-      dividendsPaid: r.dividends,
+      dividendsPaid: dividends,
       balanceSheet: {
         current,
         ...(r.hasPrior

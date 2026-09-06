@@ -391,6 +391,12 @@ export function buildCoverageCertificate(
   }
   for (const legalForm of ["shares", "guarantee"]) {
     witnesses.set(`accounts:legal-form:${legalForm}`, new Set());
+    for (const companyStatus of ["ordinary", "cic"]) {
+      witnesses.set(`accounts:company-status+legal-form:${companyStatus}+${legalForm}`, new Set());
+    }
+  }
+  for (const companyStatus of ["ordinary", "cic"]) {
+    witnesses.set(`accounts:company-status:${companyStatus}`, new Set());
   }
   for (const record of cases) {
     const account = documents.find((document) => document.caseId === record.id && document.type === "accounts")!;
@@ -400,7 +406,10 @@ export function buildCoverageCertificate(
       `accounts:prior+not-paid:${record.priorComparatives}+${record.calledUpCapitalNotPaid}`,
       account.name,
     );
+    const companyStatus = record.input.company.status ?? "ordinary";
     add(`accounts:legal-form:${record.input.company.legalForm}`, account.name);
+    add(`accounts:company-status:${companyStatus}`, account.name);
+    add(`accounts:company-status+legal-form:${companyStatus}+${record.input.company.legalForm}`, account.name);
   }
 
   const obligations = Object.fromEntries(

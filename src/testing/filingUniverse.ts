@@ -178,6 +178,12 @@ export const ATTACHMENT_COMPOSITION_EQUIVALENCES = {
     invariant: ["tax computation", "CT600 IRenvelope"] as const,
     witnesses: ["ixbrl qualification corpus", "filingUniverse.test.ts composition invariant"] as const,
   },
+  companyStatus: {
+    states: ["ordinary", "cic"] as const,
+    affects: ["accounts CIC legal-form context", "asset-lock presentation", "Companies House filing route"] as const,
+    invariant: ["tax computation", "CT600 IRenvelope"] as const,
+    witnesses: ["iXBRL qualification status/form cross", "filingUniverse.test.ts CIC composition invariant"] as const,
+  },
 } as const;
 
 export type FilingAuditLayer = "accepted-structure" | "accepted-value" | "refusal";
@@ -226,6 +232,11 @@ export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "accounts.guarantee-legal-form", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification legal-form contexts" },
   { id: "accounts.guarantee-equity-note", layer: "accepted-structure", disposition: "covered", witness: "ixbrl.test.ts and ATTACHMENT_COMPOSITION_EQUIVALENCES" },
   { id: "companies-house.guarantee-type", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
+  { id: "cic.tax-and-ct600-invariant", layer: "accepted-structure", disposition: "covered", witness: "filingUniverse.test.ts CIC composition invariant" },
+  { id: "accounts.cic-status-and-form-cross", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification corpus and Arelle" },
+  { id: "cic.dividend-cap", layer: "accepted-value", disposition: "covered", witness: "refusals.test.ts: capped and exempt dividends" },
+  { id: "cic.unsupported-activities", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "refusals.test.ts: excluded activities and performance-related interest" },
+  { id: "companies-house.cic-subtype-and-filing-route", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
   { id: "long-period.carry-back", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "lossReliefAndDonations.test.ts: long period refusal" },
   { id: "long-period.ct600a", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: long-period participator loans" },
   { id: "ct600a.part-3-later-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: outside-window separate claim" },
@@ -502,8 +513,9 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 7,
+    schemaVersion: 8,
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "Structural Corpus Ltd",
       registrationNumber: "12345678",

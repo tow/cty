@@ -36,6 +36,12 @@ separate iXBRL qualification model and a composition-invariance test;
 multiplying every CT600 state by two would add workload without adding a
 distinct CT600 outcome.
 
+Company status follows the same rule. Ordinary versus CIC changes the accounts
+legal-form context, asset-lock presentation and Companies House filing route,
+but not the tax calculation, CT600 IRenvelope or attachment topology. CIC is
+therefore qualified as a second explicit attachment composition rather than a
+second redundant multiplier on the CT600-only denominator.
+
 ## What each universe means
 
 ### Source-state assignments: 1,943,728
@@ -175,6 +181,14 @@ conditional guarantee note and equity presentation. The seeded full-document
 corpus generates both forms. If legal form later changes any CT600 field or tax
 calculation, this quotient becomes invalid and legal form must enter the CT600
 factor model before an exhaustive claim is made.
+
+Company status is the second quotient. The same four iXBRL inputs cover the
+complete ordinary/CIC × shares/guarantee cross, including
+`CommunityInterestCompanyCIC`, the underlying equity branch and the visible
+asset-lock statement. The seeded full-document corpus generates share and
+guarantee CICs. A separate composition test proves that changing only status
+leaves both the computation and CT600 byte-identical. If a later CIC feature
+changes either, status must become a CT600 source-state factor.
 
 A value profile may cross into another observed structure. The test must record
 the resulting key; it must not force the result back into the source structure
