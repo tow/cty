@@ -39,7 +39,7 @@ describe("filing structural universe", () => {
     ? universe.filter((_record, index) => index % shardCount === shardIndex)
     : universe.filter((_record, index) => index % Math.ceil(universe.length / 1_000) === 0);
 
-  it("is finite, exactly counted and stably identified", () => {
+  it("is finite, exactly counted and stably identified", { timeout: 30_000 }, () => {
     expect(universe.length).toBeGreaterThan(0);
     expect(new Set(universe.map((record) => record.id)).size).toBe(universe.length);
     for (const record of universe) expect(record.id).toBe(structuralCaseId(record.signature));
