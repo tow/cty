@@ -6,9 +6,9 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6];
 
 export type Pence = number;
 export type ISODate = string;
@@ -203,6 +203,17 @@ export interface ParticipatorLoansInput {
   outstandingFromEarlierPeriods?: Pence;
 }
 
+/**
+ * One CT600J reference row. HMRC uses the same eight-digit field for a
+ * Scheme Reference Number (SRN) or a Promoter Reference Number (PRN).
+ */
+export interface AvoidanceSchemeInput {
+  /** Eight digits, including any leading zeroes. */
+  referenceNumber: string;
+  /** Last day of the earliest accounting period in which the advantage is expected. */
+  accountingPeriodEnd: ISODate;
+}
+
 /** Bank details for any repayment from HMRC (CT600 boxes 920–940). */
 export interface RepaymentBankDetails {
   bankName: string;
@@ -255,6 +266,8 @@ export interface ReturnInput {
   donations?: DonationsInput;
   /** Absent = no loans to participators; presence means a CT600A is filed */
   participatorLoans?: ParticipatorLoansInput;
+  /** Absent = no CT600J; when present HMRC permits 1–10 SRN/PRN rows. */
+  avoidanceSchemes?: AvoidanceSchemeInput[];
   /** Bank account for HMRC repayments; asked for when a carry-back is claimed */
   repayment?: RepaymentBankDetails;
   balanceSheet: BalanceSheetInput;

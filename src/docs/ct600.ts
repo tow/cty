@@ -116,6 +116,7 @@ export function buildCT600(
     wp.lossSetAgainstSamePeriod > 0 || wp.lossesUsedAgainstOtherProfits > 0;
   const pl = comp.participatorLoans;
   const filesCT600A = pl !== undefined;
+  const filesCT600J = input.avoidanceSchemes !== undefined;
 
   return ct(
     "CompanyTaxReturn",
@@ -140,6 +141,7 @@ export function buildCT600(
       // Box 45: a claim in this return reduces an earlier period's tax.
       comp.lossCarriedBack > 0 ? ct("EarlierPeriod", {}, "yes") : undefined,
       options.multipleReturns ? ct("MultipleReturns", {}, "yes") : undefined,
+      filesCT600J ? ct("RegisteredAvoidanceScheme", {}, "yes") : undefined,
       ct(
         "Accounts",
         {},
@@ -150,7 +152,14 @@ export function buildCT600(
           : undefined,
       ),
       ct("Computations", {}, ct("ThisPeriodComputations", {}, "yes")),
-      filesCT600A ? ct("SupplementaryPages", {}, ct("CT600A", {}, "yes")) : undefined,
+      filesCT600A || filesCT600J
+        ? ct(
+            "SupplementaryPages",
+            {},
+            filesCT600A ? ct("CT600A", {}, "yes") : undefined,
+            filesCT600J ? ct("CT600J", {}, "yes") : undefined,
+          )
+        : undefined,
     ),
     ct("Turnover", {}, ct("Total", {}, pounds(comp.turnover))),
     ct(
@@ -339,6 +348,7 @@ export function buildCT600(
       ct("Status", {}, "Director"),
     ),
     filesCT600A ? buildCT600A(input, comp) : undefined,
+    filesCT600J ? buildCT600J(input) : undefined,
     ct(
       "AttachedFiles",
       {},
@@ -366,6 +376,22 @@ export function buildCT600(
             )
           : undefined,
       ),
+    ),
+  );
+}
+
+/** CT600J (TaxAvoidanceSchemes, XSD type CTJ), one row per SRN or PRN. */
+function buildCT600J(input: ReturnInput): XmlElement {
+  return ct(
+    "TaxAvoidanceSchemes",
+    {},
+    ...input.avoidanceSchemes!.map((scheme) =>
+      ct(
+        "AvoidanceSchemes",
+        {},
+        ct("ReferenceNumber", {}, scheme.referenceNumber.trim()),
+        ct("AccountingPeriod", {}, scheme.accountingPeriodEnd.trim()),
+      )
     ),
   );
 }

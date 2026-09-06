@@ -44,6 +44,11 @@ why someone will check them against the archive.
   10 Feb 2017, covering the era when HMRC's free filing was a
   downloadable PDF and the online service was new:
   `web.archive.org/web/20170210210949/https://www.gov.uk/guidance/corporation-tax-use-hmrcs-free-filing-software`
+- **[CT600J]** HMRC's current guidance, “Completing the CT600J page for
+  disclosure of tax avoidance schemes”:
+  `gov.uk/guidance/supplementary-pages-ct600j-disclosure-of-tax-avoidance-schemes`
+  — defines the SRN and PRN cases, the repeat-reporting rule and the earliest
+  expected-advantage accounting-period date.
 
 ## What CATO was
 
@@ -181,8 +186,16 @@ product.
 | CT600A close-company loans to participators [MAP] | The CT600A schedule: the s455 charge at 33.75%, relief for repayments within nine months and a day, and the later-repayment case named rather than silently dropped — the same boundary CATO drew, which refused anyone needing to "claim a repayment of a loan to a participator … more than 9 months after the end of the accounting period" [ELIG] |
 | Trading loss carry-back (the captured flow has previous-against-current and current-against-previous pages) [MAP] | s37 claims: the loss against this period's other income, and the remainder carried back to the previous period, with the repayment estimated at that period's own rates |
 | Charitable donations relief and grassroots sports relief [MAP] | Qualifying donations at box 305, with the £2,500 direct-grassroots cap and the rule that donations cannot create a loss |
+| CT600J disclosure of tax-avoidance references [ELIG] | A gated 1–10-row CT600J for either an eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), with the earliest expected-advantage accounting-period end. CTY states that it does not decide reportability [CT600J] |
 
 **Still refused, and named as such:**
+
+- **CT600J in a long period of account.** The long period creates two
+  Corporation Tax returns, while HMRC's SRN and PRN duties attach to the
+  relevant accounting periods. CTY's whole-period input cannot say whether a
+  reference belongs on the first return, the second, or both, so it refuses
+  instead of silently copying or guessing. Ordinary single-return CT600J is
+  supported [CT600J; `decisions.md` D8].
 
 - **Property income** — and this one turned out not to be the gap it
   looked like. CATO did have property pages: `income-from-property` and

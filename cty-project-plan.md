@@ -14,7 +14,7 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - Micro-entities reporting under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
 - Single trade, 12-month accounting period (plus the long-first-period case as a stretch goal, since nearly every new company hits it)
 - Core CT600 (version 3) boxes: trading profits, capital allowances (AIA / main pool WDA), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
-- **The CATO-parity cases** (added per `decisions.md` D3/D5): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), qualifying charitable and grassroots sport donations, and gross UK property income up to £5,200 with expenses no greater than income alongside the trade
+- **The CATO-parity cases** (added per `decisions.md` D3/D5/D8): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), qualifying charitable and grassroots sport donations, gross UK property income up to £5,200 with expenses no greater than income alongside the trade, and CT600J disclosure of 1–10 eight-digit Scheme Reference Numbers (SRNs) or Promoter Reference Numbers (PRNs)
 - iXBRL micro-entity accounts (full members' set: P&L, balance sheet, minimal notes) and iXBRL computations
 - Submission to HMRC live endpoint, with Test-in-Live rehearsal
 
@@ -22,6 +22,7 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
 - **Property income beyond CATO's own line** (added per `decisions.md` D5): a company whose only activity is letting is out of scope permanently, as are property losses, overseas property and non-resident landlords. The in-scope case is implemented as specified in `plan-property-income.md` §8
 - Loans to participators in a long (>12 month) period of account — the loans would need allocating between the two returns
+- CT600J in a long (>12 month) period of account — the whole-period rows do not establish which of the two returns each reference belongs on; CTY refuses instead of duplicating or inferring an allocation
 - Special-rate-pool (6%) assets — integral features turn up even in micro companies and AIA doesn't always cover history; refuse rather than compute wrongly
 - Amended returns — v1 files originals only; refuse with a message pointing at HMRC's amendment routes
 - ~~Companies House filing~~ **Pulled into scope as v1.1** — one data entry, two filings; re-keying the same accounts into WebFiling is the chore CATO existed to kill. Ships after the HMRC path is proven live. Full plan: `plan-v1.1-companies-house.md` (route decision: CH's package-accounts service, not the legacy XML Gateway — the user files a software-prepared iXBRL package with credentials they already have; no presenter account, no CH transport in the app until CH's API opens to software)
@@ -70,6 +71,7 @@ The canonical input document — one versioned JSON schema that drives the guide
 - **Expenses, by CATO's categories** — each category asks for the total *and* the disallowable portion (this per-category split is what makes the tax add-backs computable rather than a question the user can't answer): cost of sales / raw materials; staff costs (wages, employer NIC, pensions, subcontractors); premises costs (rent, rates, utilities, insurance); repairs and maintenance; general administrative expenses; motor and travel; advertising and promotion; legal and professional fees; bank charges and interest payable; depreciation and losses on disposal (disallowable by definition — added back automatically); other expenses
 - **Capital allowances:** main pool written-down value brought forward; additions qualifying for AIA; disposals
 - **Losses:** trading losses brought forward
+- **CT600J (optional, schema v6):** 1–10 rows, each preserving an eight-digit SRN or PRN as text and the real ISO last day of the earliest accounting period in which the expected advantage arises. The UI is gated and explicitly says CTY does not determine reportability
 - **Balance sheet:** fixed assets; debtors; cash at bank and in hand; creditors due within one year; creditors due after one year; called-up share capital; profit and loss reserve — current year, with prior-year comparatives (absent for a first year)
 
 The input categories aggregate onto the FRS 105 statutory P&L lines (turnover / other income / raw materials & consumables / staff costs / depreciation & write-offs / other charges / tax) — the user answers in bookkeeping terms, the statutory format falls out.

@@ -555,6 +555,40 @@ export function validate(input: ReturnInput): Finding[] {
     }
   }
 
+  // --- Disclosure of tax avoidance schemes (CT600J) ---
+  const avoidanceSchemes = input.avoidanceSchemes;
+  if (avoidanceSchemes !== undefined) {
+    if (avoidanceSchemes.length < 1 || avoidanceSchemes.length > 10) {
+      err(
+        "avoidanceSchemes",
+        "CT600J must contain between 1 and 10 reference rows. Use form AAG4 for any scheme reference numbers that do not fit on the return.",
+      );
+    }
+    for (const [index, scheme] of avoidanceSchemes.entries()) {
+      const row = index + 1;
+      if (!/^\d{8}$/.test(scheme.referenceNumber.trim())) {
+        err(
+          `avoidanceSchemes.${index}.referenceNumber`,
+          `CT600J row ${row}: the scheme or promoter reference number must be exactly 8 digits.`,
+        );
+      }
+      try {
+        parseISO(scheme.accountingPeriodEnd.trim());
+      } catch {
+        err(
+          `avoidanceSchemes.${index}.accountingPeriodEnd`,
+          `CT600J row ${row}: enter the last day of the earliest accounting period in which the expected advantage arises as a real date (YYYY-MM-DD).`,
+        );
+      }
+    }
+    if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
+      err(
+        "avoidanceSchemes",
+        "CT600J for a period of account longer than 12 months needs a separate disclosure decision for each of the two Corporation Tax returns. These whole-period rows do not say which return or returns they belong on, so CTY will not duplicate or allocate them. File through other software or speak to an accountant.",
+      );
+    }
+  }
+
   // Balance-sheet lines that can never be negative (the reserve can).
   const columns: [string, typeof bs][] = [["", bs]];
   if (input.balanceSheet.prior) columns.push([" (previous year)", input.balanceSheet.prior]);

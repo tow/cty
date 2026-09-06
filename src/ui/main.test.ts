@@ -176,6 +176,24 @@ describe("the parity form sections", () => {
     expect(bodyText()).toContain("Amount owed");
   });
 
+  it("keeps CT600J gated, explains the limit, and adds repeatable rows", () => {
+    goToStep("Allowances & losses");
+    expect(bodyText()).toContain("CTY does not determine whether an arrangement is reportable");
+    expect(bodyText()).not.toContain("Eight-digit SRN or PRN");
+    tickCheckbox("The company has an SRN or PRN to report");
+    expect(bodyText()).toContain("Eight-digit SRN or PRN");
+    expect(bodyText()).toContain("up to 10 rows");
+    expect(document.querySelectorAll('input[maxlength="8"]').length).toBe(1);
+    clickButton("Add another reference");
+    expect(document.querySelectorAll('input[maxlength="8"]').length).toBe(2);
+    for (let index = 2; index < 10; index++) clickButton("Add another reference");
+    expect(document.querySelectorAll('input[maxlength="8"]').length).toBe(10);
+    const maximum = [...document.querySelectorAll("button")].find((button) =>
+      button.textContent!.includes("Maximum 10 references")
+    ) as HTMLButtonElement;
+    expect(maximum.disabled).toBe(true);
+  });
+
   it("asks about disposals of zero-emission cars relieved in full and refuses them inline", () => {
     goToStep("Allowances & losses");
     const label = "disposed of a zero-emission car that previously received";

@@ -57,7 +57,8 @@ Its required breadth is driven by filing behaviour:
   the one-accounts/two-returns attachment topology);
 - every supported relief and schedule both absent and present, alone and in
   pairwise combinations: brought-forward losses, same-period relief,
-  carry-back, each donation class, capital allowances and CT600A loans;
+  carry-back, each donation class, capital allowances, CT600A loans and
+  CT600J avoidance-reference rows;
 - pence and date boundaries that have caused defects: fractional parts in
   {0, 1, 49, 50, 51, 99}, month ends, 31sts, leap days, either side of
   1 April, apportionments near x.5, and the nine-month repayment boundary
@@ -78,8 +79,8 @@ Replace that single random run with one explicitly counted universe and two
 ways of exercising it:
 
 1. **The submission-structure universe.** Complete IRenvelope normalization now
-   identifies 159,178 distinct individual submission structures. The separate
-   638,032 source-state assignments generate 840,832 duplicate-inclusive
+   identifies 595,642 distinct individual submission structures. The separate
+   1,943,728 source-state assignments generate 2,146,528 duplicate-inclusive
    documents and must not be used as the external-oracle denominator. The
    definitions and rerun method are in
    [`filing-universe-methodology.md`](filing-universe-methodology.md).
@@ -118,9 +119,9 @@ IRMARK_ORACLE=<python-with-lxml> npx vitest run src/docs/corpus.test.ts`.
 **Resolved 1 September 2026.** Accepted structures and value branches were
 added, the invalid sub-pound CT600A path now refuses, and valid cases outside
 the v1 product are retained in a named refusal certificate instead of being
-called illegal. The source model has 638,032 assignments; the exhaustive
-individual submission-structure denominator is 159,178. The details below
-remain as the audit trail.
+called illegal. Extended for CT600J on 6 September 2026, the source model has
+1,943,728 assignments and the exhaustive individual submission-structure
+denominator is 595,642. The details below remain as the audit trail.
 
 The structural count uses reviewed observational equivalences, not silent
 omission. Donation categories share one structural cell because every emitted
@@ -180,7 +181,10 @@ it is awkward to generate.
   dimension.** HMRC's XSD permits unbounded A10/A25 rows. Declare and prove the
   emitter/oracle equivalence used by the structural universe (normally
   zero/one/many, with two as the canonical many witness), or impose and justify
-  an application-level maximum. Report that quotient explicitly.
+  an application-level maximum. CT600J is bounded at ten rows and separately
+  retains absence, one, canonical-many and the ten-row boundary, with counts
+  three through nine declared as homogeneous-row repetitions. Report both
+  quotients explicitly.
 
 #### Valid v1 product refusals — reviewed
 
@@ -198,14 +202,34 @@ it is awkward to generate.
 The accepted filing denominator excludes these only because the product scope
 does. Each needs a stable refusal witness and public-scope wording: property
 businesses beyond D5's eventual narrow line, multiple trades, chargeable gains,
-R&D and the other supplementary-page regimes, groups beyond an associated-
+R&D and the supplementary-page regimes other than CT600A/CT600J, groups beyond an associated-
 company count, special-rate-pool assets, amended returns, FRS 102 companies and
 charities. The refusal certificate must list every class with its decision and
 witness; it is separate from the accepted-return denominator.
 
 Gate met: every item above is either represented by accepted witnesses or
-appears in the reviewed refusal certificate. The combined certificate reports
-33 obligations and zero unknown obligations.
+appears in the reviewed refusal certificate. After the CT600J extension, the
+combined certificate reports 38 obligations and zero unknown obligations.
+
+---
+
+## Completed CT600J work (2026-09-06)
+
+### 12. Add disclosure of tax avoidance schemes without deciding reportability
+
+**[built]** Schema v6 adds an optional one-to-ten-row CT600J input. Each row
+preserves the eight-digit SRN or PRN and a real ISO date for the last day of
+the earliest accounting period in which the expected advantage arises. The
+gated UI and help state that CTY does not determine whether an arrangement is
+reportable. The generator emits box 65, box 140 and the repeatable
+`TaxAvoidanceSchemes/AvoidanceSchemes` rows together; XSD and Schematron tests
+include negative controls.
+
+A whole-period CT600J input is refused for a long period of account because it
+cannot identify whether each reference belongs on the first CT return, the
+second, or both. The long-period splitter strips the rows as a second guard,
+so it cannot silently duplicate or invent the mapping. Decision: `decisions.md`
+D8.
 
 ---
 

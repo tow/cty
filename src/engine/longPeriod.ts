@@ -168,9 +168,14 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
         }
       : {};
 
-  // Loans to participators are refused for long periods (refusals.ts);
-  // stripped here so a mid-edit state never computes s455 in both parts.
-  const { participatorLoans: _stripped, ...base } = input;
+  // Loans to participators and CT600J are refused for long periods
+  // (refusals.ts). Strip both here too: callers of this pure splitter must
+  // never silently copy one whole-period disclosure into both CT returns.
+  const {
+    participatorLoans: _strippedLoans,
+    avoidanceSchemes: _strippedAvoidanceSchemes,
+    ...base
+  } = input;
   const partInput = (idx: 0 | 1, dates: { start: string; end: string }): ReturnInput => ({
     ...base,
     ...donationsFor(idx),

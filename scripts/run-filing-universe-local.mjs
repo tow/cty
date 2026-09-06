@@ -61,7 +61,7 @@ run(
 
 if (!resume || !existsSync(manifestPath)) {
   run(
-    "Building canonical 159,178-shape manifest",
+    "Building canonical submission-shape manifest",
     "scripts/build-filing-universe-manifest.mjs",
     ["--output", manifestPath],
   );

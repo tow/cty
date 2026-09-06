@@ -45,53 +45,50 @@ The filing work now has separately counted source, package and submission
 models. Their definitions and executable methodology are in
 [`filing-universe-methodology.md`](filing-universe-methodology.md):
 
-- the symbolic source-state model contains **638,032 legal assignments**;
+- the symbolic source-state model contains **1,943,728 legal assignments**;
   this inventories input/computation interactions and is not a document count;
-- materialising those assignments produces **840,832 document instances**, with
+- materialising those assignments produces **2,146,528 document instances**, with
   duplicates;
-- the old case-level observer finds **309,526 ordered one- or two-document
+- the old case-level observer finds **745,990 ordered one- or two-document
   package shapes**; this is a long-period assembly diagnostic, not an
   individual-submission denominator;
-- complete IRenvelope normalization finds **159,178 distinct individual
-  submission structures**: 145,488 ordinary, 7,286 long first-return and 6,404
+- complete IRenvelope normalization finds **595,642 distinct individual
+  submission structures**: 581,952 ordinary, 7,286 long first-return and 6,404
   long second-return structures;
 - six deterministic pence profiles over the individual submission structures
-  give **955,068 valued document witnesses**. This remains non-exhaustive over
+  give **3,573,852 valued document witnesses**. This remains non-exhaustive over
   values; named money/date boundaries and seeded exploration are separate.
 
 The committed measurement is `src/testing/filing-universe-report.json` and is
-marked `modelStatus: audited`. Its 33-entry audit certificate separates eight
-accepted structural obligations, eleven accepted value-boundary obligations
-and fourteen explicit refusals, with zero unknown obligations. The audit adds
-independent repayment-bank state, carry-back result relations and CT600A full,
-mixed and repeated-row shapes; the value ledger covers capital-pool and donation
-category/cap comparisons without duplicating an already represented output
-signature.
+marked `modelStatus: audited`. Its 38-entry audit certificate separates ten
+accepted structural obligations, twelve accepted value-boundary obligations
+and sixteen explicit refusals, with zero unknown obligations. Alongside the
+previous repayment-bank, carry-back and CT600A work, it includes CT600J
+absence/one/many/maximum states, the SRN/PRN semantics, the linked box chain,
+invalid inputs and the long-period refusal.
 
 `npm run filing:universe:check` recomputes every count and detects drift. Its
-enumeration is now streaming and its retained structure keys are compact
-SHA-256 identifiers: the complete local analysis finishes in about 127 seconds
-without the hosted runner's former 2 GiB heap failure. `npm run
-filing:manifest` produces a 21 MB workflow artifact in about 109 seconds,
-containing exactly one deterministic source-state/part witness for each of the
-159,178 submission structures.
+enumeration is streaming and its retained structure keys are compact SHA-256
+identifiers, avoiding the hosted runner's former 2 GiB heap failure. `npm run
+filing:manifest` contains exactly one deterministic source-state/part witness
+for each of the 595,642 submission structures. The pre-CT600J runtime and size
+measurements are not reused as estimates for the larger universe.
 
-The external-oracle runner now consumes that manifest rather than emitting
-840,832 duplicate-inclusive documents. `npm run filing:oracles:local` processes
+The external-oracle runner consumes that manifest rather than emitting
+2,146,528 duplicate-inclusive documents. `npm run filing:oracles:local` processes
 64 resumable, disjoint local batches through XSD, independent IRmark and
-Schematron; a final aggregation step gates on `159178/159178`. Successful batch
-documents are removed to keep scratch use near one batch (about 177 MB in the
-measured case), while failures retain their documents and identities. A
-representative 2,488-document batch completes locally in about 172 seconds.
+Schematron; a final aggregation step gates on `595642/595642`. Successful batch
+documents are removed to keep scratch use near one batch, while failures retain
+their documents and identities. The prior batch-size, scratch-space and runtime
+measurements belong to the pre-CT600J universe and must be re-benchmarked.
 The GitHub workflow has no automatic trigger and remains only as a deliberate
-manual fallback. The first complete local pass finished on 5 September 2026:
-all 159,178 canonical submission shapes passed XSD, independent IRmark and
-Schematron across 64 batches, with zero failures. The validated filing baseline
-is commit `183c8ee`; the commits made during the run changed only release
-version/signing configuration, not filing logic or the corpus. The generated
-certificate is `src/testing/filing-universe-validation.json`. Permanent
-regression capture, Schematron fired-context classification and the
-955,068-document valued layer remain open.
+manual fallback. The complete local pass on 5 September 2026 covered the prior
+159,178-shape, pre-CT600J universe at commit `183c8ee`. Its generated certificate
+remains in `src/testing/filing-universe-validation.json` as history and is not a
+certificate for the new 595,642-shape baseline. It must not be rewritten until
+a complete new local oracle run passes. Permanent regression capture,
+Schematron fired-context classification, the new full oracle pass and the
+3,573,852-document valued layer remain open.
 
 ## 1. Final state
 
@@ -99,9 +96,9 @@ The filing corpus has one universe with two layers, plus permanent regressions:
 
 1. **Filing submission-structure universe:** one canonical document for every
    complete normalized CT600 IRenvelope structure. The audited model currently
-   counts 159,178 individual submission structures; its target is 100% through
+   counts 595,642 individual submission structures; its target is 100% through
    XSD, Schematron and IRmark.
-2. **Source-state obligation model:** 638,032 legal symbolic assignments used
+2. **Source-state obligation model:** 1,943,728 legal symbolic assignments used
    to inventory input, refusal and computation interactions. It is decoupled
    from the external document-oracle denominator.
 3. **Filing valued layer:** concrete amounts and dates over each submission
@@ -150,8 +147,8 @@ Run these jobs in parallel:
 - the existing Rust and application builds.
 
 No PR job receives a rotating seed. Re-running a commit runs the same case IDs.
-All 638,032 source assignments can be materialised and observed locally in
-roughly two minutes. The external-oracle target is the canonical 159,178
+All 1,943,728 source assignments can be materialised and observed locally.
+The external-oracle target is the canonical 595,642
 individual submission structures, run as explicitly batched local work. Full
 external-oracle exhaustiveness is therefore a local release gate rather than a
 PR job. Once audited, the PR subset must publish `tested / N_submission`;
@@ -422,9 +419,9 @@ For iXBRL:
     asserts `uncovered: []`; the filing certificate reports the exact complete-
     combination denominator and every oracle run reports its numerator.
 
-The current audited source model produces 638,032 assignments / 840,832
+The current audited source model produces 1,943,728 assignments / 2,146,528
 duplicate-inclusive document instances, while the submission model contains
-159,178 individual structures. A factor, constraint or emitter change must regenerate the report
+595,642 individual structures. A factor, constraint or emitter change must regenerate the report
 and explain the count diff. The iXBRL analysis has established
 `N_ixbrl = 4 inputs / 9 documents` for
 the current code. The iXBRL set may be minimized only by packing independent
@@ -569,7 +566,7 @@ and deleting its fix makes the suite fail.
 - Extend the Schematron batch report and classify reachable/out-of-scope rules.
 - Add batch XSD, IRmark and Schematron validation plus coverage gates.
 - Select and persist one canonical source witness per individual submission
-  structure, then benchmark and shard all 159,178 documents.
+  structure, then benchmark and shard all 595,642 documents.
 - If it cannot meet the PR ceiling, create a deterministic PR subset and report
   both its exact `tested / N_submission` structure coverage and its obligation
   coverage; run the full universe as a release/scheduled gate.

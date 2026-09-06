@@ -41,7 +41,11 @@ inspect, keep, and own.
   the period's other income and carried back to last year's profits (which
   produces a repayment); money a director or shareholder owed the company at
   the year end is charged and relieved properly on the CT600A; charitable
-  and grassroots sport donations are relieved with their real limits.
+  and grassroots sport donations are relieved with their real limits; and an
+  eight-digit Scheme Reference Number (SRN) or Promoter Reference Number
+  (PRN) can be disclosed on CT600J with its earliest expected-advantage
+  accounting-period end. CTY does not decide whether an arrangement is
+  reportable.
 - **You review exactly what HMRC will receive**: every CT600 box by number,
   plus the generated accounts and computations documents, before anything is
   sent.
@@ -104,10 +108,12 @@ and an honest comparison with CATO, are in `cty-project-plan.md` and
 `cato-comparison.md`.
 
 For v1, “outside” also includes multiple trades, chargeable gains, R&D or
-other supplementary-page regimes, group relief, special-rate-pool assets and
-amended returns. A long period can be filed only when it has neither a
-carry-back claim nor loans to participators, because both require figures to
-be allocated between its two Corporation Tax accounting periods. CT600A Part
+supplementary-page regimes other than CT600A and CT600J, group relief,
+special-rate-pool assets and amended returns. A long period can be filed only
+when it has neither a
+carry-back claim, loans to participators nor CT600J references, because those
+need separate decisions or figures for its two Corporation Tax accounting
+periods. CTY does not silently copy CT600J rows between the returns. CT600A Part
 3 relief for a repayment from an earlier return is a separate claim and is
 not prepared by CTY. These are valid tax cases, not invalid ones; the app
 identifies them as product limits instead of implying that the tax treatment

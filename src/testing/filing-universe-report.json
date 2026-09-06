@@ -1,13 +1,13 @@
 {
-  "version": 3,
+  "version": 4,
   "scope": "CT600 IRenvelope submission structure; attached iXBRL has its own exhaustive universe",
   "modelStatus": "audited",
   "sourceStateModel": {
     "meaning": "Legal assignments in the symbolic input/computation factor model; not distinct documents",
-    "assignments": 638032,
-    "ordinaryAssignments": 435232,
+    "assignments": 1943728,
+    "ordinaryAssignments": 1740928,
     "longAssignments": 202800,
-    "generatedDocumentInstances": 840832,
+    "generatedDocumentInstances": 2146528,
     "countProof": {
       "ordinary": {
         "periodTopologies": 4,
@@ -17,11 +17,12 @@
         "zeroTurnoverNilCapitalConfigurations": 2,
         "calculationCapitalTurnoverStates": 938,
         "loanStates": 29,
+        "avoidanceSchemeStates": 4,
         "repaymentBankStates": 2,
         "associatedCompanyStates": 2,
-        "structuralCases": 435232,
+        "structuralCases": 1740928,
         "documentsPerCase": 1,
-        "documents": 435232
+        "documents": 1740928
       },
       "long": {
         "periodTopologies": 3,
@@ -31,122 +32,129 @@
         "zeroTurnoverNilCapitalConfigurations": 4,
         "calculationCapitalTurnoverStates": 16900,
         "loanStates": 1,
+        "avoidanceSchemeStates": 1,
         "repaymentBankStates": 2,
         "associatedCompanyStates": 2,
         "structuralCases": 202800,
         "documentsPerCase": 2,
         "documents": 405600
       },
-      "structuralCases": 638032,
-      "documents": 840832
+      "structuralCases": 1943728,
+      "documents": 2146528
     },
     "dimensionCounts": {
       "period": {
-        "short-one-fy": 108808,
-        "short-two-fy": 108808,
-        "ordinary-one-fy": 108808,
-        "ordinary-two-fy": 108808,
+        "short-one-fy": 435232,
+        "short-two-fy": 435232,
+        "ordinary-one-fy": 435232,
+        "ordinary-two-fy": 435232,
         "long-one-one-fy": 67600,
         "long-two-one-fy": 67600,
         "long-two-two-fy": 67600
       },
       "turnover": {
-        "zero": 163984,
-        "positive": 474048
+        "zero": 517552,
+        "positive": 1426176
       },
       "profitPath": {
-        "nil": 7696,
-        "loss-unclaimed": 13440,
-        "loss-unclaimed-with-other-income": 121728,
-        "loss-same-period": 13440,
-        "loss-same-period-partial": 121728,
-        "loss-carry-back": 11136,
-        "loss-carry-back-no-current-profits": 11136,
-        "loss-carry-back-prior-smaller": 11136,
-        "loss-carry-back-prior-equal": 11136,
-        "loss-carry-back-no-relief": 11136,
-        "profit-trade-only": 60864,
-        "profit-mixed-income": 60864,
-        "profit-brought-forward-against-trade": 60864,
-        "profit-brought-forward-against-other-income": 60864,
-        "profit-brought-forward-against-trade-and-other-income": 60864
+        "nil": 27184,
+        "loss-unclaimed": 46848,
+        "loss-unclaimed-with-other-income": 355584,
+        "loss-same-period": 46848,
+        "loss-same-period-partial": 355584,
+        "loss-carry-back": 44544,
+        "loss-carry-back-no-current-profits": 44544,
+        "loss-carry-back-prior-smaller": 44544,
+        "loss-carry-back-prior-equal": 44544,
+        "loss-carry-back-no-relief": 44544,
+        "profit-trade-only": 177792,
+        "profit-mixed-income": 177792,
+        "profit-brought-forward-against-trade": 177792,
+        "profit-brought-forward-against-other-income": 177792,
+        "profit-brought-forward-against-trade-and-other-income": 177792
       },
       "rateBand": {
-        "none": 150736,
-        "small": 162432,
-        "marginal": 162432,
-        "main": 162432
+        "none": 554416,
+        "small": 463104,
+        "marginal": 463104,
+        "main": 463104
       },
       "donationRelief": {
-        "absent": 271696,
-        "exact": 122688,
-        "partial": 243648
+        "absent": 976048,
+        "exact": 273024,
+        "partial": 694656
       },
       "donations": {
-        "absent": 271696,
-        "single": 200448,
+        "absent": 976048,
+        "single": 801792,
         "both": 41472,
         "first": 62208,
         "second": 62208
       },
       "pool": {
-        "none": 179036,
-        "balancing-single": 145232,
-        "wda": 178560,
+        "none": 614732,
+        "balancing-single": 580928,
+        "wda": 612864,
         "balancing-first": 33804,
         "balancing-second": 33804,
         "balancing-both": 33804,
         "wda-second": 33792
       },
       "aia": {
-        "absent": 268816,
-        "single": 217152,
+        "absent": 923056,
+        "single": 868608,
         "first": 50688,
         "second": 50688,
         "both": 50688
       },
       "zeroEmissionCar": {
-        "absent": 268816,
-        "single": 217152,
+        "absent": 923056,
+        "single": 868608,
         "first": 50688,
         "second": 50688,
         "both": 50688
       },
       "loans": {
-        "absent": 217808,
-        "earlier-only": 30016,
-        "current-one": 30016,
-        "current-many": 30016,
-        "repaid-within-window": 30016,
-        "repaid-outside-window": 30016,
-        "released-within-window": 30016,
-        "mixed-relief": 30016,
-        "current-and-earlier": 30016,
-        "repaid-within-window-full": 30016,
-        "repaid-within-window-aggregated": 30016,
-        "released-within-window-full": 30016,
-        "mixed-relief-full": 30016,
-        "released-within-window-many": 30016,
-        "current-many-same-name": 30016
+        "absent": 262832,
+        "earlier-only": 120064,
+        "current-one": 120064,
+        "current-many": 120064,
+        "repaid-within-window": 120064,
+        "repaid-outside-window": 120064,
+        "released-within-window": 120064,
+        "mixed-relief": 120064,
+        "current-and-earlier": 120064,
+        "repaid-within-window-full": 120064,
+        "repaid-within-window-aggregated": 120064,
+        "released-within-window-full": 120064,
+        "mixed-relief-full": 120064,
+        "released-within-window-many": 120064,
+        "current-many-same-name": 120064
       },
       "loansBeforeEnd": {
-        "no": 427920,
-        "yes": 210112
+        "no": 1103280,
+        "yes": 840448
+      },
+      "avoidanceSchemes": {
+        "absent": 638032,
+        "one": 435232,
+        "many": 435232,
+        "maximum": 435232
       },
       "repaymentBank": {
-        "absent": 319016,
-        "present": 319016
+        "absent": 971864,
+        "present": 971864
       },
       "associatedCompanies": {
-        "zero": 319016,
-        "positive": 319016
+        "zero": 971864,
+        "positive": 971864
       }
     }
   },
   "submissionStructureModel": {
     "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
-    "individualShapes": 159178,
-    "ordinaryShapes": 145488,
+    "individualShapes": 595642,
+    "ordinaryShapes": 581952,
     "longShapes": 13690,
     "longFirstShapes": 7286,
     "longSecondShapes": 6404,
@@ -174,12 +182,12 @@
   },
   "packageStructureDiagnostic": {
     "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
-    "shapes": 309526,
+    "shapes": 745990,
     "largestSourceAssignmentEquivalenceClass": 18
   },
   "mappedBoxOnlyDiagnostic": {
     "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
-    "shapes": 154436
+    "shapes": 590900
   },
   "valuedLayer": {
     "penceProfiles": [
@@ -191,22 +199,46 @@
       99
     ],
     "exhaustiveOverValues": false,
-    "submissionShapeProfileWitnesses": 955068,
-    "sourceAssignmentProfileInputs": 3828192,
-    "sourceAssignmentProfileDocumentInstances": 5044992
+    "submissionShapeProfileWitnesses": 3573852,
+    "sourceAssignmentProfileInputs": 11662368,
+    "sourceAssignmentProfileDocumentInstances": 12879168
   },
-  "rowMultiplicityEquivalence": {
-    "classes": [
-      "zero",
-      "one",
-      "many"
-    ],
-    "canonicalManyCount": 2,
-    "appliesTo": [
-      "part-1-loans",
-      "part-2-repayments",
-      "part-2-releases"
-    ]
+  "rowMultiplicityEquivalences": {
+    "ct600a": {
+      "classes": [
+        "zero",
+        "one",
+        "many"
+      ],
+      "canonicalManyCount": 2,
+      "appliesTo": [
+        "part-1-loans",
+        "part-2-repayments",
+        "part-2-releases"
+      ]
+    },
+    "ct600j": {
+      "classes": [
+        "zero",
+        "one",
+        "many",
+        "maximum"
+      ],
+      "canonicalManyCount": 2,
+      "equivalentCounts": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "maximumCount": 10,
+      "appliesTo": [
+        "avoidance-scheme-reference-date-pairs"
+      ]
+    }
   },
   "observationalEquivalences": {
     "donationCategory": {
@@ -238,16 +270,16 @@
     }
   },
   "auditCertificate": {
-    "obligations": 33,
+    "obligations": 38,
     "byLayer": {
-      "accepted-structure": 8,
-      "accepted-value": 11,
-      "refusal": 14
+      "accepted-structure": 10,
+      "accepted-value": 12,
+      "refusal": 16
     },
     "byDisposition": {
-      "covered": 19,
-      "valid-v1-product-refusal": 12,
-      "invalid-input-refusal": 2
+      "covered": 22,
+      "valid-v1-product-refusal": 13,
+      "invalid-input-refusal": 3
     },
     "unknown": 0,
     "entries": [
@@ -378,6 +410,36 @@
         "witness": "CT600A_ROW_MULTIPLICITY_EQUIVALENCE"
       },
       {
+        "id": "ct600j.srn-and-prn-semantics",
+        "layer": "accepted-value",
+        "disposition": "covered",
+        "witness": "ct600j.test.ts plus current HMRC CT600J guidance"
+      },
+      {
+        "id": "ct600j.box-65-140-schedule-chain",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "avoidanceSchemes factor and ct600j.test.ts Schematron controls"
+      },
+      {
+        "id": "ct600j.bounded-row-quotient",
+        "layer": "accepted-structure",
+        "disposition": "covered",
+        "witness": "CT600J_ROW_MULTIPLICITY_EQUIVALENCE"
+      },
+      {
+        "id": "ct600j.invalid-row-count-and-values",
+        "layer": "refusal",
+        "disposition": "invalid-input-refusal",
+        "witness": "ct600j.test.ts"
+      },
+      {
+        "id": "long-period.ct600j",
+        "layer": "refusal",
+        "disposition": "valid-v1-product-refusal",
+        "witness": "ct600j.test.ts: independent-return allocation refusal"
+      },
+      {
         "id": "long-period.carry-back",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
@@ -414,10 +476,10 @@
         "witness": "v1 scope: no gains input"
       },
       {
-        "id": "scope.r-and-d-and-supplementary-pages",
+        "id": "scope.r-and-d-and-other-supplementary-pages",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
-        "witness": "v1 scope: no supplementary-page input"
+        "witness": "v1 scope: no R&D or other supplementary-page input"
       },
       {
         "id": "scope.group-relief",

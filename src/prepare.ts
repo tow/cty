@@ -83,6 +83,14 @@ function normalize(input: ReturnInput): ReturnInput {
       // Older saved returns predate this field.
       principalActivity: (c.principalActivity ?? "").trim(),
     },
+    ...(input.avoidanceSchemes !== undefined
+      ? {
+          avoidanceSchemes: input.avoidanceSchemes.map((scheme) => ({
+            referenceNumber: scheme.referenceNumber.trim(),
+            accountingPeriodEnd: scheme.accountingPeriodEnd.trim(),
+          })),
+        }
+      : {}),
   };
 }
 

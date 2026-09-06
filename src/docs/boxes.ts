@@ -27,9 +27,11 @@ export const BOX_MAP: Record<string, [string, string]> = {
   "CompanyInformation/PeriodCovered/From": ["30", "Return period: from"],
   "CompanyInformation/PeriodCovered/To": ["35", "Return period: to"],
   "ReturnInfoSummary/EarlierPeriod": ["45", "Claim or relief affecting an earlier period"],
+  "ReturnInfoSummary/RegisteredAvoidanceScheme": ["65", "Registered tax avoidance scheme or monitored promoter reference"],
   "ReturnInfoSummary/Accounts/ThisPeriodAccounts": ["80A", "Accounts attached for this period"],
   "ReturnInfoSummary/Computations/ThisPeriodComputations": ["80B", "Computations attached for this period"],
   "ReturnInfoSummary/SupplementaryPages/CT600A": ["95", "Supplementary page CT600A attached"],
+  "ReturnInfoSummary/SupplementaryPages/CT600J": ["140", "Supplementary page CT600J attached"],
   "Turnover/Total": ["145", "Total turnover from trade"],
   "CompanyTaxCalculation/Income/Trading/Profits": ["155", "Trading profits"],
   "CompanyTaxCalculation/Income/Trading/LossesBroughtForward": ["160", "Trading losses brought forward set against trading profits"],
@@ -89,6 +91,8 @@ export const BOX_MAP: Record<string, [string, string]> = {
   "LoansByCloseCompanies/ReliefEarlierThan/ReliefDue": ["A45", "CT600A: relief due"],
   "LoansByCloseCompanies/TotalLoansOutstanding": ["A75", "CT600A: total loans outstanding at the period end"],
   "LoansByCloseCompanies/TaxPayable": ["A80", "CT600A: tax payable (to box 480)"],
+  "TaxAvoidanceSchemes/AvoidanceSchemes/ReferenceNumber": ["J5–J50", "CT600J: scheme or promoter reference number"],
+  "TaxAvoidanceSchemes/AvoidanceSchemes/AccountingPeriod": ["J5A–J50A", "CT600J: earliest accounting-period end for expected advantage"],
 };
 
 function stripPrefix(name: string): string {

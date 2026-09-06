@@ -163,6 +163,7 @@ function stepOfField(field: string): number {
     field.startsWith("capitalAllowances") ||
     field.startsWith("losses") ||
     field.startsWith("participatorLoans") ||
+    field.startsWith("avoidanceSchemes") ||
     field.startsWith("repayment")
   ) {
     return 2;
@@ -693,6 +694,7 @@ function renderAllowances(): HTMLElement {
     renderCars(),
     renderLosses(),
     renderParticipatorLoans(),
+    renderAvoidanceSchemes(),
   );
 }
 
@@ -928,6 +930,94 @@ function renderParticipatorLoans(): HTMLElement {
     render();
   });
   card.append(addRepayment, fieldErrorSlot("participatorLoans"));
+  return card;
+}
+
+/**
+ * CT600J — disclosure of tax avoidance scheme/promoter references. Off by
+ * default and intentionally advisory: whether an arrangement is reportable
+ * is a legal/tax question that cannot be derived from the return figures.
+ */
+function renderAvoidanceSchemes(): HTMLElement {
+  const on = state.avoidanceSchemes !== undefined;
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Tax avoidance arrangements (CT600J)"),
+    h("p", { class: "muted" },
+      "CTY does not determine whether an arrangement is reportable. HMRC requires CT600J " +
+        "for relevant tax-avoidance arrangements where the company has an eight-digit " +
+        "Scheme Reference Number (SRN), and for relevant arrangements involving an " +
+        "eight-digit Promoter Reference Number (PRN) from a monitored promoter. Check " +
+        "HMRC's guidance or speak to an accountant if you are unsure."),
+    checkbox("has-avoidance-schemes",
+      "The company has an SRN or PRN to report on CT600J",
+      () => on,
+      (v) => {
+        if (v) {
+          state.avoidanceSchemes = [{ referenceNumber: "", accountingPeriodEnd: "" }];
+        } else {
+          delete state.avoidanceSchemes;
+        }
+      }),
+  );
+  const schemes = state.avoidanceSchemes;
+  if (!schemes) return card;
+
+  card.append(
+    h("p", { class: "muted" },
+      "Add one row for each reference. For the date, enter the last day of the earliest " +
+        "accounting period in which you currently expect an advantage from that " +
+        "arrangement to arise. HMRC allows up to 10 rows on CT600J; report any excess " +
+        "scheme references separately on form AAG4."),
+  );
+  if (stateIsLong()) {
+    card.append(h("div", { class: "finding error" },
+      "This period of account needs two Corporation Tax returns. CTY cannot tell which " +
+        "return or returns each CT600J reference belongs on, so it will not copy these rows " +
+        "to both returns or guess an allocation. File through other software or speak to an accountant."));
+  }
+
+  schemes.forEach((scheme, index) => {
+    const refKey = `avoidanceSchemes.${index}.referenceNumber`;
+    const dateKey = `avoidanceSchemes.${index}.accountingPeriodEnd`;
+    const refInput = shortInput(textInput(
+      () => scheme.referenceNumber,
+      (v) => (scheme.referenceNumber = v),
+    ));
+    refInput.inputMode = "numeric";
+    refInput.maxLength = 8;
+    const dateInput = textInput(
+      () => scheme.accountingPeriodEnd,
+      (v) => (scheme.accountingPeriodEnd = v),
+      "date",
+    );
+    wireTouch(refInput, refKey);
+    wireTouch(dateInput, dateKey);
+    const remove = h("button", { class: "secondary" }, "Remove");
+    remove.addEventListener("click", () => {
+      schemes.splice(index, 1);
+      touched.add("avoidanceSchemes");
+      render();
+    });
+    card.append(
+      h("div", { class: "walk-row" },
+        h("div", {}, h("label", {}, "Eight-digit SRN or PRN", refInput), fieldErrorSlot(refKey)),
+        h("div", {}, h("label", {}, "Earliest advantage accounting-period end", dateInput), fieldErrorSlot(dateKey)),
+        remove,
+      ),
+    );
+  });
+
+  const add = h(
+    "button",
+    schemes.length >= 10 ? { class: "secondary", disabled: "" } : { class: "secondary" },
+    schemes.length >= 10 ? "Maximum 10 references" : "Add another reference",
+  );
+  add.addEventListener("click", () => {
+    if (schemes.length >= 10) return;
+    schemes.push({ referenceNumber: "", accountingPeriodEnd: "" });
+    render();
+  });
+  card.append(add, fieldErrorSlot("avoidanceSchemes"));
   return card;
 }
 
@@ -1548,6 +1638,8 @@ function renderHelp(): HTMLElement {
     s("Money lent to a director or shareholder",
       h("p", {}, "If a director or shareholder owed the company money at the end of the period — including an overdrawn loan account — the company owes tax on it at 33.75% (the CT600A charge). It is refunded when the loan is repaid: repayments made within nine months and a day of the period end cancel the charge in this return, and later ones are claimed separately once the relief falls due. Enter the loans on the Allowances & losses step."),
       h("p", {}, "In the accounts, this charge is treated like any other tax the company owes at the year end: it is included in the tax line, and it should appear in creditors alongside the corporation tax. The loan itself is money owed to the company, so it belongs in debtors.")),
+    s("Tax avoidance arrangements (CT600J)",
+      h("p", {}, "CTY does not decide whether an arrangement is reportable. If the company has an eight-digit Scheme Reference Number (SRN), or a Promoter Reference Number (PRN) from a monitored promoter, use the gated CT600J section on the Allowances & losses step. Enter the last day of the earliest accounting period in which an advantage is expected for each reference. Check HMRC's current CT600J guidance or speak to an accountant if you are unsure.")),
     s("Charitable and sport donations",
       h("p", {}, "Gift Aid donations to charities and CASCs reduce the profits the company pays tax on, but only down to zero — donations cannot create or increase a loss, and any excess is simply lost. Relief on grassroots sport payments made directly (rather than through a governing body) is capped at £2,500 a year.")),
     s("Problems and questions",

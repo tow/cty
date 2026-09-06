@@ -88,6 +88,9 @@ export const LOAN_STATES = [
 ] as const;
 export type LoanState = (typeof LOAN_STATES)[number];
 
+export const AVOIDANCE_SCHEME_STATES = ["absent", "one", "many", "maximum"] as const;
+export type AvoidanceSchemeState = (typeof AVOIDANCE_SCHEME_STATES)[number];
+
 export type AssociatedState = "zero" | "positive";
 export type LoansBeforeEndState = "no" | "yes";
 export type TurnoverState = "zero" | "positive";
@@ -105,6 +108,7 @@ export interface FilingStructuralSignature {
   zeroEmissionCar: TimingState;
   loans: LoanState;
   loansBeforeEnd: LoansBeforeEndState;
+  avoidanceSchemes: AvoidanceSchemeState;
   repaymentBank: RepaymentBankState;
   associatedCompanies: AssociatedState;
 }
@@ -124,6 +128,21 @@ export const CT600A_ROW_MULTIPLICITY_EQUIVALENCE = {
   classes: ["zero", "one", "many"] as const,
   canonicalManyCount: 2,
   appliesTo: ["part-1-loans", "part-2-repayments", "part-2-releases"] as const,
+};
+
+/**
+ * CT600J has a schema maximum of ten homogeneous rows and no row totals or
+ * index-dependent business rules. We retain absence, one row, a canonical
+ * repeated witness (two rows), and the ten-row boundary. Counts three to
+ * nine are equivalent repetitions of the same XSD-tested row emitter; the
+ * boundary is separately materialized and oracle-tested.
+ */
+export const CT600J_ROW_MULTIPLICITY_EQUIVALENCE = {
+  classes: ["zero", "one", "many", "maximum"] as const,
+  canonicalManyCount: 2,
+  equivalentCounts: [3, 4, 5, 6, 7, 8, 9] as const,
+  maximumCount: 10,
+  appliesTo: ["avoidance-scheme-reference-date-pairs"] as const,
 };
 
 /** Input categories that intentionally share one emitted structural cell. */
@@ -183,13 +202,18 @@ export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "ct600a.multiple-releases", layer: "accepted-structure", disposition: "covered", witness: "released-within-window-many factor" },
   { id: "ct600a.repeated-same-name-loans", layer: "accepted-structure", disposition: "covered", witness: "current-many-same-name factor" },
   { id: "ct600a.unbounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600A_ROW_MULTIPLICITY_EQUIVALENCE" },
+  { id: "ct600j.srn-and-prn-semantics", layer: "accepted-value", disposition: "covered", witness: "ct600j.test.ts plus current HMRC CT600J guidance" },
+  { id: "ct600j.box-65-140-schedule-chain", layer: "accepted-structure", disposition: "covered", witness: "avoidanceSchemes factor and ct600j.test.ts Schematron controls" },
+  { id: "ct600j.bounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600J_ROW_MULTIPLICITY_EQUIVALENCE" },
+  { id: "ct600j.invalid-row-count-and-values", layer: "refusal", disposition: "invalid-input-refusal", witness: "ct600j.test.ts" },
+  { id: "long-period.ct600j", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "ct600j.test.ts: independent-return allocation refusal" },
   { id: "long-period.carry-back", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "lossReliefAndDonations.test.ts: long period refusal" },
   { id: "long-period.ct600a", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: long-period participator loans" },
   { id: "ct600a.part-3-later-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: outside-window separate claim" },
   { id: "scope.property-business", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: trading company model" },
   { id: "scope.multiple-trades", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: single trade input" },
   { id: "scope.chargeable-gains", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: no gains input" },
-  { id: "scope.r-and-d-and-supplementary-pages", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: no supplementary-page input" },
+  { id: "scope.r-and-d-and-other-supplementary-pages", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: no R&D or other supplementary-page input" },
   { id: "scope.group-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: associated-company count only" },
   { id: "scope.special-rate-pool", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "cars.test.ts: over-50g car refusal" },
   { id: "scope.amended-return", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: original returns only" },
@@ -281,6 +305,7 @@ export function isLegalStructuralSignature(s: FilingStructuralSignature): boolea
       s.profitPath.startsWith("loss-carry-back")
       || s.loans !== "absent"
       || s.loansBeforeEnd !== "no"
+      || s.avoidanceSchemes !== "absent"
     ) return false;
     if (s.pool === "balancing-single") return false;
   } else if (
@@ -319,6 +344,7 @@ export function structuralCaseId(s: FilingStructuralSignature): string {
     `zec-${s.zeroEmissionCar}`,
     `loans-${s.loans}`,
     `loans-before-end-${s.loansBeforeEnd}`,
+    `ct600j-${s.avoidanceSchemes}`,
     `repayment-bank-${s.repaymentBank}`,
     `assoc-${s.associatedCompanies}`,
   ].join("__");
@@ -337,25 +363,28 @@ export function* iterateFilingStructuralUniverse(): Generator<FilingStructuralCa
                   for (const zeroEmissionCar of TIMING_STATES) {
                     for (const loans of LOAN_STATES) {
                       for (const loansBeforeEnd of ["no", "yes"] as const) {
-                        for (const repaymentBank of ["absent", "present"] as const) {
-                          for (const associatedCompanies of ["zero", "positive"] as const) {
-                            const signature: FilingStructuralSignature = {
-                              period,
-                              turnover,
-                              profitPath,
-                              rateBand,
-                              donationRelief,
-                              donations,
-                              pool,
-                              aia,
-                              zeroEmissionCar,
-                              loans,
-                              loansBeforeEnd,
-                              repaymentBank,
-                              associatedCompanies,
-                            };
-                            if (isLegalStructuralSignature(signature)) {
-                              yield { id: structuralCaseId(signature), signature };
+                        for (const avoidanceSchemes of AVOIDANCE_SCHEME_STATES) {
+                          for (const repaymentBank of ["absent", "present"] as const) {
+                            for (const associatedCompanies of ["zero", "positive"] as const) {
+                              const signature: FilingStructuralSignature = {
+                                period,
+                                turnover,
+                                profitPath,
+                                rateBand,
+                                donationRelief,
+                                donations,
+                                pool,
+                                aia,
+                                zeroEmissionCar,
+                                loans,
+                                loansBeforeEnd,
+                                avoidanceSchemes,
+                                repaymentBank,
+                                associatedCompanies,
+                              };
+                              if (isLegalStructuralSignature(signature)) {
+                                yield { id: structuralCaseId(signature), signature };
+                              }
                             }
                           }
                         }
@@ -454,7 +483,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     company: {
       name: "Structural Corpus Ltd",
       registrationNumber: "12345678",
@@ -563,6 +592,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
   }
 
   addLoans(input, s.loans, s.loansBeforeEnd);
+  addAvoidanceSchemes(input, s.avoidanceSchemes);
 
   // Capital allowances do not depend on turnover.  Measure them once, then
   // choose turnover to place the trading result in the requested structural
@@ -597,6 +627,15 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
   applyDonations(input, s);
   finalizeBalanceSheet(input);
   return input;
+}
+
+function addAvoidanceSchemes(input: ReturnInput, state: AvoidanceSchemeState): void {
+  const count = state === "one" ? 1 : state === "many" ? 2 : state === "maximum" ? 10 : 0;
+  if (count === 0) return;
+  input.avoidanceSchemes = Array.from({ length: count }, (_, index) => ({
+    referenceNumber: String(index + 1).padStart(8, "0"),
+    accountingPeriodEnd: input.company.periodEnd,
+  }));
 }
 
 function applyDonations(input: ReturnInput, s: FilingStructuralSignature): void {
@@ -865,7 +904,10 @@ export interface FilingUniverseReport {
   counts: Record<string, Record<string, number>>;
   boundaryProfilesPerStructure: number;
   exhaustiveStructuralCoverageTarget: "100%";
-  rowMultiplicityEquivalence: typeof CT600A_ROW_MULTIPLICITY_EQUIVALENCE;
+  rowMultiplicityEquivalences: {
+    ct600a: typeof CT600A_ROW_MULTIPLICITY_EQUIVALENCE;
+    ct600j: typeof CT600J_ROW_MULTIPLICITY_EQUIVALENCE;
+  };
   observationalEquivalences: typeof OBSERVATIONAL_EQUIVALENCES;
   auditCertificate: {
     obligations: number;
@@ -885,6 +927,7 @@ export interface FilingUniverseCountProof {
     zeroTurnoverNilCapitalConfigurations: number;
     calculationCapitalTurnoverStates: number;
     loanStates: number;
+    avoidanceSchemeStates: number;
     repaymentBankStates: 2;
     associatedCompanyStates: number;
     structuralCases: number;
@@ -899,6 +942,7 @@ export interface FilingUniverseCountProof {
     zeroTurnoverNilCapitalConfigurations: number;
     calculationCapitalTurnoverStates: number;
     loanStates: number;
+    avoidanceSchemeStates: number;
     repaymentBankStates: 2;
     associatedCompanyStates: number;
     structuralCases: number;
@@ -940,6 +984,7 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
     // Absent permits only A5=no; each of 14 present schedule shapes permits
     // both A5=no and A5=yes.
     loanStates: 1 + (14 * 2),
+    avoidanceSchemeStates: AVOIDANCE_SCHEME_STATES.length,
     repaymentBankStates: 2 as const,
     associatedCompanyStates: 2,
     structuralCases: 0,
@@ -949,6 +994,7 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   ordinary.structuralCases = ordinary.periodTopologies
     * ordinary.calculationCapitalTurnoverStates
     * ordinary.loanStates
+    * ordinary.avoidanceSchemeStates
     * ordinary.repaymentBankStates
     * ordinary.associatedCompanyStates;
   ordinary.documents = ordinary.structuralCases * ordinary.documentsPerCase;
@@ -976,6 +1022,9 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
     zeroTurnoverNilCapitalConfigurations: 4,
     calculationCapitalTurnoverStates: longCalculationCapitalTurnoverStates,
     loanStates: 1,
+    // CT600J whole-period rows are refused rather than silently copied into
+    // the two returns, so only the absent state is legal here.
+    avoidanceSchemeStates: 1,
     repaymentBankStates: 2 as const,
     associatedCompanyStates: 2,
     structuralCases: 0,
@@ -985,6 +1034,7 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   long.structuralCases = long.periodTopologies
     * long.calculationCapitalTurnoverStates
     * long.loanStates
+    * long.avoidanceSchemeStates
     * long.repaymentBankStates
     * long.associatedCompanyStates;
   long.documents = long.structuralCases * long.documentsPerCase;
@@ -1002,7 +1052,7 @@ export function filingUniverseReport(
 ): FilingUniverseReport {
   const dimensions: (keyof FilingStructuralSignature)[] = [
     "period", "turnover", "profitPath", "rateBand", "donationRelief", "donations", "pool", "aia",
-    "zeroEmissionCar", "loans", "loansBeforeEnd", "repaymentBank", "associatedCompanies",
+    "zeroEmissionCar", "loans", "loansBeforeEnd", "avoidanceSchemes", "repaymentBank", "associatedCompanies",
   ];
   const counts: Record<string, Record<string, number>> = {};
   for (const dimension of dimensions) counts[dimension] = {};
@@ -1035,7 +1085,10 @@ export function filingUniverseReport(
     counts,
     boundaryProfilesPerStructure: PENCE_PROFILES.length,
     exhaustiveStructuralCoverageTarget: "100%",
-    rowMultiplicityEquivalence: CT600A_ROW_MULTIPLICITY_EQUIVALENCE,
+    rowMultiplicityEquivalences: {
+      ct600a: CT600A_ROW_MULTIPLICITY_EQUIVALENCE,
+      ct600j: CT600J_ROW_MULTIPLICITY_EQUIVALENCE,
+    },
     observationalEquivalences: OBSERVATIONAL_EQUIVALENCES,
     auditCertificate: {
       obligations: FILING_AUDIT_OBLIGATIONS.length,

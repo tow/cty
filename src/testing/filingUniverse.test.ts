@@ -305,6 +305,31 @@ describe("filing structural universe", () => {
     expect(sameNameInput.participatorLoans?.loans).toHaveLength(2);
     expect(new Set(sameNameInput.participatorLoans?.loans.map(({ name }) => name))).toEqual(new Set(["Jane Doe"]));
 
+    for (const [state, expectedRows] of [
+      ["one", 1],
+      ["many", 2],
+      ["maximum", 10],
+    ] as const) {
+      const ct600j = find(({ signature }) =>
+        signature.period === "ordinary-one-fy"
+        && signature.profitPath === "nil"
+        && signature.pool === "none"
+        && signature.aia === "absent"
+        && signature.zeroEmissionCar === "absent"
+        && signature.loans === "absent"
+        && signature.avoidanceSchemes === state
+        && signature.associatedCompanies === "zero"
+      );
+      const ct600jInput = materializeFilingCase(ct600j);
+      expect(ct600jInput.avoidanceSchemes).toHaveLength(expectedRows);
+      const xml = serializeDocument(buildIRenvelope(
+        ct600jInput,
+        compute(ct600jInput),
+        { computationsBase64: "eA==", accountsBase64: "eA==" },
+      ));
+      expect(xml.match(/<ct:AvoidanceSchemes>/g)).toHaveLength(expectedRows);
+    }
+
     const bankWithoutCarryBack = find(({ signature }) =>
       signature.period === "ordinary-one-fy"
       && signature.profitPath === "nil"

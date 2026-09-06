@@ -369,8 +369,9 @@ are not modelled.
 - *The special rate pool itself.* Refusing is the answer for now, not a
   promise to build it. If it is ever built, the >50g/km question becomes
   a figure rather than a refusal.
-- *The other two bullets of Q3* — CT600E/CT600J and the non-limited
-  organisation types — are untouched and stay open.
+- *The remaining bullets of Q3* — CT600E and the non-limited organisation
+  types — are untouched and stay open. CT600J was subsequently resolved by
+  D8.
 
 ---
 
@@ -396,6 +397,45 @@ the current product, not a future property one. Background:
 **Deliberately left open.** CTY files neither the ATED return nor the
 relief claim, and the warning says so. Whether it ever should is not
 raised here.
+
+---
+
+## D8 (2026-09-06) — CT600J is supported for one CT accounting period; long-period allocation is refused
+
+**Decision.** Schema v6 adds an optional CT600J group containing one to ten
+rows. Each row stores the eight-digit reference number and the last day of the
+earliest accounting period in which the expected advantage arises. Presence
+emits all three linked structures required by HMRC: box 65
+`RegisteredAvoidanceScheme`, box 140 `SupplementaryPages/CT600J`, and the
+repeatable `TaxAvoidanceSchemes/AvoidanceSchemes` rows. Absence emits none of
+them.
+
+The field deliberately says **SRN or PRN**. HMRC's current CT600J guidance
+requires the page both for a Scheme Reference Number under DOTAS and for a
+Promoter Reference Number from a monitored promoter when the relevant
+advantage conditions apply. Both are eight digits and the v1.994 XML schema
+provides one undifferentiated `ReferenceNumber` field, so CTY must preserve the
+number as text (including a leading zero), not guess a kind or convert it to a
+number. CTY validates a real ISO date, but does not determine whether an
+arrangement is reportable; the gated form and help say so plainly.
+
+**Long period.** A period of account over 12 months creates two Corporation
+Tax accounting periods and therefore two returns. HMRC's SRN guidance requires
+reporting by accounting period until the advantage ceases to apply; the PRN
+rules likewise attach reporting to each accounting period in which an
+advantage is expected. A single whole-period list containing only reference
+and earliest-advantage date cannot prove whether each row belongs on the first
+return, the second, or both. CTY therefore refuses CT600J with a long period
+and strips the group inside the pure splitter as a second guard. It does not
+silently duplicate the rows or infer an allocation from the earliest date.
+Per-return CT600J inputs can replace this refusal in a later schema if the
+long-period product needs it.
+
+**Evidence.** `vendor/hmrc/CT-2014-v1-994.xsd` defines one to ten
+`AvoidanceSchemes` rows, each with an eight-digit `ReferenceNumber` and an
+`AccountingPeriod` date. The vendored Schematron rules N021.1, N039.1, N039.2
+and N104.0 enforce the box-65/box-140/schedule chain. Focused tests exercise
+both oracles and include negative controls.
 
 ---
 
@@ -510,8 +550,9 @@ Until this is decided, the refusal stands and the gap stays named.
 
 ### Q3 (2026-08-24) — Three parity items the CATO eligibility page surfaced
 
-**Low emission cars — the first bullet — resolved by D6 (2026-08-24). The
-other two are still open, so the question stands with its original text:**
+**Low emission cars — the first bullet — resolved by D6 (2026-08-24), and
+CT600J resolved by D8 (2026-09-06). CT600E and the organisation types remain
+open, so the original question is retained below:**
 
 Sourcing [ELIG] for Q2 produced a definitive list of what CATO could
 report, and three items on it are not answered anywhere in CTY's scope:
@@ -538,5 +579,5 @@ None of these is decided. The first is the one that matters, and it has a
 concrete code item in `TODO.md` (items 1 and 2) because it can produce a
 wrong return today, not merely a refused one.
 
-*Since written: the first was decided by D6 and the code items closed with
-it. CT600E/CT600J and the organisation types remain undecided.*
+*Since written: low-emission cars were decided by D6 and CT600J by D8.
+CT600E and the organisation types remain undecided.*

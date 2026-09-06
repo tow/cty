@@ -13,7 +13,7 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 5,
+        "schemaVersion": 6,
         "company": {
           "name": "A&B <C> “Café” 3297 Ltd",
           "registrationNumber": "12345678",
@@ -140,7 +140,7 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 5,
+        "schemaVersion": 6,
         "company": {
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
@@ -249,7 +249,7 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "long",
       "input": {
-        "schemaVersion": 5,
+        "schemaVersion": 6,
         "company": {
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
@@ -348,7 +348,7 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 5,
+        "schemaVersion": 6,
         "company": {
           "name": "A&B <C> “Café” 0 Ltd",
           "registrationNumber": "12345678",

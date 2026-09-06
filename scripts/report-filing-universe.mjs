@@ -61,7 +61,7 @@ if (modelReport.countProof.documents !== documentCount) {
 }
 
 const report = {
-  version: 3,
+  version: 4,
   scope: "CT600 IRenvelope submission structure; attached iXBRL has its own exhaustive universe",
   modelStatus: modelReport.modelStatus,
   sourceStateModel: {
@@ -115,7 +115,7 @@ const report = {
     sourceAssignmentProfileInputs: modelReport.sourceStateAssignmentCount * PENCE_PROFILES.length,
     sourceAssignmentProfileDocumentInstances: documentCount * PENCE_PROFILES.length,
   },
-  rowMultiplicityEquivalence: modelReport.rowMultiplicityEquivalence,
+  rowMultiplicityEquivalences: modelReport.rowMultiplicityEquivalences,
   observationalEquivalences: modelReport.observationalEquivalences,
   auditCertificate: modelReport.auditCertificate,
   generatedBy: "npm run filing:universe",

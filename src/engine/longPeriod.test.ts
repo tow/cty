@@ -8,7 +8,7 @@ import type { ReturnInput } from "../model/types.ts";
 function longInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     company: {
       name: "Long Period Ltd",
       registrationNumber: "12345678",
