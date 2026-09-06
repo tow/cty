@@ -84,9 +84,14 @@ documents are removed to keep scratch use near one batch (about 177 MB in the
 measured case), while failures retain their documents and identities. A
 representative 2,488-document batch completes locally in about 172 seconds.
 The GitHub workflow has no automatic trigger and remains only as a deliberate
-manual fallback. The first complete local pass, permanent regression capture,
-Schematron fired-context classification and the 955,068-document valued layer
-remain open.
+manual fallback. The first complete local pass finished on 5 September 2026:
+all 159,178 canonical submission shapes passed XSD, independent IRmark and
+Schematron across 64 batches, with zero failures. The validated filing baseline
+is commit `183c8ee`; the commits made during the run changed only release
+version/signing configuration, not filing logic or the corpus. The generated
+certificate is `src/testing/filing-universe-validation.json`. Permanent
+regression capture, Schematron fired-context classification and the
+955,068-document valued layer remain open.
 
 ## 1. Final state
 

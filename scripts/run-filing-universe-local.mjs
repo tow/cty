@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 
 function argument(name, fallback) {
@@ -16,7 +16,24 @@ if (!Number.isInteger(batchCount) || batchCount < 1) {
 
 const manifestPath = join(outputRoot, "canonical-shapes.json");
 const shardsRoot = join(outputRoot, "shards");
+const runMetadataPath = join(outputRoot, "run-metadata.json");
 mkdirSync(shardsRoot, { recursive: true });
+const currentCommit = () => execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const assertCleanCheckout = () => {
+  const changes = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim();
+  if (changes) throw new Error(`working tree changed during corpus run:\n${changes}`);
+};
+assertCleanCheckout();
+let validatedCommit;
+if (resume && existsSync(runMetadataPath)) {
+  validatedCommit = JSON.parse(readFileSync(runMetadataPath, "utf8")).validatedCommit;
+  if (currentCommit() !== validatedCommit) {
+    throw new Error(`cannot resume corpus from ${validatedCommit}: HEAD is now ${currentCommit()}`);
+  }
+} else {
+  validatedCommit = currentCommit();
+  writeFileSync(runMetadataPath, `${JSON.stringify({ version: 1, validatedCommit }, null, 2)}\n`);
+}
 
 function run(label, script, args = [], env = {}) {
   process.stdout.write(`\n${label}\n`);
@@ -53,6 +70,10 @@ if (!resume || !existsSync(manifestPath)) {
 const canonical = JSON.parse(readFileSync(manifestPath, "utf8"));
 let completedShapes = 0;
 for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
+  assertCleanCheckout();
+  if (currentCommit() !== validatedCommit) {
+    throw new Error(`HEAD changed during corpus run: expected ${validatedCommit}, found ${currentCommit()}`);
+  }
   const shardRoot = join(shardsRoot, String(shardIndex).padStart(3, "0"));
   const summaryPath = join(shardRoot, "summary.json");
   if (resume && existsSync(summaryPath)) {
@@ -90,6 +111,7 @@ for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
 run(
   "Certifying aggregate local coverage",
   "scripts/check-filing-universe-coverage.mjs",
-  [shardsRoot],
+  [shardsRoot, "--write", join(outputRoot, "coverage-certificate.json")],
+  { FILING_UNIVERSE_VALIDATED_COMMIT: validatedCommit },
 );
 process.stdout.write(`Local filing corpus passed. Results: ${outputRoot}\n`);
