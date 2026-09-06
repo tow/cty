@@ -25,7 +25,7 @@ const ATTACHMENTS = {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     company: {
       name: "Example Trading Ltd",
       registrationNumber: "12345678",
@@ -231,6 +231,36 @@ describe("qualifying donations", () => {
 
   it("omits box 305 when nothing was given", () => {
     expect(boxesOf(sampleInput())["305"]).toBeUndefined();
+  });
+});
+
+describe("incidental UK property income", () => {
+  const withProperty = (): ReturnInput => {
+    const input = sampleInput();
+    input.property = { grossReceipts: 5_200_00, expenses: 1_200_00 };
+    return input;
+  };
+
+  it("validates against the HMRC v1.994 schema", () => {
+    schemaValidate(withProperty(), "property");
+  });
+
+  it("puts only the net property profit in box 190 and includes it in box 235", () => {
+    const input = withProperty();
+    const comp = compute(input);
+    const b = boxesOf(input);
+    expect(b["170"]).toBe("250.00");
+    expect(b["190"]).toBe("4000.00");
+    expect(b["235"]).toBe(
+      `${comp.wholePounds.profitsBeforeOtherDeductions / 100}.00`,
+    );
+    expect(Number(b["235"])).toBe(Number(b["165"]) + Number(b["170"]) + Number(b["190"]));
+  });
+
+  it("states a nil box 190 when expenses exactly equal gross receipts", () => {
+    const input = withProperty();
+    input.property!.expenses = input.property!.grossReceipts;
+    expect(boxesOf(input)["190"]).toBe("0.00");
   });
 });
 

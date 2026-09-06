@@ -14,13 +14,13 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - Micro-entities reporting under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
 - Single trade, 12-month accounting period (plus the long-first-period case as a stretch goal, since nearly every new company hits it)
 - Core CT600 (version 3) boxes: trading profits, capital allowances (AIA / main pool WDA), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
-- **The CATO-parity cases** (added per `decisions.md` D3, which resolved the parity gap): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), and qualifying charitable and grassroots sport donations
+- **The CATO-parity cases** (added per `decisions.md` D3/D5): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), qualifying charitable and grassroots sport donations, and gross UK property income up to £5,200 with expenses no greater than income alongside the trade
 - iXBRL micro-entity accounts (full members' set: P&L, balance sheet, minimal notes) and iXBRL computations
 - Submission to HMRC live endpoint, with Test-in-Live rehearsal
 
 **Out of scope for v1 (reject with a clear message):**
 - Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
-- **Property income beyond CATO's own line** (added per `decisions.md` D5): a company whose only activity is letting is out of scope permanently, as are property losses, overseas property and non-resident landlords. The one case that is in scope — gross property income to £5,200 with expenses not exceeding it, alongside a single UK trade, which is exactly what CATO allowed — is not yet built; `plan-property-income.md` §8 has it
+- **Property income beyond CATO's own line** (added per `decisions.md` D5): a company whose only activity is letting is out of scope permanently, as are property losses, overseas property and non-resident landlords. The in-scope case is implemented as specified in `plan-property-income.md` §8
 - Loans to participators in a long (>12 month) period of account — the loans would need allocating between the two returns
 - Special-rate-pool (6%) assets — integral features turn up even in micro companies and AIA doesn't always cover history; refuse rather than compute wrongly
 - Amended returns — v1 files originals only; refuse with a message pointing at HMRC's amendment routes

@@ -92,10 +92,12 @@ through HMRC's full validation without filing anything.
 
 Micro-entities under FRS 105: single trade, 12-month accounting period (a
 long first period is handled as the two returns HMRC expects), plus loans
-to participators, loss carry-back and qualifying donations. That is what
-CATO covered for a company of this size — CTY is CATO for micro-entities,
-not everything CATO did: a company needing FRS 102 small-company accounts,
-charity accounts, or property-income pages needs different software. If
+to participators, loss carry-back, qualifying donations, and CATO's
+incidental-property case (gross UK property income up to £5,200, expenses no
+greater than the income, alongside the trade). That is what CATO covered for
+a company of this size — CTY is CATO for micro-entities, not everything CATO
+did: a company needing FRS 102 small-company accounts, charity accounts, or a
+property business beyond that narrow line needs different software. If
 your situation falls outside what the app can compute correctly, it refuses
 clearly and tells you why, rather than filing wrong numbers. The full scope,
 and an honest comparison with CATO, are in `cty-project-plan.md` and

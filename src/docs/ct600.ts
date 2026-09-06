@@ -169,8 +169,11 @@ export function buildCT600(
               ct("NetProfits", {}, wholePounds(wp.netTradingProfits)),
             )
           : undefined,
-        wp.nonTradingProfits > 0
-          ? ct("NonTradingLoanProfitsAndGains", {}, wholePounds(wp.nonTradingProfits))
+        wp.nonTradingLoanProfits > 0
+          ? ct("NonTradingLoanProfitsAndGains", {}, wholePounds(wp.nonTradingLoanProfits))
+          : undefined,
+        (input.property?.grossReceipts ?? 0) > 0
+          ? ct("PropertyBusinessIncome", {}, wholePounds(wp.propertyBusinessIncome))
           : undefined,
       ),
       ct("ProfitsBeforeOtherDeductions", {}, wholePounds(wp.profitsBeforeOtherDeductions)),

@@ -35,6 +35,7 @@ export const BOX_MAP: Record<string, [string, string]> = {
   "CompanyTaxCalculation/Income/Trading/LossesBroughtForward": ["160", "Trading losses brought forward set against trading profits"],
   "CompanyTaxCalculation/Income/Trading/NetProfits": ["165", "Net trading profits"],
   "CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains": ["170", "Bank and other interest (non-trading loan relationships)"],
+  "CompanyTaxCalculation/Income/PropertyBusinessIncome": ["190", "Income from a UK property business"],
   "CompanyTaxCalculation/ProfitsBeforeOtherDeductions": ["235", "Profits before other deductions and reliefs"],
   "CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses": ["275", "Trading losses of this period set against total profits"],
   "CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward": ["285", "Trading losses carried forward set against total profits"],

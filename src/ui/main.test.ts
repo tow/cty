@@ -124,6 +124,21 @@ describe("the parity form sections", () => {
     labelInput("Direct grassroots sport payments");
   });
 
+  it("shows the CATO property limit on the form and validates it inline", () => {
+    goToStep("Income & expenses");
+    expect(bodyText()).toContain("Income from UK property");
+    expect(bodyText()).toContain("£5,200 or less");
+    const gross = labelInput("Gross property income");
+    labelInput("Property expenses");
+    type(gross, "5200.01");
+    expect(findings().some((f) => f.includes("over £5,200"))).toBe(true);
+    type(gross, "0");
+    expect(findings().some((f) => f.includes("over £5,200"))).toBe(false);
+    expect(bodyText()).toContain("property outside the UK");
+    expect(bodyText()).toContain("non-UK-resident landlord");
+    expect(bodyText()).toContain("furnished holiday letting");
+  });
+
   it("hides the loss claims while the company is profitable", () => {
     goToStep("Income & expenses");
     type(labelInput("Turnover"), "80000");

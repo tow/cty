@@ -13,7 +13,7 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 2,
+        "schemaVersion": 4,
         "company": {
           "name": "A&B <C> “Café” 3297 Ltd",
           "registrationNumber": "12345678",
@@ -139,7 +139,7 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 2,
+        "schemaVersion": 4,
         "company": {
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
@@ -154,6 +154,10 @@
         "income": {
           "turnover": 2347000,
           "otherIncome": 49600
+        },
+        "property": {
+          "grossReceipts": 520000,
+          "expenses": 120000
         },
         "expenses": {
           "costOfSales": {
@@ -244,7 +248,7 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "long",
       "input": {
-        "schemaVersion": 2,
+        "schemaVersion": 4,
         "company": {
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
@@ -343,7 +347,7 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 2,
+        "schemaVersion": 4,
         "company": {
           "name": "A&B <C> “Café” 0 Ltd",
           "registrationNumber": "12345678",

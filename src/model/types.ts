@@ -6,9 +6,9 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4];
 
 export type Pence = number;
 export type ISODate = string;
@@ -67,6 +67,24 @@ export interface IncomeInput {
    * loan-relationship credit, not trading income.
    */
   otherIncome: Pence;
+}
+
+/**
+ * CATO's deliberately narrow incidental-property case. The monetary model is
+ * only the two figures CATO asked for; the flags make the cases outside that
+ * line explicit so the refusal layer can name them instead of guessing.
+ */
+export interface PropertyInput {
+  /** Gross rent and other receipts from the property business. */
+  grossReceipts: Pence;
+  /** Property-business expenses, excluding interest on property borrowing. */
+  expenses: Pence;
+  /** Any receipt or expense relates to land or buildings outside the UK. */
+  overseasProperty?: boolean;
+  /** The company is not UK-resident for the property business. */
+  nonUKResidentLandlord?: boolean;
+  /** The figures include a furnished holiday letting for a pre-abolition period. */
+  furnishedHolidayLetting?: boolean;
 }
 
 export interface CapitalAllowancesInput {
@@ -226,6 +244,8 @@ export interface ReturnInput {
   schemaVersion: typeof SCHEMA_VERSION;
   company: CompanyInput;
   income: IncomeInput;
+  /** Absent = no property income (schema versions 1–3 predate the group). */
+  property?: PropertyInput;
   expenses: ExpensesInput;
   capitalAllowances: CapitalAllowancesInput;
   losses: LossesInput;

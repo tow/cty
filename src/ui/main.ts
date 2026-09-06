@@ -66,6 +66,7 @@ function emptyInput(): ReturnInput {
       principalActivity: "",
     },
     income: { turnover: 0, otherIncome: 0 },
+    property: { grossReceipts: 0, expenses: 0 },
     expenses: {
       costOfSales: zero(),
       staffCosts: zero(),
@@ -152,7 +153,12 @@ function slotId(key: string): string {
 
 function stepOfField(field: string): number {
   if (field.startsWith("company")) return 0;
-  if (field.startsWith("income") || field.startsWith("expenses") || field.startsWith("donations")) return 1;
+  if (
+    field.startsWith("income") ||
+    field.startsWith("property") ||
+    field.startsWith("expenses") ||
+    field.startsWith("donations")
+  ) return 1;
   if (
     field.startsWith("capitalAllowances") ||
     field.startsWith("losses") ||
@@ -499,10 +505,69 @@ function renderIncome(): HTMLElement {
       labelled("Other income, e.g. bank interest received (£)", moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
       fieldErrorSlot("income"),
     ),
+    renderPropertyIncome(),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
       h("p", { class: "muted" }, "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
       grid),
     renderDonations(),
+  );
+}
+
+/** CATO's incidental-property case: exactly two figures and explicit edges. */
+function renderPropertyIncome(): HTMLElement {
+  const property = (state.property ??= { grossReceipts: 0, expenses: 0 });
+  return h(
+    "div",
+    { class: "card" },
+    h("h2", {}, "Income from UK property"),
+    h(
+      "p",
+      { class: "muted" },
+      "For incidental rent alongside the company's UK trade. Gross property income must be " +
+        "£5,200 or less, and property expenses cannot exceed that income. Leave both at zero " +
+        "if the company had no property income.",
+    ),
+    labelled(
+      "Gross property income, including rent (£)",
+      moneyInput(
+        () => property.grossReceipts,
+        (v) => (property.grossReceipts = v),
+      ),
+      "property.grossReceipts",
+    ),
+    labelled(
+      "Property expenses — excluding interest on property borrowing (£)",
+      moneyInput(() => property.expenses, (v) => (property.expenses = v)),
+      "property.expenses",
+    ),
+    h(
+      "p",
+      { class: "muted" },
+      "Tick any statement that applies. These cases need different computations, so CTY will " +
+        "stop and point you to another filing route.",
+    ),
+    checkbox(
+      "property-overseas",
+      "Any of these figures relate to property outside the UK",
+      () => !!property.overseasProperty,
+      (v) => (property.overseasProperty = v),
+      "property.overseasProperty",
+    ),
+    checkbox(
+      "property-nonresident",
+      "The company is a non-UK-resident landlord",
+      () => !!property.nonUKResidentLandlord,
+      (v) => (property.nonUKResidentLandlord = v),
+      "property.nonUKResidentLandlord",
+    ),
+    checkbox(
+      "property-fhl",
+      "These figures include a furnished holiday letting from before its special company tax treatment ended",
+      () => !!property.furnishedHolidayLetting,
+      (v) => (property.furnishedHolidayLetting = v),
+      "property.furnishedHolidayLetting",
+    ),
+    fieldErrorSlot("property"),
   );
 }
 
@@ -970,7 +1035,10 @@ function renderReview(): HTMLElement {
       rows.push(compRow("Trading profit", comp.tradingProfit));
     }
     if (comp.lossesUsed > 0) rows.push(compRow("Losses brought forward used", -comp.lossesUsed));
-    rows.push(compRow("Non-trading income (interest)", comp.nonTradingProfits));
+    rows.push(compRow("Non-trading income (interest)", comp.otherIncome));
+    if (comp.propertyReceipts > 0) {
+      rows.push(compRow("UK property-business profit", comp.propertyBusinessProfit));
+    }
     if (comp.lossSetAgainstSamePeriod > 0) {
       rows.push(compRow("This period's loss set against other income", -comp.lossSetAgainstSamePeriod));
     }
@@ -1396,6 +1464,7 @@ async function loadReturn(): Promise<void> {
   // mean "none", which is what the engine already assumes — only the
   // donations group is materialised, because the form binds to it.
   state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
+  state.property ??= { grossReceipts: 0, expenses: 0 };
   state.schemaVersion = SCHEMA_VERSION;
   // Saves from before dividends existed stored a typed reserve; infer the
   // dividends that reproduce it so loading never silently changes figures.

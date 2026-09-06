@@ -44,8 +44,12 @@ export interface WholePoundBoxes {
   /** Box 165 = 155 − 160 */
   netTradingProfits: Pence;
   /** Box 170 */
+  nonTradingLoanProfits: Pence;
+  /** Box 190 */
+  propertyBusinessIncome: Pence;
+  /** Boxes 170 + 190; retained as the engine's aggregate relief stream. */
   nonTradingProfits: Pence;
-  /** Box 235 = 165 + 170 */
+  /** Box 235 = 165 + 170 + 190 */
   profitsBeforeOtherDeductions: Pence;
   /** Box 275 */
   lossSetAgainstSamePeriod: Pence;
@@ -70,6 +74,9 @@ export interface Computation {
   // Profit and loss per accounts (before tax)
   turnover: Pence;
   otherIncome: Pence;
+  propertyReceipts: Pence;
+  propertyExpenses: Pence;
+  propertyBusinessProfit: Pence;
   totalExpenses: Pence;
   profitPerAccountsBeforeTax: Pence;
 
@@ -284,17 +291,20 @@ export function compute(input: ReturnInput): Computation {
   const { total: categoryExpenses, disallowable: otherDisallowables } = sumExpenses(input.expenses);
   const don = input.donations;
   const donationsPaid = don ? don.charitable + don.grassrootsBody + don.grassrootsDirect : 0;
-  const totalExpenses = categoryExpenses + donationsPaid;
+  const propertyReceipts = input.property?.grossReceipts ?? 0;
+  const propertyExpenses = input.property?.expenses ?? 0;
+  const propertyBusinessProfit = propertyReceipts - propertyExpenses;
+  const totalExpenses = categoryExpenses + propertyExpenses + donationsPaid;
   const turnover = input.income.turnover;
   const otherIncome = input.income.otherIncome;
-  const profitPerAccountsBeforeTax = turnover + otherIncome - totalExpenses;
+  const profitPerAccountsBeforeTax = turnover + otherIncome + propertyReceipts - totalExpenses;
 
   // --- Adjust to trading result ---
   const depreciationAddedBack = input.expenses.depreciationAndDisposalLosses;
   const donationsAddedBack = donationsPaid;
   const totalAddBacks = depreciationAddedBack + otherDisallowables + donationsAddedBack;
   const tradingProfitBeforeCapitalAllowances =
-    profitPerAccountsBeforeTax - otherIncome + totalAddBacks;
+    profitPerAccountsBeforeTax - otherIncome - propertyBusinessProfit + totalAddBacks;
 
   // --- Capital allowances (main pool only in v1) ---
   const ca = input.capitalAllowances;
@@ -334,7 +344,7 @@ export function compute(input: ReturnInput): Computation {
   // Brought-forward trading losses (post-2017 rules: usable against total
   // profits; deductions allowance is far above micro scale). Set against
   // trading profits first (box 160), then other profits (box 285).
-  const nonTradingProfits = otherIncome;
+  const nonTradingProfits = otherIncome + propertyBusinessProfit;
   const lossesBroughtForward = input.losses.broughtForward;
   const lossesUsedAgainstTrading = Math.min(lossesBroughtForward, tradingProfit);
 
@@ -394,7 +404,9 @@ export function compute(input: ReturnInput): Computation {
   const wpTradingProfit = floorToPounds(tradingProfit);
   const wpLossesAgainstTrading = floorToPounds(lossesUsedAgainstTrading);
   const wpNetTrading = wpTradingProfit - wpLossesAgainstTrading;
-  const wpNonTrading = floorToPounds(nonTradingProfits);
+  const wpNonTradingLoan = floorToPounds(otherIncome);
+  const wpPropertyBusiness = floorToPounds(propertyBusinessProfit);
+  const wpNonTrading = wpNonTradingLoan + wpPropertyBusiness;
   const wpProfitsBeforeDeductions = wpNetTrading + wpNonTrading;
   const wpLossSamePeriod = floorToPounds(lossSetAgainstSamePeriod);
   const wpLossesOtherProfits = floorToPounds(lossesUsedAgainstOtherProfits);
@@ -410,6 +422,8 @@ export function compute(input: ReturnInput): Computation {
     tradingProfit: wpTradingProfit,
     lossesUsedAgainstTrading: wpLossesAgainstTrading,
     netTradingProfits: wpNetTrading,
+    nonTradingLoanProfits: wpNonTradingLoan,
+    propertyBusinessIncome: wpPropertyBusiness,
     nonTradingProfits: wpNonTrading,
     profitsBeforeOtherDeductions: wpProfitsBeforeDeductions,
     lossSetAgainstSamePeriod: wpLossSamePeriod,
@@ -440,13 +454,16 @@ export function compute(input: ReturnInput): Computation {
     periodDays,
     turnover,
     otherIncome,
+    propertyReceipts,
+    propertyExpenses,
+    propertyBusinessProfit,
     totalExpenses,
     profitPerAccountsBeforeTax,
     depreciationAddedBack,
     otherDisallowables,
     donationsAddedBack,
     totalAddBacks,
-    nonTradeIncomeDeducted: otherIncome,
+    nonTradeIncomeDeducted: otherIncome + propertyBusinessProfit,
     tradingProfitBeforeCapitalAllowances,
     aiaClaimed,
     zeroEmissionCarFyaClaimed,

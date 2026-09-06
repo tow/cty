@@ -56,12 +56,24 @@ const TRADE_DIMS = {
   [DIM_TERRITORY]: "ct-comp:UK",
 };
 
+/**
+ * The UK-property hypercube has no typed business-name dimension. Its
+ * LandlordDimension and DetailedAnalysisDimension both have taxonomy
+ * defaults, so they are intentionally omitted.
+ */
+const PROPERTY_DIMS = {
+  [DIM_BUSINESS]: "ct-comp:PropertyBusiness",
+  [DIM_LOSS_REFORM]: "ct-comp:Post-lossReform",
+  [DIM_TERRITORY]: "ct-comp:UK",
+};
+
 export const COMPUTATIONS_IXBRL_CONTEXT_SITES = {
   period: { signature: "duration", presence: "always" },
   company: { signature: "duration|ct-comp:BusinessTypeDimension=ct-comp:Company", presence: "always" },
   "company-end": { signature: "instant|ct-comp:BusinessTypeDimension=ct-comp:Company", presence: "always" },
   trade: { signature: "duration|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>", presence: "always" },
   "trade-end": { signature: "instant|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>", presence: "always" },
+  property: { signature: "duration|ct-comp:BusinessTypeDimension=ct-comp:PropertyBusiness|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK", presence: "conditional" },
   "dpl-admin": { signature: "duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses", presence: "always" },
   "dpl-costsales": { signature: "duration|dpl:ExpenseTypeDimension=dpl:CostSales", presence: "always" },
 } as const;
@@ -144,6 +156,11 @@ export const COMPUTATIONS_IXBRL_FACT_SITES = defineFactSites({
   "trade.adjusted-loss": fact("ct-comp:AdjustedLossOfPeriod", "trade", "money", "conditional"),
   "company.adjusted-profit": fact("ct-comp:AdjustedTradingProfitOfThisPeriod", "company", "money", "conditional"),
   "company.net-trading-profit": fact("ct-comp:NetTradingProfits", "company", "money", "conditional"),
+  "property.profit-accounts": fact("ct-comp:ProfitLossPerAccounts", "property", "money", "conditional"),
+  "property.receipts-accounts": fact("ct-comp:AdjustmentsPropertyReceiptsPerAccounts", "property", "money", "conditional"),
+  "property.expenses-accounts": fact("ct-comp:AdjustmentsPropertyExpensesPerAccounts", "property", "money", "conditional"),
+  "property.adjusted-profit": fact("ct-comp:AdjustedProfitForThePeriod", "property", "money", "conditional"),
+  "property.income": fact("ct-comp:IncomeFromAPropertyBusiness", "company", "money", "conditional"),
   "losses.bf-trading": fact("ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits", "company", "money", "conditional"),
   "losses.bf-total": fact("ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits", "company", "money", "conditional"),
   "losses.same-period": fact("ct-comp:TradingLossesOfThisOrLaterAP", "company", "money", "conditional"),
@@ -229,6 +246,16 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       dimensions: TRADE_DIMS,
       typedDimensions: tradeTyped(c.name),
     }),
+    ...(comp.propertyReceipts > 0
+      ? [
+          context({
+            id: "property",
+            companyNumber: num,
+            period: { start: c.periodStart, end: c.periodEnd },
+            dimensions: PROPERTY_DIMS,
+          }),
+        ]
+      : []),
     context({
       id: "dpl-admin",
       companyNumber: num,
@@ -276,6 +303,7 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     e.bankChargesAndInterest.total +
     e.depreciationAndDisposalLosses +
     e.otherExpenses.total +
+    comp.propertyExpenses +
     comp.donationsPaid;
 
   const detailedPL = el(
@@ -283,6 +311,9 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     { class: "statement" },
     el("caption", {}, "Detailed profit and loss"),
     line("Turnover", emit("dpl.turnover", comp.turnover)),
+    comp.propertyReceipts > 0
+      ? line("Property income", wholePounds(comp.propertyReceipts))
+      : "",
     e.costOfSales.total > 0
       ? line("Cost of sales", emit("dpl.cost-sales", e.costOfSales.total))
       : "",
@@ -313,12 +344,44 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     e.repairsAndMaintenance.total + e.otherExpenses.total > 0
       ? line("Repairs and other expenses", emit("dpl.repairs-other", e.repairsAndMaintenance.total + e.otherExpenses.total))
       : "",
+    comp.propertyExpenses > 0
+      ? line("Property expenses", wholePounds(comp.propertyExpenses))
+      : "",
     comp.donationsPaid > 0
       ? line("Charitable and sport donations", emit("dpl.donations", comp.donationsPaid))
       : "",
     line("Total costs", emit("dpl.total-costs", dplTotal)),
     line("Profit before tax", emit("dpl.profit-before-tax", comp.profitPerAccountsBeforeTax)),
   );
+
+  const propertyComputation =
+    comp.propertyReceipts > 0
+      ? el(
+          "table",
+          { class: "statement" },
+          el("caption", {}, "UK property business computation"),
+          line(
+            "Property receipts per accounts",
+            emit("property.receipts-accounts", comp.propertyReceipts),
+          ),
+          line(
+            "Less: property expenses per accounts",
+            emit("property.expenses-accounts", comp.propertyExpenses),
+          ),
+          line(
+            "Profit per accounts",
+            emit("property.profit-accounts", comp.propertyBusinessProfit),
+          ),
+          line(
+            "Adjusted profit for the period",
+            emit("property.adjusted-profit", comp.propertyBusinessProfit),
+          ),
+          line(
+            "Income from a UK property business",
+            emit("property.income", comp.wholePounds.propertyBusinessIncome),
+          ),
+        )
+      : "";
 
   const computation = el(
     "table",
@@ -518,6 +581,7 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       el("h1", {}, `${c.name}`),
       el("h2", {}, `Corporation tax computations for the period ${c.periodStart} to ${c.periodEnd}`),
       detailedPL,
+      propertyComputation,
       computation,
       taxCalc,
     ),

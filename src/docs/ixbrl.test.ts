@@ -21,7 +21,7 @@ import {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     company: {
       name: "Sample & Co Ltd",
       registrationNumber: "12345678",
@@ -107,6 +107,32 @@ describe("iXBRL documents", () => {
     const ttp = Math.floor(comp.taxableTotalProfits / 100).toLocaleString("en-GB");
     expect(html).toContain(`>${ttp}<`);
     expect(html).toContain('name="ct-comp:TaxPayable"');
+  });
+
+  it("tags incidental rent in the UK property hypercube without a business-name dimension", () => {
+    const propertyInput = sampleInput();
+    propertyInput.property = { grossReceipts: 5_200_00, expenses: 1_200_00 };
+    const html = buildComputations(propertyInput, compute(propertyInput));
+    const propertyContext = /<xbrli:context id="property">([\s\S]*?)<\/xbrli:context>/.exec(html)?.[1];
+
+    expect(propertyContext).toContain(
+      'dimension="ct-comp:BusinessTypeDimension">ct-comp:PropertyBusiness',
+    );
+    expect(propertyContext).toContain(
+      'dimension="ct-comp:TerritoryDimension">ct-comp:UK',
+    );
+    expect(propertyContext).toContain(
+      'dimension="ct-comp:LossReformDimension">ct-comp:Post-lossReform',
+    );
+    expect(propertyContext).not.toContain("BusinessNameDimension");
+    for (const concept of [
+      "ct-comp:AdjustmentsPropertyReceiptsPerAccounts",
+      "ct-comp:AdjustmentsPropertyExpensesPerAccounts",
+      "ct-comp:AdjustedProfitForThePeriod",
+      "ct-comp:IncomeFromAPropertyBusiness",
+    ]) {
+      expect(html).toContain(`name="${concept}"`);
+    }
   });
 });
 

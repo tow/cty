@@ -2,7 +2,7 @@
 
 The costing `decisions.md` Q2 asked for.
 
-**Superseded in part by D5 (2026-08-24).** Q2 is decided: CTY matches
+**Superseded in part by D5 (2026-08-24); §8 built 2026-09-06.** Q2 is decided: CTY matches
 CATO's property line exactly — gross property income up to £5,200,
 expenses never exceeding income, only alongside a single UK trade — and
 refuses everything past it. §2.2 is why. What that build actually needs
@@ -306,7 +306,7 @@ Added after the decision. This is the whole of the chosen build; §3 and
 
 | Area | Work |
 |---|---|
-| Input model | A property group: gross receipts, and expenses. Two figures, not a category grid — CATO's own page treats it as one income line and one cost line. Schema v3. |
+| Input model | A property group: gross receipts, and expenses. Two figures, not a category grid — CATO's own page treats it as one income line and one cost line. Schema v4 (v3 was subsequently consumed by the car/ATED work before this was built). |
 | Engine | Property profit = receipts − expenses, added to profits as its own component. No loss stream: expenses cannot exceed receipts. |
 | Refusals | The load-bearing part. Receipts > £5,200 → refuse. Expenses > receipts → refuse. Property income with no trade → refuse. Property income **and** interest payable → refuse (§6). Overseas property, non-resident landlord, FHL periods → refuse by name. Each message says what the company should do instead. |
 | CT600 | Box 190 only. One `BOX_MAP` entry. Box 235 already aggregates. |

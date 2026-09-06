@@ -45,6 +45,9 @@ function combine(a: Computation, b: Computation): Computation {
     periodDays: a.periodDays + b.periodDays,
     turnover: a.turnover + b.turnover,
     otherIncome: a.otherIncome + b.otherIncome,
+    propertyReceipts: a.propertyReceipts + b.propertyReceipts,
+    propertyExpenses: a.propertyExpenses + b.propertyExpenses,
+    propertyBusinessProfit: a.propertyBusinessProfit + b.propertyBusinessProfit,
     totalExpenses: a.totalExpenses + b.totalExpenses,
     profitPerAccountsBeforeTax: a.profitPerAccountsBeforeTax + b.profitPerAccountsBeforeTax,
     depreciationAddedBack: a.depreciationAddedBack + b.depreciationAddedBack,
@@ -97,6 +100,10 @@ function combine(a: Computation, b: Computation): Computation {
       lossesUsedAgainstTrading:
         a.wholePounds.lossesUsedAgainstTrading + b.wholePounds.lossesUsedAgainstTrading,
       netTradingProfits: a.wholePounds.netTradingProfits + b.wholePounds.netTradingProfits,
+      nonTradingLoanProfits:
+        a.wholePounds.nonTradingLoanProfits + b.wholePounds.nonTradingLoanProfits,
+      propertyBusinessIncome:
+        a.wholePounds.propertyBusinessIncome + b.wholePounds.propertyBusinessIncome,
       nonTradingProfits: a.wholePounds.nonTradingProfits + b.wholePounds.nonTradingProfits,
       profitsBeforeOtherDeductions:
         a.wholePounds.profitsBeforeOtherDeductions + b.wholePounds.profitsBeforeOtherDeductions,
@@ -172,6 +179,15 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
       turnover: split(input.income.turnover)[idx],
       otherIncome: split(input.income.otherIncome)[idx],
     },
+    ...(input.property
+      ? {
+          property: {
+            ...input.property,
+            grossReceipts: split(input.property.grossReceipts)[idx],
+            expenses: split(input.property.expenses)[idx],
+          },
+        }
+      : {}),
     expenses: {
       costOfSales: splitEntry(input.expenses.costOfSales, idx),
       staffCosts: splitEntry(input.expenses.staffCosts, idx),

@@ -454,7 +454,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     company: {
       name: "Structural Corpus Ltd",
       registrationNumber: "12345678",

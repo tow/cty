@@ -8,7 +8,7 @@ import type { ReturnInput } from "../model/types.ts";
 function longInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     company: {
       name: "Long Period Ltd",
       registrationNumber: "12345678",
@@ -112,6 +112,20 @@ describe("computeLongPeriod", () => {
     );
     expect(lp.totalCorporationTaxDue).toBe(
       p1.computation.corporationTaxDue + p2.computation.corporationTaxDue,
+    );
+  });
+
+  it("apportions the property figures and conserves the property profit", () => {
+    const input = longInput();
+    input.property = { grossReceipts: 5_200_00, expenses: 1_200_00 };
+    const lp = computeLongPeriod(input);
+    const [p1, p2] = lp.parts;
+
+    expect(p1.computation.propertyReceipts + p2.computation.propertyReceipts).toBe(5_200_00);
+    expect(p1.computation.propertyExpenses + p2.computation.propertyExpenses).toBe(1_200_00);
+    expect(lp.combined.propertyBusinessProfit).toBe(4_000_00);
+    expect(lp.combined.propertyBusinessProfit).toBe(
+      p1.computation.propertyBusinessProfit + p2.computation.propertyBusinessProfit,
     );
   });
 

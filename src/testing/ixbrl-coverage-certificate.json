@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "obligationCount": 226,
+  "obligationCount": 238,
   "uncovered": [],
   "unknown": [],
   "inputCount": 4,
@@ -601,6 +601,36 @@
           "kind": "money",
           "presence": "conditional"
         },
+        "property.profit-accounts": {
+          "concept": "ct-comp:ProfitLossPerAccounts",
+          "contextRef": "property",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "property.receipts-accounts": {
+          "concept": "ct-comp:AdjustmentsPropertyReceiptsPerAccounts",
+          "contextRef": "property",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "property.expenses-accounts": {
+          "concept": "ct-comp:AdjustmentsPropertyExpensesPerAccounts",
+          "contextRef": "property",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "property.adjusted-profit": {
+          "concept": "ct-comp:AdjustedProfitForThePeriod",
+          "contextRef": "property",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "property.income": {
+          "concept": "ct-comp:IncomeFromAPropertyBusiness",
+          "contextRef": "company",
+          "kind": "money",
+          "presence": "conditional"
+        },
         "losses.bf-trading": {
           "concept": "ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits",
           "contextRef": "company",
@@ -808,6 +838,10 @@
         "trade-end": {
           "signature": "instant|ct-comp:BusinessTypeDimension=ct-comp:Trade|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK|ct-comp:BusinessNameDimension=<ct-comp:BusinessNameDomain>",
           "presence": "always"
+        },
+        "property": {
+          "signature": "duration|ct-comp:BusinessTypeDimension=ct-comp:PropertyBusiness|ct-comp:LossReformDimension=ct-comp:Post-lossReform|ct-comp:TerritoryDimension=ct-comp:UK",
+          "presence": "conditional"
         },
         "dpl-admin": {
           "signature": "duration|dpl:ExpenseTypeDimension=dpl:AdministrativeExpenses",
@@ -1355,6 +1389,15 @@
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
     ],
+    "computation:context-site:property:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:context-site:property:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
     "computation:context-site:trade-end:present-in-every-document": [
       "ixbrl-first-year-paid-carryback-computation.html",
       "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
@@ -1815,6 +1858,51 @@
       "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html",
       "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:property.adjusted-profit:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:property.adjusted-profit:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:property.expenses-accounts:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:property.expenses-accounts:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:property.income:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:property.income:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:property.profit-accounts:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:property.profit-accounts:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
+    ],
+    "computation:fact-site:property.receipts-accounts:absent": [
+      "ixbrl-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html",
+      "ixbrl-prior-paid-loss-computation.html"
+    ],
+    "computation:fact-site:property.receipts-accounts:present": [
+      "ixbrl-first-year-paid-carryback-computation.html"
     ],
     "computation:fact-site:tax.associated-companies:absent": [
       "ixbrl-first-year-paid-carryback-computation.html"

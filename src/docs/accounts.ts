@@ -219,6 +219,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     e.legalAndProfessional.total +
     e.bankChargesAndInterest.total +
     e.otherExpenses.total +
+    comp.propertyExpenses +
     comp.donationsPaid;
 
   const cur = bs.current;
@@ -246,7 +247,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     { class: "statement" },
     el("caption", {}, "Income statement"),
     row("Turnover", emit("pnl.turnover", comp.turnover)),
-    row("Other income", emit("pnl.other-income", comp.otherIncome)),
+    row("Other income", emit("pnl.other-income", comp.otherIncome + comp.propertyReceipts)),
     row(
       "Cost of raw materials and consumables",
       emit("pnl.cost-of-sales", e.costOfSales.total),

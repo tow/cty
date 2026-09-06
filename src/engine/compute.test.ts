@@ -8,7 +8,7 @@ import type { ReturnInput } from "../model/types.ts";
 function baseInput(overrides: Partial<ReturnInput["company"]> = {}): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     company: {
       name: "Example Trading Ltd",
       registrationNumber: "12345678",
@@ -210,6 +210,36 @@ describe("adjustments", () => {
     expect(c.tradingProfit).toBe(96_000_00);
     expect(c.nonTradingProfits).toBe(500_00);
     expect(c.taxableTotalProfits).toBe(96_500_00);
+  });
+
+  it("separates incidental property profit from the trade and bank interest", () => {
+    const input = withProfit(100_000_00);
+    input.income.otherIncome = 500_00;
+    input.property = { grossReceipts: 5_200_00, expenses: 1_200_00 };
+    const c = compute(input);
+
+    expect(c.profitPerAccountsBeforeTax).toBe(104_500_00);
+    expect(c.propertyReceipts).toBe(5_200_00);
+    expect(c.propertyExpenses).toBe(1_200_00);
+    expect(c.propertyBusinessProfit).toBe(4_000_00);
+    expect(c.tradingProfit).toBe(100_000_00);
+    expect(c.nonTradingProfits).toBe(4_500_00);
+    expect(c.wholePounds.nonTradingLoanProfits).toBe(500_00);
+    expect(c.wholePounds.propertyBusinessIncome).toBe(4_000_00);
+    expect(c.taxableTotalProfits).toBe(104_500_00);
+  });
+
+  it("sets a current trading loss against property profit when claimed", () => {
+    const input = withProfit(2_000_00);
+    input.expenses.generalAdmin = { total: 5_000_00, disallowable: 0 };
+    input.property = { grossReceipts: 5_000_00, expenses: 1_000_00 };
+    input.losses.claimAgainstSamePeriod = true;
+    const c = compute(input);
+
+    expect(c.tradingLossArising).toBe(3_000_00);
+    expect(c.propertyBusinessProfit).toBe(4_000_00);
+    expect(c.lossSetAgainstSamePeriod).toBe(3_000_00);
+    expect(c.taxableTotalProfits).toBe(1_000_00);
   });
 });
 

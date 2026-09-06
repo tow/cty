@@ -255,15 +255,14 @@ the window is small and shutting. A refusal is probably the whole fix.
 
 ---
 
-## Blocked on D5 being built
+## Completed with D5 (2026-09-06)
 
-Not actionable until the property income work in
-`plan-property-income.md` §8 happens; recorded here so they are not
-rediscovered then.
+These checks shipped with the property-income work in
+`plan-property-income.md` §8; retained here as the reasoning record.
 
 ### 5. Mortgage interest in `bankChargesAndInterest` must refuse
 
-**[verified]** For a purely trading company there is no problem —
+**[built]** For a purely trading company there is no problem —
 interest on trade borrowing *is* a trading debit, which is where the
 field puts it. The wrong answer arises only when the borrowing relates to
 a let property, where it is a **non-trading** loan relationship debit
@@ -276,7 +275,7 @@ open, so it ships *with* the property work, not after it.
 
 ### 6. Replace the catch-all other-income warning
 
-**[verified]** `src/engine/refusals.ts` currently warns that if other
+**[built]** `src/engine/refusals.ts` previously warned that if other
 income "is anything else — rent, grants, capital gains — this tool cannot
 file this return correctly". Once property income exists as a real field,
 rent has to come out of that sentence and the £5,200 and

@@ -56,6 +56,8 @@ const CRN_PREFIXES = new Set([
 const MICRO_TURNOVER_LIMIT = 1_000_000_00;
 const MICRO_BALANCE_SHEET_LIMIT = 500_000_00;
 const MICRO_EMPLOYEE_LIMIT = 10;
+/** The maximum gross property income accepted by HMRC's former CATO service. */
+export const CATO_PROPERTY_RECEIPTS_LIMIT = 5_200_00;
 
 /**
  * "Is this a long period?" for checks that run before the dates are known
@@ -277,6 +279,71 @@ export function validate(input: ReturnInput): Finding[] {
   }
   if (input.income.turnover < 0 || input.income.otherIncome < 0) {
     err("income", "Amounts cannot be negative.");
+  }
+
+  // --- CATO's incidental UK-property line (D5) ---
+  const property = input.property;
+  if (property) {
+    const hasPropertyActivity =
+      property.grossReceipts > 0 ||
+      property.expenses > 0 ||
+      !!property.overseasProperty ||
+      !!property.nonUKResidentLandlord ||
+      !!property.furnishedHolidayLetting;
+    if (property.grossReceipts < 0 || property.expenses < 0) {
+      err("property", "Property amounts cannot be negative.");
+    }
+    if (property.grossReceipts > CATO_PROPERTY_RECEIPTS_LIMIT) {
+      err(
+        "property.grossReceipts",
+        "Gross property income is over £5,200, the limit this tool supports. " +
+          "Use other Corporation Tax software or ask an accountant to prepare this return.",
+      );
+    }
+    if (property.expenses > property.grossReceipts) {
+      err(
+        "property.expenses",
+        "Property expenses exceed the gross property income, creating a property-business loss " +
+          "that this tool cannot handle. Use other Corporation Tax software or ask an accountant.",
+      );
+    }
+    if (hasPropertyActivity && input.income.turnover <= 0) {
+      err(
+        "property",
+        "Property income is only supported alongside income from a UK trade. A company whose " +
+          "only activity is letting property must use other Corporation Tax software or an accountant.",
+      );
+    }
+    if (hasPropertyActivity && input.expenses.bankChargesAndInterest.total > 0) {
+      err(
+        "expenses.bankChargesAndInterest",
+        "Bank charges or interest payable cannot be entered with property income: interest on " +
+          "borrowing to buy or improve the let property is a non-trading loan-relationship debit, " +
+          "which this tool cannot compute. If the amount is only bank charges, put it in other " +
+          "expenses; otherwise use other Corporation Tax software or ask an accountant.",
+      );
+    }
+    if (hasPropertyActivity && property.overseasProperty) {
+      err(
+        "property.overseasProperty",
+        "Income or expenses from property outside the UK are not supported. Use other Corporation " +
+          "Tax software or ask an accountant to prepare the overseas-property computation.",
+      );
+    }
+    if (hasPropertyActivity && property.nonUKResidentLandlord) {
+      err(
+        "property.nonUKResidentLandlord",
+        "A non-UK-resident landlord company is outside this tool's scope. Use other Corporation " +
+          "Tax software or ask an accountant to prepare the return.",
+      );
+    }
+    if (hasPropertyActivity && property.furnishedHolidayLetting) {
+      err(
+        "property.furnishedHolidayLetting",
+        "A furnished holiday letting for a period before the company rules were abolished needs " +
+          "different tax treatment. Use other Corporation Tax software or ask an accountant.",
+      );
+    }
   }
 
   // --- Qualifying donations ---
@@ -565,8 +632,8 @@ export function validate(input: ReturnInput): Finding[] {
     warn(
       "income.otherIncome",
       "Other income is treated as bank interest or similar (a non-trading " +
-        "loan-relationship credit). If it is anything else — rent, grants, " +
-        "capital gains — this tool cannot file this return correctly.",
+        "loan-relationship credit). Enter rent in the property section below; if this is a grant, " +
+        "capital gain or anything else, this tool cannot file the return correctly.",
     );
   }
 

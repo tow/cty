@@ -5,7 +5,7 @@ import type { ReturnInput } from "../model/types.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     company: {
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
@@ -195,5 +195,65 @@ describe("residential property and ATED", () => {
     expect(warnings(i).some((f) => f.field === "balanceSheet.ownsResidentialProperty")).toBe(
       true,
     );
+  });
+});
+
+describe("CATO incidental property-income boundary", () => {
+  const withProperty = (): ReturnInput => {
+    const input = base();
+    input.property = { grossReceipts: 5_200_00, expenses: 1_200_00 };
+    return input;
+  };
+
+  it("accepts gross receipts at £5,200 and expenses equal to receipts", () => {
+    const input = withProperty();
+    input.property!.expenses = 5_200_00;
+    expect(errors(input)).toEqual([]);
+  });
+
+  it("refuses gross receipts one penny over £5,200", () => {
+    const input = withProperty();
+    input.property!.grossReceipts = 5_200_01;
+    const finding = errors(input).find((f) => f.field === "property.grossReceipts");
+    expect(finding?.message).toContain("over £5,200");
+    expect(finding?.message).toContain("other Corporation Tax software");
+  });
+
+  it("refuses a property loss one penny beyond the boundary", () => {
+    const input = withProperty();
+    input.property!.expenses = input.property!.grossReceipts + 1;
+    const finding = errors(input).find((f) => f.field === "property.expenses");
+    expect(finding?.message).toContain("property-business loss");
+    expect(finding?.message).toContain("accountant");
+  });
+
+  it("refuses property activity without trade income", () => {
+    const input = withProperty();
+    input.income.turnover = 0;
+    const finding = errors(input).find((f) => f.field === "property");
+    expect(finding?.message).toContain("only activity is letting property");
+    expect(finding?.message).toContain("other Corporation Tax software");
+  });
+
+  it("refuses the loan-relationship ambiguity when interest payable is entered", () => {
+    const input = withProperty();
+    input.expenses.bankChargesAndInterest.total = 1;
+    const finding = errors(input).find(
+      (f) => f.field === "expenses.bankChargesAndInterest",
+    );
+    expect(finding?.message).toContain("non-trading loan-relationship debit");
+    expect(finding?.message).toContain("other expenses");
+  });
+
+  it.each([
+    ["overseasProperty", "outside the UK"],
+    ["nonUKResidentLandlord", "non-UK-resident landlord"],
+    ["furnishedHolidayLetting", "furnished holiday letting"],
+  ] as const)("refuses %s by name and gives another route", (flag, text) => {
+    const input = withProperty();
+    input.property![flag] = true;
+    const finding = errors(input).find((f) => f.field === `property.${flag}`);
+    expect(finding?.message).toContain(text);
+    expect(finding?.message).toMatch(/software|accountant/);
   });
 });

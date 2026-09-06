@@ -24,7 +24,7 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     company: {
       name: "Envelope & Co Ltd",
       registrationNumber: "87654321",
@@ -154,6 +154,10 @@ describe.skipIf(!oracleAvailable())("HMRC business rules (Schematron)", () => {
     input.income.turnover = 40_000_00;
     input.income.otherIncome = 6_000_00;
     input.losses = { broughtForward: 44_000_00 };
+  });
+
+  parityCase("incidental UK property income at CATO's limit", (input) => {
+    input.property = { grossReceipts: 5_200_00, expenses: 1_200_00 };
   });
 
   it("actually fires on a rule violation (negative control)", { timeout: 120_000 }, async () => {
