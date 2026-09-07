@@ -13,7 +13,27 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 8,
+        "schemaVersion": 9,
+        "eligibility": {
+          "legalEntity": "uk-private-company",
+          "specialStatus": "ordinary",
+          "accountsStandard": "frs-105",
+          "entitledToMicroEntityAccounts": true,
+          "accountsPath": "micro-entity",
+          "activityPath": "one-uk-trade",
+          "returnType": "original"
+        },
+        "taxPath": {
+          "chargeableGains": false,
+          "researchAndDevelopmentClaim": false,
+          "groupRelief": false,
+          "groupPaymentArrangement": false,
+          "requiresCT600E": false,
+          "requiresOtherSupplementaryPages": false,
+          "specialRatePoolAssets": false,
+          "carOverEmissionsBoundary": false,
+          "disposedCarRequiringBalancingTreatment": false
+        },
         "company": {
           "status": "ordinary",
           "legalForm": "shares",
@@ -142,7 +162,27 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 8,
+        "schemaVersion": 9,
+        "eligibility": {
+          "legalEntity": "uk-private-company",
+          "specialStatus": "ordinary",
+          "accountsStandard": "frs-105",
+          "entitledToMicroEntityAccounts": true,
+          "accountsPath": "micro-entity",
+          "activityPath": "one-uk-trade",
+          "returnType": "original"
+        },
+        "taxPath": {
+          "chargeableGains": false,
+          "researchAndDevelopmentClaim": false,
+          "groupRelief": false,
+          "groupPaymentArrangement": false,
+          "requiresCT600E": false,
+          "requiresOtherSupplementaryPages": false,
+          "specialRatePoolAssets": false,
+          "carOverEmissionsBoundary": false,
+          "disposedCarRequiringBalancingTreatment": false
+        },
         "company": {
           "status": "ordinary",
           "legalForm": "guarantee",
@@ -254,13 +294,30 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "long",
       "input": {
-        "schemaVersion": 8,
+        "schemaVersion": 9,
+        "eligibility": {
+          "legalEntity": "uk-private-company",
+          "specialStatus": "cic",
+          "accountsStandard": "frs-105",
+          "entitledToMicroEntityAccounts": true,
+          "accountsPath": "micro-entity",
+          "activityPath": "one-uk-trade",
+          "returnType": "original"
+        },
+        "taxPath": {
+          "chargeableGains": false,
+          "researchAndDevelopmentClaim": false,
+          "groupRelief": false,
+          "groupPaymentArrangement": false,
+          "requiresCT600E": false,
+          "requiresOtherSupplementaryPages": false,
+          "specialRatePoolAssets": false,
+          "carOverEmissionsBoundary": false,
+          "disposedCarRequiringBalancingTreatment": false
+        },
         "company": {
           "status": "cic",
-          "cic": {
-            "ordinaryTradingActivitiesConfirmed": true,
-            "dividendsSubjectToCap": 0
-          },
+          "cic": {},
           "legalForm": "shares",
           "name": "Corpus Testing Ltd",
           "registrationNumber": "12345678",
@@ -359,13 +416,30 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 8,
+        "schemaVersion": 9,
+        "eligibility": {
+          "legalEntity": "uk-private-company",
+          "specialStatus": "cic",
+          "accountsStandard": "frs-105",
+          "entitledToMicroEntityAccounts": true,
+          "accountsPath": "micro-entity",
+          "activityPath": "one-uk-trade",
+          "returnType": "original"
+        },
+        "taxPath": {
+          "chargeableGains": false,
+          "researchAndDevelopmentClaim": false,
+          "groupRelief": false,
+          "groupPaymentArrangement": false,
+          "requiresCT600E": false,
+          "requiresOtherSupplementaryPages": false,
+          "specialRatePoolAssets": false,
+          "carOverEmissionsBoundary": false,
+          "disposedCarRequiringBalancingTreatment": false
+        },
         "company": {
           "status": "cic",
-          "cic": {
-            "ordinaryTradingActivitiesConfirmed": true,
-            "dividendsSubjectToCap": 0
-          },
+          "cic": {},
           "legalForm": "guarantee",
           "guaranteeAmountPerMember": 100,
           "name": "A&B <C> “Café” 0 Ltd",

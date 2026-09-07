@@ -42,8 +42,9 @@ inspect, keep, and own.
 - **Ordinary-trading Community Interest Companies are supported**, whether
   limited by shares or guarantee. CIC status leaves the tax calculation alone,
   but CTY tags it in the accounts, checks the Companies House subtype, applies
-  the 35% aggregate cap to the non-exempt part of share dividends, and blocks
-  CIC-specific cases it cannot calculate. Every CIC must still prepare and file
+  the 35% aggregate cap to the user-classified non-exempt part of share
+  dividends, and derives the guarantee-CIC owner-distribution refusal from the
+  amount actually entered. Every CIC must still prepare and file
   form CIC34 with its Companies House accounts; CTY does not prepare CIC34.
 - **The app computes your Corporation Tax** — marginal relief, capital
   allowances, losses — and shows its working: every intermediate figure is
@@ -65,6 +66,10 @@ inspect, keep, and own.
   real submission.
 - **Filing is direct**: your Government Gateway credentials go from the form
   in front of you to HMRC and nowhere else. They are never written to disk.
+- **Companies House filing is still a guided handoff, not a direct software
+  submission.** CTY lays out the figures for WebFiling; CICs are instead sent
+  to the CIC accounts/package route with the separate CIC34 reminder. This
+  delivery limit does not block an otherwise supported HMRC return.
 - **Everything worth keeping stays on your machine**: your inputs and
   computed figures (including the carried-forward balances next year's
   return will need), the byte-exact submission, and HMRC's response.
@@ -97,12 +102,13 @@ get wrong:
   companies reconcile equity to reserves alone; depreciation implies fixed
   assets; staff costs imply employees; negative cash means an overdraft
   that belongs in creditors.
-- **CIC safeguards.** CTY requires confirmation that the company is an ordinary
-  trading CIC within scope, refuses political/excluded activities and
-  performance-related interest, prevents owner distributions from guarantee
-  CICs, and checks non-exempt share dividends against 35% of distributable
-  profits. It does not decide whether a recipient is an exempt asset-locked body
-  or whether the company satisfies the community interest test.
+- **CIC treatment.** CTY prevents owner distributions from guarantee CICs and
+  checks the user-classified non-exempt part of share dividends against 35% of
+  distributable profits. It does not decide whether a recipient is exempt,
+  whether the company satisfies the community-interest test, or whether it
+  complies with CIC regulation; those questions belong to the separate CIC34,
+  which CTY does not prepare or validate. They do not by themselves make an
+  otherwise ordinary Corporation Tax return ineligible.
 - **Tax plausibility.** UTR check digit (HMRC's printed trailing "K" is
   accepted), micro-entity size limits, periods that haven't ended yet,
   periods over 18 months, disallowable amounts exceeding their category.
@@ -139,6 +145,21 @@ periods. CTY does not silently copy CT600J rows between the returns. CT600A Part
 not prepared by CTY. These are valid tax cases, not invalid ones; the app
 identifies them as product limits instead of implying that the tax treatment
 does not exist.
+
+CTY asks for that boundary explicitly at the start. Legal entity, legal form,
+special status, accounting standard, micro-entity entitlement, accounts path,
+activity pattern and original/amended status are separate answers. Detailed
+questions appear beside the relevant tax figures. Missing answers—including
+answers in older saved returns—block document preparation and submission; the
+TypeScript validator applies the same rule to JSON constructed without the UI.
+Multiple out-of-scope reasons are shown together.
+
+Scope rules were checked on **7 September 2026** against primary [HMRC return
+guidance](https://www.gov.uk/guidance/the-company-tax-return-guide), [Companies
+House accounts and micro-entity guidance](https://www.gov.uk/government/publications/life-of-a-company-annual-requirements/life-of-a-company-part-1-accounts),
+[FRC FRS 105](https://www.frc.org.uk/library/standards-codes-policy/accounting-and-reporting/uk-accounting-standards/frs-105/),
+[HMRC's CIC tax manual](https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm40145)
+and the [CIC Regulator's guidance](https://www.gov.uk/government/publications/community-interest-companies-how-to-form-a-cic/community-interest-companies-guidance-chapters).
 
 This software prepares and transmits the return **you** construct. You are
 responsible for its accuracy. It is not tax advice.

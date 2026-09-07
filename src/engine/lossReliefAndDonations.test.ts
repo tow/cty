@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 
 /**
  * Loss relief (s37 CTA 2010) and qualifying donations (Part 6 / 6A). Both
@@ -11,7 +12,8 @@ import type { ReturnInput } from "../model/types.ts";
 function baseInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "Example Trading Ltd",

@@ -18,6 +18,11 @@ import { validate } from "../engine/refusals.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
 import { extractBoxes } from "../docs/boxes.ts";
 import type { XmlElement } from "../xml/builder.ts";
+import { answeredSupportedScope } from "./eligibility.ts";
+import {
+  SCOPE_COMPLETENESS_CLASS_IDS,
+  SCOPE_REFUSAL_CLASS_IDS,
+} from "./scopeRefusalClasses.ts";
 
 export const PERIOD_STATES = [
   "short-one-fy",
@@ -197,7 +202,8 @@ export interface FilingAuditObligation {
 }
 
 /**
- * Review ledger for every gap found by the 2026-09-01 model audit. Items in
+ * Review ledger for the 2026-09-01 model audit plus the schema-v9 scope audit
+ * completed on 2026-09-07. Items in
  * the valued layer are comparison/boundary branches over concrete amounts;
  * they do not create another cross-product dimension when their resulting
  * CT600 path/signature is already represented by a structural witness.
@@ -228,27 +234,25 @@ export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "ct600j.box-65-140-schedule-chain", layer: "accepted-structure", disposition: "covered", witness: "avoidanceSchemes factor and ct600j.test.ts Schematron controls" },
   { id: "ct600j.bounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600J_ROW_MULTIPLICITY_EQUIVALENCE" },
   { id: "ct600j.invalid-row-count-and-values", layer: "refusal", disposition: "invalid-input-refusal", witness: "ct600j.test.ts" },
-  { id: "long-period.ct600j", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "ct600j.test.ts: independent-return allocation refusal" },
   { id: "accounts.guarantee-legal-form", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification legal-form contexts" },
   { id: "accounts.guarantee-equity-note", layer: "accepted-structure", disposition: "covered", witness: "ixbrl.test.ts and ATTACHMENT_COMPOSITION_EQUIVALENCES" },
   { id: "companies-house.guarantee-type", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
   { id: "cic.tax-and-ct600-invariant", layer: "accepted-structure", disposition: "covered", witness: "filingUniverse.test.ts CIC composition invariant" },
   { id: "accounts.cic-status-and-form-cross", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification corpus and Arelle" },
   { id: "cic.dividend-cap", layer: "accepted-value", disposition: "covered", witness: "refusals.test.ts: capped and exempt dividends" },
-  { id: "cic.unsupported-activities", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "refusals.test.ts: excluded activities and performance-related interest" },
   { id: "companies-house.cic-subtype-and-filing-route", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
-  { id: "long-period.carry-back", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "lossReliefAndDonations.test.ts: long period refusal" },
-  { id: "long-period.ct600a", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: long-period participator loans" },
-  { id: "ct600a.part-3-later-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "participatorLoans.test.ts: outside-window separate claim" },
-  { id: "scope.property-business", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: trading company model" },
-  { id: "scope.multiple-trades", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: single trade input" },
-  { id: "scope.chargeable-gains", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: no gains input" },
-  { id: "scope.r-and-d-and-other-supplementary-pages", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: no R&D or other supplementary-page input" },
-  { id: "scope.group-relief", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: associated-company count only" },
-  { id: "scope.special-rate-pool", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "cars.test.ts: over-50g car refusal" },
-  { id: "scope.amended-return", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: original returns only" },
-  { id: "scope.frs-102", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: FRS 105 accounts" },
-  { id: "scope.charity", layer: "refusal", disposition: "valid-v1-product-refusal", witness: "v1 scope: ordinary trading company" },
+  ...SCOPE_REFUSAL_CLASS_IDS.map((id) => ({
+    id,
+    layer: "refusal" as const,
+    disposition: "valid-v1-product-refusal" as const,
+    witness: "eligibility.test.ts: data-driven named refusal matrix",
+  })),
+  ...SCOPE_COMPLETENESS_CLASS_IDS.map((id) => ({
+    id,
+    layer: "refusal" as const,
+    disposition: "invalid-input-refusal" as const,
+    witness: "eligibility.test.ts: explicit unanswered-state matrix",
+  })),
 ] as const;
 
 export interface FilingValueProfile {
@@ -513,7 +517,8 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       status: "ordinary",
       legalForm: "shares",
@@ -705,6 +710,7 @@ function addLoans(input: ReturnInput, state: LoanState, beforeEnd: LoansBeforeEn
   if (state === "earlier-only") {
     input.participatorLoans = {
       repaidBeforePeriodEnd: beforeEnd === "yes",
+      laterSection458Relief: false,
       loans: [],
       repayments: [],
       outstandingFromEarlierPeriods: 2_000_00,
@@ -756,6 +762,7 @@ function addLoans(input: ReturnInput, state: LoanState, beforeEnd: LoansBeforeEn
   }
   input.participatorLoans = {
     repaidBeforePeriodEnd: beforeEnd === "yes",
+    laterSection458Relief: false,
     loans,
     repayments,
     ...(state === "current-and-earlier" ? { outstandingFromEarlierPeriods: 2_000_00 } : {}),

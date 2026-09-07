@@ -200,16 +200,19 @@ it is awkward to generate.
 #### Deliberate product-boundary refusal universe — reviewed
 
 The accepted filing denominator excludes these only because the product scope
-does. Each needs a stable refusal witness and public-scope wording: property
-businesses beyond D5's eventual narrow line, multiple trades, chargeable gains,
-R&D and the supplementary-page regimes other than CT600A/CT600J, groups beyond an associated-
-company count, special-rate-pool assets, amended returns, FRS 102 companies and
-charities. The refusal certificate must list every class with its decision and
-witness; it is separate from the accepted-return denominator.
+does. Schema v9 now represents the reviewed legal forms, special statuses,
+accounts paths, activity regimes, original/amended state and detailed tax-path
+edges explicitly. Every valid excluded class has a stable refusal code and
+data-driven witness; required but unanswered states form a separate
+invalid-input matrix. The refusal certificate is separate from the
+accepted-return denominator.
 
 Gate met: every item above is either represented by accepted witnesses or
-appears in the reviewed refusal certificate. After the legal-form extension,
-the combined certificate reports 41 obligations and zero unknown obligations.
+appears in the reviewed refusal certificate. The schema-v9 certificate has 113
+obligations: 29 accepted, 55 valid-but-out-of-product and 29 invalid/incomplete,
+with zero unknown obligations.
+Eligibility-only/refusal-only dimensions do not multiply the accepted document
+universe. Decision: `decisions.md` D11.
 
 ---
 
@@ -260,12 +263,14 @@ underlying share-capital or guarantee equity presentation. The Companies House
 check reads the separate CIC subtype; the filing co-pilot routes CICs away from
 WebFiling and names the mandatory separate CIC34 report.
 
-CTY preserves the ordinary Corporation Tax calculation. It requires the user
-to confirm an ordinary-trading case, refuses political/excluded activities and
-performance-related interest, refuses owner distributions from a guarantee
-CIC, and checks the non-exempt part of share dividends against the current 35%
-aggregate cap. It does not determine community-interest status, dividend
-exemption or CIC34 content. CIC status is an accounts-only composition
+CTY preserves the ordinary Corporation Tax calculation. Schema v9 corrects the
+original conservative boundary: community-interest, political-activity and
+performance-interest compliance is explained as CIC34/Regulator work, not
+misrepresented as a CT600 or FRS 105 eligibility refusal. CTY derives and
+refuses owner distributions from a guarantee CIC, and a share CIC with
+dividends must classify the actual amount subject to the current 35% aggregate
+cap. It does not determine community-interest status, dividend exemption or
+CIC34 content. CIC status is an accounts-only composition
 dimension backed by the complete ordinary/CIC × shares/guarantee iXBRL cross
 and a CT600/tax invariance test. Decision: `decisions.md` D10.
 

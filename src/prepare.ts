@@ -76,10 +76,6 @@ function normalize(input: ReturnInput): ReturnInput {
     ...input,
     company: {
       ...c,
-      // Saves from schemas 1–7 predate CIC support.
-      status: c.status ?? "ordinary",
-      // Saves from schemas 1–6 predate legal-form support.
-      legalForm: c.legalForm ?? "shares",
       name: c.name.trim(),
       registrationNumber: c.registrationNumber.trim().toUpperCase(),
       utr: c.utr.replace(/\s/g, "").replace(/[Kk]$/, ""),

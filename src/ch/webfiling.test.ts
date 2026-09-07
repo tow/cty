@@ -5,7 +5,7 @@ import type { ReturnInput } from "../model/types.ts";
 function input(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
     company: {
       legalForm: "shares",
       name: "Copilot Ltd", registrationNumber: "12345678", utr: "1234567890",
@@ -40,6 +40,15 @@ function row(groups: ReturnType<typeof webfilingFigures>, label: string) {
 }
 
 describe("webfilingFigures", () => {
+  it("does not infer a shares company when legal form is unanswered", () => {
+    const i = input();
+    delete i.company.legalForm;
+    const groups = webfilingFigures(i);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.screen).toBe("Complete eligibility first");
+    expect(row(groups, "Company legal form").note).toContain("Eligibility step");
+  });
+
   it("derives the statutory balance sheet lines", () => {
     const groups = webfilingFigures(input());
     expect(row(groups, "Current assets").pence).toBe(52_000_00);
@@ -90,7 +99,7 @@ describe("webfilingFigures", () => {
   it("routes a CIC away from WebFiling and names the separate CIC34 obligation", () => {
     const i = input();
     i.company.status = "cic";
-    i.company.cic = { ordinaryTradingActivitiesConfirmed: true, dividendsSubjectToCap: 0 };
+    i.company.cic = {};
     const groups = webfilingFigures(i);
     expect(row(groups, "Companies House sign-in").note).toContain("cannot be filed through WebFiling");
     expect(row(groups, "Company status").note).toContain("Community Interest Company");

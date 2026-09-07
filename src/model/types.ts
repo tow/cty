@@ -6,21 +6,87 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export type Pence = number;
 export type ISODate = string;
 export type CompanyLegalForm = "shares" | "guarantee";
 export type CompanyStatus = "ordinary" | "cic";
 
+export type EligibilityLegalEntity =
+  | "uk-private-company"
+  | "public-limited-company"
+  | "unlimited-company"
+  | "overseas-company"
+  | "registered-society"
+  | "partnership"
+  | "llp"
+  | "sole-trader"
+  | "unincorporated-organisation"
+  | "other";
+
+export type SpecialCompanyStatus =
+  | "ordinary"
+  | "cic"
+  | "registered-charity"
+  | "casc"
+  | "members-club-or-voluntary-association"
+  | "mutual-concern"
+  | "other-special-status";
+export type AccountsStandard = "frs-105" | "frs-102" | "charity-sorp" | "other";
+export type AccountsPath = "micro-entity" | "audited" | "group-or-consolidated" | "dormant" | "other";
+export type ActivityPath =
+  | "one-uk-trade"
+  | "no-uk-trade"
+  | "multiple-uk-trades"
+  | "property-only"
+  | "investment-company"
+  | "commercial-property-management-company"
+  | "insurance-company"
+  | "credit-union"
+  | "other-specialist-regime";
+
+/**
+ * Release-blocking scope declaration (schema 9). Every property is optional
+ * so an unanswered question has a distinct persisted state; the validator
+ * rejects absence rather than treating it as the supported answer.
+ */
+export interface EligibilityDeclaration {
+  legalEntity?: EligibilityLegalEntity | undefined;
+  specialStatus?: SpecialCompanyStatus | undefined;
+  /** Required only when specialStatus is CASC; keeps incorporation orthogonal. */
+  cascIncorporated?: boolean | undefined;
+  accountsStandard?: AccountsStandard | undefined;
+  entitledToMicroEntityAccounts?: boolean | undefined;
+  accountsPath?: AccountsPath | undefined;
+  activityPath?: ActivityPath | undefined;
+  returnType?: "original" | "amended" | undefined;
+}
+
+/**
+ * Explicit nearby tax-path questions. These sit beside the relevant inputs,
+ * but are still part of the versioned return and the canonical scope gate.
+ */
+export interface TaxPathDeclaration {
+  chargeableGains?: boolean | undefined;
+  researchAndDevelopmentClaim?: boolean | undefined;
+  groupRelief?: boolean | undefined;
+  groupPaymentArrangement?: boolean | undefined;
+  requiresCT600E?: boolean | undefined;
+  requiresOtherSupplementaryPages?: boolean | undefined;
+  specialRatePoolAssets?: boolean | undefined;
+  carOverEmissionsBoundary?: boolean | undefined;
+  disposedCarRequiringBalancingTreatment?: boolean | undefined;
+}
+
 export interface CommunityInterestCompanyInput {
-  /** User confirmation that this is an ordinary trading case within CTY's scope. */
-  ordinaryTradingActivitiesConfirmed: boolean;
-  /** Political/excluded activities that can disqualify a CIC. */
+  /** @deprecated Schema 8's catch-all confirmation; schema 9 asks explicit questions. */
+  ordinaryTradingActivitiesConfirmed?: boolean;
+  /** @deprecated CIC regulatory fact retained only so schema-8 saves remain readable. */
   hasExcludedActivities?: boolean;
-  /** Performance-related interest is capped and needs CIC34 disclosure; not modelled by CTY. */
+  /** @deprecated CIC34 regulatory fact retained only so schema-8 saves remain readable. */
   hasPerformanceRelatedInterest?: boolean;
   /** Portion of dividends subject to the CIC aggregate dividend cap; share CICs only. */
   dividendsSubjectToCap?: Pence;
@@ -29,10 +95,10 @@ export interface CommunityInterestCompanyInput {
 export interface CompanyInput {
   /** Schemas 1–7 predate CIC support and default to ordinary. */
   status?: CompanyStatus;
-  /** CIC-only eligibility and dividend-cap inputs. */
+  /** CIC dividend classification plus legacy schema-8 regulatory answers. */
   cic?: CommunityInterestCompanyInput;
-  /** Private company ownership form. Saves from schemas 1–6 default to shares. */
-  legalForm: CompanyLegalForm;
+  /** Private-company ownership form; unanswered is persisted and blocks schema 9. */
+  legalForm?: CompanyLegalForm | undefined;
   /** Maximum amount each member guarantees on a winding-up; guarantee companies only. */
   guaranteeAmountPerMember?: Pence;
   name: string;
@@ -101,11 +167,13 @@ export interface PropertyInput {
   /** Property-business expenses, excluding interest on property borrowing. */
   expenses: Pence;
   /** Any receipt or expense relates to land or buildings outside the UK. */
-  overseasProperty?: boolean;
+  overseasProperty?: boolean | undefined;
   /** The company is not UK-resident for the property business. */
-  nonUKResidentLandlord?: boolean;
+  nonUKResidentLandlord?: boolean | undefined;
   /** The figures include a furnished holiday letting for a pre-abolition period. */
-  furnishedHolidayLetting?: boolean;
+  furnishedHolidayLetting?: boolean | undefined;
+  /** Interest on borrowing used to buy or improve the let property. */
+  borrowingInterest?: boolean | undefined;
 }
 
 export interface CapitalAllowancesInput {
@@ -130,9 +198,9 @@ export interface CapitalAllowancesInput {
   /** As additionsInSecondPeriod, for main-pool car additions. */
   carAdditionsToMainPoolInSecondPeriod?: Pence;
   /** A car over 50g/km: special rate pool, not modelled, so refused. */
-  boughtCarOverFiftyGrams?: boolean;
+  boughtCarOverFiftyGrams?: boolean | undefined;
   /** A disposal of a zero-emission car previously relieved by the 100% FYA. */
-  disposedOfRelievedZeroEmissionCar?: boolean;
+  disposedOfRelievedZeroEmissionCar?: boolean | undefined;
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
   /** As additionsInSecondPeriod, for disposal proceeds. */
@@ -222,6 +290,8 @@ export interface ParticipatorLoansInput {
   repayments: ParticipatorRepayment[];
   /** Loans from EARLIER periods still outstanding at this period end (feeds box A75) */
   outstandingFromEarlierPeriods?: Pence;
+  /** A current Part 3/s458 claim for a repayment belonging to an earlier return. */
+  laterSection458Relief?: boolean | undefined;
 }
 
 /**
@@ -277,6 +347,10 @@ export interface BalanceSheetInput {
 
 export interface ReturnInput {
   schemaVersion: typeof SCHEMA_VERSION;
+  /** Absent on schema 1-8 saves; absence blocks preparation until completed. */
+  eligibility?: EligibilityDeclaration;
+  /** Absent on schema 1-8 saves; unanswered fields block preparation. */
+  taxPath?: TaxPathDeclaration;
   company: CompanyInput;
   income: IncomeInput;
   /** Absent = no property income (schema versions 1–3 predate the group). */

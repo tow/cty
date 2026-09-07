@@ -28,6 +28,12 @@ function type(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function choose(label: string, value: string): void {
+  const select = labelSelect(label);
+  select.value = value;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 function findings(): string[] {
   return [...document.querySelectorAll(".field-findings")]
     .map((s) => s.textContent!.trim())
@@ -41,16 +47,45 @@ beforeAll(async () => {
 });
 
 describe("inline validation", () => {
-  it("renders the company step with error slots", () => {
+  it("starts with the eligibility gate and keeps untouched questions quiet", () => {
+    expect(bodyText()).toContain("Eligibility and scope");
+    expect(bodyText()).toContain("never treats a missing answer as eligible");
     expect(document.querySelectorAll(".field-findings").length).toBeGreaterThan(3);
     expect(findings()).toEqual([]); // untouched form stays quiet
   });
 
+  it("names an unsupported legal form and accepts the supported positive scope", () => {
+    choose("organisation's legal entity", "partnership");
+    expect(bodyText()).not.toContain("How is the private company limited");
+    expect(findings().some((finding) =>
+      finding.includes("partnership") && finding.includes("outside CTY's current scope")
+    )).toBe(true);
+
+    choose("organisation's legal entity", "uk-private-company");
+    expect(bodyText()).toContain("How is the private company limited");
+    choose("private company limited", "shares");
+    choose("special status", "ordinary");
+    choose("accounting standard", "frs-105");
+    choose("entitled to prepare", "yes");
+    choose("kind of accounts", "micro-entity");
+    choose("activity pattern", "one-uk-trade");
+    choose("original or amended", "original");
+    expect(findings().some((finding) => finding.includes("outside CTY's current scope"))).toBe(false);
+  });
+
+  it("cannot offer document generation while detailed scope answers are missing", () => {
+    goToStep("Review & file");
+    expect(bodyText()).toContain("Say whether the company has any chargeable gains");
+    expect(bodyText()).not.toContain("Generate documents");
+    goToStep("Eligibility");
+  });
+
   it("gates guarantee details and removes share-capital inputs", () => {
-    const legalForm = labelSelect("Legal form");
+    const legalForm = labelSelect("private company limited");
     expect(legalForm.value).toBe("shares");
     legalForm.value = "guarantee";
     legalForm.dispatchEvent(new Event("change", { bubbles: true }));
+    goToStep("Company");
     expect(bodyText()).toContain("Maximum amount guaranteed by each member");
 
     goToStep("Balance sheet");
@@ -58,38 +93,51 @@ describe("inline validation", () => {
     expect(bodyText()).toContain("Members’ funds / profit and loss reserve");
     expect(bodyText()).toContain("Distributions paid to members");
 
-    goToStep("Company");
-    const reset = labelSelect("Legal form");
+    goToStep("Eligibility");
+    const reset = labelSelect("private company limited");
     reset.value = "shares";
     reset.dispatchEvent(new Event("change", { bubbles: true }));
   });
 
   it("gates CIC eligibility and dividend-cap inputs independently of legal form", () => {
-    const status = labelSelect("Company status");
+    choose("private company limited", "shares");
+    const status = labelSelect("special status");
     expect(status.value).toBe("ordinary");
     status.value = "cic";
     status.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).toContain("Community interest company checks");
-    expect(bodyText()).toContain("ordinary trading CIC");
-    expect(bodyText()).toContain("form CIC34");
+    expect(bodyText()).toContain("CIC filing responsibilities");
+    expect(bodyText()).toContain("ordinary-company scope");
+    expect(bodyText()).toContain("does not prepare CIC34");
+    expect(bodyText()).not.toContain("Does the CIC have excluded");
+    expect(bodyText()).not.toContain("performance-related interest");
 
     goToStep("Balance sheet");
+    expect(bodyText()).not.toContain("amount subject to the CIC 35% cap");
+    const dividends = labelInput("Dividends paid to shareholders");
+    type(dividends, "100");
+    dividends.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("amount subject to the CIC 35% cap");
+    const resetDividends = labelInput("Dividends paid to shareholders");
+    type(resetDividends, "0");
+    resetDividends.dispatchEvent(new Event("change", { bubbles: true }));
 
-    goToStep("Company");
-    const reset = labelSelect("Company status");
+    goToStep("Eligibility");
+    const reset = labelSelect("special status");
     reset.value = "ordinary";
     reset.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).not.toContain("Community interest company checks");
+    expect(bodyText()).not.toContain("CIC filing responsibilities");
+    goToStep("Company");
   });
 
   it("shows a finding while typing, without waiting for blur or review", () => {
+    goToStep("Company");
     const utr = labelInput("Unique Taxpayer");
     type(utr, "12345"); // too short
     expect(findings().some((f) => f.includes("10 digits"))).toBe(true);
   });
 
   it("clears the finding when the value becomes valid", () => {
+    goToStep("Company");
     const utr = labelInput("Unique Taxpayer");
     // A UTR with a correct check digit (constructed by the same algorithm).
     const weights = [6, 7, 8, 9, 10, 5, 4, 3, 2];
@@ -100,12 +148,14 @@ describe("inline validation", () => {
   });
 
   it("warns on a wrong check digit while typing", () => {
+    goToStep("Company");
     const utr = labelInput("Unique Taxpayer");
     type(utr, "1234567890");
     expect(findings().some((f) => f.includes("check digit"))).toBe(true);
   });
 
   it("surfaces a required-field error on blur even with no change event", () => {
+    goToStep("Company");
     const name = labelInput("Company name");
     name.dispatchEvent(new Event("blur"));
     expect(findings().some((f) => f.includes("company name is required"))).toBe(true);
@@ -178,11 +228,13 @@ describe("the parity form sections", () => {
     labelInput("Property expenses");
     type(gross, "5200.01");
     expect(findings().some((f) => f.includes("over £5,200"))).toBe(true);
-    type(gross, "0");
-    expect(findings().some((f) => f.includes("over £5,200"))).toBe(false);
+    gross.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("property outside the UK");
     expect(bodyText()).toContain("non-UK-resident landlord");
     expect(bodyText()).toContain("furnished holiday letting");
+    const rerenderedGross = labelInput("Gross property income");
+    type(rerenderedGross, "0");
+    expect(findings().some((f) => f.includes("over £5,200"))).toBe(false);
   });
 
   it("hides the loss claims while the company is profitable", () => {
@@ -242,9 +294,9 @@ describe("the parity form sections", () => {
 
   it("asks about disposals of zero-emission cars relieved in full and refuses them inline", () => {
     goToStep("Allowances & losses");
-    const label = "disposed of a zero-emission car that previously received";
+    const label = "Did the company dispose of a zero-emission car that previously received";
     expect(bodyText()).toContain(label);
-    tickCheckbox(label);
+    choose(label, "yes");
     expect(findings().some((f) => f.includes("balancing charge"))).toBe(true);
   });
 });

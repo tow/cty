@@ -118,8 +118,7 @@ missing from creditors, depreciation without fixed assets, staff costs
 without employees, negative cash that belongs in creditors as an
 overdraft, unpaid share capital exceeding the capital, guarantee companies
 incorrectly carrying share capital, CIC guarantee companies attempting owner
-distributions, non-exempt CIC dividends above the 35% cap, unsupported CIC
-activities or performance-related interest, UTR check-digit
+distributions, non-exempt CIC dividends above the 35% cap, UTR check-digit
 validation, micro-entity size limits, implausible periods. CATO's job
 ended at accepting schema-valid figures; there is no trace of a
 plausibility layer in its structure [MAP].
@@ -129,7 +128,18 @@ Company is taxed as a company, so CTY preserves the same computation and CT600
 while branching the accounts status, asset-lock guidance, dividend safeguards
 and Companies House route. Both share and guarantee CICs are supported. CTY
 also makes the separate CIC34 filing explicit instead of implying that a CIC
-can use ordinary WebFiling.
+can use ordinary WebFiling. Community-interest, political-activity and
+performance-interest compliance belongs to CIC34 and Regulator guidance; CTY
+does not misstate those separate regulatory questions as Corporation Tax
+eligibility failures.
+
+**A scope answer cannot disappear.** CTY starts with a compact positive
+declaration covering legal entity/form, special status, FRS 105 micro-entity
+accounts, one UK trade and original-return/tax-path limits. It persists every
+answer and the canonical validator—not UI visibility—blocks unanswered and
+out-of-product states before document generation. Multiple precise reasons are
+shown together. Older saves must answer the new declaration rather than being
+silently treated as eligible.
 
 **A rehearsal before the real thing.** Test in Live runs your actual
 return through HMRC's full validation without filing it, one click,
@@ -239,9 +249,10 @@ product.
   **Decided (D5, 2026-08-24):** CTY matches that line exactly — gross
   property income to £5,200, expenses never exceeding income, only
   alongside a single UK trade — and refuses everything past it, the
-  landlord company included. Not yet built, so this stays in the honesty
-  section until it is; but it is a scoped gap with a fixed target now,
-  not an open question. Costing in `plan-property-income.md` §8.
+  landlord company included. This path is built and covered by the accepted
+  corpus; its property loss, sole-activity, overseas, non-resident-landlord,
+  furnished-holiday-letting and borrowing-interest edges are named in the
+  refusal matrix. Design history is in `plan-property-income.md` §8.
 - **FRS 102 small-company accounts** with a directors' report and
   dormancy statements, and **charity accounts to £6.5m turnover**
   [MAP, ELIG]. These are not features CTY lacks but companies CTY is

@@ -3,12 +3,14 @@ import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { longerThanEighteenMonths, splitFirstPeriod } from "./dates.ts";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 
 /** 18-month first period: 2024-04-01 .. 2025-09-30 (548 days, 365 + 183). */
 function longInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "Long Period Ltd",

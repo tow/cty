@@ -60,9 +60,12 @@ models. Their definitions and executable methodology are in
   values; named money/date boundaries and seeded exploration are separate.
 
 The committed measurement is `src/testing/filing-universe-report.json` and is
-marked `modelStatus: audited`. Its 46-entry audit certificate separates fourteen
+marked `modelStatus: audited`. Its 113-entry audit certificate separates fourteen
 accepted structural obligations, fifteen accepted value-boundary obligations
-and seventeen explicit refusals, with zero unknown obligations. Alongside the
+and eighty-four explicit refusals, with zero unknown obligations. The refusals
+are 55 valid-but-out-of-product cases and 29 invalid/incomplete inputs. The
+schema-v9 eligibility additions do not change any accepted assignment,
+document or submission-shape count. Alongside the
 previous repayment-bank, carry-back and CT600A work, it includes CT600J
 absence/one/many/maximum states, the SRN/PRN semantics, the linked box chain,
 invalid inputs and the long-period refusal. It also records the guarantee-
@@ -70,7 +73,7 @@ company accounts and Companies House obligations without multiplying the CT600
 denominator: legal form is an accounts-only composition equivalence, proved by
 the iXBRL corpus and a CT600/tax invariance test. CIC status is a second
 accounts-only composition: the audit records tax/CT600 identity, the CIC
-taxonomy/form cross, dividend-cap values, unsupported-case refusals and the
+taxonomy/form cross, dividend-cap values, scope refusals and the
 Companies House subtype/CIC34 route without relabelling them as CT600 shapes.
 
 `npm run filing:universe:check` recomputes every count and detects drift. Its

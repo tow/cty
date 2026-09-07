@@ -3,12 +3,14 @@ import { compute } from "./compute.ts";
 import { computeParticipatorLoans, S455_RATE, withinNineMonths } from "./participatorLoans.ts";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 
 /** A clean 12-month FY2024 company; tests override what they exercise. */
 function baseInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "Example Trading Ltd",
@@ -222,7 +224,7 @@ describe("s455 in the whole computation", () => {
 describe("what the loans section refuses", () => {
   const withLoans = (pl: NonNullable<ReturnInput["participatorLoans"]>): ReturnInput => {
     const input = baseInput();
-    input.participatorLoans = pl;
+    input.participatorLoans = { laterSection458Relief: false, ...pl };
     return input;
   };
   const errors = (input: ReturnInput) =>

@@ -3,12 +3,14 @@ import { compute } from "./compute.ts";
 import { fySlices, daysInclusive, longerThanTwelveMonths } from "./dates.ts";
 import { utrCheckDigitValid, validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 
 /** A clean 12-month FY2024 company; tests override what they exercise. */
 function baseInput(overrides: Partial<ReturnInput["company"]> = {}): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "Example Trading Ltd",

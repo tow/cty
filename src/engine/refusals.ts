@@ -5,6 +5,7 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
+import { validateEligibility } from "./eligibility.ts";
 import { compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
 import {
   daysInclusive,
@@ -33,6 +34,7 @@ export interface Finding {
   severity: "error" | "warning";
   field: string;
   message: string;
+  code?: string;
 }
 
 /**
@@ -53,8 +55,11 @@ const CRN_PREFIXES = new Set([
   "SC", "NI", "OC", "SO", "NC", "SL", "IP", "SP", "RC", "SR", "NL", "FC", "SF", "NF", "CE", "CS", "ZC",
 ]);
 
-const MICRO_TURNOVER_LIMIT = 1_000_000_00;
-const MICRO_BALANCE_SHEET_LIMIT = 500_000_00;
+const OLD_MICRO_TURNOVER_LIMIT = 632_000_00;
+const OLD_MICRO_BALANCE_SHEET_LIMIT = 316_000_00;
+const NEW_MICRO_TURNOVER_LIMIT = 1_000_000_00;
+const NEW_MICRO_BALANCE_SHEET_LIMIT = 500_000_00;
+const MICRO_LIMIT_CHANGE_START = "2025-04-06";
 const MICRO_EMPLOYEE_LIMIT = 10;
 /** The maximum gross property income accepted by HMRC's former CATO service. */
 export const CATO_PROPERTY_RECEIPTS_LIMIT = 5_200_00;
@@ -74,45 +79,41 @@ function longPeriodOrFalse(start: string, end: string): boolean {
 
 export function validate(input: ReturnInput): Finding[] {
   const findings: Finding[] = [];
-  const err = (field: string, message: string) =>
-    findings.push({ severity: "error", field, message });
+  const err = (field: string, message: string, code?: string) =>
+    findings.push({ severity: "error", field, message, ...(code ? { code } : {}) });
   const warn = (field: string, message: string) =>
     findings.push({ severity: "warning", field, message });
 
+  findings.push(...validateEligibility(input));
+
   const c = input.company;
-  const companyStatus = c.status ?? "ordinary";
+  const declaredStatus = input.eligibility?.specialStatus;
+  const companyStatus = c.status ?? (declaredStatus === "ordinary" || declaredStatus === "cic" ? declaredStatus : undefined);
   const isCic = companyStatus === "cic";
-  const legalForm = c.legalForm ?? "shares";
+  const legalForm = c.legalForm;
   const isGuarantee = legalForm === "guarantee";
 
   if (companyStatus !== "ordinary" && companyStatus !== "cic") {
     err("company.status", "Choose whether this is an ordinary company or a community interest company (CIC).");
   }
   if (isCic) {
-    if (!c.cic?.ordinaryTradingActivitiesConfirmed) {
+    if (!c.cic) {
       err(
-        "company.cic.ordinaryTradingActivitiesConfirmed",
-        "CTY supports a CIC only when it is an ordinary trading company whose activities and tax affairs fit CTY's scope. Confirm this or use an accountant.",
-      );
-    }
-    if (c.cic?.hasExcludedActivities) {
-      err(
-        "company.cic.hasExcludedActivities",
-        "CTY cannot support a CIC carrying on excluded political activities or operating solely for members of a body or employees of one employer.",
-      );
-    }
-    if (c.cic?.hasPerformanceRelatedInterest) {
-      err(
-        "company.cic.hasPerformanceRelatedInterest",
-        "CTY cannot support performance-related interest: CIC rules impose a separate cap and CIC34 disclosures that CTY does not calculate.",
+        "company.cic",
+        "The saved return is missing its CIC details. Re-select Community interest company on the eligibility step.",
       );
     }
   } else if (c.cic !== undefined) {
     err("company.cic", "CIC details can only be supplied when company status is community interest company (CIC).");
   }
 
-  if (legalForm !== "shares" && legalForm !== "guarantee") {
-    err("company.legalForm", "Choose whether the company is limited by shares or by guarantee.");
+  const requiresLegalForm = input.eligibility?.legalEntity === "uk-private-company";
+  if ((requiresLegalForm && legalForm === undefined) || (legalForm !== undefined && legalForm !== "shares" && legalForm !== "guarantee")) {
+    err(
+      "company.legalForm",
+      "Choose whether the company is limited by shares or by guarantee.",
+      "scope.unanswered.company.legalForm",
+    );
   }
   if (isGuarantee) {
     const guarantee = c.guaranteeAmountPerMember;
@@ -213,15 +214,19 @@ export function validate(input: ReturnInput): Finding[] {
   const bs = input.balanceSheet.current;
   const notPaid = bs.calledUpShareCapitalNotPaid ?? 0;
   const balanceSheetTotal = notPaid + bs.fixedAssets + bs.debtors + bs.cashAtBankAndInHand;
-  const overTurnover = input.income.turnover > MICRO_TURNOVER_LIMIT;
-  const overBalance = balanceSheetTotal > MICRO_BALANCE_SHEET_LIMIT;
+  const usesNewMicroLimits = !/^\d{4}-\d{2}-\d{2}$/.test(c.periodStart) || c.periodStart >= MICRO_LIMIT_CHANGE_START;
+  const turnoverLimit = usesNewMicroLimits ? NEW_MICRO_TURNOVER_LIMIT : OLD_MICRO_TURNOVER_LIMIT;
+  const balanceLimit = usesNewMicroLimits ? NEW_MICRO_BALANCE_SHEET_LIMIT : OLD_MICRO_BALANCE_SHEET_LIMIT;
+  const overTurnover = input.income.turnover > turnoverLimit;
+  const overBalance = balanceSheetTotal > balanceLimit;
   const overEmployees = c.averageEmployees > MICRO_EMPLOYEE_LIMIT;
   if ([overTurnover, overBalance, overEmployees].filter(Boolean).length >= 2) {
     err(
       "company",
-      "This company exceeds two of the three micro-entity limits (£1m turnover, " +
-        "£500k balance sheet, 10 employees), so it cannot report under FRS 105 " +
-        "and this tool cannot prepare its accounts.",
+      `This company exceeds two of the three micro-entity limits (${usesNewMicroLimits ? "£1m" : "£632,000"} turnover, ` +
+        `${usesNewMicroLimits ? "£500,000" : "£316,000"} balance sheet, 10 employees), so it cannot report under FRS 105 ` +
+        "and this tool cannot prepare its accounts. Use other accounts/Corporation Tax software or get professional advice.",
+      "scope.accounts.micro-size-limits",
     );
   }
 
@@ -288,6 +293,7 @@ export function validate(input: ReturnInput): Finding[] {
       "capitalAllowances.boughtCarOverFiftyGrams",
       "A car emitting more than 50g/km of CO2 goes in the special rate pool at 6% a year, " +
         "which this tool cannot compute. It cannot prepare this return.",
+      "scope.tax.car-over-emissions-boundary",
     );
   }
   if (ca.disposedOfRelievedZeroEmissionCar) {
@@ -296,6 +302,7 @@ export function validate(input: ReturnInput): Finding[] {
       "Selling or otherwise disposing of a zero-emission car that previously received the " +
         "100% first-year allowance creates a separate disposal value and may create a balancing " +
         "charge. This tool does not calculate or report it, so it cannot prepare this return.",
+      "scope.tax.car-disposal-balancing-treatment",
     );
   }
   if (zeroEmissionCars > 0) {
@@ -340,7 +347,8 @@ export function validate(input: ReturnInput): Finding[] {
       property.expenses > 0 ||
       !!property.overseasProperty ||
       !!property.nonUKResidentLandlord ||
-      !!property.furnishedHolidayLetting;
+      !!property.furnishedHolidayLetting ||
+      !!property.borrowingInterest;
     if (property.grossReceipts < 0 || property.expenses < 0) {
       err("property", "Property amounts cannot be negative.");
     }
@@ -349,6 +357,7 @@ export function validate(input: ReturnInput): Finding[] {
         "property.grossReceipts",
         "Gross property income is over £5,200, the limit this tool supports. " +
           "Use other Corporation Tax software or ask an accountant to prepare this return.",
+        "scope.property.beyond-incidental",
       );
     }
     if (property.expenses > property.grossReceipts) {
@@ -356,6 +365,7 @@ export function validate(input: ReturnInput): Finding[] {
         "property.expenses",
         "Property expenses exceed the gross property income, creating a property-business loss " +
           "that this tool cannot handle. Use other Corporation Tax software or ask an accountant.",
+        "scope.property.loss",
       );
     }
     if (hasPropertyActivity && input.income.turnover <= 0) {
@@ -363,6 +373,7 @@ export function validate(input: ReturnInput): Finding[] {
         "property",
         "Property income is only supported alongside income from a UK trade. A company whose " +
           "only activity is letting property must use other Corporation Tax software or an accountant.",
+        "scope.property.sole-activity",
       );
     }
     if (hasPropertyActivity && input.expenses.bankChargesAndInterest.total > 0) {
@@ -372,6 +383,16 @@ export function validate(input: ReturnInput): Finding[] {
           "borrowing to buy or improve the let property is a non-trading loan-relationship debit, " +
           "which this tool cannot compute. If the amount is only bank charges, put it in other " +
           "expenses; otherwise use other Corporation Tax software or ask an accountant.",
+        "scope.property.borrowing-interest-ambiguous",
+      );
+    }
+    if (hasPropertyActivity && property.borrowingInterest) {
+      err(
+        "property.borrowingInterest",
+        "Interest on borrowing used to buy or improve let property is a non-trading " +
+          "loan-relationship debit, which CTY does not compute. Use other Corporation Tax " +
+          "software or ask an accountant.",
+        "scope.property.borrowing-interest",
       );
     }
     if (hasPropertyActivity && property.overseasProperty) {
@@ -379,6 +400,7 @@ export function validate(input: ReturnInput): Finding[] {
         "property.overseasProperty",
         "Income or expenses from property outside the UK are not supported. Use other Corporation " +
           "Tax software or ask an accountant to prepare the overseas-property computation.",
+        "scope.property.overseas",
       );
     }
     if (hasPropertyActivity && property.nonUKResidentLandlord) {
@@ -386,6 +408,7 @@ export function validate(input: ReturnInput): Finding[] {
         "property.nonUKResidentLandlord",
         "A non-UK-resident landlord company is outside this tool's scope. Use other Corporation " +
           "Tax software or ask an accountant to prepare the return.",
+        "scope.property.non-uk-resident-landlord",
       );
     }
     if (hasPropertyActivity && property.furnishedHolidayLetting) {
@@ -393,6 +416,7 @@ export function validate(input: ReturnInput): Finding[] {
         "property.furnishedHolidayLetting",
         "A furnished holiday letting for a period before the company rules were abolished needs " +
           "different tax treatment. Use other Corporation Tax software or ask an accountant.",
+        "scope.property.furnished-holiday-letting",
       );
     }
   }
@@ -436,6 +460,7 @@ export function validate(input: ReturnInput): Finding[] {
           "the accounts are filed as two Corporation Tax accounting periods and the claim " +
           "must be allocated to the period whose loss is being carried back. Speak to an " +
           "accountant, or file through other software.",
+        "scope.long-period.carry-back",
       );
     }
     if (cb.priorTaxableProfits < 0) {
@@ -488,12 +513,28 @@ export function validate(input: ReturnInput): Finding[] {
   // --- Loans to participators (CT600A) ---
   const pl = input.participatorLoans;
   if (pl && (pl.loans.length > 0 || (pl.outstandingFromEarlierPeriods ?? 0) !== 0 || pl.repayments.length > 0)) {
+    if (pl.laterSection458Relief === undefined) {
+      err(
+        "participatorLoans.laterSection458Relief",
+        "Say whether this return needs CT600A Part 3 relief under section 458 for a repayment " +
+          "from an earlier return. A missing answer is not treated as no.",
+        "scope.unanswered.participatorLoans.laterSection458Relief",
+      );
+    } else if (pl.laterSection458Relief) {
+      err(
+        "participatorLoans.laterSection458Relief",
+        "CT600A Part 3 relief under section 458 for a repayment from an earlier return is a " +
+          "valid claim, but CTY does not prepare it. Use form L2P, other software or professional advice.",
+        "scope.tax.ct600a-part-3",
+      );
+    }
     if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err(
         "participatorLoans",
         "Loans to participators in a period longer than 12 months are not supported: the " +
           "period is filed as two returns and the loans would need allocating between them. " +
           "Speak to an accountant, or file through other software.",
+        "scope.long-period.ct600a",
       );
     }
     if ((pl.outstandingFromEarlierPeriods ?? 0) < 0) {
@@ -628,6 +669,7 @@ export function validate(input: ReturnInput): Finding[] {
       err(
         "avoidanceSchemes",
         "CT600J for a period of account longer than 12 months needs a separate disclosure decision for each of the two Corporation Tax returns. These whole-period rows do not say which return or returns they belong on, so CTY will not duplicate or allocate them. File through other software or speak to an accountant.",
+        "scope.long-period.ct600j",
       );
     }
   }
@@ -675,6 +717,7 @@ export function validate(input: ReturnInput): Finding[] {
     err(
       "dividendsPaid",
       "A CIC limited by guarantee cannot pay owner distributions. Remove the amount or use an accountant if it represents something else.",
+      "scope.cic.guarantee-owner-distribution",
     );
   }
   if (isCic && isGuarantee && (cappedCicDividends ?? 0) !== 0) {
@@ -684,7 +727,8 @@ export function validate(input: ReturnInput): Finding[] {
     if (dividends > 0 && cappedCicDividends === undefined) {
       err(
         "company.cic.dividendsSubjectToCap",
-        "Enter the part of the CIC's dividends paid to shareholders that is subject to the 35% aggregate dividend cap. Enter £0 only when every dividend is exempt.",
+        "Enter the part of the CIC's dividends paid to shareholders that is subject to the 35% aggregate dividend cap. Enter £0 only when every dividend is exempt. Establish the treatment from the articles, recipient status and any Regulator consent, or get professional advice.",
+        "scope.unanswered.cic-dividend-classification",
       );
     } else if (cappedCicDividends !== undefined && (!Number.isInteger(cappedCicDividends) || cappedCicDividends < 0)) {
       err("company.cic.dividendsSubjectToCap", "CIC capped dividends must be a whole number of pence and cannot be negative.");

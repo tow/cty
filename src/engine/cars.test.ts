@@ -15,11 +15,13 @@ import { buildIRenvelope } from "../docs/ct600.ts";
 import { extractBoxes, unmappedLeafPaths } from "../docs/boxes.ts";
 import { buildComputations } from "../docs/computations.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "Motor Trading Ltd",

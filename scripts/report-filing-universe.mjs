@@ -61,7 +61,7 @@ if (modelReport.countProof.documents !== documentCount) {
 }
 
 const report = {
-  version: 6,
+  version: 7,
   scope: "CT600 IRenvelope submission structure; attached iXBRL has its own exhaustive universe",
   modelStatus: modelReport.modelStatus,
   sourceStateModel: {

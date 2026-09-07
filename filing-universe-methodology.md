@@ -7,7 +7,8 @@ do not.
 
 ## Current counts
 
-As of 6 September 2026, for the declared v1 scope (including CT600J):
+As of 7 September 2026, for the declared v1 scope (including CT600J and the
+schema-v9 scope gate):
 
 | Count | Meaning | Use |
 |---|---:|---|
@@ -29,6 +30,13 @@ their accounts and accompanying-return metadata differ. The fixed GovTalk
 wrapper does not add another distinction; if it acquires conditional structure,
 the observer must be extended to include it.
 
+The companion audit certificate contains **113 obligations**: 14 accepted
+structural, 15 accepted value, and 84 refusal obligations. By disposition that
+is 29 accepted/covered, 55 valid-but-out-of-product and 29 invalid/incomplete,
+with zero unknown. The pre-gate certificate had 46 total and 17 refusal
+obligations; the 67 added entries are scope/refusal coverage, not accepted
+document states, so every accepted count in the table is unchanged.
+
 Company legal form is deliberately not another factor in this CT600 universe.
 Shares versus guarantee changes the attached accounts but leaves the tax
 calculation and CT600 IRenvelope identical. Both forms are covered by the
@@ -41,6 +49,38 @@ legal-form context, asset-lock presentation and Companies House filing route,
 but not the tax calculation, CT600 IRenvelope or attachment topology. CIC is
 therefore qualified as a second explicit attachment composition rather than a
 second redundant multiplier on the CT600-only denominator.
+
+Schema-v9 eligibility follows a stricter version of the same rule. Every
+accepted structural witness carries the single supported declaration; changing
+only those answers cannot change a generated document, and a byte-equivalence
+test proves that invariant. Unsupported selections are not alternate accepted
+documents: they stop before generation and belong to the refusal universe.
+Consequently the accepted assignment, document and structure counts above are
+unchanged by the eligibility gate.
+
+## Refusal and input-completeness universe
+
+The audit certificate has three disjoint dispositions:
+
+- accepted structure/value obligations;
+- valid tax or accounts cases outside CTY's current product; and
+- invalid or incomplete inputs, including every required unanswered scope
+  answer.
+
+`src/testing/scopeRefusalClasses.ts` is the reviewed contract for the latter
+two sets. `src/engine/eligibility.test.ts` supplies one data-driven witness for
+every listed code and checks exact set equality in both directions. The
+certificate imports the same registries, so deleting a class, witness or
+certificate entry makes a test fail rather than silently reducing coverage.
+Multiple simultaneous refusal reasons remain separate findings even though
+one reason is sufficient to block preparation.
+
+This is not a claim to enumerate every invalid JSON value or every UK tax
+regime. It is a finite inventory of the explicit scope questions and every
+valid-but-unsupported class identified by the project scope audit. New scope
+questions must add both supported and refused witnesses, and must be classified
+here without changing the accepted-document denominator unless their supported
+answers actually alter an emitted artefact.
 
 ## What each universe means
 

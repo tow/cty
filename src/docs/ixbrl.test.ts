@@ -9,7 +9,9 @@ import { buildComputations } from "./computations.ts";
 import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
 import coverageCertificate from "../testing/ixbrl-coverage-certificate.json";
-import { prepare } from "../prepare.ts";
+import { prepare, RefusalError } from "../prepare.ts";
+import { migrateReturnInput } from "../model/migrate.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 import {
   buildCoverageCertificate,
   buildQualificationDocuments,
@@ -22,7 +24,8 @@ import {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "Sample & Co Ltd",
@@ -121,7 +124,7 @@ describe("iXBRL documents", () => {
     for (const legalForm of ["shares", "guarantee"] as const) {
       const cic = sampleInput();
       cic.company.status = "cic";
-      cic.company.cic = { ordinaryTradingActivitiesConfirmed: true, dividendsSubjectToCap: 0 };
+      cic.company.cic = {};
       cic.company.legalForm = legalForm;
       if (legalForm === "guarantee") {
         cic.company.guaranteeAmountPerMember = 100;
@@ -141,7 +144,14 @@ describe("iXBRL documents", () => {
     const legacy = sampleInput();
     (legacy as any).schemaVersion = 6;
     delete (legacy.company as any).legalForm;
-    const prepared = await prepare(legacy as ReturnInput, {
+    delete legacy.eligibility;
+    delete legacy.taxPath;
+    const migrated = migrateReturnInput(legacy)!;
+    await expect(prepare(migrated, {
+      mode: "test-in-live", vendorId: "0000", productName: "CTY", productVersion: "0.0.1",
+    })).rejects.toBeInstanceOf(RefusalError);
+    Object.assign(migrated, answeredSupportedScope());
+    const prepared = await prepare(migrated, {
       mode: "test-in-live",
       vendorId: "0000",
       productName: "CTY",
@@ -160,7 +170,11 @@ describe("iXBRL documents", () => {
     legacy.balanceSheet.current.calledUpShareCapital = 0;
     legacy.balanceSheet.current.profitAndLossReserve += 100_00;
     delete legacy.company.status;
-    const prepared = await prepare(legacy, {
+    delete legacy.eligibility;
+    delete legacy.taxPath;
+    const migrated = migrateReturnInput(legacy)!;
+    Object.assign(migrated, answeredSupportedScope());
+    const prepared = await prepare(migrated, {
       mode: "test-in-live",
       vendorId: "0000",
       productName: "CTY",

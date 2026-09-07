@@ -24,7 +24,7 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
     company: {
       legalForm: "shares",
       name: "Envelope & Co Ltd",

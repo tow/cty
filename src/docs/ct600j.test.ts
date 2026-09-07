@@ -8,6 +8,7 @@ import { compute } from "../engine/compute.ts";
 import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { validate } from "../engine/refusals.ts";
 import { READABLE_SCHEMA_VERSIONS, SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 import { prepare } from "../prepare.ts";
 import { el, serializeDocument } from "../xml/builder.ts";
 import { extractBoxes, unmappedLeafPaths } from "./boxes.ts";
@@ -29,7 +30,8 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "CT600J Example Ltd",
@@ -121,9 +123,9 @@ function runSchematron(xml: string): string {
 }
 
 describe("CT600J — disclosure of tax avoidance schemes", () => {
-  it("keeps schema v7 and every earlier save version readable after schema v8", () => {
-    expect(SCHEMA_VERSION).toBe(8);
-    expect(READABLE_SCHEMA_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  it("keeps every earlier save version readable after the schema-9 scope gate", () => {
+    expect(SCHEMA_VERSION).toBe(9);
+    expect(READABLE_SCHEMA_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it("is completely absent when no references were entered", () => {

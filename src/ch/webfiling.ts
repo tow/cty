@@ -50,6 +50,16 @@ function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm):
 }
 
 export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
+  const legalForm = input.company.legalForm;
+  if (!legalForm) {
+    return [{
+      screen: "Complete eligibility first",
+      rows: [{
+        label: "Company legal form",
+        note: "Choose whether the company is limited by shares or by guarantee in the Eligibility step before using the Companies House filing guide.",
+      }],
+    }];
+  }
   const isCic = (input.company.status ?? "ordinary") === "cic";
   const groups: CopilotGroup[] = [
     {
@@ -75,17 +85,17 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
       rows: [
         { label: "Type of accounts", note: "Micro-entity accounts" },
         { label: "Company status", note: isCic ? "Community Interest Company (CIC)" : "Ordinary company" },
-        { label: "Company type", note: input.company.legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares" },
+        { label: "Company type", note: legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares" },
         { label: "Accounts made up to", note: input.company.periodEnd },
       ],
     },
-    { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current, input.company.legalForm) },
+    { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current, legalForm) },
   ];
 
   if (input.balanceSheet.prior) {
     groups.push({
       screen: "Balance sheet — previous year",
-      rows: balanceSheetRows(input.balanceSheet.prior, input.company.legalForm),
+      rows: balanceSheetRows(input.balanceSheet.prior, legalForm),
     });
   } else {
     groups.push({

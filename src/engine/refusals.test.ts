@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
 
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 8,
+    schemaVersion: 9,
+    ...answeredSupportedScope(),
     company: {
       legalForm: "shares",
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
@@ -197,11 +199,9 @@ describe("companies limited by guarantee", () => {
 describe("community interest companies", () => {
   function cicCompany(legalForm: "shares" | "guarantee" = "shares"): ReturnInput {
     const input = base();
+    input.eligibility!.specialStatus = "cic";
     input.company.status = "cic";
-    input.company.cic = {
-      ordinaryTradingActivitiesConfirmed: true,
-      dividendsSubjectToCap: 0,
-    };
+    input.company.cic = {};
     if (legalForm === "guarantee") {
       input.company.legalForm = "guarantee";
       input.company.guaranteeAmountPerMember = 100;
@@ -216,19 +216,26 @@ describe("community interest companies", () => {
     expect(errors(cicCompany("guarantee"))).toEqual([]);
   });
 
-  it("requires the ordinary-trading confirmation and refuses excluded activities", () => {
+  it("treats old community-interest answers as regulatory warnings, not HMRC blockers", () => {
     const input = cicCompany();
     input.company.cic!.ordinaryTradingActivitiesConfirmed = false;
     input.company.cic!.hasExcludedActivities = true;
-    const fields = errors(input).map((finding) => finding.field);
-    expect(fields).toContain("company.cic.ordinaryTradingActivitiesConfirmed");
-    expect(fields).toContain("company.cic.hasExcludedActivities");
+    expect(errors(input)).toEqual([]);
+    expect(warnings(input).some((finding) =>
+      finding.code === "regulatory.cic-community-interest" && finding.message.includes("CIC34")
+    )).toBe(true);
   });
 
-  it("refuses performance-related interest because CTY cannot test its cap or CIC34 disclosure", () => {
+  it("warns about the separate CIC34 treatment of performance-related interest", () => {
     const input = cicCompany();
-    input.company.cic!.hasPerformanceRelatedInterest = true;
-    expect(errors(input).some((finding) => finding.field === "company.cic.hasPerformanceRelatedInterest")).toBe(true);
+    expect(warnings(input).some((finding) =>
+      finding.code === "regulatory.cic-performance-interest"
+    )).toBe(false);
+    input.expenses.bankChargesAndInterest.total = 100_00;
+    expect(errors(input)).toEqual([]);
+    expect(warnings(input).some((finding) =>
+      finding.code === "regulatory.cic-performance-interest" && finding.message.includes("detailed CIC34")
+    )).toBe(true);
   });
 
   it("requires capped-dividend allocation and rejects impossible values", () => {
@@ -333,7 +340,14 @@ describe("residential property and ATED", () => {
 describe("CATO incidental property-income boundary", () => {
   const withProperty = (): ReturnInput => {
     const input = base();
-    input.property = { grossReceipts: 5_200_00, expenses: 1_200_00 };
+    input.property = {
+      grossReceipts: 5_200_00,
+      expenses: 1_200_00,
+      overseasProperty: false,
+      nonUKResidentLandlord: false,
+      furnishedHolidayLetting: false,
+      borrowingInterest: false,
+    };
     return input;
   };
 

@@ -11,7 +11,9 @@ A free, open-source desktop app that lets a UK micro-company prepare and submit 
 Deliberately narrow — this is what CATO covered and what keeps the tax logic tractable.
 
 **In scope:**
-- Micro-entities reporting under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
+- UK-registered private companies limited by shares or guarantee, including
+  CICs, that qualify for and choose the Companies Act micro-entity regime and
+  report under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
 - Single trade, 12-month accounting period (plus the long-first-period case as a stretch goal, since nearly every new company hits it)
 - Core CT600 (version 3) boxes: trading profits, capital allowances (AIA / main pool WDA), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
 - **The CATO-parity cases** (added per `decisions.md` D3/D5/D8): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), qualifying charitable and grassroots sport donations, gross UK property income up to £5,200 with expenses no greater than income alongside the trade, and CT600J disclosure of 1–10 eight-digit Scheme Reference Numbers (SRNs) or Promoter Reference Numbers (PRNs)
@@ -19,7 +21,12 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - Submission to HMRC live endpoint, with Test-in-Live rehearsal
 
 **Out of scope for v1 (reject with a clear message):**
-- Groups, associated companies beyond a simple count, R&D claims, capital gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
+- Unsupported legal forms and specially taxed bodies; charities/SORP, CASCs,
+  members' clubs, mutual concerns, investment companies, commercial-property
+  management companies, insurers, credit unions and other specialist regimes
+- FRS 102, audited, group/consolidated, dormant and other accounts paths; groups,
+  associated companies beyond a simple count, R&D claims, capital gains,
+  property income businesses, multiple trades, non-standard periods beyond the split-period case
 - **Property income beyond CATO's own line** (added per `decisions.md` D5): a company whose only activity is letting is out of scope permanently, as are property losses, overseas property and non-resident landlords. The in-scope case is implemented as specified in `plan-property-income.md` §8
 - Loans to participators in a long (>12 month) period of account — the loans would need allocating between the two returns
 - CT600J in a long (>12 month) period of account — the whole-period rows do not establish which of the two returns each reference belongs on; CTY refuses instead of duplicating or inferring an allocation
@@ -28,6 +35,22 @@ Deliberately narrow — this is what CATO covered and what keeps the tax logic t
 - ~~Companies House filing~~ **Pulled into scope as v1.1** — one data entry, two filings; re-keying the same accounts into WebFiling is the chore CATO existed to kill. CICs are routed to the separate CIC accounts/package service and must add CIC34 because WebFiling cannot accept CIC accounts. Ships after the HMRC path is proven live. Full plan: `plan-v1.1-companies-house.md` (route decision: CH's package-accounts service, not the legacy XML Gateway — the user files a software-prepared iXBRL package with credentials they already have; no presenter account, no CH transport in the app until CH's API opens to software)
 
 The refusal messages matter: the tool must know what it can't do and say so, rather than let an unusual case through with wrong numbers.
+
+The canonical boundary is positive: a UK private shares/guarantee company,
+FRS 105 micro-entity accounts, ordinary-company tax rules, one UK trade and only
+the ancillary paths CTY explicitly implements. Schema v9 asks those dimensions
+orthogonally at the start and persists the answers. Missing declarations in new
+or migrated saves block preparation in the TypeScript validator; valid excluded
+cases are named as outside CTY's current scope, never described as invalid.
+
+**Changeable scope sources checked 7 September 2026:** [HMRC's Company Tax
+Return guide](https://www.gov.uk/guidance/the-company-tax-return-guide) and
+[supplementary-page inventory](https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm93140);
+[Companies House accounts, micro-entity and CIC guidance](https://www.gov.uk/government/publications/life-of-a-company-annual-requirements/life-of-a-company-part-1-accounts);
+[FRC FRS 105](https://www.frc.org.uk/library/standards-codes-policy/accounting-and-reporting/uk-accounting-standards/frs-105/);
+[HMRC's CIC tax treatment](https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm40145);
+and the [CIC Regulator's guidance](https://www.gov.uk/government/publications/community-interest-companies-how-to-form-a-cic/community-interest-companies-guidance-chapters).
+Decision rationale and the artefact-based CIC correction are D10–D11.
 
 ## 2. Architecture
 
@@ -66,7 +89,14 @@ The layering rule: **everything that thinks lives in the TypeScript UI layer** �
 
 The canonical input document — one versioned JSON schema that drives the guided form, the tax engine's signature, both iXBRL templates, and the refusal logic. It is also the save format (`return.json`). The categories borrow directly from what CATO asked for, which is battle-tested against exactly this audience:
 
-- **Company (schema v8):** name, registration number, UTR, accounting period dates, associated-company count, director name (for the approval statement), average employees, legal form (`shares` or `guarantee`) and status (`ordinary` or `cic`). A guarantee company records its maximum per-member guarantee; schemas v1–v6 load as shares and schemas v1–v7 load as ordinary. CIC details confirm an ordinary-trading case, expose unsupported activity/performance-interest flags and allocate any non-exempt capped dividends
+- **Company and scope (schema v9):** name, registration number, UTR,
+  accounting-period dates, associated-company count, director name, average
+  employees, legal form and ordinary/CIC status, plus explicit legal-entity,
+  special-status, accounting-regime, activity, return-type and tax-path
+  declarations. A guarantee company records its maximum per-member guarantee.
+  A share CIC classifies the dividend amount subject to the cap; a guarantee
+  CIC distribution is derived from `dividendsPaid`. Schema 1–8 saves load
+  without fabricated scope answers and must complete the new declaration
 - **Income:** turnover; other income (e.g. bank interest received)
 - **Expenses, by CATO's categories** — each category asks for the total *and* the disallowable portion (this per-category split is what makes the tax add-backs computable rather than a question the user can't answer): cost of sales / raw materials; staff costs (wages, employer NIC, pensions, subcontractors); premises costs (rent, rates, utilities, insurance); repairs and maintenance; general administrative expenses; motor and travel; advertising and promotion; legal and professional fees; bank charges and interest payable; depreciation and losses on disposal (disallowable by definition — added back automatically); other expenses
 - **Capital allowances:** main pool written-down value brought forward; additions qualifying for AIA; disposals
@@ -127,15 +157,19 @@ Every response, success or failure, lands in the evidence bundle. Resubmission a
 A ladder, cheapest first, each rung gating the next:
 
 1. **IRmark vectors** — the ported implementation reproduces HMRC's published test vectors byte-for-byte
-2. **Tax engine** — property-based tests plus worked examples cross-checked against HMRC's marginal relief calculator
-3. **iXBRL qualification in CI** — four committed inputs generate four accounts and five computations documents, covering the four accounts branch states, the complete ordinary/CIC × shares/guarantee cross, and ordinary/long topology. The emitters independently define 127 stable fact sites and 22 context sites; a committed certificate maps the resulting 260 structural/value obligations to witnesses and requires both `uncovered: []` and `unknown: []`. Parsed core facts reconcile to engine/input values and long-period identities. All nine validate offline in Arelle 2.37.75 with `validate/UK` and explicit accounts/computation classification. Temporary wrong-concept, wrong-context, wrong-dimension, missing-mandatory-fact and inconsistent-duplicate mutations prove the oracle rejects applicable invalidity classes; they are controls, not extra corpus documents. This set is exhaustive for the reviewed finite Arelle-observable model, not for tax arithmetic.
-4. **Business rules** — the in-app rule checks agree with the technical pack's rule set
-5. **The filing document corpus** — keep this separate from iXBRL qualification. The target PR gate is a committed coverage-derived filing set plus permanent exact regressions, run through the CT600 XSD, independent IRmark check and HMRC Schematron rules. Rotating random exploration moves to nightly/manual execution (5,000 accepted inputs or ten minutes) and promotes failures into permanent regressions. The current 2,000-case rotating PR run is an interim runtime choice, not a coverage guarantee (`src/testing/corpus.ts`, `src/docs/corpus.test.ts`, `plan-test-corpora.md`).
-6. **TPVS** — full submissions accepted by the test service, including SDST's recognition scenarios
-7. **Test-in-Live** — real credentials, production validation, no filing
-8. **A real filing** — the pilot user
+2. **Eligibility and refusal gate** — data-driven named witnesses for every
+   valid-but-out-of-product class and every required unanswered state; direct
+   JSON, migration and preparation-bypass tests; supported composition and
+   byte-invariance tests
+3. **Tax engine** — property-based tests plus worked examples cross-checked against HMRC's marginal relief calculator
+4. **iXBRL qualification in CI** — four committed inputs generate four accounts and five computations documents, covering the four accounts branch states, the complete ordinary/CIC × shares/guarantee cross, and ordinary/long topology. The emitters independently define 127 stable fact sites and 22 context sites; a committed certificate maps the resulting 260 structural/value obligations to witnesses and requires both `uncovered: []` and `unknown: []`. Parsed core facts reconcile to engine/input values and long-period identities. All nine validate offline in Arelle 2.37.75 with `validate/UK` and explicit accounts/computation classification. Temporary wrong-concept, wrong-context, wrong-dimension, missing-mandatory-fact and inconsistent-duplicate mutations prove the oracle rejects applicable invalidity classes; they are controls, not extra corpus documents. This set is exhaustive for the reviewed finite Arelle-observable model, not for tax arithmetic.
+5. **Business rules** — the in-app rule checks agree with the technical pack's rule set
+6. **The filing document corpus** — keep this separate from iXBRL qualification. The target PR gate is a committed coverage-derived filing set plus permanent exact regressions, run through the CT600 XSD, independent IRmark check and HMRC Schematron rules. Rotating random exploration moves to nightly/manual execution (5,000 accepted inputs or ten minutes) and promotes failures into permanent regressions. The current 2,000-case rotating PR run is an interim runtime choice, not a coverage guarantee (`src/testing/corpus.ts`, `src/docs/corpus.test.ts`, `plan-test-corpora.md`).
+7. **TPVS** — full submissions accepted by the test service, including SDST's recognition scenarios
+8. **Test-in-Live** — real credentials, production validation, no filing
+9. **A real filing** — the pilot user
 
-**Why rung 5 exists.** Rungs 2 and 3 were both green while five real defects sat in
+**Why rung 6 exists.** Rungs 3 and 4 were both green while five real defects sat in
 the code, because they test different things than they appear to. The engine's
 property tests prove the *pence* arithmetic; the schema proves the XML *shape*.
 Neither can see the layer between them — the translation into whole-pound boxes —
@@ -146,7 +180,7 @@ by one day. Four were found only when a generated document met a real validator,
 and the fifth was actively asserted as correct by a hand-written unit test,
 because the test and the code shared one misunderstanding.
 
-**Why rungs 3 and 5 remain separate.** Arelle checks concepts, contexts,
+**Why rungs 4 and 6 remain separate.** Arelle checks concepts, contexts,
 dimensions and taxonomy relationships in the accounts/computations; it does
 not prove CT600 filing logic or intended fact values. Conversely, XSD,
 Schematron and IRmark validation of the submitted package do not inspect the

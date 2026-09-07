@@ -141,7 +141,8 @@ still true, and the founding story survives: ex-CATO users in the
 second bucket need a different product, not a crippled version of this
 one.
 
-**Property income** stays refused for now: it was in CATO's flow, but a
+**Historical position, superseded by D5.** Property income stayed refused at
+this point: it was in CATO's flow, but a
 micro-entity whose income is rent is a different computation path
 (property business, not trade) with its own loss rules. It remains an
 honest, named gap in `cato-comparison.md` — neither promised nor
@@ -477,7 +478,7 @@ composition test proves the computation and CT600 are invariant.
 
 ---
 
-## D10 (2026-09-06) — CIC is a status over legal form, with ordinary tax and explicit asset-lock safeguards
+## D10 (2026-09-06, corrected 2026-09-07) — CIC is a status over legal form; regulatory compliance is a separate artefact
 
 **Decision.** Schema v8 adds company status `ordinary | cic`, independently
 of `shares | guarantee`; schemas v1–v7 load as ordinary. This matches the legal
@@ -486,20 +487,28 @@ guarantee, while CIC status adds the community-interest test and permanent
 asset lock. CIC status does not create a parallel Corporation Tax engine or
 change any CT600 field.
 
-CTY supports only an ordinary-trading CIC whose tax affairs otherwise fit the
-existing scope. The user must confirm that condition. Political/excluded
-activities and activities solely for members of a body or employees of one
-employer are refused. Performance-related interest is also refused because
-its 20% cap and CIC34 disclosures cannot be recovered from CTY's aggregated
-interest input. CTY does not decide whether the community-interest test is met.
+CTY supports a registered private CIC whose tax affairs and accounts otherwise
+fit the ordinary-company scope. The governing test is artefact-based: a fact
+blocks CTY only when it would make the CT600, tax computation or FRS 105
+accounts incomplete or wrong. Political/excluded activities, serving only a
+body's members or one employer's employees, the community-interest test and
+the performance-related-interest cap are CIC regulatory matters recorded in
+CIC34. They are not, merely by existing, a different Corporation Tax
+calculation or FRS 105 accounts path, so CTY explains them but does not model
+them as eligibility refusals. CTY does not decide regulatory compliance or
+prepare or validate CIC34.
 
-**Dividends and the asset lock.** A guarantee CIC cannot use CTY's owner-
-distribution field. A share CIC records the portion of total dividends that is
+**Dividends and the asset lock.** A positive owner distribution by a guarantee
+CIC is derived from the existing `dividendsPaid` amount and refused; CTY does
+not ask a duplicate yes/no question that could contradict the accounts. A share
+CIC records the portion of total dividends that is
 subject to the maximum aggregate dividend cap. CTY checks that portion against
 35% of distributable profits. The remainder is treated as user-classified
 exempt dividends: current Regulator guidance exempts qualifying dividends to
 CICs, charities or other permitted asset-locked bodies. CTY does not infer the
-recipient or exemption from an amount. The ordinary Companies Act
+recipient or exemption from an amount; a positive dividend with no classified
+amount blocks completion and tells the user to establish the treatment from the
+articles, recipient status and any Regulator consent. The ordinary Companies Act
 distributable-profits check still applies to total dividends.
 
 **Accounts and Companies House.** The accounts use the FRC taxonomy member
@@ -520,11 +529,76 @@ ordinary/CIC × shares/guarantee cross without adding a redundant input, the
 seeded document corpus generates both CIC forms, and a representative
 composition test proves computation and CT600 identity.
 
-**Authority.** HMRC CTM40145 states that a CIC is liable to Corporation Tax as
-a company. The Regulator's current CIC guidance supplies the status, activity,
-asset-lock, dividend and CIC34 rules. The FRC 2023 business taxonomy defines
-`CommunityInterestCompanyCIC`; live Companies House profiles expose the CIC
-subtype separately from the company type.
+**Authority (checked 2026-09-07).** [HMRC CTM40145](https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm40145)
+states that a CIC is liable to Corporation Tax as a company and receives no
+CIC-specific tax exemptions or reliefs. The [CIC Regulator's current
+guidance](https://www.gov.uk/government/publications/community-interest-companies-how-to-form-a-cic/community-interest-companies-guidance-chapters)
+locates the community-interest, dividend and performance-interest disclosures
+in CIC34. [Companies House accounts guidance](https://www.gov.uk/government/publications/life-of-a-company-annual-requirements/life-of-a-company-part-1-accounts)
+requires CIC34 with the accounts and says WebFiling cannot file CIC accounts.
+The FRC taxonomy defines `CommunityInterestCompanyCIC`; live Companies House
+profiles expose the CIC subtype separately from the company type.
+HMRC's [loan-relationship computational
+rules](https://www.gov.uk/hmrc-internal-manuals/corporate-finance-manual/cfm33070)
+(checked 2026-09-07) generally follow amounts recognised in the accounts; the
+audit found no CIC-specific Corporation Tax adjustment arising solely because
+interest is performance-linked. The regulatory cap and disclosure therefore
+remain a warning attached to an actual interest expense, not a scope question.
+
+---
+
+## D11 (2026-09-07) — A positive, orthogonal scope declaration is a release gate
+
+**Decision.** Schema v9 persists a compact declaration across independent
+dimensions: legal entity and shares/guarantee form; special status; accounting
+standard, micro-entity entitlement and accounts path; activity pattern; original
+versus amended return; and a focused tax-path declaration. The positive product
+boundary is:
+
+> CTY supports UK private companies limited by shares or guarantee that qualify
+> for the Companies Act micro-entity regime, prepare FRS 105 accounts and are
+> taxed under the ordinary-company rules on one UK trade, with only CTY's
+> explicitly supported ancillary income, reliefs and schedules. They may be
+> ordinary companies or CICs.
+
+Legal entity, legal form, special status and accounting regime remain
+orthogonal: for example, an incorporated CASC may also be limited by guarantee,
+but CASC status needs CT600E and a different tax path. Nearby detailed facts
+(gains, R&D, supplementary pages, property edges, special-rate assets and
+long-period allocations) remain with their natural form sections instead of
+turning the opening screen into an inventory of the tax system.
+
+**Why explicit negative answers.** A hidden or absent control is not evidence
+that a condition is false. The canonical TypeScript validator therefore blocks
+directly constructed JSON, migrated saves, document preparation and submission
+when either declaration—or a conditionally required follow-up—is unanswered.
+Schema 1–8 saves are migrated to v9 without inventing eligibility answers and
+must complete the gate. The UI is an early explanation of the same validator,
+not the enforcement boundary.
+
+**Universe treatment.** Eligibility-only answers do not alter an accepted
+CT600, computation or accounts document. Supported declarations are therefore
+fixed on every accepted corpus witness, and a composition regression proves
+byte identity; multiplying the accepted document universe by refusal-only
+states would create no new accepted artefact. Every valid but unsupported state
+instead has a stable named witness in the refusal universe. Unanswered and
+malformed inputs are counted separately from valid out-of-product cases.
+
+Direct Companies House transmission and CIC34 preparation are delivery limits,
+not Corporation Tax eligibility limits. An otherwise supported HMRC return is
+not blocked by either; CIC accounts remain routed away from WebFiling with the
+separate CIC34 warning.
+
+**Primary sources checked 2026-09-07.** [Companies House company-size and
+micro-entity guidance](https://www.gov.uk/government/publications/life-of-a-company-annual-requirements/life-of-a-company-part-1-accounts)
+defines the current thresholds and excluded accounts cases. [FRC FRS
+105](https://www.frc.org.uk/library/standards-codes-policy/accounting-and-reporting/uk-accounting-standards/frs-105/)
+confirms that qualifying entities choosing the micro-entities regime apply FRS
+105. [HMRC CTM93140](https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm93140)
+lists the distinct supplementary pages, including CT600E for charities and
+CASCs, while [HMRC's return guidance](https://www.gov.uk/guidance/the-company-tax-return-guide)
+describes the CT600, accounts, computations and applicable supplementary pages
+as the return. The CIC sources are recorded under D10.
 
 ---
 
@@ -633,7 +707,8 @@ light of the sourcing:
   full cost. It closes the parity gap completely while leaving the
   landlord company refused by name.
 
-Until this is decided, the refusal stands and the gap stays named.
+This was subsequently resolved by D5: CTY built CATO's narrow incidental
+property line and retained named refusals for everything beyond it.
 
 ---
 

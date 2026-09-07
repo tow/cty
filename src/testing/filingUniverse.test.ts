@@ -101,8 +101,9 @@ describe("filing structural universe", () => {
     )!;
     const ordinary = materializeFilingCase(record);
     const cic = structuredClone(ordinary);
+    cic.eligibility!.specialStatus = "cic";
     cic.company.status = "cic";
-    cic.company.cic = { ordinaryTradingActivitiesConfirmed: true, dividendsSubjectToCap: 0 };
+    cic.company.cic = {};
 
     expect(compute(cic)).toEqual(compute(ordinary));
     const attachments = { computationsBase64: "eA==", accountsBase64: "eA==" };
