@@ -214,6 +214,68 @@ with zero unknown obligations.
 Eligibility-only/refusal-only dimensions do not multiply the accepted document
 universe. Decision: `decisions.md` D11.
 
+### 15. Open question: prove eligibility questions are relevant and semantically effective
+
+**Implementation plan:**
+[`plan-eligibility-semantics.md`](plan-eligibility-semantics.md) defines the
+fail-closed static analysis, finite local universe, question-contract oracle,
+independent UI/model/validator observations, mutation controls, generated
+certificates and release gates required to close this item.
+
+**[verified]** The schema-v9 eligibility work exposed a class of defect that
+the existing unit, filing-corpus, XSD, Schematron and Arelle gates do not
+necessarily detect. A required `hasOwnerDistributions` answer was shown for
+both share and guarantee CICs, but `true` changed validation only for a
+guarantee CIC. The supported test fixture fixed the answer at `false`, and the
+document oracles could not observe it because eligibility answers are not
+emitted. The question could therefore be mandatory, tested and covered while
+having no meaning in one of the contexts where the UI displayed it.
+
+Design a test method for the general class, not only this field. It should be
+able to establish at least these properties:
+
+- **Applicability:** a question is displayed and required exactly in the
+  contexts where its subject exists; an irrelevant question is neither shown
+  nor required.
+- **Semantic effect:** in every applicable context, changing an answer has a
+  specified effect on validation, derived state or an emitted artefact. A
+  purely informational notice or acknowledgement must be classified as such,
+  not represented as a required company fact.
+- **Supported and refused witnesses:** every blocking question has a supported
+  answer and at least one precise refusal witness; context-sensitive questions
+  have those witnesses for every context that changes their meaning.
+- **Independence:** a persisted answer must not duplicate a fact already
+  derivable from entered amounts, legal form or Companies House state unless a
+  documented reconciliation rule proves the two cannot silently disagree.
+- **UI/validator agreement:** visibility, requiredness, field routing and
+  refusal codes cannot drift between the form and the canonical validator.
+
+A likely implementation is a declarative question registry containing an
+explicit applicability predicate and answer semantics, used by both UI and
+validation, with generated context-cross tests that toggle every answer. But
+that alone risks restating the same mistake in metadata and tests. Decide what
+independent inventory or mutation check proves that each question has a real
+effect rather than merely executing its configured branch.
+
+Also decide how this question-relevance certificate relates to the existing
+source-state/refusal certificate. It must not inflate the accepted filing-
+document denominator: these are input semantics, and most are deliberately
+unobservable to HMRC's document oracles.
+
+**Static upper bound implemented (2026-09-07).**
+`scripts/analyze-eligibility-locality.mjs` parses `validateEligibility()` and
+commits its conservative finding-control dependency report at
+`src/testing/eligibility-locality.json`. It includes paths in each finding,
+transitive local initialisers and enclosing predicates, and statically unrolls
+the tuple question tables. The current 26 finding behaviours have this arity
+upper-bound distribution: 17 unary, 4 binary, 1 ternary and 4 six-field; the
+median is one and the mean is two. The maximum of six is entirely the shared
+property-presence predicate read by each conditional property question; the
+largest connected dependency component also has six paths. A fast drift test
+fails when code and report diverge. This is the requested first step only: it
+bounds validator-side control dependencies, but does not yet prove minimality,
+UI agreement, non-interference or additive composition.
+
 ---
 
 ## Completed CT600J work (2026-09-06)

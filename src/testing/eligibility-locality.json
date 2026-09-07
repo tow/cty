@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "source": "src/engine/eligibility.ts",
+  "method": "TypeScript AST: finding arguments plus transitive local initialisers and enclosing control predicates; tuple question loops statically unrolled; opaque whole-input helper calls rejected",
+  "summary": {
+    "behaviourCount": 26,
+    "maximumStaticArityUpperBound": 6,
+    "meanStaticArityUpperBound": 2.0384615384615383,
+    "medianStaticArityUpperBound": 1,
+    "arityHistogram": {
+      "1": 17,
+      "2": 3,
+      "3": 2,
+      "6": 4
+    },
+    "distinctDependencyPathCount": 28,
+    "largestConnectedDependencyComponent": 6
+  },
+  "dependencyComponents": [
+    [
+      "property.borrowingInterest",
+      "property.expenses",
+      "property.furnishedHolidayLetting",
+      "property.grossReceipts",
+      "property.nonUKResidentLandlord",
+      "property.overseasProperty"
+    ],
+    [
+      "company.cic.hasExcludedActivities",
+      "company.status",
+      "eligibility.cascIncorporated",
+      "eligibility.specialStatus",
+      "expenses.bankChargesAndInterest.total"
+    ]
+  ],
+  "behaviours": [
+    {
+      "field": "company.cic",
+      "kinds": [
+        "warning"
+      ],
+      "dependencies": [
+        "company.cic.hasExcludedActivities",
+        "company.status",
+        "eligibility.specialStatus"
+      ],
+      "staticArityUpperBound": 3
+    },
+    {
+      "field": "company.status",
+      "kinds": [
+        "error"
+      ],
+      "dependencies": [
+        "company.status",
+        "eligibility.specialStatus"
+      ],
+      "staticArityUpperBound": 2
+    },
+    {
+      "field": "eligibility",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "eligibility.accountsPath",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.accountsPath"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "eligibility.accountsStandard",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.accountsStandard"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "eligibility.activityPath",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.activityPath"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "eligibility.cascIncorporated",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.cascIncorporated",
+        "eligibility.specialStatus"
+      ],
+      "staticArityUpperBound": 2
+    },
+    {
+      "field": "eligibility.entitledToMicroEntityAccounts",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.entitledToMicroEntityAccounts"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "eligibility.legalEntity",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.legalEntity"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "eligibility.returnType",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.returnType"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "eligibility.specialStatus",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.cascIncorporated",
+        "eligibility.specialStatus"
+      ],
+      "staticArityUpperBound": 2
+    },
+    {
+      "field": "expenses.bankChargesAndInterest",
+      "kinds": [
+        "warning"
+      ],
+      "dependencies": [
+        "company.status",
+        "eligibility.specialStatus",
+        "expenses.bankChargesAndInterest.total"
+      ],
+      "staticArityUpperBound": 3
+    },
+    {
+      "field": "property.borrowingInterest",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "property.borrowingInterest",
+        "property.expenses",
+        "property.furnishedHolidayLetting",
+        "property.grossReceipts",
+        "property.nonUKResidentLandlord",
+        "property.overseasProperty"
+      ],
+      "staticArityUpperBound": 6
+    },
+    {
+      "field": "property.furnishedHolidayLetting",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "property.borrowingInterest",
+        "property.expenses",
+        "property.furnishedHolidayLetting",
+        "property.grossReceipts",
+        "property.nonUKResidentLandlord",
+        "property.overseasProperty"
+      ],
+      "staticArityUpperBound": 6
+    },
+    {
+      "field": "property.nonUKResidentLandlord",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "property.borrowingInterest",
+        "property.expenses",
+        "property.furnishedHolidayLetting",
+        "property.grossReceipts",
+        "property.nonUKResidentLandlord",
+        "property.overseasProperty"
+      ],
+      "staticArityUpperBound": 6
+    },
+    {
+      "field": "property.overseasProperty",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "property.borrowingInterest",
+        "property.expenses",
+        "property.furnishedHolidayLetting",
+        "property.grossReceipts",
+        "property.nonUKResidentLandlord",
+        "property.overseasProperty"
+      ],
+      "staticArityUpperBound": 6
+    },
+    {
+      "field": "taxPath",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.carOverEmissionsBoundary",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.carOverEmissionsBoundary"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.chargeableGains",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.chargeableGains"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.disposedCarRequiringBalancingTreatment",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.disposedCarRequiringBalancingTreatment"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.groupPaymentArrangement",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.groupPaymentArrangement"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.groupRelief",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.groupRelief"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.requiresCT600E",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.requiresCT600E"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.requiresOtherSupplementaryPages",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.requiresOtherSupplementaryPages"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.researchAndDevelopmentClaim",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.researchAndDevelopmentClaim"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "taxPath.specialRatePoolAssets",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.specialRatePoolAssets"
+      ],
+      "staticArityUpperBound": 1
+    }
+  ]
+}
