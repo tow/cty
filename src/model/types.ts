@@ -6,9 +6,9 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 /** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export type Pence = number;
 export type ISODate = string;
@@ -27,16 +27,20 @@ export type EligibilityLegalEntity =
   | "unincorporated-organisation"
   | "other";
 
-export type SpecialCompanyStatus =
-  | "ordinary"
-  | "cic"
-  | "registered-charity"
-  | "casc"
-  | "members-club-or-voluntary-association"
-  | "mutual-concern"
-  | "other-special-status";
-export type AccountsStandard = "frs-105" | "frs-102" | "charity-sorp" | "other";
-export type AccountsPath = "micro-entity" | "audited" | "group-or-consolidated" | "dormant" | "other";
+/**
+ * A tax status that changes the whole Corporation Tax path (and, for charities
+ * and CASCs, requires CT600E). Independent of CIC status and of mutual trading.
+ */
+export type SpecialTaxStatus = "none" | "charity" | "casc" | "other";
+/** Why the accounts are not simple micro-entity accounts; names the refusal. */
+export type AccountsExclusion =
+  | "not-entitled"
+  | "frs-102"
+  | "charity-sorp"
+  | "audited"
+  | "group-or-consolidated"
+  | "dormant"
+  | "other";
 export type ActivityPath =
   | "one-uk-trade"
   | "no-uk-trade"
@@ -49,18 +53,22 @@ export type ActivityPath =
   | "other-specialist-regime";
 
 /**
- * Release-blocking scope declaration (schema 9). Every property is optional
- * so an unanswered question has a distinct persisted state; the validator
- * rejects absence rather than treating it as the supported answer.
+ * Release-blocking scope declaration (schema 10, D12). Every property is
+ * optional so an unanswered question has a distinct persisted state; the
+ * validator rejects absence rather than treating it as the supported answer.
+ * Legal form and CIC status live on `company`, their single authority. The
+ * questions after `legalEntity` apply only to a UK private company: any other
+ * entity is already refused outright.
  */
 export interface EligibilityDeclaration {
   legalEntity?: EligibilityLegalEntity | undefined;
-  specialStatus?: SpecialCompanyStatus | undefined;
-  /** Required only when specialStatus is CASC; keeps incorporation orthogonal. */
-  cascIncorporated?: boolean | undefined;
-  accountsStandard?: AccountsStandard | undefined;
-  entitledToMicroEntityAccounts?: boolean | undefined;
-  accountsPath?: AccountsPath | undefined;
+  specialTaxStatus?: SpecialTaxStatus | undefined;
+  /** Income from members dealing with the company as a group (mutual trading). */
+  mutualTradingIncome?: boolean | undefined;
+  /** The company's own unaudited micro-entity (FRS 105) accounts. */
+  microEntityAccounts?: boolean | undefined;
+  /** Required only when microEntityAccounts is false. */
+  accountsExclusion?: AccountsExclusion | undefined;
   activityPath?: ActivityPath | undefined;
   returnType?: "original" | "amended" | undefined;
 }
@@ -74,10 +82,15 @@ export interface TaxPathDeclaration {
   researchAndDevelopmentClaim?: boolean | undefined;
   groupRelief?: boolean | undefined;
   groupPaymentArrangement?: boolean | undefined;
-  requiresCT600E?: boolean | undefined;
-  requiresOtherSupplementaryPages?: boolean | undefined;
+  /**
+   * Advisory catch-all: HMRC or an adviser says the return needs pages beyond
+   * the CT600, CT600A and CT600J. CT600E is derived from specialTaxStatus.
+   */
+  extraReturnPages?: boolean | undefined;
   specialRatePoolAssets?: boolean | undefined;
+  /** Sole authority for the over-50g/km car refusal (D6). */
   carOverEmissionsBoundary?: boolean | undefined;
+  /** Sole authority for the relieved zero-emission car disposal refusal. */
   disposedCarRequiringBalancingTreatment?: boolean | undefined;
 }
 
@@ -93,8 +106,8 @@ export interface CommunityInterestCompanyInput {
 }
 
 export interface CompanyInput {
-  /** Schemas 1–7 predate CIC support and default to ordinary. */
-  status?: CompanyStatus;
+  /** CIC status; asked on the eligibility step. Unanswered blocks a private company. */
+  status?: CompanyStatus | undefined;
   /** CIC dividend classification plus legacy schema-8 regulatory answers. */
   cic?: CommunityInterestCompanyInput;
   /** Private-company ownership form; unanswered is persisted and blocks schema 9. */
@@ -197,10 +210,8 @@ export interface CapitalAllowancesInput {
   carAdditionsToMainPool?: Pence;
   /** As additionsInSecondPeriod, for main-pool car additions. */
   carAdditionsToMainPoolInSecondPeriod?: Pence;
-  /** A car over 50g/km: special rate pool, not modelled, so refused. */
-  boughtCarOverFiftyGrams?: boolean | undefined;
-  /** A disposal of a zero-emission car previously relieved by the 100% FYA. */
-  disposedOfRelievedZeroEmissionCar?: boolean | undefined;
+  // Over-50g/km cars and relieved zero-emission car disposals are answered
+  // once, in taxPath; schema 10 removed the capital-allowance copies.
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
   /** As additionsInSecondPeriod, for disposal proceeds. */

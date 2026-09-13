@@ -310,15 +310,15 @@
     }
   },
   "auditCertificate": {
-    "obligations": 113,
+    "obligations": 109,
     "byLayer": {
       "accepted-structure": 14,
       "accepted-value": 15,
-      "refusal": 84
+      "refusal": 80
     },
     "byDisposition": {
       "covered": 29,
-      "valid-v1-product-refusal": 55,
+      "valid-v1-product-refusal": 51,
       "invalid-input-refusal": 29
     },
     "unknown": 0,
@@ -582,12 +582,6 @@
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
       },
       {
-        "id": "scope.accounts.standard.other",
-        "layer": "refusal",
-        "disposition": "valid-v1-product-refusal",
-        "witness": "eligibility.test.ts: data-driven named refusal matrix"
-      },
-      {
         "id": "scope.accounts.not-micro-eligible",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
@@ -612,7 +606,7 @@
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
       },
       {
-        "id": "scope.accounts.path.other",
+        "id": "scope.accounts.other",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
@@ -624,37 +618,25 @@
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
       },
       {
-        "id": "scope.status.registered-charity",
+        "id": "scope.status.charity",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
       },
       {
-        "id": "scope.status.casc-incorporated",
+        "id": "scope.status.casc",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
       },
       {
-        "id": "scope.status.casc-unincorporated",
+        "id": "scope.status.other-special-tax",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
       },
       {
-        "id": "scope.status.members-club-or-voluntary-association",
-        "layer": "refusal",
-        "disposition": "valid-v1-product-refusal",
-        "witness": "eligibility.test.ts: data-driven named refusal matrix"
-      },
-      {
-        "id": "scope.status.mutual-concern",
-        "layer": "refusal",
-        "disposition": "valid-v1-product-refusal",
-        "witness": "eligibility.test.ts: data-driven named refusal matrix"
-      },
-      {
-        "id": "scope.status.other-special-status",
+        "id": "scope.tax.mutual-trading",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
@@ -733,12 +715,6 @@
       },
       {
         "id": "scope.tax.group-payment",
-        "layer": "refusal",
-        "disposition": "valid-v1-product-refusal",
-        "witness": "eligibility.test.ts: data-driven named refusal matrix"
-      },
-      {
-        "id": "scope.tax.ct600e",
         "layer": "refusal",
         "disposition": "valid-v1-product-refusal",
         "witness": "eligibility.test.ts: data-driven named refusal matrix"
@@ -858,31 +834,25 @@
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
       },
       {
-        "id": "scope.unanswered.eligibility.accountsStandard",
+        "id": "scope.unanswered.eligibility.specialTaxStatus",
         "layer": "refusal",
         "disposition": "invalid-input-refusal",
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
       },
       {
-        "id": "scope.unanswered.eligibility.entitledToMicroEntityAccounts",
+        "id": "scope.unanswered.eligibility.mutualTradingIncome",
         "layer": "refusal",
         "disposition": "invalid-input-refusal",
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
       },
       {
-        "id": "scope.unanswered.eligibility.accountsPath",
+        "id": "scope.unanswered.eligibility.microEntityAccounts",
         "layer": "refusal",
         "disposition": "invalid-input-refusal",
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
       },
       {
-        "id": "scope.unanswered.eligibility.specialStatus",
-        "layer": "refusal",
-        "disposition": "invalid-input-refusal",
-        "witness": "eligibility.test.ts: explicit unanswered-state matrix"
-      },
-      {
-        "id": "scope.unanswered.eligibility.cascIncorporated",
+        "id": "scope.unanswered.eligibility.accountsExclusion",
         "layer": "refusal",
         "disposition": "invalid-input-refusal",
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
@@ -901,6 +871,12 @@
       },
       {
         "id": "scope.unanswered.company.legalForm",
+        "layer": "refusal",
+        "disposition": "invalid-input-refusal",
+        "witness": "eligibility.test.ts: explicit unanswered-state matrix"
+      },
+      {
+        "id": "scope.unanswered.company.status",
         "layer": "refusal",
         "disposition": "invalid-input-refusal",
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
@@ -936,13 +912,7 @@
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
       },
       {
-        "id": "scope.unanswered.taxPath.requiresCT600E",
-        "layer": "refusal",
-        "disposition": "invalid-input-refusal",
-        "witness": "eligibility.test.ts: explicit unanswered-state matrix"
-      },
-      {
-        "id": "scope.unanswered.taxPath.requiresOtherSupplementaryPages",
+        "id": "scope.unanswered.taxPath.extraReturnPages",
         "layer": "refusal",
         "disposition": "invalid-input-refusal",
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"
@@ -997,6 +967,12 @@
       },
       {
         "id": "scope.unanswered.cic-dividend-classification",
+        "layer": "refusal",
+        "disposition": "invalid-input-refusal",
+        "witness": "eligibility.test.ts: explicit unanswered-state matrix"
+      },
+      {
+        "id": "input.schema.removed-field",
         "layer": "refusal",
         "disposition": "invalid-input-refusal",
         "witness": "eligibility.test.ts: explicit unanswered-state matrix"

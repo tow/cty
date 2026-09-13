@@ -53,7 +53,17 @@ function initializerMap(fn) {
   return map;
 }
 
+/** Type-only wrappers do not change which value is read. */
+function unwrapped(node) {
+  while (
+    node && (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)
+      || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node))
+  ) node = node.expression;
+  return node;
+}
+
 function propertyPath(node, aliases, substitutions) {
+  node = unwrapped(node);
   if (ts.isIdentifier(node)) {
     if (substitutions.has(node.text)) return undefined;
     return aliases.get(node.text);
@@ -115,12 +125,18 @@ function normalized(paths) {
 }
 
 function tupleRows(expression, variables) {
-  const source = ts.isIdentifier(expression) ? variables.get(expression.text) : expression;
+  const source = unwrapped(ts.isIdentifier(expression) ? variables.get(expression.text) : expression);
   if (!source || !ts.isArrayLiteralExpression(source)) return undefined;
   const rows = [];
   for (const element of source.elements) {
     if (!ts.isArrayLiteralExpression(element)) return undefined;
-    rows.push(element.elements.map((item) => literalValue(item)));
+    rows.push(element.elements.map((item) => {
+      const value = literalValue(item);
+      if (value === undefined) {
+        throw new Error(`Static locality audit cannot unroll a question table with a non-literal cell: ${item.getText()}`);
+      }
+      return value;
+    }));
   }
   return rows;
 }
@@ -166,7 +182,9 @@ function analyzeSource(sourceText, sourceName = SOURCE_PATH) {
 
   function record(call, kind, controls, substitutions) {
     const field = literalValue(call.arguments[0], substitutions);
-    if (!field) return;
+    if (!field) {
+      throw new Error(`Static locality audit cannot resolve the finding field of ${call.getText().slice(0, 80)}`);
+    }
     const env = { aliases, variables, substitutions };
     const deps = new Set();
     for (const control of controls) collectPaths(control, env, deps);
@@ -316,6 +334,39 @@ function selfTest() {
       }
     `, "opaque-helper.ts"),
     /cannot see through hidden\(input\)/,
+  );
+
+  // An \`as const\` table and a cast input alias are unrolled, not skipped.
+  const typed = analyzeSource(`
+    export function validateEligibility(input: any) {
+      const saved = input as unknown as Record<string, any>;
+      const rows = [["eligibility", "gone"], ["taxPath", "old"]] as const;
+      for (const [group, key] of rows) {
+        if (saved[group]?.[key] !== undefined) error(\`\${group}.\${key}\`, "removed", "message");
+      }
+    }
+  `, "typed-table.ts");
+  assert.deepEqual(typed.behaviours.map((item) => [item.field, item.dependencies]), [
+    ["eligibility.gone", ["eligibility.gone"]],
+    ["taxPath.old", ["taxPath.old"]],
+  ]);
+  assert.throws(
+    () => analyzeSource(`
+      export function validateEligibility(input: any) {
+        for (const [key, present] of [["alpha", input.flag]] as const) {
+          if (present) error(\`taxPath.\${key}\`, "code", "message");
+        }
+      }
+    `, "non-literal-cell.ts"),
+    /non-literal cell/,
+  );
+  assert.throws(
+    () => analyzeSource(`
+      export function validateEligibility(input: any) {
+        error(input.field, "code", "message");
+      }
+    `, "dynamic-field.ts"),
+    /cannot resolve the finding field/,
   );
 }
 

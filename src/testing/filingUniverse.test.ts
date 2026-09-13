@@ -101,7 +101,6 @@ describe("filing structural universe", () => {
     )!;
     const ordinary = materializeFilingCase(record);
     const cic = structuredClone(ordinary);
-    cic.eligibility!.specialStatus = "cic";
     cic.company.status = "cic";
     cic.company.cic = {};
 

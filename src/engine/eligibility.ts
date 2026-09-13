@@ -58,73 +58,78 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
         `This is ${labels[e.legalEntity]}, not a UK private company limited by shares or guarantee. It is a valid legal form, but outside CTY's current scope. ${OTHER_SOFTWARE}`,
       );
     }
+  }
 
-    if (e.accountsStandard === undefined) {
-      findings.push(unanswered("eligibility.accountsStandard", "Choose the accounting standard used for these accounts."));
-    } else if (e.accountsStandard !== "frs-105") {
-      const descriptions = {
-        "frs-102": "FRS 102 accounts",
-        "charity-sorp": "charity/SORP accounts",
-        other: "accounts under another standard",
-      } as const;
-      error(
-        "eligibility.accountsStandard",
-        `scope.accounts.standard.${e.accountsStandard}`,
-        `${descriptions[e.accountsStandard]} are valid, but CTY prepares only FRS 105 micro-entity accounts. ${OTHER_SOFTWARE}`,
-      );
+  // Every question below applies only to a UK private company. Any other
+  // entity is already refused outright, so its answers could not change the
+  // outcome and are neither required nor read.
+  if (e && e.legalEntity === "uk-private-company") {
+    if (input.company.status === undefined) {
+      findings.push(unanswered("company.status", "Say whether the company is a community interest company (CIC)."));
     }
-    if (e.entitledToMicroEntityAccounts === undefined) {
+
+    if (e.specialTaxStatus === undefined) {
       findings.push(unanswered(
-        "eligibility.entitledToMicroEntityAccounts",
-        "Say whether the company is entitled to prepare Companies Act micro-entity accounts.",
+        "eligibility.specialTaxStatus",
+        "Say whether the company is a charity, a Community Amateur Sports Club or taxed under other special rules.",
       ));
-    } else if (!e.entitledToMicroEntityAccounts) {
+    } else if (e.specialTaxStatus === "charity") {
       error(
-        "eligibility.entitledToMicroEntityAccounts",
-        "scope.accounts.not-micro-eligible",
-        `A company not entitled to the Companies Act micro-entity accounts regime is outside CTY's current FRS 105 accounts path. ${OTHER_SOFTWARE}`,
+        "eligibility.specialTaxStatus",
+        "scope.status.charity",
+        `A charity or charitable company claims its exemptions on supplementary page CT600E and prepares charity accounts, neither of which CTY provides. ${OTHER_SOFTWARE}`,
       );
-    }
-    if (e.accountsPath === undefined) {
-      findings.push(unanswered("eligibility.accountsPath", "Choose the kind of accounts being prepared."));
-    } else if (e.accountsPath !== "micro-entity") {
-      const descriptions = {
-        audited: "Audited accounts",
-        "group-or-consolidated": "Group or consolidated accounts",
-        dormant: "Dormant-company accounts",
-        other: "This accounts path",
-      } as const;
+    } else if (e.specialTaxStatus === "casc") {
       error(
-        "eligibility.accountsPath",
-        `scope.accounts.path.${e.accountsPath}`,
-        `${descriptions[e.accountsPath]} are outside CTY's current single-company FRS 105 micro-entity accounts path. ${OTHER_SOFTWARE}`,
+        "eligibility.specialTaxStatus",
+        "scope.status.casc",
+        `A Community Amateur Sports Club claims its exemptions on supplementary page CT600E, which CTY does not prepare. ${OTHER_SOFTWARE}`,
+      );
+    } else if (e.specialTaxStatus === "other") {
+      error(
+        "eligibility.specialTaxStatus",
+        "scope.status.other-special-tax",
+        `An organisation taxed under special rules does not use CTY's ordinary-company tax calculation. ${OTHER_SOFTWARE}`,
       );
     }
 
-    if (e.specialStatus === undefined) {
-      findings.push(unanswered("eligibility.specialStatus", "Choose whether the organisation has a special status."));
-    } else if (e.specialStatus === "casc" && e.cascIncorporated === undefined) {
+    if (e.mutualTradingIncome === undefined) {
       findings.push(unanswered(
-        "eligibility.cascIncorporated",
-        "Say whether the CASC is incorporated or unincorporated.",
+        "eligibility.mutualTradingIncome",
+        "Say whether any income comes from the company's own members trading with it as a group.",
       ));
-    } else if (e.specialStatus !== "ordinary" && e.specialStatus !== "cic") {
-      const descriptions = {
-        "registered-charity": "A registered charity or charitable company",
-        casc: "A Community Amateur Sports Club (CASC)",
-        "members-club-or-voluntary-association": "A members' club or voluntary association",
-        "mutual-concern": "An organisation with mutual-trading income",
-        "other-special-status": "This specially taxed organisation",
-      } as const;
+    } else if (e.mutualTradingIncome) {
       error(
-        "eligibility.specialStatus",
-        e.specialStatus === "casc"
-          ? `scope.status.casc-${e.cascIncorporated ? "incorporated" : "unincorporated"}`
-          : `scope.status.${e.specialStatus}`,
-        e.specialStatus === "casc"
-          ? `This is an ${e.cascIncorporated ? "incorporated" : "unincorporated"} Community Amateur Sports Club. Its exemptions can require CT600E and it does not use CTY's ordinary-company tax and accounts path. ${OTHER_SOFTWARE}`
-          : `${descriptions[e.specialStatus]} can have a valid Corporation Tax position, but it does not use CTY's ordinary-company tax and accounts path. ${OTHER_SOFTWARE}`,
+        "eligibility.mutualTradingIncome",
+        "scope.tax.mutual-trading",
+        `Surpluses from trading with the company's own members are generally not taxable under the mutual trading rules, and CTY cannot separate them from taxable income. ${OTHER_SOFTWARE}`,
       );
+    }
+
+    if (e.microEntityAccounts === undefined) {
+      findings.push(unanswered(
+        "eligibility.microEntityAccounts",
+        "Say whether these are the company's own simple micro-entity accounts.",
+      ));
+    } else if (!e.microEntityAccounts) {
+      if (e.accountsExclusion === undefined) {
+        findings.push(unanswered(
+          "eligibility.accountsExclusion",
+          "Say which kind of accounts the company is preparing instead.",
+        ));
+      } else {
+        const refusals = {
+          "not-entitled": ["scope.accounts.not-micro-eligible", "A company that is not allowed to use the micro-entity rules is outside CTY's accounts path."],
+          "frs-102": ["scope.accounts.standard.frs-102", "FRS 102 accounts are valid, but CTY prepares only FRS 105 micro-entity accounts."],
+          "charity-sorp": ["scope.accounts.standard.charity-sorp", "Charity (SORP) accounts are valid, but CTY prepares only FRS 105 micro-entity accounts."],
+          audited: ["scope.accounts.path.audited", "Audited accounts are outside CTY's unaudited micro-entity accounts path."],
+          "group-or-consolidated": ["scope.accounts.path.group-or-consolidated", "Group or consolidated accounts are outside CTY's single-company accounts path."],
+          dormant: ["scope.accounts.path.dormant", "Dormant-company accounts are outside CTY's trading micro-entity accounts path."],
+          other: ["scope.accounts.other", "CTY prepares only a company's own unaudited micro-entity accounts."],
+        } as const;
+        const [code, message] = refusals[e.accountsExclusion];
+        error("eligibility.accountsExclusion", code, `${message} ${OTHER_SOFTWARE}`);
+      }
     }
 
     if (e.activityPath === undefined) {
@@ -156,16 +161,30 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
         `Amended returns are valid, but CTY currently prepares original returns only. Use HMRC's amendment route, other software or professional advice.`,
       );
     }
-
   }
 
-  const expectedStatus = e?.specialStatus === "cic" ? "cic" : e?.specialStatus === "ordinary" ? "ordinary" : undefined;
-  if (expectedStatus && input.company.status !== undefined && input.company.status !== expectedStatus) {
-    error(
-      "company.status",
-      "scope.status.mismatch",
-      "The saved company status does not match the eligibility answer. Re-select the status before continuing.",
-    );
+  // A schema-10 document must not carry a field schema 10 removed (D12):
+  // JSON cannot hold undefined, so presence is exactly "not undefined".
+  const saved = input as unknown as Record<string, Record<string, unknown> | undefined>;
+  const removedFields = [
+    ["eligibility", "specialStatus"],
+    ["eligibility", "cascIncorporated"],
+    ["eligibility", "accountsStandard"],
+    ["eligibility", "entitledToMicroEntityAccounts"],
+    ["eligibility", "accountsPath"],
+    ["taxPath", "requiresCT600E"],
+    ["taxPath", "requiresOtherSupplementaryPages"],
+    ["capitalAllowances", "boughtCarOverFiftyGrams"],
+    ["capitalAllowances", "disposedOfRelievedZeroEmissionCar"],
+  ] as const;
+  for (const [group, key] of removedFields) {
+    if (saved[group]?.[key] !== undefined) {
+      error(
+        `${group}.${key}`,
+        "input.schema.removed-field",
+        "This saved return contains an answer from an older version of CTY that no longer has the same meaning. Load it through CTY so it can be upgraded, then answer the eligibility questions again.",
+      );
+    }
   }
 
   const tax = input.taxPath;
@@ -180,11 +199,10 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
       ["researchAndDevelopmentClaim", "Say whether the return includes an R&D claim.", "scope.tax.r-and-d", "Research and Development claims need tax calculations and disclosures CTY does not provide."],
       ["groupRelief", "Say whether the company claims or surrenders group relief.", "scope.tax.group-relief", "Group relief claims or surrenders are outside CTY's current calculation path."],
       ["groupPaymentArrangement", "Say whether a group payment arrangement applies.", "scope.tax.group-payment", "Group-payment arrangements are outside CTY's current payment and return path."],
-      ["requiresCT600E", "Say whether the return requires CT600E.", "scope.tax.ct600e", "CT600E is not one of the supplementary pages CTY prepares."],
-      ["requiresOtherSupplementaryPages", "Say whether another supplementary page besides CT600A or CT600J is required.", "scope.tax.other-supplementary-pages", "CTY prepares CT600A and CT600J only; another supplementary page is outside its current scope."],
+      ["extraReturnPages", "Say whether HMRC or an adviser has said the return needs extra pages.", "scope.tax.other-supplementary-pages", "CTY prepares the main return with the loans-to-participators (CT600A) and tax-avoidance-scheme (CT600J) pages only; other extra pages are outside its current scope."],
       ["specialRatePoolAssets", "Say whether the company has any special-rate-pool assets.", "scope.tax.special-rate-pool", "Special-rate-pool assets require a 6% pool calculation CTY does not provide."],
-      ["carOverEmissionsBoundary", "Say whether the company bought a car over CTY's supported emissions boundary.", "scope.tax.car-over-emissions-boundary", "A car over CTY's supported emissions boundary belongs in the special rate pool, which CTY does not calculate."],
-      ["disposedCarRequiringBalancingTreatment", "Say whether the company disposed of a car that needs unsupported balancing treatment.", "scope.tax.car-disposal-balancing-treatment", "This car disposal needs a separate disposal value and possible balancing charge that CTY does not calculate."],
+      ["carOverEmissionsBoundary", "Say whether the company bought a car over CTY's supported emissions boundary.", "scope.tax.car-over-emissions-boundary", "A car emitting more than 50g/km of CO2 goes in the special rate pool at 6% a year, which CTY does not calculate."],
+      ["disposedCarRequiringBalancingTreatment", "Say whether the company disposed of a car that needs unsupported balancing treatment.", "scope.tax.car-disposal-balancing-treatment", "Disposing of a zero-emission car that received the 100% first-year allowance creates a separate disposal value and may create a balancing charge, which CTY does not calculate."],
     ];
     for (const [key, question, code, message] of questions) {
       if (tax[key] === undefined) findings.push(unanswered(`taxPath.${key}`, question));
@@ -211,7 +229,7 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
   }
 
   const cic = input.company.cic;
-  const isCic = (input.company.status ?? e?.specialStatus) === "cic";
+  const isCic = input.company.status === "cic";
   if (isCic && cic?.hasExcludedActivities) {
     warning(
       "company.cic",

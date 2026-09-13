@@ -208,8 +208,8 @@ invalid-input matrix. The refusal certificate is separate from the
 accepted-return denominator.
 
 Gate met: every item above is either represented by accepted witnesses or
-appears in the reviewed refusal certificate. The schema-v9 certificate has 113
-obligations: 29 accepted, 55 valid-but-out-of-product and 29 invalid/incomplete,
+appears in the reviewed refusal certificate. The schema-10 certificate has 109
+obligations: 29 accepted, 51 valid-but-out-of-product and 29 invalid/incomplete,
 with zero unknown obligations.
 Eligibility-only/refusal-only dimensions do not multiply the accepted document
 universe. Decision: `decisions.md` D11.
@@ -275,6 +275,26 @@ largest connected dependency component also has six paths. A fast drift test
 fails when code and report diverge. This is the requested first step only: it
 bounds validator-side control dependencies, but does not yet prove minimality,
 UI agreement, non-interference or additive composition.
+
+**Phase 0 done (2026-09-13, schema 10, `decisions.md` D12).** The model and
+questions were normalized before certification: CIC status has one authority,
+special tax status and mutual-trading income are independent facts, the accounts
+path is one plain positive question with a reason follow-up, CT600E is derived,
+the car answers are stored once, and removed schema-9 fields are refused in raw
+input. The regenerated static report has 33 behaviours. Next is Phase 1 of the
+plan: the fail-closed analyser (two silent-skip paths are already closed).
+
+### 16. The iXBRL qualification inputs are not scope-complete
+
+**[verified 2026-09-13]** Three of the four committed inputs in
+`src/testing/ixbrl-qualification.json` fail `validate()` on unanswered scope
+questions: two lack `participatorLoans.laterSection458Relief` and the
+guarantee carry-back case lacks all four property follow-ups. This predates
+schema 10 (the schema-9 inputs fail identically). The iXBRL tests build
+documents without calling the validator, so nothing notices. Answer the
+questions in the inputs and assert every qualification input is
+validator-clean, so the Arelle gate only ever qualifies returns CTY would let
+a user prepare.
 
 ---
 

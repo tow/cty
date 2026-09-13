@@ -60,11 +60,11 @@ models. Their definitions and executable methodology are in
   values; named money/date boundaries and seeded exploration are separate.
 
 The committed measurement is `src/testing/filing-universe-report.json` and is
-marked `modelStatus: audited`. Its 113-entry audit certificate separates fourteen
+marked `modelStatus: audited`. Its 109-entry audit certificate separates fourteen
 accepted structural obligations, fifteen accepted value-boundary obligations
-and eighty-four explicit refusals, with zero unknown obligations. The refusals
-are 55 valid-but-out-of-product cases and 29 invalid/incomplete inputs. The
-schema-v9 eligibility additions do not change any accepted assignment,
+and eighty explicit refusals, with zero unknown obligations. The refusals
+are 51 valid-but-out-of-product cases and 29 invalid/incomplete inputs. The
+schema-9 eligibility additions and their schema-10 normalization (D12) do not change any accepted assignment,
 document or submission-shape count. Alongside the
 previous repayment-bank, carry-back and CT600A work, it includes CT600J
 absence/one/many/maximum states, the SRN/PRN semantics, the linked box chain,

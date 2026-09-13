@@ -12,9 +12,10 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function baseInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     ...answeredSupportedScope(),
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "Example Trading Ltd",
       registrationNumber: "12345678",

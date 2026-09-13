@@ -3,20 +3,32 @@
   "source": "src/engine/eligibility.ts",
   "method": "TypeScript AST: finding arguments plus transitive local initialisers and enclosing control predicates; tuple question loops statically unrolled; opaque whole-input helper calls rejected",
   "summary": {
-    "behaviourCount": 26,
+    "behaviourCount": 33,
     "maximumStaticArityUpperBound": 6,
-    "meanStaticArityUpperBound": 2.0384615384615383,
+    "meanStaticArityUpperBound": 1.9090909090909092,
     "medianStaticArityUpperBound": 1,
     "arityHistogram": {
-      "1": 17,
-      "2": 3,
-      "3": 2,
+      "1": 20,
+      "2": 8,
+      "3": 1,
       "6": 4
     },
-    "distinctDependencyPathCount": 28,
-    "largestConnectedDependencyComponent": 6
+    "distinctDependencyPathCount": 35,
+    "largestConnectedDependencyComponent": 10
   },
   "dependencyComponents": [
+    [
+      "company.cic.hasExcludedActivities",
+      "company.status",
+      "eligibility.accountsExclusion",
+      "eligibility.activityPath",
+      "eligibility.legalEntity",
+      "eligibility.microEntityAccounts",
+      "eligibility.mutualTradingIncome",
+      "eligibility.returnType",
+      "eligibility.specialTaxStatus",
+      "expenses.bankChargesAndInterest.total"
+    ],
     [
       "property.borrowingInterest",
       "property.expenses",
@@ -24,16 +36,29 @@
       "property.grossReceipts",
       "property.nonUKResidentLandlord",
       "property.overseasProperty"
-    ],
-    [
-      "company.cic.hasExcludedActivities",
-      "company.status",
-      "eligibility.cascIncorporated",
-      "eligibility.specialStatus",
-      "expenses.bankChargesAndInterest.total"
     ]
   ],
   "behaviours": [
+    {
+      "field": "capitalAllowances.boughtCarOverFiftyGrams",
+      "kinds": [
+        "error"
+      ],
+      "dependencies": [
+        "capitalAllowances.boughtCarOverFiftyGrams"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
+      "field": "capitalAllowances.disposedOfRelievedZeroEmissionCar",
+      "kinds": [
+        "error"
+      ],
+      "dependencies": [
+        "capitalAllowances.disposedOfRelievedZeroEmissionCar"
+      ],
+      "staticArityUpperBound": 1
+    },
     {
       "field": "company.cic",
       "kinds": [
@@ -41,19 +66,18 @@
       ],
       "dependencies": [
         "company.cic.hasExcludedActivities",
-        "company.status",
-        "eligibility.specialStatus"
+        "company.status"
       ],
-      "staticArityUpperBound": 3
+      "staticArityUpperBound": 2
     },
     {
       "field": "company.status",
       "kinds": [
-        "error"
+        "unanswered"
       ],
       "dependencies": [
         "company.status",
-        "eligibility.specialStatus"
+        "eligibility.legalEntity"
       ],
       "staticArityUpperBound": 2
     },
@@ -68,10 +92,22 @@
       "staticArityUpperBound": 1
     },
     {
-      "field": "eligibility.accountsPath",
+      "field": "eligibility.accountsExclusion",
       "kinds": [
         "error",
         "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.accountsExclusion",
+        "eligibility.legalEntity",
+        "eligibility.microEntityAccounts"
+      ],
+      "staticArityUpperBound": 3
+    },
+    {
+      "field": "eligibility.accountsPath",
+      "kinds": [
+        "error"
       ],
       "dependencies": [
         "eligibility.accountsPath"
@@ -81,8 +117,7 @@
     {
       "field": "eligibility.accountsStandard",
       "kinds": [
-        "error",
-        "unanswered"
+        "error"
       ],
       "dependencies": [
         "eligibility.accountsStandard"
@@ -96,26 +131,25 @@
         "unanswered"
       ],
       "dependencies": [
-        "eligibility.activityPath"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "eligibility.cascIncorporated",
-      "kinds": [
-        "unanswered"
-      ],
-      "dependencies": [
-        "eligibility.cascIncorporated",
-        "eligibility.specialStatus"
+        "eligibility.activityPath",
+        "eligibility.legalEntity"
       ],
       "staticArityUpperBound": 2
     },
     {
+      "field": "eligibility.cascIncorporated",
+      "kinds": [
+        "error"
+      ],
+      "dependencies": [
+        "eligibility.cascIncorporated"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
       "field": "eligibility.entitledToMicroEntityAccounts",
       "kinds": [
-        "error",
-        "unanswered"
+        "error"
       ],
       "dependencies": [
         "eligibility.entitledToMicroEntityAccounts"
@@ -134,25 +168,59 @@
       "staticArityUpperBound": 1
     },
     {
+      "field": "eligibility.microEntityAccounts",
+      "kinds": [
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.legalEntity",
+        "eligibility.microEntityAccounts"
+      ],
+      "staticArityUpperBound": 2
+    },
+    {
+      "field": "eligibility.mutualTradingIncome",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "eligibility.legalEntity",
+        "eligibility.mutualTradingIncome"
+      ],
+      "staticArityUpperBound": 2
+    },
+    {
       "field": "eligibility.returnType",
       "kinds": [
         "error",
         "unanswered"
       ],
       "dependencies": [
+        "eligibility.legalEntity",
         "eligibility.returnType"
+      ],
+      "staticArityUpperBound": 2
+    },
+    {
+      "field": "eligibility.specialStatus",
+      "kinds": [
+        "error"
+      ],
+      "dependencies": [
+        "eligibility.specialStatus"
       ],
       "staticArityUpperBound": 1
     },
     {
-      "field": "eligibility.specialStatus",
+      "field": "eligibility.specialTaxStatus",
       "kinds": [
         "error",
         "unanswered"
       ],
       "dependencies": [
-        "eligibility.cascIncorporated",
-        "eligibility.specialStatus"
+        "eligibility.legalEntity",
+        "eligibility.specialTaxStatus"
       ],
       "staticArityUpperBound": 2
     },
@@ -163,10 +231,9 @@
       ],
       "dependencies": [
         "company.status",
-        "eligibility.specialStatus",
         "expenses.bankChargesAndInterest.total"
       ],
-      "staticArityUpperBound": 3
+      "staticArityUpperBound": 2
     },
     {
       "field": "property.borrowingInterest",
@@ -272,6 +339,17 @@
       "staticArityUpperBound": 1
     },
     {
+      "field": "taxPath.extraReturnPages",
+      "kinds": [
+        "error",
+        "unanswered"
+      ],
+      "dependencies": [
+        "taxPath.extraReturnPages"
+      ],
+      "staticArityUpperBound": 1
+    },
+    {
       "field": "taxPath.groupPaymentArrangement",
       "kinds": [
         "error",
@@ -296,8 +374,7 @@
     {
       "field": "taxPath.requiresCT600E",
       "kinds": [
-        "error",
-        "unanswered"
+        "error"
       ],
       "dependencies": [
         "taxPath.requiresCT600E"
@@ -307,8 +384,7 @@
     {
       "field": "taxPath.requiresOtherSupplementaryPages",
       "kinds": [
-        "error",
-        "unanswered"
+        "error"
       ],
       "dependencies": [
         "taxPath.requiresOtherSupplementaryPages"

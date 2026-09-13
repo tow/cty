@@ -38,7 +38,7 @@ The refusal messages matter: the tool must know what it can't do and say so, rat
 
 The canonical boundary is positive: a UK private shares/guarantee company,
 FRS 105 micro-entity accounts, ordinary-company tax rules, one UK trade and only
-the ancillary paths CTY explicitly implements. Schema v9 asks those dimensions
+the ancillary paths CTY explicitly implements. Schema v10 asks those dimensions
 orthogonally at the start and persists the answers. Missing declarations in new
 or migrated saves block preparation in the TypeScript validator; valid excluded
 cases are named as outside CTY's current scope, never described as invalid.
@@ -89,11 +89,11 @@ The layering rule: **everything that thinks lives in the TypeScript UI layer** �
 
 The canonical input document — one versioned JSON schema that drives the guided form, the tax engine's signature, both iXBRL templates, and the refusal logic. It is also the save format (`return.json`). The categories borrow directly from what CATO asked for, which is battle-tested against exactly this audience:
 
-- **Company and scope (schema v9):** name, registration number, UTR,
+- **Company and scope (schema v10):** name, registration number, UTR,
   accounting-period dates, associated-company count, director name, average
   employees, legal form and ordinary/CIC status, plus explicit legal-entity,
-  special-status, accounting-regime, activity, return-type and tax-path
-  declarations. A guarantee company records its maximum per-member guarantee.
+  special-tax-status, mutual-trading, micro-entity-accounts, activity,
+  return-type and tax-path declarations (D12). A guarantee company records its maximum per-member guarantee.
   A share CIC classifies the dividend amount subject to the cap; a guarantee
   CIC distribution is derived from `dividendsPaid`. Schema 1–8 saves load
   without fabricated scope answers and must complete the new declaration

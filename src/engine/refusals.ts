@@ -87,13 +87,14 @@ export function validate(input: ReturnInput): Finding[] {
   findings.push(...validateEligibility(input));
 
   const c = input.company;
-  const declaredStatus = input.eligibility?.specialStatus;
-  const companyStatus = c.status ?? (declaredStatus === "ordinary" || declaredStatus === "cic" ? declaredStatus : undefined);
+  const companyStatus = c.status;
   const isCic = companyStatus === "cic";
   const legalForm = c.legalForm;
   const isGuarantee = legalForm === "guarantee";
 
-  if (companyStatus !== "ordinary" && companyStatus !== "cic") {
+  // Absence is the eligibility gate's unanswered finding; this catches a
+  // malformed value from raw JSON.
+  if (companyStatus !== undefined && companyStatus !== "ordinary" && companyStatus !== "cic") {
     err("company.status", "Choose whether this is an ordinary company or a community interest company (CIC).");
   }
   if (isCic) {
@@ -288,23 +289,8 @@ export function validate(input: ReturnInput): Finding[] {
   }
 
   // --- Cars: outside the AIA entirely (s38B CAA 2001); see D6 ---
-  if (ca.boughtCarOverFiftyGrams) {
-    err(
-      "capitalAllowances.boughtCarOverFiftyGrams",
-      "A car emitting more than 50g/km of CO2 goes in the special rate pool at 6% a year, " +
-        "which this tool cannot compute. It cannot prepare this return.",
-      "scope.tax.car-over-emissions-boundary",
-    );
-  }
-  if (ca.disposedOfRelievedZeroEmissionCar) {
-    err(
-      "capitalAllowances.disposedOfRelievedZeroEmissionCar",
-      "Selling or otherwise disposing of a zero-emission car that previously received the " +
-        "100% first-year allowance creates a separate disposal value and may create a balancing " +
-        "charge. This tool does not calculate or report it, so it cannot prepare this return.",
-      "scope.tax.car-disposal-balancing-treatment",
-    );
-  }
+  // Over-50g/km cars and relieved zero-emission disposals are refused by the
+  // eligibility gate from taxPath, their single authority (D12).
   if (zeroEmissionCars > 0) {
     // HMRC rejects box 726 outright once the period starts after the
     // relief ended (rule 9388), so this is an error, not a warning.

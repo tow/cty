@@ -9,9 +9,10 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function longInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     ...answeredSupportedScope(),
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "Long Period Ltd",
       registrationNumber: "12345678",

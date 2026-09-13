@@ -24,8 +24,9 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "Envelope & Co Ltd",
       registrationNumber: "87654321",

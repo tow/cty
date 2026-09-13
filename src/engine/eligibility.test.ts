@@ -22,8 +22,15 @@ const entityKinds = [
   "public-limited-company", "unlimited-company", "overseas-company", "registered-society",
   "partnership", "llp", "sole-trader", "unincorporated-organisation", "other",
 ] as const;
-const accountStandards = ["frs-102", "charity-sorp", "other"] as const;
-const accountPaths = ["audited", "group-or-consolidated", "dormant", "other"] as const;
+const accountsExclusions = [
+  ["not-entitled", "scope.accounts.not-micro-eligible"],
+  ["frs-102", "scope.accounts.standard.frs-102"],
+  ["charity-sorp", "scope.accounts.standard.charity-sorp"],
+  ["audited", "scope.accounts.path.audited"],
+  ["group-or-consolidated", "scope.accounts.path.group-or-consolidated"],
+  ["dormant", "scope.accounts.path.dormant"],
+  ["other", "scope.accounts.other"],
+] as const;
 const activityPaths = [
   "no-uk-trade", "multiple-uk-trades", "property-only", "investment-company",
   "commercial-property-management-company", "insurance-company", "credit-union",
@@ -35,17 +42,12 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
     id: `scope.entity.${kind}`,
     mutate: (input: ReturnInput) => { input.eligibility!.legalEntity = kind; },
   })),
-  ...accountStandards.map((standard) => ({
-    id: `scope.accounts.standard.${standard}`,
-    mutate: (input: ReturnInput) => { input.eligibility!.accountsStandard = standard; },
-  })),
-  {
-    id: "scope.accounts.not-micro-eligible",
-    mutate: (input) => { input.eligibility!.entitledToMicroEntityAccounts = false; },
-  },
-  ...accountPaths.map((path) => ({
-    id: `scope.accounts.path.${path}`,
-    mutate: (input: ReturnInput) => { input.eligibility!.accountsPath = path; },
+  ...accountsExclusions.map(([exclusion, id]) => ({
+    id,
+    mutate: (input: ReturnInput) => {
+      input.eligibility!.microEntityAccounts = false;
+      input.eligibility!.accountsExclusion = exclusion;
+    },
   })),
   {
     id: "scope.accounts.micro-size-limits",
@@ -54,28 +56,18 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       input.company.averageEmployees = 11;
     },
   },
-  {
-    id: "scope.status.registered-charity",
-    mutate: (input) => { input.eligibility!.specialStatus = "registered-charity"; },
-  },
-  {
-    id: "scope.status.casc-incorporated",
-    mutate: (input) => {
-      input.eligibility!.specialStatus = "casc";
-      input.eligibility!.cascIncorporated = true;
-    },
-  },
-  {
-    id: "scope.status.casc-unincorporated",
-    mutate: (input) => {
-      input.eligibility!.specialStatus = "casc";
-      input.eligibility!.cascIncorporated = false;
-    },
-  },
-  ...(["members-club-or-voluntary-association", "mutual-concern", "other-special-status"] as const).map((status) => ({
-    id: `scope.status.${status}`,
-    mutate: (input: ReturnInput) => { input.eligibility!.specialStatus = status; },
+  ...([
+    ["scope.status.charity", "charity"],
+    ["scope.status.casc", "casc"],
+    ["scope.status.other-special-tax", "other"],
+  ] as const).map(([id, status]) => ({
+    id,
+    mutate: (input: ReturnInput) => { input.eligibility!.specialTaxStatus = status; },
   })),
+  {
+    id: "scope.tax.mutual-trading",
+    mutate: (input) => { input.eligibility!.mutualTradingIncome = true; },
+  },
   ...activityPaths.map((path) => ({
     id: `scope.activity.${path}`,
     mutate: (input: ReturnInput) => { input.eligibility!.activityPath = path; },
@@ -89,8 +81,7 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
     ["scope.tax.r-and-d", "researchAndDevelopmentClaim"],
     ["scope.tax.group-relief", "groupRelief"],
     ["scope.tax.group-payment", "groupPaymentArrangement"],
-    ["scope.tax.ct600e", "requiresCT600E"],
-    ["scope.tax.other-supplementary-pages", "requiresOtherSupplementaryPages"],
+    ["scope.tax.other-supplementary-pages", "extraReturnPages"],
     ["scope.tax.special-rate-pool", "specialRatePoolAssets"],
     ["scope.tax.car-over-emissions-boundary", "carOverEmissionsBoundary"],
     ["scope.tax.car-disposal-balancing-treatment", "disposedCarRequiringBalancingTreatment"],
@@ -191,26 +182,27 @@ const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
     mutate: (input) => { delete input.taxPath; },
   },
   ...([
-    "legalEntity", "accountsStandard", "entitledToMicroEntityAccounts", "accountsPath",
-    "specialStatus", "activityPath", "returnType",
+    "legalEntity", "specialTaxStatus", "mutualTradingIncome", "microEntityAccounts",
+    "activityPath", "returnType",
   ] as const).map((key) => ({
     id: `scope.unanswered.eligibility.${key}`,
     mutate: (input: ReturnInput) => { delete (input.eligibility as any)[key]; },
   })),
   {
-    id: "scope.unanswered.eligibility.cascIncorporated",
-    mutate: (input) => {
-      input.eligibility!.specialStatus = "casc";
-      delete input.eligibility!.cascIncorporated;
-    },
+    id: "scope.unanswered.eligibility.accountsExclusion",
+    mutate: (input) => { input.eligibility!.microEntityAccounts = false; },
   },
   {
     id: "scope.unanswered.company.legalForm",
     mutate: (input) => { delete (input.company as any).legalForm; },
   },
+  {
+    id: "scope.unanswered.company.status",
+    mutate: (input) => { delete input.company.status; },
+  },
   ...([
     "chargeableGains", "researchAndDevelopmentClaim", "groupRelief",
-    "groupPaymentArrangement", "requiresCT600E", "requiresOtherSupplementaryPages",
+    "groupPaymentArrangement", "extraReturnPages",
     "specialRatePoolAssets", "carOverEmissionsBoundary", "disposedCarRequiringBalancingTreatment",
   ] as const).map((key) => ({
     id: `scope.unanswered.taxPath.${key}`,
@@ -241,6 +233,10 @@ const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       input.dividendsPaid = 100_00;
       delete input.company.cic!.dividendsSubjectToCap;
     },
+  },
+  {
+    id: "input.schema.removed-field",
+    mutate: (input) => { (input.eligibility as any).accountsStandard = "frs-105"; },
   },
 ];
 
@@ -293,7 +289,8 @@ describe("release-blocking eligibility and scope gate", () => {
 
   it("shows multiple independent scope failures together", () => {
     const input = supportedReturnInput();
-    input.eligibility!.accountsStandard = "frs-102";
+    input.eligibility!.microEntityAccounts = false;
+    input.eligibility!.accountsExclusion = "frs-102";
     input.eligibility!.activityPath = "multiple-uk-trades";
     input.taxPath!.chargeableGains = true;
     expect(validate(input).filter(({ severity }) => severity === "error").map(({ code }) => code))
@@ -304,13 +301,61 @@ describe("release-blocking eligibility and scope gate", () => {
       ]));
   });
 
-  it("does not require the private-company form for an unsupported non-company", () => {
+  it("asks nothing further of an entity that is already refused", () => {
     const input = supportedReturnInput();
-    input.eligibility!.legalEntity = "partnership";
+    input.eligibility = { legalEntity: "partnership" };
     delete (input.company as any).legalForm;
+    delete input.company.status;
     const codes = validate(input).filter(({ severity }) => severity === "error").map(({ code }) => code);
     expect(codes).toContain("scope.entity.partnership");
-    expect(codes).not.toContain("scope.unanswered.company.legalForm");
+    expect(codes.filter((code) => code?.startsWith("scope.unanswered.eligibility.") || code?.startsWith("scope.unanswered.company.")))
+      .toEqual([]);
+  });
+
+  it("represents mutual-trading income independently of CIC status and legal form", () => {
+    for (const status of ["ordinary", "cic"] as const) {
+      for (const form of ["shares", "guarantee"] as const) {
+        const input = supportedReturnInput(status, form);
+        input.eligibility!.mutualTradingIncome = true;
+        const codes = validate(input).filter(({ severity }) => severity === "error").map(({ code }) => code);
+        expect(codes, `${status}/${form}`).toEqual(["scope.tax.mutual-trading"]);
+      }
+    }
+  });
+
+  it("derives CT600E from charity and CASC status instead of asking for the form", () => {
+    for (const status of ["charity", "casc"] as const) {
+      const input = supportedReturnInput();
+      input.eligibility!.specialTaxStatus = status;
+      expect(validate(input).find(({ field }) => field === "eligibility.specialTaxStatus")?.message).toContain("CT600E");
+    }
+    expect(Object.keys(supportedReturnInput().taxPath!)).not.toContain("requiresCT600E");
+  });
+
+  it("does not ask for an accounts reason when the accounts are supported", () => {
+    const input = supportedReturnInput();
+    input.eligibility!.accountsExclusion = "audited";
+    expect(validate(input).some(({ field }) => field === "eligibility.accountsExclusion")).toBe(false);
+  });
+
+  it("refuses a schema-10 document that still carries a removed schema-9 field", () => {
+    const cases: [string, (input: ReturnInput) => void][] = [
+      ["eligibility.specialStatus", (i) => { (i.eligibility as any).specialStatus = "ordinary"; }],
+      ["eligibility.cascIncorporated", (i) => { (i.eligibility as any).cascIncorporated = true; }],
+      ["eligibility.accountsStandard", (i) => { (i.eligibility as any).accountsStandard = "frs-105"; }],
+      ["eligibility.entitledToMicroEntityAccounts", (i) => { (i.eligibility as any).entitledToMicroEntityAccounts = true; }],
+      ["eligibility.accountsPath", (i) => { (i.eligibility as any).accountsPath = "micro-entity"; }],
+      ["taxPath.requiresCT600E", (i) => { (i.taxPath as any).requiresCT600E = false; }],
+      ["taxPath.requiresOtherSupplementaryPages", (i) => { (i.taxPath as any).requiresOtherSupplementaryPages = false; }],
+      ["capitalAllowances.boughtCarOverFiftyGrams", (i) => { (i.capitalAllowances as any).boughtCarOverFiftyGrams = true; }],
+      ["capitalAllowances.disposedOfRelievedZeroEmissionCar", (i) => { (i.capitalAllowances as any).disposedOfRelievedZeroEmissionCar = false; }],
+    ];
+    for (const [field, mutate] of cases) {
+      const input = supportedReturnInput();
+      mutate(input);
+      expect(validate(input).filter(({ code }) => code === "input.schema.removed-field").map((f) => f.field), field)
+        .toEqual([field]);
+    }
   });
 
   it("accepts all four supported status and legal-form compositions", () => {

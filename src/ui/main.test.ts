@@ -50,7 +50,9 @@ describe("inline validation", () => {
   it("starts with the eligibility gate and keeps untouched questions quiet", () => {
     expect(bodyText()).toContain("Eligibility and scope");
     expect(bodyText()).toContain("never treats a missing answer as eligible");
-    expect(document.querySelectorAll(".field-findings").length).toBeGreaterThan(3);
+    expect(document.querySelectorAll(".field-findings").length).toBeGreaterThan(0);
+    // Nothing beyond the legal entity applies until it is a UK private company.
+    expect(bodyText()).not.toContain("community interest company (CIC)?");
     expect(findings()).toEqual([]); // untouched form stays quiet
   });
 
@@ -64,13 +66,24 @@ describe("inline validation", () => {
     choose("organisation's legal entity", "uk-private-company");
     expect(bodyText()).toContain("How is the private company limited");
     choose("private company limited", "shares");
-    choose("special status", "ordinary");
-    choose("accounting standard", "frs-105");
-    choose("entitled to prepare", "yes");
-    choose("kind of accounts", "micro-entity");
+    choose("community interest company (CIC)?", "no");
+    choose("taxed under other special rules", "none");
+    choose("its own members dealing with it", "no");
+    choose("simple micro-entity accounts", "yes");
     choose("activity pattern", "one-uk-trade");
     choose("original or amended", "original");
     expect(findings().some((finding) => finding.includes("outside CTY's current scope"))).toBe(false);
+  });
+
+  it("asks for an accounts reason only when the accounts are not micro-entity accounts", () => {
+    expect(bodyText()).not.toContain("Which kind of accounts is the company preparing instead");
+    choose("simple micro-entity accounts", "no");
+    choose("preparing instead", "audited");
+    expect(findings().some((finding) => finding.includes("Audited accounts are outside"))).toBe(true);
+    choose("simple micro-entity accounts", "yes");
+    expect(bodyText()).not.toContain("Which kind of accounts is the company preparing instead");
+    expect(findings().some((finding) => finding.includes("Audited accounts are outside"))).toBe(false);
+    expect(bodyText()).not.toContain("CT600E?");
   });
 
   it("cannot offer document generation while detailed scope answers are missing", () => {
@@ -101,10 +114,8 @@ describe("inline validation", () => {
 
   it("gates CIC eligibility and dividend-cap inputs independently of legal form", () => {
     choose("private company limited", "shares");
-    const status = labelSelect("special status");
-    expect(status.value).toBe("ordinary");
-    status.value = "cic";
-    status.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(labelSelect("community interest company (CIC)?").value).toBe("no");
+    choose("community interest company (CIC)?", "yes");
     expect(bodyText()).toContain("CIC filing responsibilities");
     expect(bodyText()).toContain("ordinary-company scope");
     expect(bodyText()).toContain("does not prepare CIC34");
@@ -122,9 +133,7 @@ describe("inline validation", () => {
     resetDividends.dispatchEvent(new Event("change", { bubbles: true }));
 
     goToStep("Eligibility");
-    const reset = labelSelect("special status");
-    reset.value = "ordinary";
-    reset.dispatchEvent(new Event("change", { bubbles: true }));
+    choose("community interest company (CIC)?", "no");
     expect(bodyText()).not.toContain("CIC filing responsibilities");
     goToStep("Company");
   });

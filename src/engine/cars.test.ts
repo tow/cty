@@ -20,9 +20,10 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     ...answeredSupportedScope(),
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "Motor Trading Ltd",
       registrationNumber: "12345678",
@@ -161,17 +162,17 @@ describe("cars that belong in the main pool", () => {
 describe("cars this tool cannot handle", () => {
   it("refuses a car emitting more than 50g/km — that is the special rate pool", () => {
     const i = base();
-    i.capitalAllowances.boughtCarOverFiftyGrams = true;
-    const e = errors(i).filter((f) => f.field === "capitalAllowances.boughtCarOverFiftyGrams");
+    i.taxPath!.carOverEmissionsBoundary = true;
+    const e = errors(i).filter((f) => f.field === "taxPath.carOverEmissionsBoundary");
     expect(e).toHaveLength(1);
     expect(e[0]!.message).toContain("special rate pool");
   });
 
   it("refuses a disposal of a zero-emission car previously relieved in full", () => {
     const i = base();
-    i.capitalAllowances.disposedOfRelievedZeroEmissionCar = true;
+    i.taxPath!.disposedCarRequiringBalancingTreatment = true;
     const e = errors(i).filter(
-      (f) => f.field === "capitalAllowances.disposedOfRelievedZeroEmissionCar",
+      (f) => f.field === "taxPath.disposedCarRequiringBalancingTreatment",
     );
     expect(e).toHaveLength(1);
     expect(e[0]!.message).toContain("balancing charge");

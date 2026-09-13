@@ -13,26 +13,24 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 9,
+        "schemaVersion": 10,
         "eligibility": {
           "legalEntity": "uk-private-company",
-          "specialStatus": "ordinary",
-          "accountsStandard": "frs-105",
-          "entitledToMicroEntityAccounts": true,
-          "accountsPath": "micro-entity",
           "activityPath": "one-uk-trade",
-          "returnType": "original"
+          "returnType": "original",
+          "specialTaxStatus": "none",
+          "mutualTradingIncome": false,
+          "microEntityAccounts": true
         },
         "taxPath": {
           "chargeableGains": false,
           "researchAndDevelopmentClaim": false,
           "groupRelief": false,
           "groupPaymentArrangement": false,
-          "requiresCT600E": false,
-          "requiresOtherSupplementaryPages": false,
           "specialRatePoolAssets": false,
           "carOverEmissionsBoundary": false,
-          "disposedCarRequiringBalancingTreatment": false
+          "disposedCarRequiringBalancingTreatment": false,
+          "extraReturnPages": false
         },
         "company": {
           "status": "ordinary",
@@ -162,26 +160,24 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 9,
+        "schemaVersion": 10,
         "eligibility": {
           "legalEntity": "uk-private-company",
-          "specialStatus": "ordinary",
-          "accountsStandard": "frs-105",
-          "entitledToMicroEntityAccounts": true,
-          "accountsPath": "micro-entity",
           "activityPath": "one-uk-trade",
-          "returnType": "original"
+          "returnType": "original",
+          "specialTaxStatus": "none",
+          "mutualTradingIncome": false,
+          "microEntityAccounts": true
         },
         "taxPath": {
           "chargeableGains": false,
           "researchAndDevelopmentClaim": false,
           "groupRelief": false,
           "groupPaymentArrangement": false,
-          "requiresCT600E": false,
-          "requiresOtherSupplementaryPages": false,
           "specialRatePoolAssets": false,
           "carOverEmissionsBoundary": false,
-          "disposedCarRequiringBalancingTreatment": false
+          "disposedCarRequiringBalancingTreatment": false,
+          "extraReturnPages": false
         },
         "company": {
           "status": "ordinary",
@@ -294,26 +290,24 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "long",
       "input": {
-        "schemaVersion": 9,
+        "schemaVersion": 10,
         "eligibility": {
           "legalEntity": "uk-private-company",
-          "specialStatus": "cic",
-          "accountsStandard": "frs-105",
-          "entitledToMicroEntityAccounts": true,
-          "accountsPath": "micro-entity",
           "activityPath": "one-uk-trade",
-          "returnType": "original"
+          "returnType": "original",
+          "specialTaxStatus": "none",
+          "mutualTradingIncome": false,
+          "microEntityAccounts": true
         },
         "taxPath": {
           "chargeableGains": false,
           "researchAndDevelopmentClaim": false,
           "groupRelief": false,
           "groupPaymentArrangement": false,
-          "requiresCT600E": false,
-          "requiresOtherSupplementaryPages": false,
           "specialRatePoolAssets": false,
           "carOverEmissionsBoundary": false,
-          "disposedCarRequiringBalancingTreatment": false
+          "disposedCarRequiringBalancingTreatment": false,
+          "extraReturnPages": false
         },
         "company": {
           "status": "cic",
@@ -416,26 +410,24 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 9,
+        "schemaVersion": 10,
         "eligibility": {
           "legalEntity": "uk-private-company",
-          "specialStatus": "cic",
-          "accountsStandard": "frs-105",
-          "entitledToMicroEntityAccounts": true,
-          "accountsPath": "micro-entity",
           "activityPath": "one-uk-trade",
-          "returnType": "original"
+          "returnType": "original",
+          "specialTaxStatus": "none",
+          "mutualTradingIncome": false,
+          "microEntityAccounts": true
         },
         "taxPath": {
           "chargeableGains": false,
           "researchAndDevelopmentClaim": false,
           "groupRelief": false,
           "groupPaymentArrangement": false,
-          "requiresCT600E": false,
-          "requiresOtherSupplementaryPages": false,
           "specialRatePoolAssets": false,
           "carOverEmissionsBoundary": false,
-          "disposedCarRequiringBalancingTreatment": false
+          "disposedCarRequiringBalancingTreatment": false,
+          "extraReturnPages": false
         },
         "company": {
           "status": "cic",

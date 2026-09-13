@@ -549,6 +549,9 @@ remain a warning attached to an actual interest expense, not a scope question.
 
 ## D11 (2026-09-07) — A positive, orthogonal scope declaration is a release gate
 
+*The questions and stored fields were normalized by D12 (schema 10); the
+product boundary and release-gate rule below are unchanged.*
+
 **Decision.** Schema v9 persists a compact declaration across independent
 dimensions: legal entity and shares/guarantee form; special status; accounting
 standard, micro-entity entitlement and accounts path; activity pattern; original
@@ -599,6 +602,60 @@ lists the distinct supplementary pages, including CT600E for charities and
 CASCs, while [HMRC's return guidance](https://www.gov.uk/guidance/the-company-tax-return-guide)
 describes the CT600, accounts, computations and applicable supplementary pages
 as the return. The CIC sources are recorded under D10.
+
+---
+
+## D12 (2026-09-13) — Each eligibility fact is asked once, in plain language, with one stored authority
+
+**Decision.** Schema 10 replaces the schema-9 declaration with independent
+facts and moves no case across the product boundary: every class refused
+before is still refused and every supported return is still supported. It is
+Phase 0 of `plan-eligibility-semantics.md`.
+
+- **Status is three facts, not one list.** CIC status is `company.status`
+  alone, which the accounts emitter already used; the eligibility copy and its
+  mismatch finding are gone. `specialTaxStatus` (none, charity, CASC, other
+  special rules) and `mutualTradingIncome` are separate answers, so a CIC or
+  guarantee company with mutual-trading income is representable. A CASC's
+  incorporation is the legal-entity answer, not a follow-up.
+- **Members' clubs are identified by their facts.** An unincorporated club is
+  refused as an unincorporated organisation. An incorporated club's tax
+  distinction is its mutual income from members, which is now asked directly
+  with concrete examples; it has no separate status. This is the only
+  interpretive change: an incorporated association with no income from its
+  members is an ordinary company for Corporation Tax.
+- **Accounts are one positive question.** "Will the company prepare its own
+  simple micro-entity accounts — not audited, not combined with other
+  companies, not dormant-company accounts?" Only "no" reveals the reason,
+  stored as `accountsExclusion` so the refusal stays named. The size limits
+  remain derived from the entered figures.
+- **CT600E is derived.** Charity and CASC status name the page in their
+  refusal. The residual catch-all (`taxPath.extraReturnPages`) is an advisory
+  classification — has HMRC or an adviser said extra pages are needed —
+  followed by plain-language descriptions of every other HMRC supplementary
+  page CTY does not prepare (CTM93140, checked 2026-09-13).
+- **The car answers have one authority.** `taxPath` owns the over-50g/km and
+  relieved zero-emission disposal answers; the duplicate capital-allowance
+  flags are removed and the duplicate refusals with them.
+
+**Relevance.** Every eligibility question after the legal entity applies only
+to a UK private company; any other entity is already refused, so its other
+answers could not change the outcome and are neither shown nor required. The
+tax-path questions remain whole-return screens: gains, R&D, group relief and
+group payment arrangements, extra pages, special-rate assets and the two car
+facts each concern transactions or relationships CTY's figures cannot reveal,
+so no entered amount gives them a narrower applicability condition.
+(`associatedCompanies` is not one: a passive holding company is excluded from
+that count yet can be in a group-relief group.)
+
+**Migration and raw input.** Schema-9 answers are translated only where they
+mean the same thing: the old exclusive "ordinary" or "cic" also answered no
+special tax status and no mutual income. Answers with no single schema-10
+meaning — a members'-club status, a status that disagreed with
+`company.status`, or a partially answered accounts triple — become unanswered,
+never supported. A `true` car flag from either old copy is kept. A schema-10
+document that still carries a removed field is refused with
+`input.schema.removed-field` instead of being silently read or ignored.
 
 ---
 

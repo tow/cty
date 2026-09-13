@@ -8,7 +8,7 @@ do not.
 ## Current counts
 
 As of 7 September 2026, for the declared v1 scope (including CT600J and the
-schema-v9 scope gate):
+schema-10 scope gate):
 
 | Count | Meaning | Use |
 |---|---:|---|
@@ -30,12 +30,14 @@ their accounts and accompanying-return metadata differ. The fixed GovTalk
 wrapper does not add another distinction; if it acquires conditional structure,
 the observer must be extended to include it.
 
-The companion audit certificate contains **113 obligations**: 14 accepted
-structural, 15 accepted value, and 84 refusal obligations. By disposition that
-is 29 accepted/covered, 55 valid-but-out-of-product and 29 invalid/incomplete,
+The companion audit certificate contains **109 obligations**: 14 accepted
+structural, 15 accepted value, and 80 refusal obligations. By disposition that
+is 29 accepted/covered, 51 valid-but-out-of-product and 29 invalid/incomplete,
 with zero unknown. The pre-gate certificate had 46 total and 17 refusal
-obligations; the 67 added entries are scope/refusal coverage, not accepted
-document states, so every accepted count in the table is unchanged.
+obligations; the 63 added entries are scope/refusal coverage, not accepted
+document states, so every accepted count in the table is unchanged. Schema 10
+(D12) replaced the schema-9 certificate's 113 entries by merging status and
+accounts classes that named the same refusal, without changing any count above.
 
 Company legal form is deliberately not another factor in this CT600 universe.
 Shares versus guarantee changes the attached accounts but leaves the tax

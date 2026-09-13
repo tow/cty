@@ -92,6 +92,15 @@ all real combinations are representable, or that supported users are not asked
 redundant or expert-only questions. Phase 0 below fixes the model and wording
 before later phases certify them.
 
+**Phase 0 completed 2026-09-13 (schema 10, `decisions.md` D12).** All five
+findings above are resolved without moving the product boundary. The static
+report now has 33 field-level behaviours (24 question behaviours plus nine
+removed-schema-9-field refusals), maximum arity six. The analyser also stopped
+silently skipping two constructs that Phase 1 lists: an unresolvable finding
+field and an `as const` table with a non-literal cell now fail the audit, with
+synthetic negative controls. The 1,464/468 figures below were computed for
+schema 9 and are superseded until Phase 2 derives the schema-10 count.
+
 ## Claims and non-claims
 
 The completed work will support these claims:
@@ -521,7 +530,7 @@ human-readable regressions.
 
 ## Implementation sequence and gates
 
-### Phase 0 — normalize the eligibility dimensions and user questions
+### Phase 0 — normalize the eligibility dimensions and user questions (completed 2026-09-13)
 
 1. Replace the flat `specialStatus` classification with independently
    combinable legal/regulatory status and tax-characteristic facts, including a
@@ -606,8 +615,8 @@ every allowed unrepresentable cell has a reviewed machine-checked reason.
 
 ### Phase 6 — integrate with release evidence
 
-1. Cross-check question-owned codes against the 113-obligation
-   source-state/refusal certificate;
+1. Cross-check question-owned codes against the source-state/refusal
+   certificate;
 2. document the final denominators and their non-multiplication in
    `filing-universe-methodology.md`;
 3. record the final architecture and semantic classifications in

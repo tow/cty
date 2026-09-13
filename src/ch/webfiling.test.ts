@@ -5,8 +5,9 @@ import type { ReturnInput } from "../model/types.ts";
 function input(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "Copilot Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",

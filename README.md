@@ -147,8 +147,9 @@ identifies them as product limits instead of implying that the tax treatment
 does not exist.
 
 CTY asks for that boundary explicitly at the start. Legal entity, legal form,
-special status, accounting standard, micro-entity entitlement, accounts path,
-activity pattern and original/amended status are separate answers. Detailed
+CIC status, charity/CASC or other special tax status, mutual-trading income,
+micro-entity accounts, activity pattern and original/amended status are
+separate answers, in plain language. Detailed
 questions appear beside the relevant tax figures. Missing answers—including
 answers in older saved returns—block document preparation and submission; the
 TypeScript validator applies the same rule to JSON constructed without the UI.

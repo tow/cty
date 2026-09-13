@@ -134,7 +134,7 @@ does not misstate those separate regulatory questions as Corporation Tax
 eligibility failures.
 
 **A scope answer cannot disappear.** CTY starts with a compact positive
-declaration covering legal entity/form, special status, FRS 105 micro-entity
+declaration covering legal entity/form, CIC and special tax status, FRS 105 micro-entity
 accounts, one UK trade and original-return/tax-path limits. It persists every
 answer and the canonical validator—not UI visibility—blocks unanswered and
 out-of-product states before document generation. Multiple precise reasons are

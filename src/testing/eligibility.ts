@@ -8,10 +8,9 @@ import type {
 /** Canonical answered declarations for supported test and corpus witnesses. */
 export const SUPPORTED_ELIGIBILITY: Readonly<EligibilityDeclaration> = {
   legalEntity: "uk-private-company",
-  specialStatus: "ordinary",
-  accountsStandard: "frs-105",
-  entitledToMicroEntityAccounts: true,
-  accountsPath: "micro-entity",
+  specialTaxStatus: "none",
+  mutualTradingIncome: false,
+  microEntityAccounts: true,
   activityPath: "one-uk-trade",
   returnType: "original",
 };
@@ -21,8 +20,7 @@ export const SUPPORTED_TAX_PATH: Readonly<TaxPathDeclaration> = {
   researchAndDevelopmentClaim: false,
   groupRelief: false,
   groupPaymentArrangement: false,
-  requiresCT600E: false,
-  requiresOtherSupplementaryPages: false,
+  extraReturnPages: false,
   specialRatePoolAssets: false,
   carOverEmissionsBoundary: false,
   disposedCarRequiringBalancingTreatment: false,

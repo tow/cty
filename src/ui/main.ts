@@ -58,8 +58,8 @@ function emptyInput(): ReturnInput {
     eligibility: {},
     taxPath: {},
     company: {
-      status: "ordinary",
       // The form is intentionally invalid until the user answers the scope gate.
+      status: undefined,
       legalForm: undefined,
       name: "",
       registrationNumber: "",
@@ -506,27 +506,6 @@ function renderEligibility(): HTMLElement {
     },
     [["shares", "Limited by shares"], ["guarantee", "Limited by guarantee"]] as const,
   );
-  const status = choiceSelect(
-    () => e.specialStatus,
-    (value) => {
-      e.specialStatus = value;
-      c.status = value === "cic" ? "cic" : "ordinary";
-      if (value === "cic") {
-        c.cic ??= {};
-      } else {
-        delete c.cic;
-      }
-    },
-    [
-      ["ordinary", "No special status — ordinary company"],
-      ["cic", "Community interest company (CIC)"],
-      ["registered-charity", "Registered charity or charitable company"],
-      ["casc", "Community Amateur Sports Club (CASC)"],
-      ["members-club-or-voluntary-association", "Members’ club or voluntary association"],
-      ["mutual-concern", "Mutual concern or mutual-trading income"],
-      ["other-special-status", "Another specially taxed status"],
-    ] as const,
-  );
   const card = h("div", { class: "card" },
     h("h2", {}, "Eligibility and scope"),
     h("p", { class: "muted" },
@@ -534,38 +513,67 @@ function renderEligibility(): HTMLElement {
         "micro-entities, prepare FRS 105 accounts and use the ordinary-company rules for one " +
         "UK trade. Answer every question: CTY never treats a missing answer as eligible."),
     labelled("What is the organisation's legal entity?", entity, "eligibility.legalEntity"),
+    fieldErrorSlot("eligibility"),
   );
-  if (e.legalEntity === "uk-private-company") {
-    card.append(labelled("How is the private company limited?", legalForm, "company.legalForm"));
-  }
-  card.append(labelled("Does the organisation have a special status?", status, "eligibility.specialStatus"));
-  if (e.specialStatus === "casc") {
-    card.append(labelled(
-      "Is the CASC incorporated as a company?",
-      yesNoSelect(() => e.cascIncorporated, (value) => { e.cascIncorporated = value; }),
-      "eligibility.cascIncorporated",
-    ));
-  }
+  // Any other entity is already refused; nothing else it answered could matter.
+  if (e.legalEntity !== "uk-private-company") return card;
+
   card.append(
-    labelled("Which accounting standard are these accounts using?", choiceSelect(
-      () => e.accountsStandard,
-      (value) => { e.accountsStandard = value; },
-      [["frs-105", "FRS 105"], ["frs-102", "FRS 102"], ["charity-sorp", "Charity SORP"], ["other", "Another standard"]] as const,
-    ), "eligibility.accountsStandard"),
-    labelled("Is the company entitled to prepare Companies Act micro-entity accounts?",
-      yesNoSelect(() => e.entitledToMicroEntityAccounts, (value) => { e.entitledToMicroEntityAccounts = value; }),
-      "eligibility.entitledToMicroEntityAccounts"),
-    labelled("What kind of accounts are being prepared?", choiceSelect(
-      () => e.accountsPath,
-      (value) => { e.accountsPath = value; },
+    labelled("How is the private company limited?", legalForm, "company.legalForm"),
+    labelled("Is it a community interest company (CIC)?",
+      yesNoSelect(() => (c.status === undefined ? undefined : c.status === "cic"), (value) => {
+        if (value === undefined) {
+          delete c.status;
+          delete c.cic;
+        } else if (value) {
+          c.status = "cic";
+          c.cic ??= {};
+        } else {
+          c.status = "ordinary";
+          delete c.cic;
+        }
+      }),
+      "company.status"),
+    labelled("Is the company a charity, a Community Amateur Sports Club, or taxed under other special rules?", choiceSelect(
+      () => e.specialTaxStatus,
+      (value) => { e.specialTaxStatus = value; },
       [
-        ["micro-entity", "Unaudited, single-company micro-entity accounts"],
+        ["none", "None of these"],
+        ["charity", "A charity or charitable company"],
+        ["casc", "A Community Amateur Sports Club (CASC) registered with HMRC"],
+        ["other", "Taxed under other special rules — for example a housing association, political party or scientific research association"],
+      ] as const,
+    ), "eligibility.specialTaxStatus"),
+    labelled("Does any of its income come from its own members dealing with it as a group — for example a members’ club’s subscriptions, and its bar or catering sales to members?",
+      yesNoSelect(() => e.mutualTradingIncome, (value) => { e.mutualTradingIncome = value; }),
+      "eligibility.mutualTradingIncome"),
+    labelled("Will the company prepare its own simple micro-entity accounts — not audited, not combined with other companies, and not dormant-company accounts?",
+      yesNoSelect(() => e.microEntityAccounts, (value) => {
+        e.microEntityAccounts = value;
+        if (value !== false) delete e.accountsExclusion;
+      }),
+      "eligibility.microEntityAccounts"),
+    h("p", { class: "muted" },
+      "Micro-entity accounts are the shortest statutory accounts, for the smallest companies " +
+        "(the accounting standard is called FRS 105). CTY checks the size limits against the " +
+        "figures you enter later."),
+  );
+  if (e.microEntityAccounts === false) {
+    card.append(labelled("Which kind of accounts is the company preparing instead?", choiceSelect(
+      () => e.accountsExclusion,
+      (value) => { e.accountsExclusion = value; },
+      [
+        ["not-entitled", "It is not allowed to use micro-entity accounts — for example an investment or financial company, or a parent company preparing group accounts"],
+        ["frs-102", "Fuller small-company or larger accounts (FRS 102)"],
+        ["charity-sorp", "Charity accounts (SORP)"],
         ["audited", "Audited accounts"],
         ["group-or-consolidated", "Group or consolidated accounts"],
         ["dormant", "Dormant-company accounts"],
-        ["other", "Another accounts path"],
+        ["other", "Something else, or not sure"],
       ] as const,
-    ), "eligibility.accountsPath"),
+    ), "eligibility.accountsExclusion"));
+  }
+  card.append(
     labelled("Which activity pattern best describes the company?", choiceSelect(
       () => e.activityPath,
       (value) => { e.activityPath = value; },
@@ -588,8 +596,7 @@ function renderEligibility(): HTMLElement {
     ), "eligibility.returnType"),
   );
 
-  if (e.specialStatus === "cic") {
-    c.cic ??= {};
+  if (c.status === "cic") {
     card.append(h("div", { class: "walk" },
       h("h3", {}, "CIC filing responsibilities"),
       h("p", { class: "muted" },
@@ -599,7 +606,6 @@ function renderEligibility(): HTMLElement {
           "community-interest test. CIC34 remains a separate annual Companies House obligation."),
     ));
   }
-  card.append(fieldErrorSlot("eligibility"));
   return card;
 }
 
@@ -826,12 +832,16 @@ function renderTaxPath(): HTMLElement {
     labelled("Will another group company pay this company's Corporation Tax under a group payment arrangement?",
       yesNoSelect(() => tax.groupPaymentArrangement, (v) => { tax.groupPaymentArrangement = v; }),
       "taxPath.groupPaymentArrangement"),
-    labelled("Does the return require supplementary page CT600E?",
-      yesNoSelect(() => tax.requiresCT600E, (v) => { tax.requiresCT600E = v; }),
-      "taxPath.requiresCT600E"),
-    labelled("Does it require any supplementary page other than CT600A or CT600J?",
-      yesNoSelect(() => tax.requiresOtherSupplementaryPages, (v) => { tax.requiresOtherSupplementaryPages = v; }),
-      "taxPath.requiresOtherSupplementaryPages"),
+    labelled("Has HMRC or an adviser said this return needs extra pages beyond the main form?",
+      yesNoSelect(() => tax.extraReturnPages, (v) => { tax.extraReturnPages = v; }),
+      "taxPath.extraReturnPages"),
+    h("p", { class: "muted" },
+      "Answer yes too if the company holds 25% or more of a foreign company controlled from " +
+        "the UK, runs ships under tonnage tax, pays royalties abroad, extracts oil or gas, " +
+        "received restitution interest from HMRC, claims Freeport allowances or film, TV, games, " +
+        "theatre, orchestra or museum reliefs, owes Residential Property Developer Tax, or " +
+        "carries on overseas life assurance business. CTY prepares only the " +
+        "loans-to-participators and tax-avoidance-scheme pages."),
   );
 }
 
@@ -855,15 +865,11 @@ function renderCars(): HTMLElement {
       moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v)),
       "capitalAllowances.carAdditionsToMainPool"),
     labelled("Did the company buy a car emitting more than 50g/km of CO2?",
-      yesNoSelect(() => tax.carOverEmissionsBoundary, (v) => {
-        tax.carOverEmissionsBoundary = v;
-        ca.boughtCarOverFiftyGrams = v;
-      }), "taxPath.carOverEmissionsBoundary"),
+      yesNoSelect(() => tax.carOverEmissionsBoundary, (v) => { tax.carOverEmissionsBoundary = v; }),
+      "taxPath.carOverEmissionsBoundary"),
     labelled("Did the company dispose of a zero-emission car that previously received the 100% first-year allowance?",
-      yesNoSelect(() => tax.disposedCarRequiringBalancingTreatment, (v) => {
-        tax.disposedCarRequiringBalancingTreatment = v;
-        ca.disposedOfRelievedZeroEmissionCar = v;
-      }), "taxPath.disposedCarRequiringBalancingTreatment"),
+      yesNoSelect(() => tax.disposedCarRequiringBalancingTreatment, (v) => { tax.disposedCarRequiringBalancingTreatment = v; }),
+      "taxPath.disposedCarRequiringBalancingTreatment"),
   );
   if (stateIsLong()) {
     card.append(

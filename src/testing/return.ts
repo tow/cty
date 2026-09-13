@@ -10,10 +10,6 @@ export function supportedReturnInput(
   const input: ReturnInput = {
     schemaVersion: SCHEMA_VERSION,
     ...answeredSupportedScope(),
-    eligibility: {
-      ...answeredSupportedScope().eligibility,
-      specialStatus: status,
-    },
     company: {
       status,
       ...(status === "cic" ? { cic: { ...SUPPORTED_CIC_DETAILS } } : {}),

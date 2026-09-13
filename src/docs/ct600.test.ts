@@ -12,8 +12,9 @@ import type { ReturnInput } from "../model/types.ts";
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: 'Smith & Jones "Testing" Ltd',
       registrationNumber: "12345678",

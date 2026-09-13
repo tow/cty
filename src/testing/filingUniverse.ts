@@ -517,7 +517,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 9,
+    schemaVersion: 10,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",

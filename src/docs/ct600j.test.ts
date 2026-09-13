@@ -30,9 +30,10 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 9,
+    schemaVersion: 10,
     ...answeredSupportedScope(),
     company: {
+      status: "ordinary",
       legalForm: "shares",
       name: "CT600J Example Ltd",
       registrationNumber: "12345678",
@@ -124,8 +125,8 @@ function runSchematron(xml: string): string {
 
 describe("CT600J — disclosure of tax avoidance schemes", () => {
   it("keeps every earlier save version readable after the schema-9 scope gate", () => {
-    expect(SCHEMA_VERSION).toBe(9);
-    expect(READABLE_SCHEMA_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(SCHEMA_VERSION).toBe(10);
+    expect(READABLE_SCHEMA_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it("is completely absent when no references were entered", () => {
