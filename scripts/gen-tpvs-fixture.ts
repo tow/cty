@@ -1,9 +1,11 @@
 /**
- * Generate a submission fixture for HMRC's developer test service (TPVS) —
- * test ladder rung 5 (plan §3.9). Same shape as gen-submission-fixture.ts
- * but addressed to the real test service: normal HMRC-CT-CT600 class with
- * GatewayTest=1, SDST's CT test UTR, and your real vendor ID from the
- * environment (never committed — official builds inject it, plan §5):
+ * Generate submission fixtures for HMRC's developer test service (TPVS) —
+ * test ladder rung 7 (plan §3.9). One fixture per filing feature CTY
+ * supports, each built through the real prepare() path and addressed to the
+ * test service: normal HMRC-CT-CT600 class with GatewayTest=1, SDST's CT test
+ * UTR, and your real vendor ID from the environment (never committed —
+ * official builds inject it, plan §5). A long period writes one fixture per
+ * return.
  *
  *   set -a; source .env.local; set +a
  *   npx tsx scripts/gen-tpvs-fixture.ts
@@ -11,9 +13,10 @@
  *
  * The output embeds the vendor ID, so it lands in a gitignored path.
  */
-import { writeFileSync } from "node:fs";
-import { prepare } from "../src/prepare.ts";
+import { readdirSync, rmSync, writeFileSync } from "node:fs";
+import { prepare, RefusalError } from "../src/prepare.ts";
 import type { ReturnInput } from "../src/model/types.ts";
+import { supportedReturnInput } from "../src/testing/return.ts";
 
 const vendorId = process.env["VITE_HMRC_VENDOR_ID"];
 if (!vendorId || vendorId === "0000") {
@@ -22,38 +25,116 @@ if (!vendorId || vendorId === "0000") {
 // SDST's CT test credential key; override if they issue a different one.
 const utr = process.env["TPVS_UTR"] ?? "8596148860";
 
-const zero = () => ({ total: 0, disallowable: 0 });
-const input: ReturnInput = {
-  schemaVersion: 1,
-  company: {
-    name: "TPVS Test & Co Ltd", registrationNumber: "12345678", utr,
-    periodStart: "2024-04-01", periodEnd: "2025-03-31",
-    associatedCompanies: 0, directorName: "Jane Doe", principalActivity: "Software development", averageEmployees: 2,
-  },
-  income: { turnover: 150_000_00, otherIncome: 250_00 },
-  expenses: {
-    costOfSales: { total: 20_000_00, disallowable: 0 },
-    staffCosts: { total: 30_000_00, disallowable: 0 },
-    premisesCosts: zero(), repairsAndMaintenance: zero(),
-    generalAdmin: { total: 5_000_00, disallowable: 500_00 },
-    motorAndTravel: zero(), advertising: zero(), legalAndProfessional: zero(),
-    bankChargesAndInterest: zero(), depreciationAndDisposalLosses: 2_000_00,
-    otherExpenses: zero(),
-  },
-  capitalAllowances: { mainPoolBroughtForward: 8_000_00, additionsQualifyingForAIA: 3_000_00, disposalProceeds: 0 },
-  losses: { broughtForward: 1_000_00 },
-  balanceSheet: {
-    current: {
-      fixedAssets: 9_000_00, debtors: 12_000_00, cashAtBankAndInHand: 40_000_00,
-      creditorsDueWithinOneYear: 20_000_00, creditorsDueAfterOneYear: 0,
-      calledUpShareCapital: 100_00, profitAndLossReserve: 40_900_00,
-    },
-  },
+function base(name: string, ...args: Parameters<typeof supportedReturnInput>): ReturnInput {
+  const input = supportedReturnInput(...args);
+  input.company.name = `TPVS ${name} Ltd`;
+  input.company.utr = utr;
+  input.company.averageEmployees = 2;
+  input.income = { turnover: 150_000_00, otherIncome: 250_00 };
+  input.expenses.costOfSales = { total: 20_000_00, disallowable: 0 };
+  input.expenses.staffCosts = { total: 30_000_00, disallowable: 0 };
+  input.expenses.generalAdmin = { total: 5_000_00, disallowable: 500_00 };
+  input.expenses.depreciationAndDisposalLosses = 2_000_00;
+  input.capitalAllowances = { mainPoolBroughtForward: 8_000_00, additionsQualifyingForAIA: 3_000_00, disposalProceeds: 0 };
+  input.losses = { broughtForward: 1_000_00 };
+  input.donations = { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 };
+  input.property = { grossReceipts: 0, expenses: 0 };
+  return input;
+}
+
+const cases: Record<string, ReturnInput> = {
+  "01-baseline": base("Baseline & Co"),
+  "02-guarantee": base("Guarantee", "ordinary", "guarantee"),
+  "03-cic-shares": (() => {
+    const input = base("CIC Shares", "cic", "shares");
+    input.dividendsPaid = 1_000_00;
+    input.company.cic = { dividendsSubjectToCap: 1_000_00 };
+    return input;
+  })(),
+  "04-cic-guarantee": base("CIC Guarantee", "cic", "guarantee"),
+  "05-property": (() => {
+    const input = base("Property");
+    input.property = {
+      grossReceipts: 4_800_00,
+      expenses: 600_00,
+      overseasProperty: false,
+      nonUKResidentLandlord: false,
+      furnishedHolidayLetting: false,
+      borrowingInterest: false,
+    };
+    return input;
+  })(),
+  "06-loss-carry-back": (() => {
+    const input = base("Carry Back");
+    input.expenses.costOfSales = { total: 140_000_00, disallowable: 0 };
+    input.losses = {
+      broughtForward: 0,
+      claimAgainstSamePeriod: true,
+      carryBack: { priorPeriodStart: "2023-04-01", priorPeriodEnd: "2024-03-31", priorTaxableProfits: 30_000_00 },
+    };
+    input.donations = { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
+    input.repayment = { bankName: "Test Bank", sortCode: "123456", accountNumber: "12345678", accountName: "TPVS Carry Back Ltd" };
+    return input;
+  })(),
+  "07-ct600a": (() => {
+    const input = base("Loans");
+    input.participatorLoans = {
+      loans: [{ name: "Jane Doe", amount: 10_000_00 }, { name: "John Doe", amount: 2_000_00 }],
+      repayments: [
+        { name: "Jane Doe", amount: 4_000_00, date: "2025-06-30" },
+        { name: "John Doe", amount: 2_000_00, date: "2025-07-31", releasedOrWrittenOff: true },
+      ],
+      outstandingFromEarlierPeriods: 0,
+      laterSection458Relief: false,
+    };
+    input.balanceSheet.current.debtors += 12_000_00;
+    input.balanceSheet.current.cashAtBankAndInHand -= 12_000_00;
+    return input;
+  })(),
+  "08-ct600j": (() => {
+    const input = base("Avoidance Schemes");
+    input.avoidanceSchemes = [
+      { referenceNumber: "12345678", accountingPeriodEnd: "2025-03-31" },
+      { referenceNumber: "00123456", accountingPeriodEnd: "2026-03-31" },
+    ];
+    return input;
+  })(),
+  "09-cars": (() => {
+    const input = base("Cars");
+    input.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    input.capitalAllowances.carAdditionsToMainPool = 12_000_00;
+    return input;
+  })(),
+  "10-long-period": (() => {
+    const input = base("Long Period");
+    input.company.periodEnd = "2025-09-30";
+    input.capitalAllowances.additionsInSecondPeriod = 1_000_00;
+    return input;
+  })(),
 };
 
-const prepared = await prepare(input, {
-  mode: "live", gatewayTest: true, vendorId,
-  productName: "CTY", productVersion: "0.0.1",
-});
-writeFileSync("dev/tpvs-fixture.xml", prepared.submissionXml);
-console.log("TPVS fixture written; IRmark", prepared.irmark);
+for (const file of readdirSync("dev").filter((f) => /^tpvs-fixture.*\.xml$/.test(f))) rmSync(`dev/${file}`);
+
+let written = 0;
+for (const [name, input] of Object.entries(cases)) {
+  try {
+    const prepared = await prepare(input, {
+      mode: "live", gatewayTest: true, vendorId,
+      productName: "CTY", productVersion: "0.0.1",
+    });
+    prepared.parts.forEach((part, index) => {
+      const suffix = prepared.parts.length > 1 ? `-part${index + 1}` : "";
+      writeFileSync(`dev/tpvs-fixture-${name}${suffix}.xml`, part.submissionXml);
+      written++;
+      console.log(`${name}${suffix}: IRmark ${part.irmark}`);
+    });
+  } catch (error) {
+    if (error instanceof RefusalError) {
+      console.error(`${name}: refused\n${error.findings.filter((f) => f.severity === "error").map((f) => `  ${f.field}: ${f.message}`).join("\n")}`);
+      process.exitCode = 1;
+    } else {
+      throw error;
+    }
+  }
+}
+console.log(`${written} TPVS fixtures written to dev/`);

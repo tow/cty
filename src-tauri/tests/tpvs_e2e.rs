@@ -1,6 +1,7 @@
-//! End-to-end submission against HMRC's developer test service (TPVS) —
-//! test ladder rung 5 (plan §3.9). Needs a fixture carrying your real
-//! vendor ID and SDST's test credentials in the environment:
+//! End-to-end submissions against HMRC's developer test service (TPVS) —
+//! test ladder rung 7 (plan §3.9). Submits every generated fixture (one per
+//! supported filing feature) and needs your real vendor ID and SDST's test
+//! credentials in the environment:
 //!
 //!   set -a; source .env.local; set +a       (repo root)
 //!   npx tsx scripts/gen-tpvs-fixture.ts
@@ -15,35 +16,50 @@
 use cty_lib::govtalk::{self, SubmissionOutcome};
 
 #[tokio::test(flavor = "current_thread")]
-#[ignore = "talks to HMRC's test service; needs fixture + credentials"]
-async fn full_cycle_against_tpvs() {
-    let xml = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../dev/tpvs-fixture.xml"),
-    )
-    .expect("run scripts/gen-tpvs-fixture.ts first");
+#[ignore = "talks to HMRC's test service; needs fixtures + credentials"]
+async fn every_fixture_is_accepted_by_tpvs() {
+    let dev = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../dev");
+    let mut fixtures: Vec<_> = std::fs::read_dir(&dev)
+        .expect("dev/ exists")
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("tpvs-fixture") && name.ends_with(".xml"))
+        })
+        .collect();
+    fixtures.sort();
+    assert!(!fixtures.is_empty(), "run scripts/gen-tpvs-fixture.ts first");
+
     let sender = std::env::var("TPVS_SENDER_ID").unwrap_or_else(|_| "CTUser100".into());
     let password = std::env::var("TPVS_PASSWORD").expect("set TPVS_PASSWORD (SDST test password)");
-
     let client = reqwest::Client::new();
-    let outcome = govtalk::submit_cycle(
-        &client,
-        &xml,
-        &sender,
-        &password,
-        "HMRC-CT-CT600",
-        |ev| println!("state: {} {}", ev.state, ev.detail),
-    )
-    .await
-    .expect("cycle failed");
 
-    match outcome {
-        SubmissionOutcome::Accepted { correlation_id, response_xml } => {
-            assert!(!correlation_id.is_empty());
-            println!("ACCEPTED {correlation_id}\n{response_xml}");
+    let mut failures = Vec::new();
+    for fixture in &fixtures {
+        let name = fixture.file_name().unwrap().to_string_lossy().into_owned();
+        let xml = std::fs::read_to_string(fixture).expect("readable fixture");
+        let outcome = govtalk::submit_cycle(&client, &xml, &sender, &password, "HMRC-CT-CT600", |ev| {
+            println!("  {name}: {} {}", ev.state, ev.detail)
+        })
+        .await;
+        match outcome {
+            Ok(SubmissionOutcome::Accepted { correlation_id, .. }) => {
+                println!("ACCEPTED {name} ({correlation_id})");
+            }
+            Ok(SubmissionOutcome::Rejected { correlation_id, errors, response_xml }) => {
+                println!("REJECTED {name} ({correlation_id}): {errors:#?}\n{response_xml}");
+                failures.push(name);
+            }
+            Ok(other) => {
+                println!("GATEWAY ERROR {name}: {other:?}");
+                failures.push(name);
+            }
+            Err(error) => {
+                println!("CYCLE FAILED {name}: {error}");
+                failures.push(name);
+            }
         }
-        SubmissionOutcome::Rejected { correlation_id, errors, response_xml } => {
-            panic!("REJECTED {correlation_id}: {errors:#?}\n{response_xml}");
-        }
-        other => panic!("expected acceptance, got {other:?}"),
     }
+    assert!(failures.is_empty(), "not accepted by TPVS: {failures:?}");
 }
