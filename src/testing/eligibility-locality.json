@@ -4,14 +4,13 @@
   "method": "TypeScript AST: finding arguments plus transitive local initialisers and enclosing control predicates; tuple question loops statically unrolled; opaque whole-input helper calls rejected",
   "summary": {
     "behaviourCount": 33,
-    "maximumStaticArityUpperBound": 6,
-    "meanStaticArityUpperBound": 1.9090909090909092,
+    "maximumStaticArityUpperBound": 3,
+    "meanStaticArityUpperBound": 1.5454545454545454,
     "medianStaticArityUpperBound": 1,
     "arityHistogram": {
       "1": 20,
       "2": 8,
-      "3": 1,
-      "6": 4
+      "3": 5
     },
     "distinctDependencyPathCount": 35,
     "largestConnectedDependencyComponent": 10
@@ -243,12 +242,9 @@
       "dependencies": [
         "property.borrowingInterest",
         "property.expenses",
-        "property.furnishedHolidayLetting",
-        "property.grossReceipts",
-        "property.nonUKResidentLandlord",
-        "property.overseasProperty"
+        "property.grossReceipts"
       ],
-      "staticArityUpperBound": 6
+      "staticArityUpperBound": 3
     },
     {
       "field": "property.furnishedHolidayLetting",
@@ -256,14 +252,11 @@
         "unanswered"
       ],
       "dependencies": [
-        "property.borrowingInterest",
         "property.expenses",
         "property.furnishedHolidayLetting",
-        "property.grossReceipts",
-        "property.nonUKResidentLandlord",
-        "property.overseasProperty"
+        "property.grossReceipts"
       ],
-      "staticArityUpperBound": 6
+      "staticArityUpperBound": 3
     },
     {
       "field": "property.nonUKResidentLandlord",
@@ -271,14 +264,11 @@
         "unanswered"
       ],
       "dependencies": [
-        "property.borrowingInterest",
         "property.expenses",
-        "property.furnishedHolidayLetting",
         "property.grossReceipts",
-        "property.nonUKResidentLandlord",
-        "property.overseasProperty"
+        "property.nonUKResidentLandlord"
       ],
-      "staticArityUpperBound": 6
+      "staticArityUpperBound": 3
     },
     {
       "field": "property.overseasProperty",
@@ -286,14 +276,11 @@
         "unanswered"
       ],
       "dependencies": [
-        "property.borrowingInterest",
         "property.expenses",
-        "property.furnishedHolidayLetting",
         "property.grossReceipts",
-        "property.nonUKResidentLandlord",
         "property.overseasProperty"
       ],
-      "staticArityUpperBound": 6
+      "staticArityUpperBound": 3
     },
     {
       "field": "taxPath",

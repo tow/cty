@@ -10,6 +10,23 @@ export interface ScopeFinding {
 
 const OTHER_SOFTWARE = "Use other Corporation Tax/accounts software or get professional advice.";
 
+/**
+ * Fields schema 10 removed (D12). A schema-10 document still carrying one is
+ * refused rather than silently read. The locality audit exempts exactly these
+ * paths from its ReturnInput type check.
+ */
+export const REMOVED_SCHEMA_9_FIELDS = [
+  ["eligibility", "specialStatus"],
+  ["eligibility", "cascIncorporated"],
+  ["eligibility", "accountsStandard"],
+  ["eligibility", "entitledToMicroEntityAccounts"],
+  ["eligibility", "accountsPath"],
+  ["taxPath", "requiresCT600E"],
+  ["taxPath", "requiresOtherSupplementaryPages"],
+  ["capitalAllowances", "boughtCarOverFiftyGrams"],
+  ["capitalAllowances", "disposedOfRelievedZeroEmissionCar"],
+] as const;
+
 function unanswered(field: string, question: string): ScopeFinding {
   return {
     severity: "error",
@@ -166,18 +183,7 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
   // A schema-10 document must not carry a field schema 10 removed (D12):
   // JSON cannot hold undefined, so presence is exactly "not undefined".
   const saved = input as unknown as Record<string, Record<string, unknown> | undefined>;
-  const removedFields = [
-    ["eligibility", "specialStatus"],
-    ["eligibility", "cascIncorporated"],
-    ["eligibility", "accountsStandard"],
-    ["eligibility", "entitledToMicroEntityAccounts"],
-    ["eligibility", "accountsPath"],
-    ["taxPath", "requiresCT600E"],
-    ["taxPath", "requiresOtherSupplementaryPages"],
-    ["capitalAllowances", "boughtCarOverFiftyGrams"],
-    ["capitalAllowances", "disposedOfRelievedZeroEmissionCar"],
-  ] as const;
-  for (const [group, key] of removedFields) {
+  for (const [group, key] of REMOVED_SCHEMA_9_FIELDS) {
     if (saved[group]?.[key] !== undefined) {
       error(
         `${group}.${key}`,
@@ -210,12 +216,10 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
     }
   }
 
+  // The follow-ups apply only while there are property figures, exactly when
+  // the form shows them; an answer left behind after zeroing them is ignored.
   const property = input.property;
-  const hasProperty = !!property && (
-    property.grossReceipts !== 0 || property.expenses !== 0 ||
-    property.overseasProperty !== undefined || property.nonUKResidentLandlord !== undefined ||
-    property.furnishedHolidayLetting !== undefined || property.borrowingInterest !== undefined
-  );
+  const hasProperty = !!property && (property.grossReceipts !== 0 || property.expenses !== 0);
   if (hasProperty && property) {
     const propertyQuestions: [keyof typeof property, string][] = [
       ["overseasProperty", "Say whether any property is outside the UK."],

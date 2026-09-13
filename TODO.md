@@ -214,7 +214,14 @@ with zero unknown obligations.
 Eligibility-only/refusal-only dimensions do not multiply the accepted document
 universe. Decision: `decisions.md` D11.
 
-### 15. Open question: prove eligibility questions are relevant and semantically effective
+### 15. Prove eligibility questions are relevant and semantically effective
+
+**Done 2026-09-13 (`decisions.md` D13).** Every question has a contract and four
+rules run in `npm test` across a 768-context grid: shown exactly where
+contracted; answers change something observable where shown; no effect where
+hidden; controls store what they display. The question set is discovered, not
+listed, and each rule has a planted defect. The rules found five real defects,
+now fixed (see D13). The audit trail below is retained.
 
 **Implementation plan:**
 [`plan-eligibility-semantics.md`](plan-eligibility-semantics.md) defines the
@@ -281,8 +288,7 @@ questions were normalized before certification: CIC status has one authority,
 special tax status and mutual-trading income are independent facts, the accounts
 path is one plain positive question with a reason follow-up, CT600E is derived,
 the car answers are stored once, and removed schema-9 fields are refused in raw
-input. The regenerated static report has 33 behaviours. Next is Phase 1 of the
-plan: the fail-closed analyser (two silent-skip paths are already closed).
+input. The regenerated static report has 33 behaviours.
 
 ### 16. The iXBRL qualification inputs are not scope-complete
 

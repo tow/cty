@@ -259,8 +259,14 @@ describe("the parity form sections", () => {
     type(labelInput("Turnover"), "1000");
     type(fieldInput("expenses.costOfSales"), "30000");
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("Set it against this period's other income");
+    // With no other income the same-period claim could change nothing.
+    expect(bodyText()).not.toContain("Set it against this period's other income");
     expect(bodyText()).toContain("Carry what's left back");
+
+    goToStep("Income & expenses");
+    type(fieldInput("income.otherIncome"), "500");
+    goToStep("Allowances & losses");
+    expect(bodyText()).toContain("Set it against this period's other income");
   });
 
   it("asks for the previous period only once a carry-back is claimed", () => {
@@ -270,7 +276,8 @@ describe("the parity form sections", () => {
     expect(bodyText()).toContain("Previous period start");
     labelInput("Its profits chargeable to corporation tax");
     // The repayment needs somewhere to go.
-    expect(bodyText()).toContain("Where HMRC should pay the repayment");
+    expect(bodyText()).toContain("add the company's bank details below");
+    expect(bodyText()).toContain("Where HMRC should pay any repayment");
   });
 
   it("keeps the CT600A section closed until the user says there were loans", () => {

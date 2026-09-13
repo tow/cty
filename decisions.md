@@ -657,6 +657,49 @@ never supported. A `true` car flag from either old copy is kept. A schema-10
 document that still carries a removed field is refused with
 `input.schema.removed-field` instead of being silently read or ignored.
 
+
+---
+
+## D13 (2026-09-13) — Question correctness is proved by flipping answers and looking at what changes
+
+**Decision.** Every question on the return-input steps has a reviewed
+contract, and four rules are checked across a 768-context grid of company
+types, periods, income and schedules, judged on what a user can observe — the
+findings, what is on screen and the documents that would be filed: a question
+is shown exactly where its contract says; wherever shown on an otherwise
+fileable return, its answers change something observable as declared;
+wherever hidden, a stored answer changes nothing; and controls store what they
+display. The question set is discovered from the form, the UI source, the
+model types and the validator, and a planted defect per rule proves each rule
+still bites. `plan-eligibility-semantics.md` has the detail.
+
+**Why not the exhaustive certificate.** The 2026-09-07 plan derived finite
+domains and a witness for every validator behaviour cell. After D12 the
+question surface is small; flipping answers catches the same failure class —
+the share-CIC question that was required but inert — at about a third of the
+build cost and without regenerating certificates on every scope change. It is
+deferred until the rules are shown to miss a real defect.
+
+**What the rules found, and the product changes that followed.**
+
+- A property follow-up answer left behind after zeroing the property figures
+  still blocked the return while hidden. Follow-ups now apply only while there
+  are property figures, in the form, the eligibility gate and the refusals.
+- A legal-form or CIC answer left from an earlier choice added findings for a
+  partnership or other refused entity. Those checks now apply only to a UK
+  private company.
+- An existing carry-back claim was refused in a long period with no control to
+  remove it; it now stays on screen.
+- The same-period loss claim was offered when there was no non-trading profit
+  for it to use, where ticking it changed nothing. It is now offered only when
+  there is such profit, or a claim already exists.
+- CT600A Part 3 is now asked whenever the loans section is open outside a long
+  period, not only once a loan row exists, so the question on screen is always
+  the question required.
+- Repayment bank details were offered only under a carry-back claim, although
+  the audited filing universe (TODO item 8) treats them as independent. They
+  are now offered on their own; no accepted return shape changes.
+
 ---
 
 ## Open questions

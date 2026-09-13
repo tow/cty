@@ -87,9 +87,13 @@ export function validate(input: ReturnInput): Finding[] {
   findings.push(...validateEligibility(input));
 
   const c = input.company;
-  const companyStatus = c.status;
+  // Legal form and CIC status are questions about a UK private company. Any
+  // other entity is refused by the eligibility gate, and answers left over
+  // from an earlier choice must not add findings of their own.
+  const privateCompany = input.eligibility?.legalEntity === "uk-private-company";
+  const companyStatus = privateCompany ? c.status : undefined;
   const isCic = companyStatus === "cic";
-  const legalForm = c.legalForm;
+  const legalForm = privateCompany ? c.legalForm : undefined;
   const isGuarantee = legalForm === "guarantee";
 
   // Absence is the eligibility gate's unanswered finding; this catches a
@@ -97,7 +101,9 @@ export function validate(input: ReturnInput): Finding[] {
   if (companyStatus !== undefined && companyStatus !== "ordinary" && companyStatus !== "cic") {
     err("company.status", "Choose whether this is an ordinary company or a community interest company (CIC).");
   }
-  if (isCic) {
+  if (!privateCompany) {
+    // Nothing to reconcile: status and CIC details are not asked.
+  } else if (isCic) {
     if (!c.cic) {
       err(
         "company.cic",
@@ -108,8 +114,7 @@ export function validate(input: ReturnInput): Finding[] {
     err("company.cic", "CIC details can only be supplied when company status is community interest company (CIC).");
   }
 
-  const requiresLegalForm = input.eligibility?.legalEntity === "uk-private-company";
-  if ((requiresLegalForm && legalForm === undefined) || (legalForm !== undefined && legalForm !== "shares" && legalForm !== "guarantee")) {
+  if (privateCompany && (legalForm === undefined || (legalForm !== "shares" && legalForm !== "guarantee"))) {
     err(
       "company.legalForm",
       "Choose whether the company is limited by shares or by guarantee.",
@@ -328,13 +333,9 @@ export function validate(input: ReturnInput): Finding[] {
   // --- CATO's incidental UK-property line (D5) ---
   const property = input.property;
   if (property) {
-    const hasPropertyActivity =
-      property.grossReceipts > 0 ||
-      property.expenses > 0 ||
-      !!property.overseasProperty ||
-      !!property.nonUKResidentLandlord ||
-      !!property.furnishedHolidayLetting ||
-      !!property.borrowingInterest;
+    // Property follow-up answers mean something only while there are
+    // property figures (the same rule the form and the eligibility gate use).
+    const hasPropertyActivity = property.grossReceipts !== 0 || property.expenses !== 0;
     if (property.grossReceipts < 0 || property.expenses < 0) {
       err("property", "Property amounts cannot be negative.");
     }
@@ -498,7 +499,10 @@ export function validate(input: ReturnInput): Finding[] {
 
   // --- Loans to participators (CT600A) ---
   const pl = input.participatorLoans;
-  if (pl && (pl.loans.length > 0 || (pl.outstandingFromEarlierPeriods ?? 0) !== 0 || pl.repayments.length > 0)) {
+  const longPeriod = longPeriodOrFalse(c.periodStart, c.periodEnd);
+  // Part 3 is asked whenever the loans section is open, except in a long
+  // period, where loans are refused outright and the question is not shown.
+  if (pl && !longPeriod) {
     if (pl.laterSection458Relief === undefined) {
       err(
         "participatorLoans.laterSection458Relief",
@@ -514,7 +518,9 @@ export function validate(input: ReturnInput): Finding[] {
         "scope.tax.ct600a-part-3",
       );
     }
-    if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
+  }
+  if (pl && (pl.loans.length > 0 || (pl.outstandingFromEarlierPeriods ?? 0) !== 0 || pl.repayments.length > 0)) {
+    if (longPeriod) {
       err(
         "participatorLoans",
         "Loans to participators in a period longer than 12 months are not supported: the " +

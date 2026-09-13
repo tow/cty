@@ -919,6 +919,7 @@ function renderAllowances(): HTMLElement {
     renderLosses(),
     renderParticipatorLoans(),
     renderAvoidanceSchemes(),
+    renderRepayment(),
   );
 }
 
@@ -980,18 +981,29 @@ function renderLosses(): HTMLElement {
     h("p", { class: "muted" },
       `These figures show a trading loss of ${gbp(loss)}. Unclaimed, it carries forward ` +
         "automatically against future profits. You can instead use it now:"),
-    checkbox("loss-same-period",
+  );
+  // Only worth offering when there is non-trading profit for the loss to use;
+  // an existing claim stays visible so it can be removed.
+  let nonTradingProfits = 0;
+  try {
+    nonTradingProfits = (stateIsLong() ? computeLongPeriod(state).combined : compute(state)).nonTradingProfits;
+  } catch {
+    /* dates not valid yet */
+  }
+  if (nonTradingProfits > 0 || claiming) {
+    card.append(checkbox("loss-same-period",
       "Set it against this period's other income (bank interest and similar) first",
       () => !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack,
       (v) => {
         state.losses.claimAgainstSamePeriod = v;
         // The Act requires the same-period claim before any carry-back.
         if (!v) delete state.losses.carryBack;
-      }),
-  );
+      },
+      "losses.claimAgainstSamePeriod"));
+  }
 
   const cb = state.losses.carryBack;
-  if (stateIsLong()) {
+  if (stateIsLong() && !cb) {
     card.append(h("p", { class: "muted" },
       "A first period longer than 12 months has no earlier period to carry a loss back to."));
   } else {
@@ -1009,7 +1021,8 @@ function renderLosses(): HTMLElement {
         } else {
           delete state.losses.carryBack;
         }
-      }));
+      },
+      "losses.carryBack"));
   }
 
   if (cb) {
@@ -1028,26 +1041,39 @@ function renderLosses(): HTMLElement {
         moneyInput(() => cb.priorTaxableProfits, (v) => (cb.priorTaxableProfits = v)),
         "losses.carryBack.profits"),
     );
-    const rep = state.repayment;
-    card.append(
-      h("h2", {}, "Where HMRC should pay the repayment"),
-      checkbox("repay-bank", "Give the company's bank details (recommended — otherwise HMRC sends a cheque)",
-        () => !!rep,
-        (v) => {
-          if (v) state.repayment = { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
-          else delete state.repayment;
-        }),
-    );
-    if (rep) {
-      card.append(
-        labelled("Bank or building society name", textInput(() => rep.bankName, (v) => (rep.bankName = v)), "repayment"),
-        labelled("Sort code (6 digits)", shortInput(textInput(() => rep.sortCode, (v) => (rep.sortCode = v))), "repayment.sortCode"),
-        labelled("Account number (8 digits)", shortInput(textInput(() => rep.accountNumber, (v) => (rep.accountNumber = v))), "repayment.accountNumber"),
-        labelled("Name on the account", textInput(() => rep.accountName, (v) => (rep.accountName = v)), "repayment.accountName"),
-      );
-    }
+    card.append(h("p", { class: "muted" },
+      "A carry-back normally produces a repayment — add the company's bank details below " +
+        "so HMRC can pay it directly."));
   }
-  card.append(fieldErrorSlot("losses.carryBack"), fieldErrorSlot("repayment"));
+  card.append(fieldErrorSlot("losses.carryBack"));
+  return card;
+}
+
+/**
+ * Boxes 920–940. Bank details apply to any repayment HMRC makes, not only a
+ * carry-back refund, so they are offered on their own.
+ */
+function renderRepayment(): HTMLElement {
+  const rep = state.repayment;
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Where HMRC should pay any repayment"),
+    checkbox("repay-bank", "Give the company's bank details for any repayment (recommended — otherwise HMRC sends a cheque)",
+      () => !!rep,
+      (v) => {
+        if (v) state.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
+        else delete state.repayment;
+      },
+      "repayment"),
+  );
+  if (rep) {
+    card.append(
+      labelled("Bank or building society name", textInput(() => rep.bankName, (v) => (rep.bankName = v)), "repayment.bankName"),
+      labelled("Sort code (6 digits)", shortInput(textInput(() => rep.sortCode, (v) => (rep.sortCode = v))), "repayment.sortCode"),
+      labelled("Account number (8 digits)", shortInput(textInput(() => rep.accountNumber, (v) => (rep.accountNumber = v))), "repayment.accountNumber"),
+      labelled("Name on the account", textInput(() => rep.accountName, (v) => (rep.accountName = v)), "repayment.accountName"),
+    );
+  }
+  card.append(fieldErrorSlot("repayment"));
   return card;
 }
 
@@ -1075,7 +1101,8 @@ function renderParticipatorLoans(): HTMLElement {
       (v) => {
         if (v) state.participatorLoans = { loans: [], repayments: [] };
         else delete state.participatorLoans;
-      }),
+      },
+      "participatorLoans"),
   );
   const pl = state.participatorLoans;
   if (!pl) return card;
@@ -1094,7 +1121,8 @@ function renderParticipatorLoans(): HTMLElement {
     checkbox("loans-repaid-before-end",
       "Some loans made during the period were repaid, released or written off before the period ended",
       () => !!pl.repaidBeforePeriodEnd,
-      (v) => (pl.repaidBeforePeriodEnd = v)),
+      (v) => (pl.repaidBeforePeriodEnd = v),
+      "participatorLoans.repaidBeforePeriodEnd"),
     h("h2", {}, "Loans outstanding at the end of the period"),
     h("p", { class: "muted" },
       "One row per person. Enter what they still owed the company on " +
@@ -1138,6 +1166,7 @@ function renderParticipatorLoans(): HTMLElement {
       h("option", { value: "written-off" }, "Released or written off"),
     );
     kind.value = r.releasedOrWrittenOff ? "written-off" : "repaid";
+    kind.setAttribute("data-field-control", "participatorLoans.repayments[].releasedOrWrittenOff");
     kind.addEventListener("change", () => {
       r.releasedOrWrittenOff = kind.value === "written-off";
       refreshFindings();
@@ -1184,7 +1213,8 @@ function renderAvoidanceSchemes(): HTMLElement {
         } else {
           delete state.avoidanceSchemes;
         }
-      }),
+      },
+      "avoidanceSchemes"),
   );
   const schemes = state.avoidanceSchemes;
   if (!schemes) return card;
@@ -1817,20 +1847,28 @@ async function saveBundle(): Promise<void> {
 
 // ---------- save / load ----------
 
+function serializeReturn(): string {
+  return JSON.stringify({ input: state }, null, 2);
+}
+
 async function saveReturn(): Promise<void> {
   const path = await save({ defaultPath: "return.json", filters: [{ name: "Return", extensions: ["json"] }] });
-  if (path) await writeTextFile(path, JSON.stringify({ input: state }, null, 2));
+  if (path) await writeTextFile(path, serializeReturn());
 }
 
 async function loadReturn(): Promise<void> {
   const path = await openDialog({ filters: [{ name: "Return", extensions: ["json"] }] });
   if (typeof path !== "string") return;
-  const parsed = JSON.parse(await readTextFile(path));
-  const input = migrateReturnInput(parsed.input ?? parsed);
-  if (!input) {
+  if (!adoptSavedReturn(await readTextFile(path))) {
     alert("This file was saved by an incompatible version.");
-    return;
   }
+}
+
+/** The shared load path: parse, migrate and adopt a saved return. */
+function adoptSavedReturn(text: string): boolean {
+  const parsed = JSON.parse(text);
+  const input = migrateReturnInput(parsed.input ?? parsed);
+  if (!input) return false;
   state = input;
   // Saves from before dividends existed stored a typed reserve; infer the
   // dividends that reproduce it so loading never silently changes figures.
@@ -1851,6 +1889,7 @@ async function loadReturn(): Promise<void> {
     touched.add("taxPath");
   }
   render();
+  return true;
 }
 
 // ---------- shell ----------
@@ -2036,6 +2075,21 @@ try {
     .catch(() => render());
 } catch {
   /* not running under Tauri */
+}
+
+// The question-contract tests drive the real save/load path and read the
+// stored answers; nothing here exists outside the test build.
+if (import.meta.env.MODE === "test") {
+  (globalThis as { __ctyTest?: unknown }).__ctyTest = {
+    load: (text: string) => adoptSavedReturn(text),
+    save: () => serializeReturn(),
+    state: () => state,
+    showStep: (index: number) => {
+      auxView = null;
+      step = index;
+      render();
+    },
+  };
 }
 
 render();

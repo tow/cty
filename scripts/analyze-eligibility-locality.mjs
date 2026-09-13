@@ -41,15 +41,23 @@ function literalValue(node, substitutions = new Map()) {
   return undefined;
 }
 
-function initializerMap(fn) {
+function initializerMap(root) {
   const map = new Map();
-  function visit(node) {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
-      map.set(node.name.text, node.initializer);
+  function bind(name, initializer) {
+    if (ts.isIdentifier(name)) {
+      map.set(name.text, initializer);
+      return;
     }
+    // Destructuring: each bound name depends (upward) on the whole initializer.
+    for (const element of name.elements) {
+      if (ts.isBindingElement(element)) bind(element.name, initializer);
+    }
+  }
+  function visit(node) {
+    if (ts.isVariableDeclaration(node) && node.initializer) bind(node.name, node.initializer);
     ts.forEachChild(node, visit);
   }
-  visit(fn.body);
+  visit(root);
   return map;
 }
 
@@ -105,6 +113,8 @@ function collectPaths(node, env, paths = new Set(), visiting = new Set()) {
     if (direct) paths.add(direct);
     return paths;
   }
+  // A loop substitution shadows any same-named local elsewhere in the function.
+  if (ts.isIdentifier(node) && env.substitutions.has(node.text)) return paths;
   if (ts.isIdentifier(node) && env.variables.has(node.text) && !visiting.has(node.text)) {
     visiting.add(node.text);
     collectPaths(env.variables.get(node.text), env, paths, visiting);
@@ -155,22 +165,75 @@ function analyzeSource(sourceText, sourceName = SOURCE_PATH) {
   });
   if (!fn?.body) throw new Error(`validateEligibility() not found in ${SOURCE_PATH}`);
 
-  const variables = initializerMap(fn);
+  // Module-level constants are visible for question tables only; they cannot
+  // read input, so they never contribute dependencies of their own.
+  const moduleTables = new Map();
+  source.forEachChild((node) => {
+    if (ts.isVariableStatement(node)) {
+      for (const declaration of node.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name) && declaration.initializer) {
+          moduleTables.set(declaration.name.text, declaration.initializer);
+        }
+      }
+    }
+  });
+  const variables = initializerMap(fn.body);
   const aliases = buildAliases(fn, variables);
   const findings = new Map();
+  const FINDING_HELPERS = new Set(["error", "warning", "unanswered"]);
+  const PURE_CALLEES = new Set(["String", "Number", "Boolean", "findings.push"]);
+  const unsupported = (node, what) => {
+    const { line } = source.getLineAndCharacterOfPosition(node.getStart());
+    throw new Error(`Static locality audit does not support ${what} (${sourceName}:${line + 1}): ${node.getText().slice(0, 80)}`);
+  };
+
+  // Every construct that could change which findings are reached, or read
+  // input invisibly, must be modelled below or rejected here. Nothing is
+  // silently approximated downward.
+  const lastStatement = fn.body.statements[fn.body.statements.length - 1];
+  function rejectUnsupported(node) {
+    if (
+      ts.isSwitchStatement(node) || ts.isTryStatement(node) || ts.isWhileStatement(node)
+      || ts.isDoStatement(node) || ts.isForStatement(node) || ts.isForInStatement(node)
+      || ts.isLabeledStatement(node)
+    ) unsupported(node, "this control-flow statement");
+    if (ts.isBreakStatement(node) || ts.isContinueStatement(node) || ts.isThrowStatement(node)) {
+      unsupported(node, "an early exit");
+    }
+    if (ts.isReturnStatement(node) && node !== lastStatement) unsupported(node, "an early return");
+    if (ts.isForOfStatement(node)) {
+      const declaration = ts.isVariableDeclarationList(node.initializer) ? node.initializer.declarations[0] : undefined;
+      if (!declaration || !ts.isArrayBindingPattern(declaration.name) || !tupleRows(node.expression, new Map([...moduleTables, ...variables]))) {
+        unsupported(node, "a loop that is not a literal question table");
+      }
+    }
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+      const parent = node.parent;
+      const isHelper = ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name) && FINDING_HELPERS.has(parent.name.text);
+      if (!isHelper) unsupported(node, "a nested function or callback");
+      return;
+    }
+    if (
+      (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment
+        && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+        && propertyPath(node.left, aliases, new Map()) !== undefined)
+      || (ts.isDeleteExpression(node) && propertyPath(node.expression, aliases, new Map()) !== undefined)
+    ) unsupported(node, "a write to the input");
+    ts.forEachChild(node, rejectUnsupported);
+  }
+  rejectUnsupported(fn.body);
 
   // A helper which receives an entire model object can read fields invisible
   // to this file's AST. Refuse to publish a falsely small bound in that case;
   // pass primitives/narrow projections instead or teach this audit the helper.
   function rejectOpaqueInputCalls(node) {
     if (ts.isCallExpression(node)) {
-      const callee = ts.isIdentifier(node.expression) ? node.expression.text : undefined;
-      const findingHelpers = new Set(["error", "warning", "unanswered"]);
-      if (!findingHelpers.has(callee ?? "")) {
+      const callee = node.expression.getText();
+      if (!FINDING_HELPERS.has(callee) && !PURE_CALLEES.has(callee)) {
         for (const argument of node.arguments) {
-          if (ts.isIdentifier(argument) && aliases.has(argument.text)) {
+          if (propertyPath(argument, aliases, new Map()) !== undefined) {
             throw new Error(
-              `Static locality audit cannot see through ${callee ?? "an opaque helper"}(${argument.text}) in ${sourceName}`,
+              `Static locality audit cannot see through ${callee}(${argument.getText()}) in ${sourceName}`,
             );
           }
         }
@@ -201,10 +264,25 @@ function analyzeSource(sourceText, sourceName = SOURCE_PATH) {
       if (node.elseStatement) visit(node.elseStatement, [...controls, node.expression], substitutions);
       return;
     }
+    if (ts.isConditionalExpression(node)) {
+      visit(node.condition, controls, substitutions);
+      visit(node.whenTrue, [...controls, node.condition], substitutions);
+      visit(node.whenFalse, [...controls, node.condition], substitutions);
+      return;
+    }
+    if (
+      ts.isBinaryExpression(node)
+      && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken]
+        .includes(node.operatorToken.kind)
+    ) {
+      visit(node.left, controls, substitutions);
+      visit(node.right, [...controls, node.left], substitutions);
+      return;
+    }
     if (ts.isForOfStatement(node) && ts.isVariableDeclarationList(node.initializer)) {
       const declaration = node.initializer.declarations[0];
       if (declaration && ts.isArrayBindingPattern(declaration.name)) {
-        const rows = tupleRows(node.expression, variables);
+        const rows = tupleRows(node.expression, new Map([...moduleTables, ...variables]));
         if (rows) {
           for (const row of rows) {
             const next = new Map(substitutions);
@@ -291,9 +369,58 @@ function analyzeSource(sourceText, sourceName = SOURCE_PATH) {
   };
 }
 
+/**
+ * Every reported dependency must name a real ReturnInput path, so a typo or a
+ * stale field cannot produce a plausible but meaningless bound. The only
+ * exemption is the declared table of removed schema-9 fields, which the
+ * validator reads precisely because they are no longer in the type.
+ */
+function assertReturnInputPaths(report, exempt, typesPath = "src/model/types.ts") {
+  const program = ts.createProgram([path.join(ROOT, typesPath)], { strict: true, noEmit: true });
+  const checker = program.getTypeChecker();
+  const file = program.getSourceFile(path.join(ROOT, typesPath));
+  let root;
+  file.forEachChild((node) => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "ReturnInput") root = checker.getTypeAtLocation(node);
+  });
+  if (!root) throw new Error(`ReturnInput not found in ${typesPath}`);
+  const missing = [];
+  for (const dependency of new Set(report.behaviours.flatMap((item) => item.dependencies))) {
+    if (exempt.has(dependency)) continue;
+    let type = root;
+    for (const segment of dependency.split(".")) {
+      const property = checker.getNonNullableType(type).getProperty(segment);
+      if (!property) {
+        missing.push(dependency);
+        break;
+      }
+      type = checker.getTypeOfSymbol(property);
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(`Static locality audit reports paths that are not in ReturnInput: ${missing.join(", ")}`);
+  }
+}
+
+function removedFieldPaths(sourceText) {
+  const source = ts.createSourceFile(SOURCE_PATH, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const exempt = new Set();
+  source.forEachChild((node) => {
+    if (!ts.isVariableStatement(node)) return;
+    for (const declaration of node.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.name.text === "REMOVED_SCHEMA_9_FIELDS") {
+        for (const row of tupleRows(declaration.initializer, new Map()) ?? []) exempt.add(row.join("."));
+      }
+    }
+  });
+  return exempt;
+}
+
 function analyze() {
-  const absolute = path.join(ROOT, SOURCE_PATH);
-  return analyzeSource(fs.readFileSync(absolute, "utf8"), SOURCE_PATH);
+  const sourceText = fs.readFileSync(path.join(ROOT, SOURCE_PATH), "utf8");
+  const report = analyzeSource(sourceText, SOURCE_PATH);
+  assertReturnInputPaths(report, removedFieldPaths(sourceText));
+  return report;
 }
 
 function selfTest() {
@@ -368,6 +495,52 @@ function selfTest() {
     `, "dynamic-field.ts"),
     /cannot resolve the finding field/,
   );
+
+  // Ternaries and short circuits are modelled as controls, not skipped.
+  const branches = analyzeSource(`
+    export function validateEligibility(input: any) {
+      const e = input.eligibility;
+      e.a ? error("eligibility.t", "code", "m") : undefined;
+      e.b && error("eligibility.s", "code", "m");
+    }
+  `, "branches.ts");
+  assert.deepEqual(branches.behaviours.map((item) => [item.field, item.dependencies]), [
+    ["eligibility.s", ["eligibility.b"]],
+    ["eligibility.t", ["eligibility.a"]],
+  ]);
+
+  // Destructured locals depend (upward) on their whole initializer.
+  const destructured = analyzeSource(`
+    export function validateEligibility(input: any) {
+      const [code] = table[input.eligibility.kind];
+      error("eligibility.kind", code, "m");
+    }
+  `, "destructured.ts");
+  assert.deepEqual(destructured.behaviours[0].dependencies, ["eligibility.kind"]);
+
+  const rejected = [
+    ["switch", "switch (input.a) { case 1: error('f', 'c', 'm'); }", /control-flow statement/],
+    ["early return", "if (input.a) return []; error('f', 'c', 'm'); return [];", /early return/],
+    ["throw", "if (input.a) throw new Error('x'); error('f', 'c', 'm');", /early exit/],
+    ["plain loop", "for (const row of input.rows) error('f', 'c', 'm');", /literal question table/],
+    ["while", "while (input.a) error('f', 'c', 'm');", /control-flow statement/],
+    ["callback", "[1].forEach(() => error('f', 'c', 'm'));", /nested function/],
+    ["input write", "input.eligibility.a = true; error('f', 'c', 'm');", /write to the input/],
+    ["opaque projection", "if (hidden(input.company)) error('f', 'c', 'm');", /cannot see through hidden/],
+  ];
+  for (const [label, body, pattern] of rejected) {
+    assert.throws(
+      () => analyzeSource(`export function validateEligibility(input: any) { ${body} }`, `${label}.ts`),
+      pattern,
+      label,
+    );
+  }
+
+  assert.throws(
+    () => assertReturnInputPaths({ behaviours: [{ dependencies: ["eligibility.noSuchQuestion"] }] }, new Set()),
+    /not in ReturnInput: eligibility.noSuchQuestion/,
+  );
+  assertReturnInputPaths({ behaviours: [{ dependencies: ["eligibility.gone"] }] }, new Set(["eligibility.gone"]));
 }
 
 selfTest();
