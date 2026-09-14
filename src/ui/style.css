@@ -186,6 +186,10 @@ body.mini .content { padding: 0.6rem 0.8rem 1rem; }
   .grid .head { display: none; }
   .grid input { max-width: 24rem; text-align: left; }
 }
+/* Where a finding sends you: a brief highlight, then gone. */
+.flash { animation: flash 1.6s ease-out; border-radius: 6px; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px var(--accent-tint); background: var(--accent-tint); } 100% { box-shadow: none; background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; background: var(--accent-tint); } }
 @media (prefers-reduced-motion: no-preference) {
   nav.steps button, button.primary, button.secondary { transition: background-color 120ms ease, border-color 120ms ease; }
 }

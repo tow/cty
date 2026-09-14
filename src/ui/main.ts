@@ -540,6 +540,30 @@ function emptyPriorColumn(): NonNullable<ReturnInput["balanceSheet"]["prior"]> {
   };
 }
 
+/**
+ * Take the user to the place a finding is fixed: the step, then the control
+ * for the field (or the group's message slot), scrolled into view, focused,
+ * with its message shown and a brief highlight so the eye lands on it.
+ */
+function goToFinding(field: string): void {
+  const target = stepOfField(field);
+  if (target !== step || auxView) {
+    step = target;
+    auxView = null;
+    render();
+  }
+  markTouched(field);
+  const control = document.querySelector(`[data-field-control="${CSS.escape(field)}"]`) as HTMLElement | null;
+  const slot = document.getElementById(slotId(field));
+  const where = control ?? slot ?? (field.includes(".") ? document.getElementById(slotId(field.split(".")[0]!)) : null);
+  if (!where) return;
+  where.scrollIntoView({ block: "center" });
+  if (control && typeof control.focus === "function") control.focus({ preventScroll: true });
+  const flash = where.closest("label, .confirm, .field-findings") ?? where;
+  flash.classList.add("flash");
+  setTimeout(() => flash.classList.remove("flash"), 1600);
+}
+
 /** Take the registered name from Companies House into the name field. */
 function adoptRegisteredName(): void {
   const name = chCheck?.profile?.name;
@@ -1456,18 +1480,9 @@ function renderReview(): HTMLElement {
     const item = h("div", { class: `finding ${f.severity}`, "data-field": f.field },
       `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`);
     const target = stepOfField(f.field);
-    if (target < 5) {
-      const go = h("button", { class: "secondary" }, `Go to ${STEPS[target]}`);
-      go.addEventListener("click", () => { step = target; render(); });
-      item.append(go);
-    } else if (target === 5) {
-      const go = h("button", { class: "secondary" }, "Show me");
-      go.addEventListener("click", () => {
-        const control = document.querySelector(`[data-field-control="${CSS.escape(f.field)}"]`) as HTMLElement | null;
-        control?.scrollIntoView({ block: "center" });
-        control?.focus();
-        markTouched(f.field);
-      });
+    if (target <= 5) {
+      const go = h("button", { class: "secondary" }, target < 5 ? `Go to ${STEPS[target]}` : "Show me");
+      go.addEventListener("click", () => goToFinding(f.field));
       item.append(go);
     }
     container.append(item);
