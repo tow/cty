@@ -1875,6 +1875,9 @@ function renderSubmission(): HTMLElement {
     }
   });
   div.append(btn);
+  if (endpointBanner && !endpointIsTest) {
+    div.append(h("p", { class: "muted" }, `Sent straight to HMRC at ${new URL(endpointBanner).host}. Your sign-in goes nowhere else.`));
+  }
 
   if (submitting) {
     div.append(h("div", { class: "status" },
@@ -2174,9 +2177,11 @@ function render(): void {
   const title = !noticeAccepted ? "Before you start" : auxView === "help" ? "Help" : auxView === "about" ? "About CTY" : STEPS[step]!;
   const content = h("div", { class: "content" });
   const bar = h("footer", { class: "bar" });
-  const endpoint = h("span", { class: `status-line${endpointIsTest ? " test" : ""}` },
-    endpointBanner ? `${endpointIsTest ? "Developer test build — submissions go to HMRC's test service: " : "Files to "}${endpointBanner}` : "");
-  bar.append(endpoint);
+  // The destination is compile-time and the owner cannot change it, so it
+  // is stated once, beside the submit button. The bar carries it only when
+  // it is a warning: a developer build that files to HMRC's test service.
+  bar.append(h("span", { class: `status-line${endpointIsTest ? " test" : ""}` },
+    endpointIsTest ? `Developer test build — submissions go to HMRC's test service: ${endpointBanner}` : ""));
   if (!noticeAccepted) {
     content.append(renderNotice());
   } else if (auxView) {
