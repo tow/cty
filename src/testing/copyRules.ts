@@ -94,6 +94,10 @@ export function copyViolations(where: string, text: string, options: { jargonAll
     const dashes = (sentence.match(/ — /g) ?? []).length;
     if (dashes > MAX_DASH_CLAUSES * 2) violations.push(`${where}: sentence chains ${dashes} dashes: ${sentence.slice(0, 90)}…`);
     if (sentence.includes(";")) violations.push(`${where}: semicolon: ${sentence.slice(0, 90)}…`);
+    // Two negations of ability in one sentence ("can't tell … can't handle") always read as a spec.
+    if ((sentence.match(/\b(can't|cannot|can not)\b/gi) ?? []).length > 1) {
+      violations.push(`${where}: two "can't"s in one sentence: ${sentence.slice(0, 90)}…`);
+    }
   }
   return violations;
 }

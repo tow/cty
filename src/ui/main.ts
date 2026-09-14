@@ -2021,7 +2021,7 @@ function renderHelp(): HTMLElement {
       "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare."),
 
     section("If CTY stops",
-      "Where CTY can tell — from Companies House or from your figures — it says so beside the figure and tells you where to go instead. Where it can't tell, it lists the situations it can't handle and asks you to confirm none applies. Take a refusal seriously: it means the return would be wrong, not that you did something wrong.",
+      "Where CTY can tell — from Companies House or from your figures — it says so beside the figure and tells you where to go instead. Otherwise it shows a short list of situations it can't prepare a return for, and you confirm that none of them applies. Take a refusal seriously: it means the return would be wrong, not that you did something wrong.",
       "CTY is open source. Report problems at the project's repository. For tax questions, see GOV.UK or speak to an accountant."),
   );
 }
