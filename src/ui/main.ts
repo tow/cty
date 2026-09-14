@@ -11,7 +11,7 @@ import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
 import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../model/types.ts";
-import { identityFromProfile, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
+import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import {
   EQUIPMENT_EXCLUSIONS,
   LOAN_CONFIRMATION,
@@ -410,6 +410,16 @@ async function runChCheck(): Promise<void> {
         const off = await invoke<{ status: number; body: string }>("companies_house_officers", { crn });
         if (chCheck?.crn === crn && off.status === 200) {
           chCheck.officers = parseOfficersPage(off.body);
+          // One active director is the answer to "who approves"; fill it in
+          // if nothing has been typed. More than one is left to the owner,
+          // with the existing check that lists them.
+          const active = chCheck.officers.filter((o) => o.active);
+          if (active.length === 1 && state.company.directorName.trim() === "") {
+            state.company.directorName = officerDisplayName(active[0]!.name);
+            const control = document.querySelector('[data-field-control="company.directorName"]') as HTMLInputElement | null;
+            if (control) control.value = state.company.directorName;
+            refreshFindings();
+          }
         }
       } catch {
         /* no officers check this time */
