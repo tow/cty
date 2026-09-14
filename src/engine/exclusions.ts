@@ -26,26 +26,26 @@ export const OTHER_SOFTWARE = "Use other Corporation Tax/accounts software or ge
 
 /**
  * The company as a whole (the one scope screen), in the owner's reading
- * order. Each line is a description that completes "if any of these
- * describes the company", so no line needs a subject of its own.
+ * order. Each line completes "CTY can't prepare the return for a company
+ * that…", so every line is a verb phrase with the company as its subject.
  */
 export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   // What the company is
-  { id: "group", kind: "company", text: "A parent or subsidiary — it owns more than half of another company, or is more than half owned by one" },
-  { id: "charity", kind: "company", text: "A registered charity" },
-  { id: "financialCompany", kind: "company", text: "An investment, insurance, financial or property-management company" },
-  { id: "mutualIncome", kind: "company", text: "A members' club whose money comes from its own members — subscriptions, bar or catering" },
-  { id: "casc", kind: "company", text: "A Community Amateur Sports Club (CASC) registered with HMRC" },
-  { id: "otherSpecialTax", kind: "company", text: "Taxed under special rules — a housing association, political party or similar body" },
+  { id: "group", kind: "company", text: "is a parent or subsidiary — owns more than half of another company, or is more than half owned by one" },
+  { id: "charity", kind: "company", text: "is a registered charity" },
+  { id: "financialCompany", kind: "company", text: "is an investment, insurance, financial or property-management company" },
+  { id: "mutualIncome", kind: "company", text: "is a members' club whose money comes from its own members — subscriptions, bar or catering" },
+  { id: "casc", kind: "company", text: "is a Community Amateur Sports Club (CASC) registered with HMRC" },
+  { id: "otherSpecialTax", kind: "company", text: "is taxed under special rules — a housing association, political party or similar body" },
   // How its accounts are prepared
-  { id: "frs102", kind: "accounts", text: "Fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },
-  { id: "audited", kind: "accounts", text: "Audited accounts" },
+  { id: "frs102", kind: "accounts", text: "has fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },
+  { id: "audited", kind: "accounts", text: "has audited accounts" },
   // What happened this period
-  { id: "multipleTrades", kind: "period", text: "Two separate businesses, each with its own books — a café and a consultancy, say" },
-  { id: "gains", kind: "period", text: "Sold property, shares or another investment this period for more than it paid" },
-  { id: "rAndD", kind: "period", text: "Claiming Research and Development tax relief" },
+  { id: "multipleTrades", kind: "period", text: "runs two separate businesses, each with its own books, such as a café and a consultancy" },
+  { id: "gains", kind: "period", text: "sold property, shares or another investment this period for more than it paid" },
+  { id: "rAndD", kind: "period", text: "is claiming Research and Development tax relief" },
   // The catch-all
-  { id: "extraPages", kind: "other", text: "Told by HMRC or an accountant that the return needs extra pages beyond the main form" },
+  { id: "extraPages", kind: "other", text: "has been told by HMRC or an accountant that the return needs extra pages" },
 ];
 
 /** Beside the property income figures. */
