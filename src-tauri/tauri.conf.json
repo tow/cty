@@ -36,6 +36,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "licenseFile": "../LICENSE"
+    "licenseFile": "../LICENSE",
+    "copyright": "Copyright © 2026 Datamediate Oy"
   }
 }

@@ -2095,7 +2095,7 @@ function renderAbout(): HTMLElement {
     h("h3", {}, "Licence and credits"),
     h("p", {}, "Free, open-source software. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
     h("p", {},
-      "Copyright © 2026 the CTY contributors. Licensed under the GNU General Public " +
+      "Copyright © 2026 Datamediate Oy. Licensed under the GNU General Public " +
         "License v3: you may use, study, share and improve this software. It comes with " +
         "ABSOLUTELY NO WARRANTY. The full licence text is in the LICENSE file distributed " +
         "with this program and in the source repository."),

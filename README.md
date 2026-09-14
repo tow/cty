@@ -234,4 +234,5 @@ and business rules from HMRC's
 
 ## Licence
 
-GPL-3.0. Provided "AS IS", without warranty of any kind.
+Copyright © 2026 Datamediate Oy. GPL-3.0. Provided "AS IS", without warranty of
+any kind.
