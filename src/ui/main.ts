@@ -2077,6 +2077,12 @@ function render(): void {
     void setMiniMode(false);
     return;
   }
+  // A re-render of the same view (a box ticked, a section opened) must not
+  // move the page: keep the scroll position and the focused control.
+  const sameView = renderedView === `${step}/${auxView}/${noticeAccepted}`;
+  const previousScroll = sameView ? (app.querySelector<HTMLElement>(".content")?.scrollTop ?? 0) : 0;
+  const focusedKey = sameView ? document.activeElement?.getAttribute("data-field-control") ?? null : null;
+  renderedView = `${step}/${auxView}/${noticeAccepted}`;
   errorSlots.clear();
   app.replaceChildren();
 
@@ -2135,11 +2141,18 @@ function render(): void {
   }
   app.append(h("div", { class: "shell" }, sidebar,
     h("main", { class: "pane" }, h("header", { class: "pane-head" }, h("h1", {}, title)), content, bar)));
+  content.scrollTop = previousScroll;
+  if (focusedKey) {
+    const again = document.querySelector(`[data-field-control="${CSS.escape(focusedKey)}"]`) as HTMLElement | null;
+    again?.focus({ preventScroll: true });
+  }
   refreshFindings();
 }
 
 /** True once the native menu bar carries File, Edit and Help; the sidebar then drops its links. */
 let nativeMenu = false;
+/** The view last rendered, so a re-render of the same one keeps its place. */
+let renderedView = "";
 
 /**
  * Under Tauri the file and help actions live where a desktop user looks for
