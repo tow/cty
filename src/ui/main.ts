@@ -9,6 +9,7 @@ import { listen } from "@tauri-apps/api/event";
 import { save, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import logoUrl from "./logo.png";
+import packageJson from "../../package.json";
 import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../model/types.ts";
 import { identityFromProfile, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import {
@@ -58,7 +59,8 @@ function stateIsLong(): boolean {
  */
 const VENDOR_ID: string = import.meta.env.VITE_HMRC_VENDOR_ID ?? "0000";
 const PRODUCT_NAME = "CTY";
-const PRODUCT_VERSION = "0.0.1";
+/** One version, from package.json: shown in About and sent to HMRC with each submission. */
+const PRODUCT_VERSION: string = packageJson.version;
 
 function emptyInput(): ReturnInput {
   const zero = () => ({ total: 0, disallowable: 0 });
@@ -2049,10 +2051,20 @@ function render(): void {
   }
   errorSlots.clear();
   app.replaceChildren();
+  const saveBtn = h("button", { class: "utility" }, "Save…") as HTMLButtonElement;
+  saveBtn.addEventListener("click", saveReturn);
+  const loadBtn = h("button", { class: "utility" }, "Open…") as HTMLButtonElement;
+  loadBtn.addEventListener("click", loadReturn);
+  saveBtn.disabled = loadBtn.disabled = submitting;
+  const helpBtn = h("button", { class: `utility${auxView === "help" ? " active" : ""}` }, "Help");
+  helpBtn.addEventListener("click", () => { auxView = auxView === "help" ? null : "help"; render(); });
+  const aboutBtn = h("button", { class: `utility${auxView === "about" ? " active" : ""}` }, "About");
+  aboutBtn.addEventListener("click", () => { auxView = auxView === "about" ? null : "about"; render(); });
   app.append(
     h("div", { class: "masthead" },
       h("img", { src: logoUrl, alt: "" }),
-      h("h1", {}, "CTY")),
+      h("h1", {}, "CTY"),
+      ...(noticeAccepted ? [h("div", { class: "utilities" }, saveBtn, loadBtn, helpBtn, aboutBtn)] : [])),
     h("p", { class: "tagline" },
       step === 0
         ? "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer. Your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."
@@ -2075,16 +2087,6 @@ function render(): void {
     b.addEventListener("click", () => { step = i; auxView = null; render(); });
     nav.append(b);
   });
-  const saveBtn = h("button", { class: "utility spacer" }, "Save…") as HTMLButtonElement;
-  saveBtn.addEventListener("click", saveReturn);
-  const loadBtn = h("button", { class: "utility" }, "Open…") as HTMLButtonElement;
-  loadBtn.addEventListener("click", loadReturn);
-  saveBtn.disabled = loadBtn.disabled = submitting;
-  const helpBtn = h("button", { class: `utility${auxView === "help" ? " active" : ""}` }, "Help");
-  helpBtn.addEventListener("click", () => { auxView = auxView === "help" ? null : "help"; render(); });
-  const aboutBtn = h("button", { class: `utility${auxView === "about" ? " active" : ""}` }, "About");
-  aboutBtn.addEventListener("click", () => { auxView = auxView === "about" ? null : "about"; render(); });
-  nav.append(saveBtn, loadBtn, helpBtn, aboutBtn);
   if (auxView) {
     app.append(nav, auxView === "help" ? renderHelp() : renderAbout());
     const back = h("button", { class: "secondary" }, "Back to the form");
