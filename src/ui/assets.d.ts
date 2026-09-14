@@ -13,3 +13,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** A file's text, bundled as a string (the licence shown in About). */
+declare module "*?raw" {
+  const text: string;
+  export default text;
+}

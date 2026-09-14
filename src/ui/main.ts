@@ -10,6 +10,7 @@ import { save, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
+import LICENSE_TEXT from "../../LICENSE?raw";
 import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../model/types.ts";
 import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
@@ -2097,8 +2098,8 @@ function renderAbout(): HTMLElement {
     h("p", {},
       "Copyright © 2026 Datamediate Oy. Licensed under the GNU General Public " +
         "License v3: you may use, study, share and improve this software. It comes with " +
-        "ABSOLUTELY NO WARRANTY. The full licence text is in the LICENSE file distributed " +
-        "with this program and in the source repository."),
+        "ABSOLUTELY NO WARRANTY. The full licence is below."),
+    h("details", { class: "licence" }, h("summary", {}, "Read the full licence"), h("pre", {}, LICENSE_TEXT)),
     h("p", {},
       "Built on the protocol work of cybermaggedon/ct600, © 2020–2026 Cyberapocalypse Limited (GPL-3.0). " +
         "CTY's GovTalk and IRmark code was adapted from that open-source implementation, and it checks CTY's output as an independent oracle in CI. " +
