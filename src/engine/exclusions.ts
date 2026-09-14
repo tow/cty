@@ -36,7 +36,6 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "financialCompany", kind: "company", text: "is an investment, insurance, financial or property-management company" },
   { id: "mutualIncome", kind: "company", text: "is a members' club whose money comes from its own members — subscriptions, bar or catering" },
   { id: "casc", kind: "company", text: "is a Community Amateur Sports Club (CASC) registered with HMRC" },
-  { id: "otherSpecialTax", kind: "company", text: "is taxed under special rules — a housing association, political party or similar body" },
   // How its accounts are prepared
   { id: "frs102", kind: "accounts", text: "has fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },
   { id: "audited", kind: "accounts", text: "has audited accounts" },

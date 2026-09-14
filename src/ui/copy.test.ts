@@ -6,7 +6,7 @@ import { QUESTION_CONTRACTS } from "../testing/questionContracts.ts";
 import { questionContexts, type QuestionContext } from "../testing/questionContexts.ts";
 import { fileableFor, modelObserver, shown } from "../testing/questionChecks.ts";
 import { copyViolations, signpostShapeViolations } from "../testing/copyRules.ts";
-import { FACT_QUESTIONS } from "../testing/questionPlacement.ts";
+import { FACT_QUESTIONS, SCOPE_FACTS } from "../testing/questionPlacement.ts";
 
 /**
  * Rule 5: what the owner reads (D14 wording standard). Every label, note and
@@ -126,9 +126,14 @@ describe("rule 5: what the owner reads", () => {
   }, 300_000);
 
   it("a confirmation covering one fact is one sentence, not a one-item list", () => {
-    const perKey = new Map<string, number>();
-    for (const keys of Object.values(FACT_QUESTIONS)) for (const key of keys) perKey.set(key, (perKey.get(key) ?? 0) + 1);
-    for (const [key, facts] of perKey) {
+    // Facts sharing a situation share a line (D14), so count situations, not facts.
+    const situationOf = new Map(SCOPE_FACTS.map((f) => [f.id, f.situation]));
+    const perKey = new Map<string, Set<string>>();
+    for (const [fact, keys] of Object.entries(FACT_QUESTIONS)) {
+      for (const key of keys) (perKey.get(key) ?? perKey.set(key, new Set()).get(key)!).add(situationOf.get(fact)!);
+    }
+    for (const [key, situations] of perKey) {
+      const facts = situations.size;
       const contract = QUESTION_CONTRACTS.find((c) => c.key === key)!;
       if (contract.control !== "checkbox" || !contract.required) continue;
       const context = contexts.find((c) => shown(contract, c.input) && fileableFor(contract, observe(c.input)))!;

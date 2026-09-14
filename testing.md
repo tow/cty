@@ -59,7 +59,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 |---|---|---|---|
 | CT600 submission structures | 595,650 distinct IRenvelope shapes, from 1,943,742 source-state assignments | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~20 min, only when the filing model changes); certificate: `npm run filing:certificate` (a second) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
-| Eligibility questions | 17 contracts (five of them confirmations covering 22 signposted exclusions), four rules, a 1,920-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
+| Eligibility questions | 17 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 1,920-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
 They stay apart because multiplying them adds workload without adding a
 distinct outcome, and each non-multiplication is proved rather than assumed:

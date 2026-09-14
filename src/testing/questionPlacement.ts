@@ -164,7 +164,11 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "cic", refuses: [], derivable: register("subtype"), jargon: 0, prevalence: 0.02, situation: "It is a community interest company" },
   { id: "charity", refuses: ["scope.status.charity"], jargon: 0, prevalence: 0.01, situation: "It is a registered charity" },
   { id: "casc", refuses: ["scope.status.casc"], jargon: 1, prevalence: 0.002, situation: "It is a Community Amateur Sports Club" },
-  { id: "otherSpecialTax", refuses: ["scope.status.other-special-tax"], jargon: 2, prevalence: 0.001, situation: "It is taxed under special rules (a housing association, political party…)" },
+  // Bodies with their own Corporation Tax rules (housing associations, trade
+  // unions, friendly societies, political parties…) are almost all refused by
+  // entity type first; the rest file CT600E and have been told so. They share
+  // the extra-pages line rather than naming a set no owner can place.
+  { id: "otherSpecialTax", refuses: ["scope.status.other-special-tax"], jargon: 2, prevalence: 0.001, situation: "HMRC or an accountant has said the return needs extra pages" },
   { id: "mutualIncome", refuses: ["scope.tax.mutual-trading"], jargon: 1, prevalence: 0.005, situation: "It is a members' club living on its members' subscriptions, bar or catering" },
   { id: "audited", refuses: ["scope.accounts.audited"], jargon: 0, prevalence: 0.005, situation: "Its accounts are audited" },
   { id: "group", refuses: ["scope.group"], jargon: 0, prevalence: 0.02, situation: "It is a parent or subsidiary of another company" },
