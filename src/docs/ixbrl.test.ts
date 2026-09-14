@@ -10,6 +10,7 @@ import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
 import coverageCertificate from "../testing/ixbrl-coverage-certificate.json";
 import { prepare, RefusalError } from "../prepare.ts";
+import { validate } from "../engine/refusals.ts";
 import { migrateReturnInput } from "../model/migrate.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
 import {
@@ -254,6 +255,13 @@ describe("iXBRL qualification corpus", () => {
       qualification.expected.computations,
     );
     expect(documents).toHaveLength(qualification.expected.documents);
+  });
+
+  it("qualifies only returns CTY would let a user prepare", () => {
+    for (const c of cases) {
+      const errors = validate(c.input).filter((finding) => finding.severity === "error");
+      expect(errors.map((finding) => `${finding.field}: ${finding.code ?? finding.message}`), c.id).toEqual([]);
+    }
   });
 
   it("has no removable qualification input", () => {

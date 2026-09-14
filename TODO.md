@@ -292,6 +292,10 @@ input. The regenerated static report has 33 behaviours.
 
 ### 16. The iXBRL qualification inputs are not scope-complete
 
+**Done 2026-09-14.** The missing answers are now "no", which changes no
+qualification document (the certificate regenerates byte-identical), and
+`ixbrl.test.ts` asserts every qualification input is validator-clean.
+
 **[verified 2026-09-13]** Three of the four committed inputs in
 `src/testing/ixbrl-qualification.json` fail `validate()` on unanswered scope
 questions: two lack `participatorLoans.laterSection458Relief` and the

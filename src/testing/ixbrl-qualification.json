@@ -127,7 +127,8 @@
               "releasedOrWrittenOff": true
             }
           ],
-          "outstandingFromEarlierPeriods": 0
+          "outstandingFromEarlierPeriods": 0,
+          "laterSection458Relief": false
         },
         "dividendsPaid": 0,
         "balanceSheet": {
@@ -199,7 +200,11 @@
         },
         "property": {
           "grossReceipts": 520000,
-          "expenses": 120000
+          "expenses": 120000,
+          "overseasProperty": false,
+          "nonUKResidentLandlord": false,
+          "furnishedHolidayLetting": false,
+          "borrowingInterest": false
         },
         "expenses": {
           "costOfSales": {
@@ -509,7 +514,8 @@
           "repaidBeforePeriodEnd": true,
           "loans": [],
           "repayments": [],
-          "outstandingFromEarlierPeriods": 100
+          "outstandingFromEarlierPeriods": 100,
+          "laterSection458Relief": false
         },
         "dividendsPaid": 0,
         "balanceSheet": {
