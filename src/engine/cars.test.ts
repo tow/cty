@@ -187,14 +187,21 @@ describe("cars this tool cannot handle", () => {
   it("rejects negative car figures and over-allocation to the second period", () => {
     const neg = base();
     neg.capitalAllowances.zeroEmissionCarAdditions = -1_00;
-    expect(errors(neg).some((f) => f.field === "capitalAllowances")).toBe(true);
+    expect(errors(neg).some((f) => f.field === "capitalAllowances.zeroEmissionCarAdditions")).toBe(true);
 
+    // The second-period figure is only asked for a long period, so the
+    // finding sits on that figure; in a 12-month period it is a stray value.
     const over = base();
+    over.company.periodEnd = "2025-09-30";
     over.capitalAllowances.carAdditionsToMainPool = 10_000_00;
     over.capitalAllowances.carAdditionsToMainPoolInSecondPeriod = 11_000_00;
     expect(
-      errors(over).some((f) => f.field === "capitalAllowances.carAdditionsToMainPool"),
+      errors(over).some((f) => f.field === "capitalAllowances.carAdditionsToMainPoolInSecondPeriod"),
     ).toBe(true);
+
+    const stray = base();
+    stray.capitalAllowances.carAdditionsToMainPoolInSecondPeriod = 1_00;
+    expect(errors(stray).some((f) => f.field === "capitalAllowances" && f.message.includes("12 months"))).toBe(true);
   });
 });
 

@@ -190,8 +190,9 @@ screen, the documents that would be filed):
    displays.
 5. **What the owner reads** (`src/ui/copy.test.ts`, `src/testing/copyRules.ts`)
    — every label, note and list line the return-input steps render, the review
-   and Companies House steps, the help and the first-run notice, and every
-   finding the validator can raise across the grid, is in the owner's words:
+   and Companies House steps, the help, the About and the first-run notice,
+   and every finding the validator can raise across the grid, is in the
+   owner's words:
    no input jargon (AIA, written-down value, main pool, loan relationship,
    section numbers…), no implementer voice ("is not treated as", "CTY reads"),
    no vague pointer to a category the form names, no sentence over 32 words
@@ -199,6 +200,14 @@ screen, the documents that would be filed):
    covers one fact is one sentence, never a one-item list with a separate
    tick. This catches the class of every copy failure found so far, not the
    judgment — reading well is still a person's job.
+6. **Every finding has a home** (`src/ui/main.test.ts`) — a finding shows
+   inline only in the slot whose key equals its field, so across the grid,
+   each contract's answers and adverse variants (every figure negative, every
+   name, code and date nonsense, unpaid capital above the called-up) every
+   field the validator files against must have a rendered slot on its step.
+   A finding filed against a section, or against a key no control carries,
+   would otherwise collect at the bottom of the section or vanish from the
+   form until review.
 
 Why they cannot be bypassed: the question set is *discovered*, not listed —
 every rendered control across the grid, every select/checkbox creation site in

@@ -96,7 +96,7 @@ describe("refusals for long periods", () => {
   it("errors when second-period additions exceed the total", () => {
     const input = longInput();
     input.capitalAllowances.additionsInSecondPeriod = 30_000_00;
-    expect(validate(input).some((f) => f.severity === "error" && f.field === "capitalAllowances")).toBe(true);
+    expect(validate(input).some((f) => f.severity === "error" && f.field === "capitalAllowances.additionsInSecondPeriod")).toBe(true);
   });
 });
 

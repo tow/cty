@@ -12,6 +12,7 @@ import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
 import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../model/types.ts";
 import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
+import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
 import {
   EQUIPMENT_EXCLUSIONS,
   LOAN_CONFIRMATION,
@@ -671,6 +672,7 @@ function identityContent(): Node[] {
       : `“${e.identity.registerType ?? "an organisation"}”`;
     return [
       h("p", { class: "muted" }, `Companies House: ${description}.`),
+      fieldErrorSlot("eligibility.legalEntity"),
       fieldErrorSlot("eligibility"),
     ];
   }
@@ -688,6 +690,7 @@ function identityContent(): Node[] {
         e.identity = { source: "answered" };
       },
       "eligibility.legalEntity"),
+    fieldErrorSlot("eligibility.legalEntity"),
     fieldErrorSlot("eligibility"),
   ];
   if (e.legalEntity === "uk-private-company") {
@@ -826,12 +829,16 @@ function renderIncome(): HTMLElement {
       disallowable,
     );
   }
+  const depreciation = moneyInput(
+    () => state.expenses.depreciationAndDisposalLosses,
+    (v) => (state.expenses.depreciationAndDisposalLosses = v),
+  );
+  wireTouch(depreciation, "expenses.depreciationAndDisposalLosses");
   grid.append(
-    h("span", { class: "row-label" }, "Depreciation and losses on disposal (added back automatically)"),
-    moneyInput(
-      () => state.expenses.depreciationAndDisposalLosses,
-      (v) => (state.expenses.depreciationAndDisposalLosses = v),
-    ),
+    h("div", {},
+      h("span", { class: "row-label" }, "Depreciation and losses on disposal (added back automatically)"),
+      fieldErrorSlot("expenses.depreciationAndDisposalLosses")),
+    depreciation,
     h("span", { class: "muted" }, "always disallowable"),
   );
   return h(
@@ -1222,15 +1229,16 @@ function renderParticipatorLoans(): HTMLElement {
   );
 
   pl.loans.forEach((loan, i) => {
+    const row = `participatorLoans.loans[${i}]`;
     const nameInput = textInput(() => loan.name, (v) => (loan.name = v));
     const amountInput = moneyInput(() => loan.amount, (v) => (loan.amount = v));
-    for (const c of [nameInput, amountInput]) wireTouch(c, "participatorLoans");
+    for (const c of [nameInput, amountInput]) wireTouch(c, row);
     const remove = h("button", { class: "secondary" }, "Remove");
     remove.addEventListener("click", () => { pl.loans.splice(i, 1); render(); });
     card.append(h("div", { class: "walk-row" },
       h("label", {}, "Name", nameInput),
       h("label", {}, "Amount owed (£)", amountInput),
-      remove));
+      remove), fieldErrorSlot(row));
   });
   const addLoan = h("button", { class: "secondary" }, "Add a loan");
   addLoan.addEventListener("click", () => { pl.loans.push({ name: "", amount: 0 }); render(); });
@@ -1246,10 +1254,11 @@ function renderParticipatorLoans(): HTMLElement {
         "and a day of it cancel the tax on that amount in this return."),
   );
   pl.repayments.forEach((r, i) => {
+    const row = `participatorLoans.repayments[${i}]`;
     const nameInput = textInput(() => r.name, (v) => (r.name = v));
     const amountInput = moneyInput(() => r.amount, (v) => (r.amount = v));
     const dateInput = textInput(() => r.date, (v) => (r.date = v), "date");
-    for (const c of [nameInput, amountInput, dateInput]) wireTouch(c, "participatorLoans");
+    for (const c of [nameInput, amountInput, dateInput]) wireTouch(c, row);
     const kind = h("select", {}) as HTMLSelectElement;
     kind.append(
       h("option", { value: "repaid" }, "Repaid"),
@@ -1268,7 +1277,7 @@ function renderParticipatorLoans(): HTMLElement {
       h("label", {}, "Amount (£)", amountInput),
       h("label", {}, "Date", dateInput),
       h("label", {}, "What happened", kind),
-      remove));
+      remove), fieldErrorSlot(row));
   });
   const addRepayment = h("button", { class: "secondary" }, "Add a repayment");
   addRepayment.addEventListener("click", () => {
@@ -1395,6 +1404,10 @@ function renderBalanceSheet(): HTMLElement {
       : h("span", {});
     if (hasPrior) wireTouch(prior, `balanceSheet.prior.${key}`);
     grid.append(h("span", { class: "row-label" }, label), cur, prior);
+    // Each cell's own messages sit under its row.
+    grid.append(h("div", { class: "row-findings" },
+      fieldErrorSlot(`balanceSheet.current.${key}`),
+      ...(hasPrior ? [fieldErrorSlot(`balanceSheet.prior.${key}`)] : [])));
   }
   // The closing reserve is derived (opening + profit after tax − distributions),
   // shown, never typed; a prior-year reserve is typed from last year's accounts.
@@ -2051,19 +2064,45 @@ function renderHelp(): HTMLElement {
   );
 }
 
+/**
+ * The About: what CTY is for, who it serves and who it refuses — the refusals
+ * drawn from the same lists the form signposts, so the two cannot drift —
+ * then the licence and attributions.
+ */
 function renderAbout(): HTMLElement {
-  return h("div", { class: "card" },
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  return h("div", { class: "card about" },
     h("h2", {}, `CTY ${PRODUCT_VERSION}`),
-    h("p", {}, "Free, open-source Corporation Tax filing for UK micro-companies. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
+    h("p", {},
+      "CTY prepares a UK micro-company's Corporation Tax return and files it with HMRC from your own computer. " +
+        "It produces the CT600, the accounts and the tax computation, shows you every figure, and sends them with the company's own Government Gateway sign-in. " +
+        "Nothing goes anywhere except to HMRC."),
+    h("p", {},
+      "It exists because HMRC's free filing service closed on 31 March 2026. " +
+        "Since then a company needs software to file, and the smallest companies were left to buy some. " +
+        "CTY is free and open source, so that a legal duty does not come with a subscription."),
+    h("h3", {}, "Who it is for"),
+    h("p", {},
+      "A private company limited by shares or by guarantee, including a community interest company that trades, preparing its own micro-entity accounts. " +
+        "One business and a 12-month accounting period (a long first period is filed as the two returns HMRC expects). " +
+        "The ordinary things that happen to such a company are covered: a loss, a director's loan, a donation, some equipment, a little rent."),
+    h("h3", {}, "Who it is not for"),
+    h("p", {}, "CTY prepares returns for private limited companies only. It cannot prepare a return for:"),
+    h("ul", {}, ...Object.entries(REFUSED_ENTITY_LABELS).filter(([id]) => id !== "other").map(([, label]) => h("li", {}, capital(label)))),
+    h("p", {}, "And it cannot prepare the return if any of these applies to the company:"),
+    h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
+    h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
+    h("h3", {}, "Licence and credits"),
+    h("p", {}, "Free, open-source software. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
     h("p", {},
       "Copyright © 2026 the CTY contributors. Licensed under the GNU General Public " +
-        "License v3: you may use, study, share and improve this software; it comes with " +
+        "License v3: you may use, study, share and improve this software. It comes with " +
         "ABSOLUTELY NO WARRANTY. The full licence text is in the LICENSE file distributed " +
         "with this program and in the source repository."),
     h("p", {},
-      "Built on the protocol work of cybermaggedon/ct600, © 2020–2026 Cyberapocalypse " +
-        "Limited (GPL-3.0), the open-source GovTalk and IRmark implementation CTY's protocol code was adapted from, and which checks CTY's output as an independent oracle in CI. CT600 " +
-        "schemas and business rules © Crown copyright, from HMRC's published technical pack."),
+      "Built on the protocol work of cybermaggedon/ct600, © 2020–2026 Cyberapocalypse Limited (GPL-3.0). " +
+        "CTY's GovTalk and IRmark code was adapted from that open-source implementation, and it checks CTY's output as an independent oracle in CI. " +
+        "CT600 schemas and business rules © Crown copyright, from HMRC's published technical pack."),
     h("p", { class: "muted" }, "Download CTY only from the official repository's releases — a credential-handling tax tool is a phishing template. Verify you have the real one."),
   );
 }

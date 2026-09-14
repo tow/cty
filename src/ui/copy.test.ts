@@ -100,6 +100,8 @@ describe("rule 5: what the owner reads", () => {
     for (const { where, text } of renderedText(6)) for (const v of copyViolations(where, text)) violations.add(v);
     for (const { where, text } of textOf(api.view("help"), "help")) for (const v of copyViolations(where, text, { voiceAllowed: true })) violations.add(v);
     for (const { where, text } of textOf(api.view("notice"), "notice")) for (const v of copyViolations(where, text)) violations.add(v);
+    // The About names the protocol modules it credits; otherwise the owner's words.
+    for (const { where, text } of textOf(api.view("about"), "about")) for (const v of copyViolations(where, text, { voiceAllowed: true, jargonAllowed: true })) violations.add(v);
     expect([...violations].sort()).toEqual([]);
   }, 120_000);
 

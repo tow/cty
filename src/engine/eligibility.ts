@@ -24,6 +24,22 @@ function unanswered(field: string, question: string, code = `scope.unanswered.${
  * calculations: every caller of validate() gets the same answer, including a
  * caller that constructs ReturnInput JSON without going through the UI.
  */
+/** The legal forms CTY refuses, as the owner reads them; the About lists the same. */
+export const REFUSED_ENTITY_LABELS: Record<
+  Exclude<NonNullable<NonNullable<ReturnInput["eligibility"]>["legalEntity"]>, "uk-private-company">,
+  string
+> = {
+  "public-limited-company": "a public limited company (PLC)",
+  "unlimited-company": "an unlimited company",
+  "overseas-company": "a company registered outside the UK",
+  "registered-society": "a registered society",
+  partnership: "a partnership",
+  llp: "a limited liability partnership (LLP)",
+  "sole-trader": "a sole trader",
+  "unincorporated-organisation": "an unincorporated organisation",
+  other: "another legal form",
+};
+
 export function validateEligibility(input: ReturnInput): ScopeFinding[] {
   const findings: ScopeFinding[] = [];
   const error = (field: string, code: string, message: string) =>
@@ -41,21 +57,10 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
     if (e.legalEntity === undefined) {
       findings.push(unanswered("eligibility.legalEntity", "Tick to confirm this is a private limited company."));
     } else if (e.legalEntity !== "uk-private-company") {
-      const labels: Record<Exclude<typeof e.legalEntity, "uk-private-company">, string> = {
-        "public-limited-company": "a public limited company (PLC)",
-        "unlimited-company": "an unlimited company",
-        "overseas-company": "a company registered outside the UK",
-        "registered-society": "a registered society",
-        partnership: "a partnership",
-        llp: "a limited liability partnership (LLP)",
-        "sole-trader": "a sole trader",
-        "unincorporated-organisation": "an unincorporated organisation",
-        other: "another legal form",
-      };
       error(
         "eligibility.legalEntity",
         `scope.entity.${e.legalEntity}`,
-        `This is ${labels[e.legalEntity]}, not a UK private company limited by shares or guarantee. It is a valid legal form, but outside CTY's current scope. ${OTHER_SOFTWARE}`,
+        `This is ${REFUSED_ENTITY_LABELS[e.legalEntity]}, not a UK private company limited by shares or guarantee. It is a valid legal form, but outside CTY's current scope. ${OTHER_SOFTWARE}`,
       );
     }
   }

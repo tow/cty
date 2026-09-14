@@ -252,47 +252,59 @@ export function validate(input: ReturnInput): Finding[] {
   const ca = input.capitalAllowances;
   const zeroEmissionCars = ca.zeroEmissionCarAdditions ?? 0;
   const poolCars = ca.carAdditionsToMainPool ?? 0;
-  if (
-    ca.mainPoolBroughtForward < 0 ||
-    ca.additionsQualifyingForAIA < 0 ||
-    ca.disposalProceeds < 0 ||
-    zeroEmissionCars < 0 ||
-    poolCars < 0
-  ) {
-    err("capitalAllowances", "Amounts cannot be negative.");
-  }
   const additions2 = ca.additionsInSecondPeriod ?? 0;
   const disposals2 = ca.disposalsInSecondPeriod ?? 0;
   const zeroEmissionCars2 = ca.zeroEmissionCarsInSecondPeriod ?? 0;
   const poolCars2 = ca.carAdditionsToMainPoolInSecondPeriod ?? 0;
-  if (additions2 < 0 || disposals2 < 0 || zeroEmissionCars2 < 0 || poolCars2 < 0) {
-    err("capitalAllowances", "Amounts cannot be negative.");
+  for (const [field, v] of [
+    ["mainPoolBroughtForward", ca.mainPoolBroughtForward],
+    ["additionsQualifyingForAIA", ca.additionsQualifyingForAIA],
+    ["disposalProceeds", ca.disposalProceeds],
+    ["zeroEmissionCarAdditions", zeroEmissionCars],
+    ["carAdditionsToMainPool", poolCars],
+  ] as const) {
+    if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
   }
-  if (additions2 > ca.additionsQualifyingForAIA) {
-    err(
-      "capitalAllowances",
-      "The equipment bought in the second period cannot exceed the total equipment bought.",
-    );
+  // The second-period figures are only asked for a long period; anywhere
+  // else they are a stray value, reported once against the section.
+  if (!longPeriodOrFalse(c.periodStart, c.periodEnd)) {
+    if (additions2 !== 0 || disposals2 !== 0 || zeroEmissionCars2 !== 0 || poolCars2 !== 0) {
+      err("capitalAllowances", "Second-period equipment and car amounts only apply to a period longer than 12 months.");
+    }
+  } else {
+    for (const [field, v] of [
+      ["additionsInSecondPeriod", additions2],
+      ["disposalsInSecondPeriod", disposals2],
+      ["zeroEmissionCarsInSecondPeriod", zeroEmissionCars2],
+      ["carAdditionsToMainPoolInSecondPeriod", poolCars2],
+    ] as const) {
+      if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
+    }
+    if (additions2 > ca.additionsQualifyingForAIA) {
+      err(
+        "capitalAllowances.additionsInSecondPeriod",
+        "The equipment bought in the second period cannot exceed the total equipment bought.",
+      );
+    }
+    if (disposals2 > ca.disposalProceeds) {
+      err(
+        "capitalAllowances.disposalsInSecondPeriod",
+        "The disposal proceeds in the second period cannot exceed the total disposal proceeds.",
+      );
+    }
+    if (zeroEmissionCars2 > zeroEmissionCars) {
+      err(
+        "capitalAllowances.zeroEmissionCarsInSecondPeriod",
+        "The zero-emission cars bought in the second period cannot exceed the total.",
+      );
+    }
+    if (poolCars2 > poolCars) {
+      err(
+        "capitalAllowances.carAdditionsToMainPoolInSecondPeriod",
+        "The other cars bought in the second period cannot exceed the total.",
+      );
+    }
   }
-  if (disposals2 > ca.disposalProceeds) {
-    err(
-      "capitalAllowances",
-      "The disposal proceeds in the second period cannot exceed the total disposal proceeds.",
-    );
-  }
-  if (zeroEmissionCars2 > zeroEmissionCars) {
-    err(
-      "capitalAllowances.zeroEmissionCarAdditions",
-      "The zero-emission cars bought in the second period cannot exceed the total.",
-    );
-  }
-  if (poolCars2 > poolCars) {
-    err(
-      "capitalAllowances.carAdditionsToMainPool",
-      "The other cars bought in the second period cannot exceed the total.",
-    );
-  }
-
   // --- Cars: outside the AIA entirely (s38B CAA 2001); see D6 ---
   // Over-50g/km cars and relieved zero-emission disposals are refused by the
   // eligibility gate from taxPath, their single authority (D12).
@@ -326,9 +338,8 @@ export function validate(input: ReturnInput): Finding[] {
   if (input.losses.broughtForward < 0) {
     err("losses.broughtForward", "Amounts cannot be negative.");
   }
-  if (input.income.turnover < 0 || input.income.otherIncome < 0) {
-    err("income", "Amounts cannot be negative.");
-  }
+  if (input.income.turnover < 0) err("income.turnover", "Amounts cannot be negative.");
+  if (input.income.otherIncome < 0) err("income.otherIncome", "Amounts cannot be negative.");
 
   // --- CATO's incidental UK-property line (D5) ---
   const property = input.property;
@@ -378,27 +389,20 @@ export function validate(input: ReturnInput): Finding[] {
   // --- Qualifying donations ---
   const don = input.donations;
   if (don) {
-    if (don.charitable < 0 || don.grassrootsBody < 0 || don.grassrootsDirect < 0) {
-      err("donations", "Amounts cannot be negative.");
+    const categories = [
+      ["charitable", don.charitable, "charitableInSecondPeriod", don.charitableInSecondPeriod ?? 0],
+      ["grassrootsBody", don.grassrootsBody, "grassrootsBodyInSecondPeriod", don.grassrootsBodyInSecondPeriod ?? 0],
+      ["grassrootsDirect", don.grassrootsDirect, "grassrootsDirectInSecondPeriod", don.grassrootsDirectInSecondPeriod ?? 0],
+    ] as const;
+    for (const [key, total, secondKey, inSecond] of categories) {
+      if (total < 0) err(`donations.${key}`, "Amounts cannot be negative.");
+      if (inSecond < 0) err(`donations.${secondKey}`, "Amounts cannot be negative.");
+      if (inSecond > total) err(`donations.${secondKey}`, "The amount paid in the second period cannot exceed the total for that category.");
     }
     const second =
       (don.charitableInSecondPeriod ?? 0) +
       (don.grassrootsBodyInSecondPeriod ?? 0) +
       (don.grassrootsDirectInSecondPeriod ?? 0);
-    if (
-      (don.charitableInSecondPeriod ?? 0) < 0 ||
-      (don.grassrootsBodyInSecondPeriod ?? 0) < 0 ||
-      (don.grassrootsDirectInSecondPeriod ?? 0) < 0
-    ) {
-      err("donations", "Amounts cannot be negative.");
-    }
-    if (
-      (don.charitableInSecondPeriod ?? 0) > don.charitable ||
-      (don.grassrootsBodyInSecondPeriod ?? 0) > don.grassrootsBody ||
-      (don.grassrootsDirectInSecondPeriod ?? 0) > don.grassrootsDirect
-    ) {
-      err("donations", "The donations paid in the second period cannot exceed the total for that category.");
-    }
     if (second > 0 && !longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err("donations", "Second-period donation amounts only apply to a period longer than 12 months.");
     }
@@ -417,18 +421,18 @@ export function validate(input: ReturnInput): Finding[] {
       );
     }
     if (cb.priorTaxableProfits < 0) {
-      err("losses.carryBack", "The previous period's taxable profits cannot be negative.");
+      err("losses.carryBack.profits", "The previous period's taxable profits cannot be negative.");
     }
     try {
       const priorStart = parseISO(cb.priorPeriodStart);
       const priorEnd = parseISO(cb.priorPeriodEnd);
       const thisStart = parseISO(c.periodStart);
       if (priorEnd < priorStart) {
-        err("losses.carryBack", "The previous period ends before it starts.");
+        err("losses.carryBack.end", "The previous period ends before it starts.");
       } else {
         if (priorEnd.getTime() !== thisStart.getTime() - 86_400_000) {
           err(
-            "losses.carryBack",
+            "losses.carryBack.end",
             "The previous period must end the day before this period starts — carry-back " +
               "goes to the immediately preceding accounting period.",
           );
@@ -447,14 +451,14 @@ export function validate(input: ReturnInput): Finding[] {
   }
   const rep = input.repayment;
   if (rep) {
-    if (rep.bankName.trim().length < 2) err("repayment", "Enter the bank or building society name.");
+    if (rep.bankName.trim().length < 2) err("repayment.bankName", "Enter the bank or building society name.");
     if (!/^\d{6}$/.test(rep.sortCode.replace(/[-\s]/g, ""))) {
-      err("repayment", "The sort code must be 6 digits.");
+      err("repayment.sortCode", "The sort code must be 6 digits.");
     }
     if (!/^\d{8}$/.test(rep.accountNumber.replace(/\s/g, ""))) {
-      err("repayment", "The account number must be 8 digits.");
+      err("repayment.accountNumber", "The account number must be 8 digits.");
     }
-    if (rep.accountName.trim().length < 2) err("repayment", "Enter the name on the account.");
+    if (rep.accountName.trim().length < 2) err("repayment.accountName", "Enter the name on the account.");
   } else if (cb) {
     warn(
       "repayment",
@@ -486,40 +490,39 @@ export function validate(input: ReturnInput): Finding[] {
       );
     }
     if ((pl.outstandingFromEarlierPeriods ?? 0) < 0) {
-      err("participatorLoans", "Amounts cannot be negative.");
+      err("participatorLoans.earlier", "Amounts cannot be negative.");
     }
     const loanTotals = new Map<string, number>();
-    for (const loan of pl.loans) {
+    for (const [index, loan] of pl.loans.entries()) {
+      const row = `participatorLoans.loans[${index}]`;
       const name = loan.name.trim();
       if (name.length < 2 || name.length > 56) {
-        err("participatorLoans", `Each participator's name must be 2 to 56 characters ("${name}").`);
+        err(row, `The name must be 2 to 56 characters.`);
       }
       if (loan.amount <= 0) {
-        err("participatorLoans", "Each loan needs an amount greater than zero.");
+        err(row, "Enter the amount owed.");
       } else if (loan.amount < 100) {
         err(
-          "participatorLoans",
-          "Each loan must be at least £1 because CT600A reports individual loans in whole pounds.",
+          row,
+          "A loan must be at least £1 because CT600A reports each loan in whole pounds.",
         );
       }
       loanTotals.set(name, (loanTotals.get(name) ?? 0) + loan.amount);
     }
     const repaidTotals = new Map<string, number>();
     const cashRepaymentRowTotals = new Map<string, number>();
-    for (const r of pl.repayments) {
+    for (const [index, r] of pl.repayments.entries()) {
+      const row = `participatorLoans.repayments[${index}]`;
       const name = r.name.trim();
       if (!loanTotals.has(name)) {
-        err(
-          "participatorLoans",
-          `The repayment for "${name}" doesn't match any loan above — use exactly the same name.`,
-        );
+        err(row, `This name doesn't match any loan above — use exactly the same name.`);
       }
       if (r.amount <= 0) {
-        err("participatorLoans", "Each repayment needs an amount greater than zero.");
+        err(row, "Enter the amount.");
       } else if (r.releasedOrWrittenOff && r.amount < 100) {
         err(
-          "participatorLoans",
-          "Each release or write-off must be at least £1 because CT600A reports it as a separate whole-pound row.",
+          row,
+          "A release or write-off must be at least £1 because CT600A reports it as a separate whole-pound row.",
         );
       }
       repaidTotals.set(name, (repaidTotals.get(name) ?? 0) + r.amount);
@@ -558,7 +561,7 @@ export function validate(input: ReturnInput): Finding[] {
           );
         }
       } catch {
-        err("participatorLoans", `Enter a valid date for the repayment for "${name}" (YYYY-MM-DD).`);
+        err(row, `Enter a valid date for the repayment for "${name}" (YYYY-MM-DD).`);
       }
     }
     for (const [name, repaid] of cashRepaymentRowTotals) {
@@ -623,35 +626,35 @@ export function validate(input: ReturnInput): Finding[] {
   }
 
   // Balance-sheet lines that can never be negative (the reserve can).
-  const columns: [string, typeof bs][] = [["", bs]];
-  if (input.balanceSheet.prior) columns.push([" (previous year)", input.balanceSheet.prior]);
-  for (const [suffix, col] of columns) {
+  // Each finding is filed against its own cell, so it appears under that cell.
+  const columns: [string, typeof bs, "current" | "prior"][] = [["", bs, "current"]];
+  if (input.balanceSheet.prior) columns.push([" (previous year)", input.balanceSheet.prior, "prior"]);
+  for (const [suffix, col, which] of columns) {
+    const cell = (field: string) => `balanceSheet.${which}.${field}`;
     if (col.cashAtBankAndInHand < 0) {
-      err("balanceSheet", `Cash at bank cannot be negative${suffix} — an overdraft belongs in creditors due within one year.`);
+      err(cell("cashAtBankAndInHand"), `Cash at bank cannot be negative${suffix} — an overdraft belongs in creditors due within one year.`);
     }
-    for (const [label, v] of [
-      ["Fixed assets", col.fixedAssets],
-      ["Debtors", col.debtors],
-      ["Creditors due within one year", col.creditorsDueWithinOneYear],
-      ["Creditors due after one year", col.creditorsDueAfterOneYear],
+    for (const [field, label, v] of [
+      ["fixedAssets", "Fixed assets", col.fixedAssets],
+      ["debtors", "Debtors", col.debtors],
+      ["creditorsDueWithinOneYear", "Creditors due within one year", col.creditorsDueWithinOneYear],
+      ["creditorsDueAfterOneYear", "Creditors due after one year", col.creditorsDueAfterOneYear],
     ] as const) {
-      if (v < 0) err("balanceSheet", `${label} cannot be negative${suffix}.`);
+      if (v < 0) err(cell(field), `${label} cannot be negative${suffix}.`);
     }
     if (col.calledUpShareCapital < 0) {
-      err("balanceSheet", `Called-up share capital cannot be negative${suffix}.`);
+      err(cell("calledUpShareCapital"), `Called-up share capital cannot be negative${suffix}.`);
     }
-  }
-  for (const [suffix, col] of columns) {
     const np = col.calledUpShareCapitalNotPaid ?? 0;
-    if (np < 0) err("balanceSheet", `Share capital not paid cannot be negative${suffix}.`);
+    if (np < 0) err(cell("calledUpShareCapitalNotPaid"), `Share capital not paid cannot be negative${suffix}.`);
     if (isGuarantee && (np !== 0 || col.calledUpShareCapital !== 0)) {
       err(
-        "balanceSheet",
+        cell("calledUpShareCapital"),
         `A company limited by guarantee has no share capital${suffix}. Called-up and unpaid share capital must both be zero. The member guarantee is not part of the balance sheet.`,
       );
     } else if (np > col.calledUpShareCapital) {
       err(
-        "balanceSheet",
+        cell("calledUpShareCapitalNotPaid"),
         `Share capital not paid cannot exceed the called-up share capital${suffix}.`,
       );
     }
@@ -689,14 +692,14 @@ export function validate(input: ReturnInput): Finding[] {
   }
   if (!isGuarantee && bs.calledUpShareCapital === 0) {
     warn(
-      "balanceSheet",
+      "balanceSheet.current.calledUpShareCapital",
       "Called-up share capital is £0 — almost every company has at least £1 of " +
         "share capital. Check your statement of capital.",
     );
   }
   if (input.expenses.depreciationAndDisposalLosses > 0 && bs.fixedAssets === 0 && input.capitalAllowances.disposalProceeds === 0) {
     warn(
-      "balanceSheet",
+      "balanceSheet.current.fixedAssets",
       "You entered depreciation but the balance sheet shows no fixed assets — " +
         "depreciation is the writing-down of assets the company holds. Check both figures.",
     );
@@ -760,7 +763,7 @@ export function validate(input: ReturnInput): Finding[] {
               `loan is repaid.`
             : "";
         warn(
-          "balanceSheet",
+          "balanceSheet.current.creditorsDueWithinOneYear",
           `Creditors due within one year (${fmt(bs.creditorsDueWithinOneYear)}) are less than ` +
             `the tax due on these figures (${fmt(comp.totalTaxPayable)}). The tax ` +
             `owed for the period normally appears in creditors — check the balance sheet ` +
@@ -856,7 +859,7 @@ export function validate(input: ReturnInput): Finding[] {
         const outstanding = comp.participatorLoans.totalOutstanding;
         if (outstanding > 0 && bs.debtors < outstanding) {
           warn(
-            "balanceSheet",
+            "balanceSheet.current.debtors",
             `Loans to participators outstanding at the period end (${fmt(outstanding)}) exceed ` +
               `debtors (${fmt(bs.debtors)}). A director's loan the company is owed normally ` +
               `appears in debtors — check both figures.`,

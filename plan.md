@@ -152,6 +152,16 @@ Not scheduled; recorded so they are not forgotten.
 - **The paid tier** (D1/D4): mechanism, price and support boundary all open.
 - **Non-charitable guarantee companies' distributions**: CTY does not assume
   what the articles permit; a positive distribution warns.
+- **Dormant companies** (raised 2026-09-14): refused by the situations list,
+  but the refusal guards a model assumption — every return has a trade — not
+  a tax limit. A company HMRC accepts as dormant gets no notice to deliver and
+  files nothing; one that is served a notice files a nil CT600 with a
+  balance-sheet-only accounts document tagged dormant. Dormant for
+  Corporation Tax means no income at all (bank interest ends it), not the
+  register's status. The shape if built: one confirmation that zeros the
+  profit and loss and the computation and hides the trading questions, and a
+  tenth qualification document for the dormant accounts through the same
+  oracle as the other nine.
 
 ## 7. Standing maintenance
 

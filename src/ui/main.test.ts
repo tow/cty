@@ -349,3 +349,69 @@ describe("the parity form sections", () => {
     expect(findings().some((f) => f.includes("equipment and cars"))).toBe(false);
   });
 });
+
+/**
+ * Every finding has a home. A finding is shown inline only in the slot whose
+ * key equals its field, so a finding filed against a key no control carries
+ * would vanish from the form (it would surface only in the review list).
+ * Across the question grid, each contract's answers, and adverse variants
+ * that trip every per-field check, every finding's key must have a rendered
+ * slot on the step its field belongs to.
+ */
+describe("every finding has a home", () => {
+  it("renders a slot for every field the validator can file against", async () => {
+    const { validate } = await import("../engine/refusals.ts");
+    const { QUESTION_CONTRACTS } = await import("../testing/questionContracts.ts");
+    const { questionContexts } = await import("../testing/questionContexts.ts");
+    const api = (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void } }).__ctyTest!;
+
+    // Numbers below zero trip every "cannot be negative" check; a nonsense
+    // string trips every name, code and date check; a huge unpaid share
+    // capital trips the cross-field ones.
+    const negate = (v: unknown): unknown =>
+      typeof v === "number" ? -1
+      : Array.isArray(v) ? v.map(negate)
+      : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "schemaVersion" ? x : negate(x)]))
+      : v;
+    const garble = (input: Record<string, unknown>): Record<string, unknown> => {
+      const out = structuredClone(input) as Record<string, any>;
+      if (out["repayment"]) for (const k of ["bankName", "sortCode", "accountNumber", "accountName"]) out["repayment"][k] = "x";
+      const pl = out["participatorLoans"];
+      if (pl?.loans) for (const loan of pl.loans) { loan.name = "x"; loan.amount = 50; }
+      if (pl?.repayments) for (const r of pl.repayments) { r.name = "zz"; r.amount = 50; r.date = "nope"; r.releasedOrWrittenOff = true; }
+      const cb = out["losses"]?.carryBack;
+      if (cb) { cb.end = "2000-01-01"; cb.start = "2001-01-01"; }
+      if (out["balanceSheet"]?.current) out["balanceSheet"].current.calledUpShareCapitalNotPaid = 1e9;
+      if (out["balanceSheet"]?.prior) out["balanceSheet"].prior.calledUpShareCapitalNotPaid = 1e9;
+      return out;
+    };
+
+    const inputs: unknown[] = [];
+    for (const context of questionContexts()) {
+      inputs.push(context.input, negate(context.input), garble(context.input as never));
+      for (const contract of QUESTION_CONTRACTS) {
+        for (const answer of contract.answers) {
+          const input = structuredClone(context.input);
+          answer.write(input);
+          inputs.push(input);
+        }
+      }
+    }
+    // One producing input per field key; that input renders the rows and columns the key names.
+    const byField = new Map<string, unknown>();
+    for (const input of inputs) for (const f of validate(input as never)) if (!byField.has(f.field)) byField.set(f.field, input);
+
+    const homeless: string[] = [];
+    for (const [field, input] of byField) {
+      expect(api.load(JSON.stringify({ input }))).toBe(true);
+      const id = `ff-${field.replace(/[^a-zA-Z0-9]/g, "-")}`;
+      let found = false;
+      for (let step = 0; step <= 6 && !found; step++) {
+        api.showStep(step);
+        found = document.getElementById(id) !== null;
+      }
+      if (!found) homeless.push(field);
+    }
+    expect(homeless.sort()).toEqual([]);
+  }, 300_000);
+});
