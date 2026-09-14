@@ -83,7 +83,7 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
     {
       screen: "Accounts type and date",
       rows: [
-        { label: "Type of accounts", note: "Micro-entity accounts" },
+        { label: "Type of accounts", note: input.company.dormant ? "Dormant company accounts if the company has never traded, otherwise micro-entity accounts" : "Micro-entity accounts" },
         { label: "Company status", note: isCic ? "Community Interest Company (CIC)" : "Ordinary company" },
         { label: "Company type", note: legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares" },
         { label: "Accounts made up to", note: input.company.periodEnd },

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
+import { supportedReturnInput } from "../testing/return.ts";
+import { isDormant } from "./dormant.ts";
 
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
@@ -36,6 +38,36 @@ function base(): ReturnInput {
 
 const errors = (i: ReturnInput) => validate(i).filter((f) => f.severity === "error");
 const warnings = (i: ReturnInput) => validate(i).filter((f) => f.severity === "warning");
+
+describe("a dormant company (D15)", () => {
+  const dormant = () => {
+    const input = supportedReturnInput();
+    input.company.dormant = true;
+    input.income.turnover = 0;
+    input.expenses.generalAdmin.total = 0;
+    return input;
+  };
+  it("is accepted with nothing entered, and needs no principal activity", () => {
+    const input = dormant();
+    input.company.principalActivity = "";
+    expect(validate(input).filter((f) => f.severity === "error")).toEqual([]);
+  });
+  it("a stored tick is inert once any figure, section or claim is entered: the company files as trading", () => {
+    for (const enter of [
+      (i: ReturnInput) => { i.income.otherIncome = 1_00; },
+      (i: ReturnInput) => { i.expenses.staffCosts.total = 1_00; },
+      (i: ReturnInput) => { i.capitalAllowances.mainPoolBroughtForward = 1_00; },
+      (i: ReturnInput) => { i.losses.broughtForward = 1_00; },
+      (i: ReturnInput) => { i.property = { grossReceipts: 1_00, expenses: 0, confirmedIncidental: true }; },
+      (i: ReturnInput) => { i.participatorLoans = { loans: [{ name: "Jane Doe", amount: 1_000_00 }], repayments: [], confirmedNoPart3Claim: true }; },
+    ]) {
+      const input = dormant();
+      enter(input);
+      expect(isDormant(input)).toBe(false);
+      expect(validate(input).some((f) => f.field === "company.dormant")).toBe(false);
+    }
+  });
+});
 
 describe("input plausibility checks", () => {
   it("accepts the base case with no errors", () => {

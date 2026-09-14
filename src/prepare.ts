@@ -5,12 +5,12 @@
  */
 
 import type { ISODate, ReturnInput } from "./model/types.ts";
-import { compute, type Computation } from "./engine/compute.ts";
-import { computeLongPeriod, isLongPeriod } from "./engine/longPeriod.ts";
+import type { Computation } from "./engine/compute.ts";
 import { validate, type Finding } from "./engine/refusals.ts";
 import { buildAccounts } from "./docs/accounts.ts";
 import { buildComputations } from "./docs/computations.ts";
-import { buildIRenvelope } from "./docs/ct600.ts";
+import { buildIRenvelope, type Attachments } from "./docs/ct600.ts";
+import { filingPlan } from "./docs/filingPlan.ts";
 import { extractBoxes, type BoxValue } from "./docs/boxes.ts";
 import { el, serializeDocument } from "./xml/builder.ts";
 import { CT_NS } from "./govtalk/irmark.ts";
@@ -28,7 +28,8 @@ export interface PreparedPart {
   periodStart: ISODate;
   periodEnd: ISODate;
   computation: Computation;
-  computationsHtml: string;
+  /** iXBRL computations for this return; absent on a dormant return (D15) */
+  computationsHtml?: string;
   /** Every populated CT600 box, in form order, for the review screen */
   boxes: BoxValue[];
   /** The CT600 IRenvelope alone (for review), without IRmark */
@@ -40,15 +41,15 @@ export interface PreparedPart {
 
 export interface PreparedReturn {
   findings: Finding[];
-  /** One set of accounts covering the whole period of account */
-  accountsHtml: string;
+  /** One set of accounts covering the whole period of account; none for a dormant company (D15) */
+  accountsHtml?: string;
   /** One entry per CT600 to file: one normally, two for a long first period */
   parts: PreparedPart[];
   /** Whole-period computation (equals parts[0]'s for a single period) */
   computation: Computation;
   // Convenience aliases for the single-return case (= parts[0]).
   boxes: BoxValue[];
-  computationsHtml: string;
+  computationsHtml?: string;
   ct600Xml: string;
   submissionXml: string;
   irmark: string;
@@ -104,47 +105,11 @@ export async function prepare(
     throw new RefusalError(findings);
   }
 
-  // A long first period of account is two CT accounting periods: two
-  // returns, one set of accounts (attached to the first; the second cites
-  // HMRC's "submitted with accompanying return" reason).
-  interface PartSpec {
-    label: string;
-    apInput: ReturnInput;
-    computation: Computation;
-    withAccounts: boolean;
-    returnOptions: { multipleReturns?: boolean; accounts?: "this-period" | "different-period" | "with-accompanying-return" };
-  }
-  let specs: PartSpec[];
-  let wholePeriod: Computation;
-  if (isLongPeriod(input)) {
-    const lp = computeLongPeriod(input);
-    wholePeriod = lp.combined;
-    specs = [
-      {
-        label: lp.parts[0].label,
-        apInput: lp.parts[0].input,
-        computation: lp.parts[0].computation,
-        withAccounts: true,
-        returnOptions: { multipleReturns: true, accounts: "different-period" },
-      },
-      {
-        label: lp.parts[1].label,
-        apInput: lp.parts[1].input,
-        computation: lp.parts[1].computation,
-        withAccounts: false,
-        returnOptions: { multipleReturns: true, accounts: "with-accompanying-return" },
-      },
-    ];
-  } else {
-    const computation = compute(input);
-    wholePeriod = computation;
-    specs = [
-      { label: "", apInput: input, computation, withAccounts: true, returnOptions: {} },
-    ];
-  }
-
-  const accountsHtml = buildAccounts(input, wholePeriod);
-  const accountsBase64 = toBase64(accountsHtml);
+  // Which returns, with what attached, is the filing plan's to say.
+  const plan = filingPlan(input);
+  const wholePeriod = plan.wholePeriod;
+  const accountsHtml = plan.accounts ? buildAccounts(input, wholePeriod) : undefined;
+  const accountsBase64 = accountsHtml === undefined ? undefined : toBase64(accountsHtml);
 
   const config: EnvelopeConfig = {
     messageClass: options.mode === "live" ? CLASS_LIVE : CLASS_TEST_IN_LIVE,
@@ -156,23 +121,23 @@ export async function prepare(
   };
 
   const parts: PreparedPart[] = [];
-  for (const spec of specs) {
-    const computationsHtml = buildComputations(spec.apInput, spec.computation);
-    const attachments = {
-      computationsBase64: toBase64(computationsHtml),
-      ...(spec.withAccounts ? { accountsBase64 } : {}),
+  for (const spec of plan.parts) {
+    const computationsHtml = spec.attachments === "none" ? undefined : buildComputations(spec.input, spec.computation);
+    const attachments: Attachments = {
+      ...(computationsHtml === undefined ? {} : { computationsBase64: toBase64(computationsHtml) }),
+      ...(spec.attachments === "accounts-and-computations" && accountsBase64 !== undefined ? { accountsBase64 } : {}),
     };
     const submissionXml = await buildSubmissionXml(config, (irmark) =>
-      el("Body", {}, buildIRenvelope(spec.apInput, spec.computation, attachments, irmark, spec.returnOptions)),
+      el("Body", {}, buildIRenvelope(spec.input, spec.computation, attachments, irmark, spec.options)),
     );
     const irmark = /<ct:IRmark Type="generic">([^<]+)<\/ct:IRmark>/.exec(submissionXml)![1]!;
-    const envelope = buildIRenvelope(spec.apInput, spec.computation, attachments, undefined, spec.returnOptions);
+    const envelope = buildIRenvelope(spec.input, spec.computation, attachments, undefined, spec.options);
     parts.push({
       label: spec.label,
-      periodStart: spec.apInput.company.periodStart,
-      periodEnd: spec.apInput.company.periodEnd,
+      periodStart: spec.input.company.periodStart,
+      periodEnd: spec.input.company.periodEnd,
       computation: spec.computation,
-      computationsHtml,
+      ...(computationsHtml === undefined ? {} : { computationsHtml }),
       boxes: extractBoxes(envelope),
       ct600Xml: serializeDocument({ ...envelope, attrs: { "xmlns:ct": CT_NS } }),
       submissionXml,
@@ -183,11 +148,11 @@ export async function prepare(
   const first = parts[0]!;
   return {
     findings,
-    accountsHtml,
+    ...(accountsHtml === undefined ? {} : { accountsHtml }),
     parts,
     computation: wholePeriod,
     boxes: first.boxes,
-    computationsHtml: first.computationsHtml,
+    ...(first.computationsHtml === undefined ? {} : { computationsHtml: first.computationsHtml }),
     ct600Xml: first.ct600Xml,
     submissionXml: first.submissionXml,
     irmark: first.irmark,

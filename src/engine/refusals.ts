@@ -17,6 +17,7 @@ import {
 import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financialYears.ts";
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
+import { isDormant } from "./dormant.ts";
 
 const fmt = (p: number) =>
   "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
@@ -166,7 +167,8 @@ export function validate(input: ReturnInput): Finding[] {
   if (c.directorName.trim() === "") {
     err("company.directorName", "A director's name is required for the approval statement.");
   }
-  if ((c.principalActivity ?? "").trim() === "") {
+  // No accounts are attached for a dormant company, so nothing needs the activity.
+  if ((c.principalActivity ?? "").trim() === "" && !isDormant(input)) {
     err(
       "company.principalActivity",
       "A description of the company's principal activity is required — HMRC rejects accounts without it.",

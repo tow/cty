@@ -4,10 +4,10 @@
   "modelStatus": "audited",
   "sourceStateModel": {
     "meaning": "Legal assignments in the symbolic input/computation factor model; not distinct documents",
-    "assignments": 1943728,
-    "ordinaryAssignments": 1740928,
-    "longAssignments": 202800,
-    "generatedDocumentInstances": 2146528,
+    "assignments": 1943742,
+    "ordinaryAssignments": 1740936,
+    "longAssignments": 202806,
+    "generatedDocumentInstances": 2146548,
     "countProof": {
       "ordinary": {
         "periodTopologies": 4,
@@ -20,9 +20,10 @@
         "avoidanceSchemeStates": 4,
         "repaymentBankStates": 2,
         "associatedCompanyStates": 2,
-        "structuralCases": 1740928,
+        "dormantCases": 8,
+        "structuralCases": 1740936,
         "documentsPerCase": 1,
-        "documents": 1740928
+        "documents": 1740936
       },
       "long": {
         "periodTopologies": 3,
@@ -35,29 +36,30 @@
         "avoidanceSchemeStates": 1,
         "repaymentBankStates": 2,
         "associatedCompanyStates": 2,
-        "structuralCases": 202800,
+        "dormantCases": 6,
+        "structuralCases": 202806,
         "documentsPerCase": 2,
-        "documents": 405600
+        "documents": 405612
       },
-      "structuralCases": 1943728,
-      "documents": 2146528
+      "structuralCases": 1943742,
+      "documents": 2146548
     },
     "dimensionCounts": {
       "period": {
-        "short-one-fy": 435232,
-        "short-two-fy": 435232,
-        "ordinary-one-fy": 435232,
-        "ordinary-two-fy": 435232,
-        "long-one-one-fy": 67600,
-        "long-two-one-fy": 67600,
-        "long-two-two-fy": 67600
+        "short-one-fy": 435234,
+        "short-two-fy": 435234,
+        "ordinary-one-fy": 435234,
+        "ordinary-two-fy": 435234,
+        "long-one-one-fy": 67602,
+        "long-two-one-fy": 67602,
+        "long-two-two-fy": 67602
       },
       "turnover": {
-        "zero": 517552,
+        "zero": 517566,
         "positive": 1426176
       },
       "profitPath": {
-        "nil": 27184,
+        "nil": 27198,
         "loss-unclaimed": 46848,
         "loss-unclaimed-with-other-income": 355584,
         "loss-same-period": 46848,
@@ -74,25 +76,25 @@
         "profit-brought-forward-against-trade-and-other-income": 177792
       },
       "rateBand": {
-        "none": 554416,
+        "none": 554430,
         "small": 463104,
         "marginal": 463104,
         "main": 463104
       },
       "donationRelief": {
-        "absent": 976048,
+        "absent": 976062,
         "exact": 273024,
         "partial": 694656
       },
       "donations": {
-        "absent": 976048,
+        "absent": 976062,
         "single": 801792,
         "both": 41472,
         "first": 62208,
         "second": 62208
       },
       "pool": {
-        "none": 614732,
+        "none": 614746,
         "balancing-single": 580928,
         "wda": 612864,
         "balancing-first": 33804,
@@ -101,21 +103,21 @@
         "wda-second": 33792
       },
       "aia": {
-        "absent": 923056,
+        "absent": 923070,
         "single": 868608,
         "first": 50688,
         "second": 50688,
         "both": 50688
       },
       "zeroEmissionCar": {
-        "absent": 923056,
+        "absent": 923070,
         "single": 868608,
         "first": 50688,
         "second": 50688,
         "both": 50688
       },
       "loans": {
-        "absent": 262832,
+        "absent": 262846,
         "earlier-only": 120064,
         "current-one": 120064,
         "current-many": 120064,
@@ -132,34 +134,38 @@
         "current-many-same-name": 120064
       },
       "loansBeforeEnd": {
-        "no": 1103280,
+        "no": 1103294,
         "yes": 840448
       },
       "avoidanceSchemes": {
-        "absent": 638032,
+        "absent": 638046,
         "one": 435232,
         "many": 435232,
         "maximum": 435232
       },
       "repaymentBank": {
-        "absent": 971864,
+        "absent": 971878,
         "present": 971864
       },
       "associatedCompanies": {
-        "zero": 971864,
-        "positive": 971864
+        "zero": 971871,
+        "positive": 971871
+      },
+      "trade": {
+        "trading": 1943728,
+        "dormant": 14
       }
     }
   },
   "submissionStructureModel": {
     "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
-    "individualShapes": 595642,
-    "ordinaryShapes": 581952,
-    "longShapes": 13690,
-    "longFirstShapes": 7286,
-    "longSecondShapes": 6404,
+    "individualShapes": 595650,
+    "ordinaryShapes": 581956,
+    "longShapes": 13694,
+    "longFirstShapes": 7290,
+    "longSecondShapes": 6408,
     "ordinaryLongOverlap": 0,
-    "longPartOverlap": 0,
+    "longPartOverlap": 4,
     "exhaustiveCoverageTarget": "100%",
     "observer": {
       "retains": [
@@ -182,12 +188,12 @@
   },
   "packageStructureDiagnostic": {
     "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
-    "shapes": 745990,
+    "shapes": 746000,
     "largestSourceAssignmentEquivalenceClass": 18
   },
   "mappedBoxOnlyDiagnostic": {
     "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
-    "shapes": 590900
+    "shapes": 595646
   },
   "valuedLayer": {
     "penceProfiles": [
@@ -199,9 +205,9 @@
       99
     ],
     "exhaustiveOverValues": false,
-    "submissionShapeProfileWitnesses": 3573852,
-    "sourceAssignmentProfileInputs": 11662368,
-    "sourceAssignmentProfileDocumentInstances": 12879168
+    "submissionShapeProfileWitnesses": 3573900,
+    "sourceAssignmentProfileInputs": 11662452,
+    "sourceAssignmentProfileDocumentInstances": 12879288
   },
   "rowMultiplicityEquivalences": {
     "ct600a": {

@@ -52,9 +52,9 @@ function poundsPence(pence: number): string {
 }
 
 export interface Attachments {
-  /** Base64-encoded iXBRL computations document */
-  computationsBase64: string;
-  /** Base64-encoded iXBRL accounts document; absent on a second return */
+  /** Base64-encoded iXBRL computations document; absent on a dormant return */
+  computationsBase64?: string;
+  /** Base64-encoded iXBRL accounts document; absent on a second return and on a dormant return */
   accountsBase64?: string;
 }
 
@@ -71,8 +71,11 @@ export interface ReturnOptions {
    * with-accompanying-return: no accounts here — they're attached to the
    * accompanying return for the same period of account (HMRC's own reason
    * code for the second of two returns).
+   * dormant: no accounts, with HMRC's "Company dormant" reason (D15).
    */
-  accounts?: "this-period" | "different-period" | "with-accompanying-return";
+  accounts?: "this-period" | "different-period" | "with-accompanying-return" | "dormant";
+  /** this-period: computations attached; dormant: none, with HMRC's reason. */
+  computations?: "this-period" | "dormant";
 }
 
 export function buildIRheader(input: ReturnInput, irmark?: string): XmlElement {
@@ -94,6 +97,7 @@ export function buildCT600(
 ): XmlElement {
   const c = input.company;
   const accountsMode = options.accounts ?? "this-period";
+  const computationsMode = options.computations ?? "this-period";
   const anyMarginalRelief = comp.totalMarginalRelief > 0;
   const smallProfitsRateApplies = comp.fyParts.some(
     (f) => f.rateApplied > 0 && f.rateApplied < 0.25,
@@ -150,8 +154,15 @@ export function buildCT600(
         accountsMode === "with-accompanying-return"
           ? ct("NoAccountsReason", {}, "PoA differs from AP-a/cs with sep rtn")
           : undefined,
+        accountsMode === "dormant" ? ct("NoAccountsReason", {}, "Company dormant") : undefined,
       ),
-      ct("Computations", {}, ct("ThisPeriodComputations", {}, "yes")),
+      ct(
+        "Computations",
+        {},
+        computationsMode === "dormant"
+          ? ct("NoComputationsReason", {}, "Company dormant")
+          : ct("ThisPeriodComputations", {}, "yes"),
+      ),
       filesCT600A || filesCT600J
         ? ct(
             "SupplementaryPages",
@@ -349,34 +360,39 @@ export function buildCT600(
     ),
     filesCT600A ? buildCT600A(input, comp) : undefined,
     filesCT600J ? buildCT600J(input) : undefined,
-    ct(
-      "AttachedFiles",
-      {},
-      ct(
-        "XBRLsubmission",
-        {},
-        ct(
-          "Computation",
+    // A dormant return attaches nothing: the reasons above stand in for both.
+    attachments.computationsBase64 !== undefined || attachments.accountsBase64 !== undefined
+      ? ct(
+          "AttachedFiles",
           {},
           ct(
-            "Instance",
+            "XBRLsubmission",
             {},
-            ct("EncodedInlineXBRLDocument", {}, attachments.computationsBase64),
+            attachments.computationsBase64 !== undefined
+              ? ct(
+                  "Computation",
+                  {},
+                  ct(
+                    "Instance",
+                    {},
+                    ct("EncodedInlineXBRLDocument", {}, attachments.computationsBase64),
+                  ),
+                )
+              : undefined,
+            attachments.accountsBase64 !== undefined
+              ? ct(
+                  "Accounts",
+                  {},
+                  ct(
+                    "Instance",
+                    {},
+                    ct("EncodedInlineXBRLDocument", {}, attachments.accountsBase64),
+                  ),
+                )
+              : undefined,
           ),
-        ),
-        attachments.accountsBase64 !== undefined
-          ? ct(
-              "Accounts",
-              {},
-              ct(
-                "Instance",
-                {},
-                ct("EncodedInlineXBRLDocument", {}, attachments.accountsBase64),
-              ),
-            )
-          : undefined,
-      ),
-    ),
+        )
+      : undefined,
   );
 }
 

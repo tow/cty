@@ -51,7 +51,7 @@ quietly decay.
   external oracle. Gate: deleting a fix makes the suite fail.
 - 2.3 **Deterministic PR corpus.** Replace the rotating-seed 2,000-case step
   with a fixed structure subset plus every regression, reporting its exact
-  `tested / 595,642`; rerunning a commit runs byte-identical inputs.
+  `tested / 595,650`; rerunning a commit runs byte-identical inputs.
 - 2.4 **Exploration moves to nightly/manual.** Walk structures in a seeded
   permutation without replacement, vary values within each, bounded by a
   time budget; upload a failure bundle (case, metadata, coverage, oracle
@@ -61,7 +61,7 @@ quietly decay.
   `schematron-batch.py`, difference `svrl:fired-rule` contexts against the
   620 rule contexts, and commit the reviewed list of contexts unreachable
   within scope. Today: 60 of 620 fired by a 150-case run, unmeasured since.
-- 2.6 **Valued layer over structures.** The 3,573,852 six-profile witnesses
+- 2.6 **Valued layer over structures.** The 3,573,900 six-profile witnesses
   as a reported, non-exhaustive layer; named money/date boundaries (s455
   window, AIA and donation caps, apportionment at a pound, exact donation
   exhaustion) as explicit obligations.
@@ -85,6 +85,19 @@ quietly decay.
 - 2.9 **Question copy review.** Every contract now names its fact; add the
   label and help text to the contract so the ledger prints them, and review
   the wording once against the D14 standard.
+
+- 2.10 **Multiply only the coupled factors.** The filing universe multiplies
+  every declared CT600 factor through every other, whether or not any HMRC
+  rule couples them. Repayment bank details (×2) interact only with a
+  carry-back claim; associated companies (×2) only with the rate thresholds;
+  CT600J rows (×4) only with boxes 65/140 and their own rows. Add the
+  intermediate class between "multiplied factor" and "composition
+  equivalence": a factor that changes the CT600 but is coupled to at most
+  one named factor, tested once per position alongside a representative of
+  each coupled state. The denominator falls from ~595k to roughly 40k with
+  no interaction lost, and the methodology gains the argument for why each
+  factor is where it is. A recount and a report diff, with the coupling
+  claims recorded per factor.
 
 ## 3. Companies House — the package route
 
@@ -152,16 +165,6 @@ Not scheduled; recorded so they are not forgotten.
 - **The paid tier** (D1/D4): mechanism, price and support boundary all open.
 - **Non-charitable guarantee companies' distributions**: CTY does not assume
   what the articles permit; a positive distribution warns.
-- **Dormant companies** (raised 2026-09-14): refused by the situations list,
-  but the refusal guards a model assumption — every return has a trade — not
-  a tax limit. A company HMRC accepts as dormant gets no notice to deliver and
-  files nothing; one that is served a notice files a nil CT600 with a
-  balance-sheet-only accounts document tagged dormant. Dormant for
-  Corporation Tax means no income at all (bank interest ends it), not the
-  register's status. The shape if built: one confirmation that zeros the
-  profit and loss and the computation and hides the trading questions, and a
-  tenth qualification document for the dormant accounts through the same
-  oracle as the other nine.
 
 ## 7. Standing maintenance
 

@@ -25,7 +25,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    technical pack's business rules into `src/govtalk/rejection-map.json`,
    resolve to the field or box each concerns (`src/govtalk/rejections.test.ts`).
    Schematron itself runs in CI (rung 6), not in the app.
-6. **The filing document corpus.** The 595,642 CT600 submission structures
+6. **The filing document corpus.** The 595,650 CT600 submission structures
    through XSD, independent IRmark and Schematron (below).
 7. **TPVS.** Eleven feature fixtures accepted by HMRC's test service on
    2026-09-13 (`scripts/gen-tpvs-fixture.ts`).
@@ -57,9 +57,9 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 595,642 distinct IRenvelope shapes, from 1,943,728 source-state assignments | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~20 min, only when the filing model changes); certificate: `npm run filing:certificate` (a second) |
+| CT600 submission structures | 595,650 distinct IRenvelope shapes, from 1,943,742 source-state assignments | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~20 min, only when the filing model changes); certificate: `npm run filing:certificate` (a second) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
-| Eligibility questions | 16 contracts (five of them confirmations covering 23 signposted exclusions), four rules, a 1,536-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
+| Eligibility questions | 17 contracts (five of them confirmations covering 22 signposted exclusions), four rules, a 1,920-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
 They stay apart because multiplying them adds workload without adding a
 distinct outcome, and each non-multiplication is proved rather than assumed:
@@ -72,9 +72,9 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
   attachment.** Both are *attachment-composition equivalences*: the iXBRL
   universe covers each state, and a composition test proves the computation
   and CT600 are byte-identical across them. If either ever touches a CT600
-  field, it becomes a CT600 factor and the 595,642 must be recounted.
+  field, it becomes a CT600 factor and the 595,650 must be recounted.
 - **Value and structure are separate claims.** Six pence profiles over the
-  structures give 3,573,852 valued witnesses — broad deterministic boundary
+  structures give 3,573,900 valued witnesses — broad deterministic boundary
   coverage, never an exhaustive value universe.
 
 ### CT600 submission structures — the filing corpus
@@ -84,11 +84,12 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
 capital-allowance outcome and timing, CT600A state, CT600J cardinality,
 repayment bank, associated companies) with legality constraints; an
 independent product/sum proof (`filingUniverseCountProof()`) reproduces the
-1,943,728 without calling the enumerator. Every assignment is materialised,
+1,943,742 without calling the enumerator. Every assignment is materialised,
 the real IRenvelope built, normalised (element tree, cardinality, sign classes,
 yes/no, rate branches; not values, dates, text or attribute values) and
-deduplicated to 595,642 structures: 581,952 ordinary, 7,286 long first returns,
-6,404 long second returns.
+deduplicated to 595,650 structures: 581,956 ordinary, 7,290 long first returns,
+6,408 long second returns, 4 of them shared between the two long sets (the
+dormant pairs, D15).
 
 A separate **audit certificate of 32 obligations** (`filing-audit-certificate.json`)
 — 14 accepted-structure, 15 accepted-value, 3 filing-model refusals — maps
@@ -112,9 +113,11 @@ What runs where:
 - `npm run filing:oracles:local`: the release gate. Builds the canonical
   manifest (one deterministic representative per structure), runs 64
   resumable batches through XSD, independent IRmark and Schematron, accepts
-  only `595642/595642`. `src/testing/filing-universe-validation.json` records
+  only `595650/595650`. `src/testing/filing-universe-validation.json` records
   the last complete pass — `595642/595642` at `08d5599`, completed
-  2026-09-14; it is rewritten only by a complete passing run.
+  2026-09-14, before the eight dormant structures (D15) were added; those
+  eight are covered by the XSD and Schematron unit oracles until the next
+  complete run. It is rewritten only by a complete passing run.
 - CI (`ci.yml`, every push): the vitest suite excluding iXBRL, then a
   2,000-case randomised corpus with a rotating seed through XSD, IRmark and
   Schematron. The rotating run explores; it is not a regression suite and its
@@ -228,9 +231,9 @@ the outcome; today one prompt before the first figure.
 
 **What the grid proves, exactly.** The grid is eight factors — identity
 (register, answered, unavailable, refused entity), legal form, CIC status,
-period length, property, loans, result shape (four), and which figures reveal
-the equipment confirmation (three) — over one baseline company: 1,536
-contexts. Rules 2–3 are exhaustive over the grid, and the grid
+period length, property, loans, result shape (five, including nothing
+entered), and which figures reveal the equipment confirmation (three) — over
+one baseline company: 1,920 contexts. Rules 2–3 are exhaustive over the grid, and the grid
 varies every path the eligibility validator reads alongside an answer (a test
 asserts this against the locality report). So on the validator side the claim
 is complete over declared dependencies. On the *documents* side — an answer

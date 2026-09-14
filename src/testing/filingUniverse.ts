@@ -15,7 +15,8 @@ import type { ReturnInput } from "../model/types.ts";
 import { compute, type Computation } from "../engine/compute.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { validate } from "../engine/refusals.ts";
-import { buildIRenvelope } from "../docs/ct600.ts";
+import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
+import { filingPlan, type AttachmentSet } from "../docs/filingPlan.ts";
 import { extractBoxes } from "../docs/boxes.ts";
 import type { XmlElement } from "../xml/builder.ts";
 import { answeredSupportedScope } from "./eligibility.ts";
@@ -93,6 +94,13 @@ export const AVOIDANCE_SCHEME_STATES = ["absent", "one", "many", "maximum"] as c
 export type AvoidanceSchemeState = (typeof AVOIDANCE_SCHEME_STATES)[number];
 
 export type AssociatedState = "zero" | "positive";
+/**
+ * Dormant (D15) is a CT600 factor: the return declares HMRC's "Company
+ * dormant" reason for both attachments and carries no AttachedFiles. It is
+ * legal only on the nil, zero-turnover, no-claims, no-loans structure.
+ */
+export const TRADE_STATES = ["trading", "dormant"] as const;
+export type TradeState = (typeof TRADE_STATES)[number];
 export type LoansBeforeEndState = "no" | "yes";
 export type TurnoverState = "zero" | "positive";
 export type RepaymentBankState = "absent" | "present";
@@ -112,6 +120,7 @@ export interface FilingStructuralSignature {
   avoidanceSchemes: AvoidanceSchemeState;
   repaymentBank: RepaymentBankState;
   associatedCompanies: AssociatedState;
+  trade: TradeState;
 }
 
 export const PENCE_PROFILES = [0, 1, 49, 50, 51, 99] as const;
@@ -237,6 +246,7 @@ export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "accounts.cic-status-and-form-cross", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification corpus and Arelle" },
   { id: "cic.dividend-cap", layer: "accepted-value", disposition: "covered", witness: "refusals.test.ts: capped and exempt dividends" },
   { id: "companies-house.cic-subtype-and-filing-route", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
+  { id: "dormant.no-attachments-with-reasons", layer: "accepted-structure", disposition: "covered", witness: "trade factor; ct600.test.ts, envelope.test.ts and prepare.dormant.test.ts" },
   // The scope refusal and completeness classes are the validator's inventory
   // (scopeRefusalClasses.ts, set-equal to eligibility.test.ts' witnesses) and
   // deliberately not listed here: they change with the question surface, not
@@ -339,6 +349,17 @@ export function isLegalStructuralSignature(s: FilingStructuralSignature): boolea
     return false;
   }
   if (s.loans === "absent" && s.loansBeforeEnd !== "no") return false;
+  if (s.trade === "dormant") {
+    // Nothing to report: no turnover, result, relief, pool, loan, scheme or
+    // repayment. Associated companies remain a company fact.
+    if (
+      s.turnover !== "zero" || s.profitPath !== "nil" || s.rateBand !== "none"
+      || s.donationRelief !== "absent" || s.donations !== "absent"
+      || s.pool !== "none" || s.aia !== "absent" || s.zeroEmissionCar !== "absent"
+      || s.loans !== "absent" || s.loansBeforeEnd !== "no"
+      || s.avoidanceSchemes !== "absent" || s.repaymentBank !== "absent"
+    ) return false;
+  }
   if (s.turnover === "zero") {
     const lossPath = s.profitPath.startsWith("loss-");
     // A nil trading result with no turnover is reachable only when capital
@@ -369,6 +390,8 @@ export function structuralCaseId(s: FilingStructuralSignature): string {
     `ct600j-${s.avoidanceSchemes}`,
     `repayment-bank-${s.repaymentBank}`,
     `assoc-${s.associatedCompanies}`,
+    // Trading is the historical default; only the dormant state names itself.
+    ...(s.trade === "dormant" ? ["dormant"] : []),
   ].join("__");
 }
 
@@ -388,24 +411,27 @@ export function* iterateFilingStructuralUniverse(): Generator<FilingStructuralCa
                         for (const avoidanceSchemes of AVOIDANCE_SCHEME_STATES) {
                           for (const repaymentBank of ["absent", "present"] as const) {
                             for (const associatedCompanies of ["zero", "positive"] as const) {
-                              const signature: FilingStructuralSignature = {
-                                period,
-                                turnover,
-                                profitPath,
-                                rateBand,
-                                donationRelief,
-                                donations,
-                                pool,
-                                aia,
-                                zeroEmissionCar,
-                                loans,
-                                loansBeforeEnd,
-                                avoidanceSchemes,
-                                repaymentBank,
-                                associatedCompanies,
-                              };
-                              if (isLegalStructuralSignature(signature)) {
-                                yield { id: structuralCaseId(signature), signature };
+                              for (const trade of TRADE_STATES) {
+                                const signature: FilingStructuralSignature = {
+                                  period,
+                                  turnover,
+                                  profitPath,
+                                  rateBand,
+                                  donationRelief,
+                                  donations,
+                                  pool,
+                                  aia,
+                                  zeroEmissionCar,
+                                  loans,
+                                  loansBeforeEnd,
+                                  avoidanceSchemes,
+                                  repaymentBank,
+                                  associatedCompanies,
+                                  trade,
+                                };
+                                if (isLegalStructuralSignature(signature)) {
+                                  yield { id: structuralCaseId(signature), signature };
+                                }
                               }
                             }
                           }
@@ -518,6 +544,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
       directorName: "Jane Doe",
       averageEmployees: 1,
       principalActivity: "Software development",
+      ...(s.trade === "dormant" ? { dormant: true as const } : {}),
     },
     income: { turnover: 0, otherIncome: 0 },
     expenses: {
@@ -834,25 +861,21 @@ function normalizedSubmissionTree(element: XmlElement): unknown[] {
   ];
 }
 
-function computationParts(input: ReturnInput): { input: ReturnInput; computation: Computation; accounts: boolean }[] {
-  if (!isLongPeriod(input)) return [{ input, computation: compute(input), accounts: true }];
-  const result = computeLongPeriod(input);
-  return result.parts.map((part, index) => ({ input: part.input, computation: part.computation, accounts: index === 0 }));
+/** Placeholder documents: the observer records topology, never document bytes. */
+function placeholderAttachments(set: AttachmentSet): Attachments {
+  return set === "none" ? {} : set === "computations" ? { computationsBase64: "eA==" } : { computationsBase64: "eA==", accountsBase64: "eA==" };
 }
 
 export function observeFiling(input: ReturnInput): FilingObservation {
-  const attachments = { computationsBase64: "eA==", accountsBase64: "eA==" };
   const long = isLongPeriod(input);
   const submissions: ObservedSubmissionStructure[] = [];
-  const parts = computationParts(input).map((part, index) => {
+  const parts = filingPlan(input).parts.map((part, index) => {
     const envelope = buildIRenvelope(
       part.input,
       part.computation,
-      part.accounts ? attachments : { computationsBase64: attachments.computationsBase64 },
+      placeholderAttachments(part.attachments),
       undefined,
-      long
-        ? { multipleReturns: true, accounts: part.accounts ? "different-period" : "with-accompanying-return" }
-        : {},
+      part.options,
     );
     const boxes = extractBoxes(envelope);
     const observedPart = {
@@ -951,6 +974,8 @@ export interface FilingUniverseCountProof {
     avoidanceSchemeStates: number;
     repaymentBankStates: 2;
     associatedCompanyStates: number;
+    /** The dormant nil return (D15): one per period topology and associated-company state. */
+    dormantCases: number;
     structuralCases: number;
     documentsPerCase: 1;
     documents: number;
@@ -966,6 +991,7 @@ export interface FilingUniverseCountProof {
     avoidanceSchemeStates: number;
     repaymentBankStates: 2;
     associatedCompanyStates: number;
+    dormantCases: number;
     structuralCases: number;
     documentsPerCase: 2;
     documents: number;
@@ -1008,16 +1034,21 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
     avoidanceSchemeStates: AVOIDANCE_SCHEME_STATES.length,
     repaymentBankStates: 2 as const,
     associatedCompanyStates: 2,
+    dormantCases: 0,
     structuralCases: 0,
     documentsPerCase: 1 as const,
     documents: 0,
   };
+  // Dormant fixes every other factor to its empty state, leaving the period
+  // topology and the associated-company count.
+  ordinary.dormantCases = ordinary.periodTopologies * ordinary.associatedCompanyStates;
   ordinary.structuralCases = ordinary.periodTopologies
     * ordinary.calculationCapitalTurnoverStates
     * ordinary.loanStates
     * ordinary.avoidanceSchemeStates
     * ordinary.repaymentBankStates
-    * ordinary.associatedCompanyStates;
+    * ordinary.associatedCompanyStates
+    + ordinary.dormantCases;
   ordinary.documents = ordinary.structuralCases * ordinary.documentsPerCase;
 
   // Long calculation states:
@@ -1048,16 +1079,19 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
     avoidanceSchemeStates: 1,
     repaymentBankStates: 2 as const,
     associatedCompanyStates: 2,
+    dormantCases: 0,
     structuralCases: 0,
     documentsPerCase: 2 as const,
     documents: 0,
   };
+  long.dormantCases = long.periodTopologies * long.associatedCompanyStates;
   long.structuralCases = long.periodTopologies
     * long.calculationCapitalTurnoverStates
     * long.loanStates
     * long.avoidanceSchemeStates
     * long.repaymentBankStates
-    * long.associatedCompanyStates;
+    * long.associatedCompanyStates
+    + long.dormantCases;
   long.documents = long.structuralCases * long.documentsPerCase;
 
   return {
@@ -1073,7 +1107,7 @@ export function filingUniverseReport(
 ): FilingUniverseReport {
   const dimensions: (keyof FilingStructuralSignature)[] = [
     "period", "turnover", "profitPath", "rateBand", "donationRelief", "donations", "pool", "aia",
-    "zeroEmissionCar", "loans", "loansBeforeEnd", "avoidanceSchemes", "repaymentBank", "associatedCompanies",
+    "zeroEmissionCar", "loans", "loansBeforeEnd", "avoidanceSchemes", "repaymentBank", "associatedCompanies", "trade",
   ];
   const counts: Record<string, Record<string, number>> = {};
   for (const dimension of dimensions) counts[dimension] = {};

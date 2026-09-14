@@ -109,6 +109,26 @@ describe("CT600 XML", () => {
     ]).toString()).toBe("");
   });
 
+  it("files a dormant company's return alone, with HMRC's reason for both attachments (D15)", () => {
+    const input = sampleInput();
+    input.company.dormant = true;
+    input.income.turnover = 0;
+    input.expenses.generalAdmin.total = 0;
+    const envelope = buildIRenvelope(input, compute(input), {}, "x".repeat(28), { accounts: "dormant", computations: "dormant" });
+    const xml = serializeDocument({ ...envelope, attrs: { "xmlns:ct": "http://www.govtalk.gov.uk/taxation/CT/5" } });
+    expect(xml).toContain("<ct:NoAccountsReason>Company dormant</ct:NoAccountsReason>");
+    expect(xml).toContain("<ct:NoComputationsReason>Company dormant</ct:NoComputationsReason>");
+    expect(xml).not.toContain("AttachedFiles");
+    expect(xml).not.toContain("ThisPeriodAccounts");
+    const byBox = Object.fromEntries(extractBoxes(envelope).map((box) => [box.box, box.value]));
+    expect(byBox["90A"]).toBe("Company dormant");
+    expect(byBox["90B"]).toBe("Company dormant");
+    const dir = mkdtempSync(join(tmpdir(), "ct600-dormant-"));
+    const file = join(dir, "irenvelope.xml");
+    writeFileSync(file, xml);
+    expect(execFileSync("xmllint", ["--noout", "--schema", "vendor/hmrc/CT-2014-v1-994.xsd", file]).toString()).toBe("");
+  });
+
   it("escapes hostile company names", () => {
     const input = sampleInput();
     const xml = serializeDocument(buildIRenvelope(input, compute(input), ATTACHMENTS));

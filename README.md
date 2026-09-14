@@ -70,6 +70,10 @@ inspect, keep, and own.
   submission.** CTY lays out the figures for WebFiling; CICs are instead sent
   to the CIC accounts/package route with the separate CIC34 reminder. This
   delivery limit does not block an otherwise supported HMRC return.
+- **A dormant company files its nil return the same way.** Leave every
+  figure at zero, confirm at review that the company did not trade and had no
+  income, and CTY files the CT600 alone with HMRC's "Company dormant" reason
+  in place of accounts and computations.
 - **Everything worth keeping stays on your machine**: your inputs and
   computed figures (including the carried-forward balances next year's
   return will need), the byte-exact submission, and HMRC's response.
@@ -125,7 +129,8 @@ single trade, 12-month accounting period (a
 long first period is handled as the two returns HMRC expects), plus loans
 to participators, loss carry-back, qualifying donations, and CATO's
 incidental-property case (gross UK property income up to £5,200, expenses no
-greater than the income, alongside the trade). That is what CATO covered for
+greater than the income, alongside the trade), and the dormant company's nil
+return. That is what CATO covered for
 a company of this size — CTY is CATO for micro-entities, not everything CATO
 did: a company needing FRS 102 small-company accounts, charity accounts, or a
 property business beyond that narrow line needs different software. If
@@ -153,7 +158,7 @@ as the registration number is typed, and stored with that provenance; only
 when the register cannot be reached is it asked. Everything the register
 cannot know, CTY states rather than asks: *CTY can't prepare the return if
 any of these apply* — a short list of plain situations (a charity, a
-members' club, audited accounts, part of a group, dormant, an R&D claim…) —
+members' club, audited accounts, part of a group, an R&D claim…) —
 and one confirmation that none does. The same shape sits beside the property
 and equipment figures, only once there is something to confirm, and at the
 point of filing for the first-return confirmation. CTY never asks which

@@ -103,6 +103,13 @@ export interface CompanyInput {
    * tags (bus:DescriptionPrincipalActivities) reject accounts without it.
    */
   principalActivity: string;
+  /**
+   * The company was dormant for Corporation Tax: no trade and no income of
+   * any kind in the period (D15). Confirmed at review once every figure is
+   * zero; the return then carries HMRC's "Company dormant" reason and no
+   * accounts or computation are attached. Absent means the company traded.
+   */
+  dormant?: true;
 }
 
 /**

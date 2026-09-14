@@ -117,6 +117,22 @@ describe("filing structural universe", () => {
     expect(buildAccounts(ordinary, compute(ordinary))).not.toContain("CommunityInterestCompanyCIC");
   });
 
+  it("materializes the dormant nil return with nothing attached (D15)", () => {
+    const dormant = universe.filter(({ signature }) => signature.trade === "dormant");
+    expect(dormant).toHaveLength(filingUniverseCountProof().ordinary.dormantCases + filingUniverseCountProof().long.dormantCases);
+    for (const record of dormant) {
+      const observation = observeFiling(materializeFilingCase(record));
+      for (const submission of observation.submissions) {
+        expect(submission.submissionStructureKey).toContain("NoAccountsReason");
+        expect(submission.submissionStructureKey).toContain("NoComputationsReason");
+        expect(submission.submissionStructureKey).not.toContain("AttachedFiles");
+      }
+    }
+    // Trading is the historical default: existing case ids are unchanged.
+    expect(universe.filter(({ signature }) => signature.trade === "trading").some(({ id }) => id.endsWith("__dormant"))).toBe(false);
+    expect(dormant.every(({ id }) => id.endsWith("__dormant"))).toBe(true);
+  });
+
   it("materializes every declared period topology", () => {
     const expected = new Map([
       ["short-one-fy", [1]],

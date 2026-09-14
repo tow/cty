@@ -17,6 +17,7 @@ Deliberately narrow — what CATO covered for a micro-entity, and what keeps the
 **In scope:**
 - UK-registered private companies limited by shares or guarantee, including CICs, that qualify for and choose the micro-entity regime and report under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
 - A single trade and a 12-month accounting period; a long first period of account is handled as the two returns HMRC expects
+- A dormant company — no trade and no income of any kind (D15): the CT600 alone, with HMRC's "Company dormant" reason in place of accounts and computations, confirmed at review once nothing is entered
 - Core CT600 (version 3) boxes: trading profits, capital allowances (AIA, main-pool WDA, the zero-emission-car first-year allowance and main-pool cars), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
 - **The CATO-parity cases** (D3, D5, D8): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), qualifying charitable and grassroots sport donations, gross UK property income up to £5,200 with expenses no greater than income alongside the trade, and CT600J disclosure of 1–10 eight-digit Scheme Reference Numbers (SRNs) or Promoter Reference Numbers (PRNs)
 - iXBRL micro-entity accounts (the full members' set: P&L, balance sheet, minimal notes) and iXBRL computations
@@ -25,7 +26,7 @@ Deliberately narrow — what CATO covered for a micro-entity, and what keeps the
 
 **Refused, with a named message:**
 - Unsupported legal forms and specially taxed bodies: charities/SORP, CASCs, members' clubs with mutual income, mutual concerns, investment companies, commercial-property management companies, insurers, credit unions and other specialist regimes
-- FRS 102, audited, group/consolidated, dormant and other accounts paths; groups, associated companies beyond a simple count, R&D claims, chargeable gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
+- FRS 102, audited, group/consolidated and other accounts paths; groups, associated companies beyond a simple count, R&D claims, chargeable gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
 - **Property income beyond CATO's own line** (D5): a company whose only activity is letting, property losses, overseas property, non-resident landlords, and interest on property borrowing. The in-scope case is the one built; the larger landlord-company build was costed and not chosen (`design/property-income.md`)
 - Loans to participators in a long (>12 month) period of account — the loans would need allocating between the two returns
 - A loss carry-back claim in a long period — the single whole-period claim cannot express the per-return allocation

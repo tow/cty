@@ -1,12 +1,12 @@
 {
-  "obligations": 32,
+  "obligations": 33,
   "byLayer": {
-    "accepted-structure": 14,
+    "accepted-structure": 15,
     "accepted-value": 15,
     "refusal": 3
   },
   "byDisposition": {
-    "covered": 29,
+    "covered": 30,
     "valid-v1-product-refusal": 0,
     "invalid-input-refusal": 3
   },
@@ -203,6 +203,12 @@
       "layer": "accepted-value",
       "disposition": "covered",
       "witness": "lookup.test.ts and webfiling.test.ts"
+    },
+    {
+      "id": "dormant.no-attachments-with-reasons",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "trade factor; ct600.test.ts, envelope.test.ts and prepare.dormant.test.ts"
     }
   ]
 }

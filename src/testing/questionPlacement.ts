@@ -1,4 +1,5 @@
 import { predicatePaths, type QuestionContract } from "./questionChecks.ts";
+import { DORMANT_FIGURE_PATHS } from "../engine/dormant.ts";
 
 /**
  * The question cost model (decisions.md D14). Every scope fact CTY must
@@ -25,8 +26,12 @@ export interface ScopeFact {
   /** Refusal classes this fact protects (scopeRefusalClasses.ts). */
   refuses: string[];
   derivable?: Derivation;
-  /** Figures whose non-zero value makes the subject exist, and the share of owners who enter one. */
-  revealedBy?: { figures: string[]; share: number };
+  /**
+   * Figures whose non-zero value makes the subject exist, and the share of
+   * owners who enter one. `absent`: the subject exists when every listed
+   * figure is zero instead (a dormant company is the absence of figures).
+   */
+  revealedBy?: { figures: readonly string[]; share: number; absent?: true };
   /** Share of in-scope owners for whom the plain wording needs looking up: 0 none, 1 some, 2 most. */
   jargon: 0 | 1 | 2;
   /** Share of *users* who would truthfully answer yes. */
@@ -37,7 +42,7 @@ export interface ScopeFact {
 
 export type Placement =
   | { kind: "derive"; from: Derivation }
-  | { kind: "conditional"; on: string[] }
+  | { kind: "conditional"; on: readonly string[] }
   | { kind: "list"; line: string }
   | { kind: "upfront" };
 
@@ -95,7 +100,10 @@ export function candidates(fact: ScopeFact): Placement[] {
   const options: Placement[] = [];
   if (fact.derivable) options.push({ kind: "derive", from: fact.derivable });
   if (fact.revealedBy) options.push({ kind: "conditional", on: fact.revealedBy.figures });
-  options.push({ kind: "list", line: fact.situation }, { kind: "upfront" });
+  // A list line only ever says "no": a fact whose "yes" continues (a path,
+  // not a refusal) cannot be a line on a "CTY can't prepare…" list.
+  if (fact.refuses.length > 0) options.push({ kind: "list", line: fact.situation });
+  options.push({ kind: "upfront" });
   return options;
 }
 
@@ -160,7 +168,9 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "mutualIncome", refuses: ["scope.tax.mutual-trading"], jargon: 1, prevalence: 0.005, situation: "It is a members' club living on its members' subscriptions, bar or catering" },
   { id: "audited", refuses: ["scope.accounts.audited"], jargon: 0, prevalence: 0.005, situation: "Its accounts are audited" },
   { id: "group", refuses: ["scope.group"], jargon: 0, prevalence: 0.02, situation: "It is a parent or subsidiary of another company" },
-  { id: "dormant", refuses: ["scope.dormant"], jargon: 0, prevalence: 0.03, situation: "It was dormant — it did not trade" },
+  // A path, not a refusal (D15): the dormant company files a nil return. Its
+  // subject is the absence of every figure, so it is asked only then.
+  { id: "dormant", refuses: [], revealedBy: { figures: DORMANT_FIGURE_PATHS, share: 0.03, absent: true }, jargon: 0, prevalence: 0.03, situation: "It was dormant — it did not trade" },
   { id: "frs102", refuses: ["scope.accounts.frs-102"], jargon: 1, prevalence: 0.03, situation: "An accountant prepares fuller (FRS 102) accounts for it" },
   { id: "propertyOnly", refuses: ["scope.property.sole-activity"], derivable: { source: "figures", refusal: "scope.property.sole-activity" }, jargon: 0, prevalence: 0.05, situation: "Its only business is letting property" },
   { id: "financialCompany", refuses: ["scope.activity.financial-or-specialist"], jargon: 1, prevalence: 0.005, situation: "It is an investment, insurance or other financial company" },
@@ -198,7 +208,7 @@ export const FACT_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   mutualIncome: ["eligibility.confirmedNoSituations"],
   audited: ["eligibility.confirmedNoSituations"],
   group: ["eligibility.confirmedNoSituations"],
-  dormant: ["eligibility.confirmedNoSituations"],
+  dormant: ["company.dormant"],
   frs102: ["eligibility.confirmedNoSituations"],
   propertyOnly: [],
   financialCompany: ["eligibility.confirmedNoSituations"],

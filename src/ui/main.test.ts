@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from "vitest";
+import type { ReturnInput } from "../model/types.ts";
 
 /**
  * Inline-validation behaviour (the "errors not appearing" regression):
@@ -414,4 +415,32 @@ describe("every finding has a home", () => {
     }
     expect(homeless.sort()).toEqual([]);
   }, 300_000);
+});
+
+/** Dormant (D15): the confirmation is on the review step only while nothing is entered. */
+describe("the dormant confirmation", () => {
+  it("appears at review once every figure is zero and stores true", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const api = (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput } }).__ctyTest!;
+    const trading = supportedReturnInput();
+    expect(api.load(JSON.stringify({ input: trading }))).toBe(true);
+    api.showStep(5);
+    expect(document.querySelector('[data-field-control="company.dormant"]')).toBeNull();
+
+    const empty = supportedReturnInput();
+    empty.income.turnover = 0;
+    empty.expenses.generalAdmin.total = 0;
+    expect(api.load(JSON.stringify({ input: empty }))).toBe(true);
+    api.showStep(5);
+    const box = document.querySelector<HTMLInputElement>('[data-field-control="company.dormant"]')!;
+    expect(box).not.toBeNull();
+    box.checked = true;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(api.state().company.dormant).toBe(true);
+
+    // A figure entered afterwards: the question leaves the screen and the stored tick is inert.
+    api.state().income.otherIncome = 1_00;
+    api.showStep(5);
+    expect(document.querySelector('[data-field-control="company.dormant"]')).toBeNull();
+  });
 });

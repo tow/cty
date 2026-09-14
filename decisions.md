@@ -827,6 +827,77 @@ filed; the overview page CTY reads does not).
 
 ---
 
+## D15 (2026-09-14) — A dormant company files its nil return; dormancy is confirmed once nothing is entered
+
+**Decision.** A company that was dormant for Corporation Tax — no trade and
+no income of any kind in the period — is in scope. It files the CT600 alone:
+HMRC's own reason code "Company dormant" stands in for both the accounts and
+the computation (CT600 boxes 90A and 90B, schema enumerations, business rules
+N025/N028a), and no `AttachedFiles` element is sent. A long first period of a
+dormant company files as two such returns. Companies House still needs
+accounts; the co-pilot names the dormant-accounts route (dormant company
+accounts where the company has never traded, micro-entity accounts otherwise).
+
+**Why it was refused before, and why that was wrong.** The situations list
+carried "It was dormant — it did not trade". The reason on record was thin:
+the engine and the accounts emitter assume a trade, and dormant-company
+accounts were a document CTY had not built. Neither is a tax limit. HMRC does
+not want accounts or a computation from a dormant company at all, so the
+missing document was never needed; the engine computes zero from zero
+already. The refusal protected a model assumption ("every return has a
+trade"), and the plan's list of open decisions said so.
+
+**What "dormant" means here.** Dormant for Corporation Tax, not the register's
+status: the company must have had no income whatsoever (bank interest ends
+dormancy) and no trade. Most such companies never reach CTY — once HMRC
+accepts the company is dormant it stops issuing notices to deliver — so this
+serves the company that is served a notice anyway (it traded earlier, or HMRC
+was not told).
+
+**How it is asked (the cost model, D14).** Dormant is a path with two live
+answers, not a refusal, so it cannot be a line on a "CTY can't prepare the
+return if…" list: the list only ever says "no". The model gained that rule
+(`candidates()` offers the list only to a fact that refuses something). Its
+subject is the *absence* of every figure — income, expenses, equipment,
+losses, donations, property, loans, schemes — so it is revealed by absence
+(`revealedBy.absent`) and asked only then: on the review step, once nothing
+is entered, "The company was dormant — it did not trade and had no income of
+any kind in this period". Cost to the baseline owner: 0.03 (the share with
+nothing entered × one prompt) against 1.5 up front. The number of prompts
+before the first figure stays at one. The dormant owner walks the figure
+steps and leaves them at zero; the help says so.
+
+**Confirmed, never derived; inert once contradicted.** An all-zero return is
+not necessarily dormant: a trading company with nothing to report attaches
+zero accounts, and that is what the unticked answer files. The stored tick
+counts only while nothing is entered (`isDormant` = the flag and no figures):
+a figure entered afterwards takes the question off screen and the flag
+becomes inert, so the company files as trading with accounts attached. That
+is rule 3 (no hidden effect) applied, rather than a contradiction error the
+owner would have to go and clear.
+
+**Mechanics.** `company.dormant?: true`; `src/engine/dormant.ts` names the
+figure paths and decides dormancy; `src/docs/filingPlan.ts` is now the one
+description of what each return attaches and which reason it gives, used by
+`prepare`, the filing-universe observer and the question checks' document
+fingerprint (three places that previously each described the filing). The
+filing universe gains a `trade` factor — a CT600 factor, since the attachment
+declaration is in the IRenvelope — legal only on the nil, zero-turnover,
+no-claims, no-loans structure: 14 more assignments (one per period topology
+and associated-company state), with existing case ids unchanged. The
+principal-activity requirement is lifted for a dormant company, since nothing
+carries it. The question grid's result factor gains "dormant" (1,920
+contexts). The audit certificate gains one obligation.
+
+**Deliberately not done.** No dormant-accounts document for HMRC (not
+wanted); no derivation of dormancy from the register's last-accounts type (it
+describes last year, and Companies House dormancy is not Corporation Tax
+dormancy); no skipping of the figure steps for a dormant owner (the cost
+model prices the up-front question every owner would pay for that at 1.5
+against 0.03).
+
+---
+
 ## Open questions
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

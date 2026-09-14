@@ -23,7 +23,6 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "mutualIncome", text: "It is a members' club whose money comes from its own members — subscriptions, bar or catering" },
   { id: "audited", text: "Its accounts are audited" },
   { id: "group", text: "It owns more than half of another company, or is more than half owned by one (a parent or subsidiary)" },
-  { id: "dormant", text: "It was dormant — it did not trade during the period" },
   { id: "frs102", text: "An accountant prepares fuller accounts for it (FRS 102, not micro-entity accounts)" },
   { id: "financialCompany", text: "It is an investment, insurance, financial or property-management company" },
   { id: "multipleTrades", text: "It runs more than one distinct business" },

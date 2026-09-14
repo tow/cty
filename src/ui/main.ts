@@ -14,6 +14,7 @@ import LICENSE_TEXT from "../../LICENSE?raw";
 import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../model/types.ts";
 import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
+import { isDormant, noFiguresEntered } from "../engine/dormant.ts";
 import {
   EQUIPMENT_EXCLUSIONS,
   LOAN_CONFIRMATION,
@@ -172,7 +173,7 @@ function slotId(key: string): string {
 }
 
 function stepOfField(field: string): number {
-  if (field === "eligibility.returnType") return 5;
+  if (field === "eligibility.returnType" || field === "company.dormant") return 5;
   if (field.startsWith("eligibility") || field === "company.legalForm" || field === "company.status" || field === "company.cic") return 0;
   if (field === "company.name" || field === "company.registrationNumber") return 0;
   if (field === "company.cic.dividendsSubjectToCap") return 4;
@@ -1492,12 +1493,20 @@ function renderReview(): HTMLElement {
   // Confirmed here, at the point of filing (D14); CTY files original returns only.
   if (state.eligibility?.legalEntity === "uk-private-company") {
     const e = state.eligibility;
-    container.append(h("div", { class: "card" },
+    const card = h("div", { class: "card" },
       checkbox("return-original", RETURN_CONFIRMATION,
         () => e.returnType === "original",
         (v) => { if (v) e.returnType = "original"; else delete e.returnType; },
         "eligibility.returnType"),
-    ));
+    );
+    // Dormant (D15): asked only once nothing is entered.
+    if (noFiguresEntered(state)) {
+      card.append(checkbox("dormant", "The company was dormant — it did not trade and had no income of any kind in this period",
+        () => isDormant(state),
+        (v) => { if (v) state.company.dormant = true; else delete state.company.dormant; },
+        "company.dormant"));
+    }
+    container.append(card);
   }
 
   for (const f of findings) {
@@ -1617,11 +1626,15 @@ function renderReview(): HTMLElement {
     frame.srcdoc = html;
     return h("details", { class: "doc" }, h("summary", {}, title), frame);
   };
-  docs.append(docFrame("Accounts (iXBRL)", prepared.accountsHtml));
+  if (prepared.accountsHtml === undefined) {
+    docs.append(h("p", { class: "muted" }, "Nothing is attached. The return gives HMRC's reason “Company dormant” for both the accounts and the computation."));
+  } else {
+    docs.append(docFrame("Accounts (iXBRL)", prepared.accountsHtml));
+  }
   const multi = prepared.parts.length > 1;
   for (const part of prepared.parts) {
     const tag = multi ? ` — ${part.label}` : "";
-    docs.append(docFrame(`Computations (iXBRL)${tag}`, part.computationsHtml));
+    if (part.computationsHtml !== undefined) docs.append(docFrame(`Computations (iXBRL)${tag}`, part.computationsHtml));
     const boxTable = h(
       "table",
       { class: "comp" },
@@ -1718,7 +1731,9 @@ function renderCompaniesHouse(): HTMLElement {
     h("p", { class: "muted" },
       isCic
         ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service. Your figures are laid out below to copy from. Nothing is sent from here."
-        : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Nothing is sent from here."),
+        : isDormant(state)
+          ? "A dormant company still files accounts at Companies House. In WebFiling choose dormant company accounts if the company has never traded, otherwise micro-entity accounts. Your figures are laid out below to copy from. Nothing is sent from here."
+          : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Nothing is sent from here."),
     chIntel());
   const mini = h("button", { class: "secondary" },
     miniMode ? "Restore full window" : "Keep on top beside your browser");
@@ -1937,15 +1952,15 @@ async function saveBundle(): Promise<void> {
   if (!dir) return;
   const p = (name: string) => `${dir}/${name}`;
   await writeTextFile(p("return.json"), JSON.stringify({ input: state, computation: prepared.computation }, null, 2));
-  await writeTextFile(p("accounts.html"), prepared.accountsHtml);
+  if (prepared.accountsHtml !== undefined) await writeTextFile(p("accounts.html"), prepared.accountsHtml);
   if (prepared.parts.length === 1) {
     await writeTextFile(p("submission.xml"), prepared.submissionXml);
-    await writeTextFile(p("computations.html"), prepared.computationsHtml);
+    if (prepared.computationsHtml !== undefined) await writeTextFile(p("computations.html"), prepared.computationsHtml);
   } else {
     for (let i = 0; i < prepared.parts.length; i++) {
       const part = prepared.parts[i]!;
       await writeTextFile(p(`submission-${i + 1}.xml`), part.submissionXml);
-      await writeTextFile(p(`computations-${i + 1}.html`), part.computationsHtml);
+      if (part.computationsHtml !== undefined) await writeTextFile(p(`computations-${i + 1}.html`), part.computationsHtml);
     }
   }
 }
@@ -2041,7 +2056,8 @@ function renderHelp(): HTMLElement {
 
     section("Income & expenses",
       "Enter each expense category's total from the accounts, and the part of it that is not allowed against tax — client entertaining, fines, personal costs. Everything else is allowed.",
-      "Rent from property goes in its own section, up to £5,200 a year. Donations to charity have their own section too: they reduce the profit taxed, but not below zero."),
+      "Rent from property goes in its own section, up to £5,200 a year. Donations to charity have their own section too: they reduce the profit taxed, but not below zero.",
+      "If the company was dormant — no trade and no income of any kind — leave every figure at zero. At review, tick that it was dormant: HMRC then needs no accounts or computation with the return."),
 
     section("Allowances & losses",
       "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's computation. Cars have their own boxes. CTY works out the allowances and shows the working at review.",
@@ -2057,7 +2073,8 @@ function renderHelp(): HTMLElement {
       "Save the files: your figures, the exact submission, the documents and HMRC's response. Keep them with the company records. Next year's return starts from this year's saved figures."),
 
     section("Companies House",
-      "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare."),
+      "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare.",
+      "A dormant company files dormant company accounts there if it has never traded, otherwise micro-entity accounts."),
 
     section("If CTY stops",
       "Where CTY can tell — from Companies House or from your figures — it says so beside the figure and tells you where to go instead. Otherwise it shows a short list of situations it can't prepare a return for, and you confirm that none of them applies. Take a refusal seriously: it means the return would be wrong, not that you did something wrong.",
@@ -2086,7 +2103,8 @@ function renderAbout(): HTMLElement {
     h("p", {},
       "A private company limited by shares or by guarantee, including a community interest company that trades, preparing its own micro-entity accounts. " +
         "One business and a 12-month accounting period (a long first period is filed as the two returns HMRC expects). " +
-        "The ordinary things that happen to such a company are covered: a loss, a director's loan, a donation, some equipment, a little rent."),
+        "The ordinary things that happen to such a company are covered: a loss, a director's loan, a donation, some equipment, a little rent. " +
+        "A dormant company files its nil return the same way."),
     h("h3", {}, "Who it is not for"),
     h("p", {}, "CTY prepares returns for private limited companies only. It cannot prepare a return for:"),
     h("ul", {}, ...Object.entries(REFUSED_ENTITY_LABELS).filter(([id]) => id !== "other").map(([, label]) => h("li", {}, capital(label)))),

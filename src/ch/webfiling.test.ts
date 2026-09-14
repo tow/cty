@@ -108,3 +108,12 @@ describe("webfilingFigures", () => {
     expect(groups.some((group) => group.screen === "CIC filing route")).toBe(true);
   });
 });
+
+describe("a dormant company at Companies House", () => {
+  it("names the dormant accounts route", () => {
+    const i = input();
+    i.company.dormant = true;
+    const type = webfilingFigures(i).flatMap((g) => g.rows).find((r) => r.label === "Type of accounts")!;
+    expect(type.note).toContain("Dormant company accounts");
+  });
+});

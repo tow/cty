@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compute } from "../engine/compute.ts";
-import { buildIRenvelope } from "../docs/ct600.ts";
+import { buildIRenvelope, type Attachments, type ReturnOptions } from "../docs/ct600.ts";
 import { el } from "../xml/builder.ts";
 import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "./envelope.ts";
 import type { ReturnInput } from "../model/types.ts";
@@ -76,7 +76,10 @@ const ATTACHMENTS = {
   accountsBase64: Buffer.from("<html>a</html>").toString("base64"),
 };
 
-async function buildFullSubmission(mutate?: (input: ReturnInput) => void): Promise<string> {
+async function buildFullSubmission(
+  mutate?: (input: ReturnInput) => void,
+  filing: { attachments: Attachments; options: ReturnOptions } = { attachments: ATTACHMENTS, options: {} },
+): Promise<string> {
   const input = sampleInput();
   mutate?.(input);
   const comp = compute(input);
@@ -89,7 +92,7 @@ async function buildFullSubmission(mutate?: (input: ReturnInput) => void): Promi
       productVersion: "0.0.1",
       gatewayTest: "1",
     },
-    (irmark) => el("Body", {}, buildIRenvelope(input, comp, ATTACHMENTS, irmark)),
+    (irmark) => el("Body", {}, buildIRenvelope(input, comp, filing.attachments, irmark, filing.options)),
   );
 }
 
@@ -119,6 +122,21 @@ describe.skipIf(!oracleAvailable())("HMRC business rules (Schematron)", () => {
       writeFileSync(file, xml);
       execFileSync(PYTHON, ["scripts/schematron-check.py", file]);
     });
+
+  // The dormant return (D15): no attachments, HMRC's reason for each, rules
+  // N025/N028a satisfied by the reasons alone.
+  it("passes the business rules: dormant company, nothing attached", { timeout: 120_000 }, async () => {
+    const xml = await buildFullSubmission((input) => {
+      input.company.dormant = true;
+      input.income.turnover = 0;
+      input.expenses.generalAdmin.total = 0;
+    }, { attachments: {}, options: { accounts: "dormant", computations: "dormant" } });
+    expect(xml).not.toContain("AttachedFiles");
+    const dir = mkdtempSync(join(tmpdir(), "sub-dormant-"));
+    const file = join(dir, "submission.xml");
+    writeFileSync(file, xml);
+    execFileSync(PYTHON, ["scripts/schematron-check.py", file]);
+  });
 
   parityCase("loans to participators", (input) => {
     input.participatorLoans = {

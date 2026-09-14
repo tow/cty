@@ -4,8 +4,15 @@ import { compute } from "../engine/compute.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { buildAccounts } from "../docs/accounts.ts";
 import { buildComputations } from "../docs/computations.ts";
-import { buildIRenvelope } from "../docs/ct600.ts";
+import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
+import { filingPlan, type AttachmentSet } from "../docs/filingPlan.ts";
+import { DORMANT_FIGURE_PATHS, noFiguresEntered } from "../engine/dormant.ts";
 import { serializeDocument } from "../xml/builder.ts";
+
+/** Empty stand-ins: the fingerprint is the CT600's shape, not the documents' bytes twice over. */
+function placeholderAttachments(set: AttachmentSet): Attachments {
+  return set === "none" ? {} : set === "computations" ? { computationsBase64: "" } : { computationsBase64: "", accountsBase64: "" };
+}
 import type { QuestionContext } from "./questionContexts.ts";
 
 /**
@@ -34,6 +41,8 @@ export type Predicate =
   | { eq: [path: string, value: string | number | boolean] }
   | { present: string }
   | { nonzero: string }
+  /** Nothing entered anywhere a trade, income, claim or loan would show (D15). */
+  | { noFigures: true }
   | { longPeriod: true }
   | { tradingLoss: true }
   /** Non-trading profits the loss could be set against this period. */
@@ -129,6 +138,7 @@ export function predicatePaths(predicate: Predicate): string[] {
   if ("eq" in predicate) return [predicate.eq[0]];
   if ("present" in predicate) return [predicate.present];
   if ("nonzero" in predicate) return [predicate.nonzero];
+  if ("noFigures" in predicate) return [...DORMANT_FIGURE_PATHS];
   if ("and" in predicate) return predicate.and.flatMap(predicatePaths);
   if ("or" in predicate) return predicate.or.flatMap(predicatePaths);
   if ("not" in predicate) return predicatePaths(predicate.not);
@@ -142,6 +152,7 @@ export function holds(predicate: Predicate, input: ReturnInput): boolean {
     return readPath(input, predicate.present).some((value) => value !== undefined && (!Array.isArray(value) || value.length > 0));
   }
   if ("nonzero" in predicate) return readPath(input, predicate.nonzero).some((value) => typeof value === "number" && value !== 0);
+  if ("noFigures" in predicate) return noFiguresEntered(input);
   // An engine throw is a test failure naming the context, never "hidden".
   if ("longPeriod" in predicate) return isLongPeriod(input);
   if ("tradingLoss" in predicate) return wholePeriod(input).tradingLossArising > 0;
@@ -175,24 +186,13 @@ export type Observer = (input: ReturnInput) => Observation;
 
 export function documentFingerprint(input: ReturnInput): string {
   try {
-    if (isLongPeriod(input)) {
-      const long = computeLongPeriod(input);
-      return JSON.stringify([
-        buildAccounts(input, long.combined),
-        long.parts.map((part, index) => [
-          buildComputations(part.input, part.computation),
-          serializeDocument(buildIRenvelope(part.input, part.computation, { computationsBase64: "", ...(index === 0 ? { accountsBase64: "" } : {}) }, undefined, {
-            multipleReturns: true,
-            accounts: index === 0 ? "different-period" : "with-accompanying-return",
-          })),
-        ]),
-      ]);
-    }
-    const computation = compute(input);
+    const plan = filingPlan(input);
     return JSON.stringify([
-      buildAccounts(input, computation),
-      buildComputations(input, computation),
-      serializeDocument(buildIRenvelope(input, computation, { computationsBase64: "", accountsBase64: "" })),
+      plan.accounts ? buildAccounts(input, plan.wholePeriod) : null,
+      plan.parts.map((part) => [
+        part.attachments === "none" ? null : buildComputations(part.input, part.computation),
+        serializeDocument(buildIRenvelope(part.input, part.computation, placeholderAttachments(part.attachments), undefined, part.options)),
+      ]),
     ]);
   } catch (error) {
     return `throws:${(error as Error).message}`;

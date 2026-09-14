@@ -34,9 +34,9 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   where, and the **change-discipline table**: if you change X, regenerate Y.
   Read that table before touching the engine, emitters, validator or a
   question.
-- `filing-universe-methodology.md` — how the 595,642 / 1,943,728 / 260
+- `filing-universe-methodology.md` — how the 595,650 / 1,943,742 / 260
   denominators are counted and when to recount.
-- `decisions.md` — D1–D13 and open questions. Every question contract and
+- `decisions.md` — D1–D15 and open questions. Every question contract and
   every scope refusal cites one; a change of product meaning needs an entry.
 - `cato-comparison.md` — sourced record of what CATO did; the parity
   yardstick behind the scope.
