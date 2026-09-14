@@ -245,13 +245,19 @@ function refreshFindings(): void {
       }
     }
   }
-  // Flag step buttons that contain live errors the user has already caused.
+  // Flag step buttons that contain live errors the user has already caused;
+  // a step counts as done only when nothing at all is wrong on it, touched
+  // or not, so an untouched step never shows a tick.
   const stepErrors = new Set(
     findings.filter((f) => f.severity === "error").map((f) => stepOfField(f.field)),
+  );
+  const anyErrors = new Set(
+    validate(state).filter((f) => f.severity === "error").map((f) => stepOfField(f.field)),
   );
   document.querySelectorAll("nav.steps button[data-step]").forEach((b) => {
     const idx = Number((b as HTMLElement).dataset["step"]);
     b.classList.toggle("has-error", stepErrors.has(idx) && idx !== step);
+    b.classList.toggle("done", idx < step && !anyErrors.has(idx));
   });
   // Keep the Companies House panel current: refetch on a changed number,
   // re-evaluate the comparison when the name or period fields change.
@@ -711,7 +717,6 @@ function renderEligibility(): HTMLElement {
   identityPanel = h("div", { id: "identity-panel" }, ...identityContent());
   return h("div", {},
     h("div", { class: "card" },
-      h("h2", {}, "Your company"),
       labelled("Company registration number", textInput(() => c.registrationNumber, (v) => (c.registrationNumber = v.toUpperCase())), "company.registrationNumber"),
       chBlock(),
       labelled("Company name", textInput(() => c.name, (v) => (c.name = v)), "company.name"),
@@ -726,7 +731,6 @@ function renderCompany(): HTMLElement {
   return h(
     "div",
     { class: "card" },
-    h("h2", {}, "Company details"),
     ...(c.legalForm === "guarantee"
       ? [
           labelled(
@@ -1949,7 +1953,6 @@ let auxView: "help" | "about" | null = null;
 
 function renderNotice(): HTMLElement {
   const card = h("div", { class: "card" },
-    h("h2", {}, "Before you start"),
     h("p", {},
       "CTY is free software that helps you prepare and file your own company's " +
         "Corporation Tax return directly with HMRC. Everything runs on this computer. " +
@@ -1965,7 +1968,7 @@ function renderNotice(): HTMLElement {
         "no liability for damages arising from its use. The full licence is in the " +
         "LICENSE file distributed with this program."),
   );
-  const btn = h("button", { class: "primary" }, "I understand — continue");
+  const btn = h("button", { class: "primary" }, "Continue");
   btn.addEventListener("click", () => {
     localStorage.setItem("cty-notice-accepted", "1");
     noticeAccepted = true;
@@ -2051,68 +2054,111 @@ function render(): void {
   }
   errorSlots.clear();
   app.replaceChildren();
-  const saveBtn = h("button", { class: "utility" }, "Save…") as HTMLButtonElement;
-  saveBtn.addEventListener("click", saveReturn);
-  const loadBtn = h("button", { class: "utility" }, "Open…") as HTMLButtonElement;
-  loadBtn.addEventListener("click", loadReturn);
-  saveBtn.disabled = loadBtn.disabled = submitting;
-  const helpBtn = h("button", { class: `utility${auxView === "help" ? " active" : ""}` }, "Help");
-  helpBtn.addEventListener("click", () => { auxView = auxView === "help" ? null : "help"; render(); });
-  const aboutBtn = h("button", { class: `utility${auxView === "about" ? " active" : ""}` }, "About");
-  aboutBtn.addEventListener("click", () => { auxView = auxView === "about" ? null : "about"; render(); });
-  app.append(
-    h("div", { class: "masthead" },
-      h("img", { src: logoUrl, alt: "" }),
-      h("h1", {}, "CTY"),
-      ...(noticeAccepted ? [h("div", { class: "utilities" }, saveBtn, loadBtn, helpBtn, aboutBtn)] : [])),
-    h("p", { class: "tagline" },
-      step === 0
-        ? "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer. Your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."
-        : "Everything runs on this computer — nothing is sent anywhere until you file."),
-  );
-  if (endpointBanner) {
-    app.append(h("div", { class: `endpoint-banner${endpointIsTest ? " test" : ""}` },
-      `${endpointIsTest ? "DEVELOPER TEST BUILD — submissions go to HMRC's test service: " : "Filing endpoint: "}${endpointBanner}`));
-  }
-  if (!noticeAccepted) {
-    app.append(renderNotice());
-    return;
-  }
-  const nav = h("nav", { class: "steps" });
+
+  // ---- sidebar: brand, the stepper, and (without a native menu) the utilities ----
+  const nav = h("nav", { class: "steps", "aria-label": "Steps" });
   STEPS.forEach((name, i) => {
     const attrs: Record<string, string> = { class: i === step && !auxView ? "active" : "", "data-step": String(i) };
     if (i === step) attrs["aria-current"] = "step";
-    const b = h("button", attrs, `${i + 1}. ${name}`) as HTMLButtonElement;
-    b.disabled = submitting;
+    const b = h("button", attrs, h("span", { class: "n" }, String(i + 1)), name) as HTMLButtonElement;
+    b.disabled = submitting || !noticeAccepted;
     b.addEventListener("click", () => { step = i; auxView = null; render(); });
     nav.append(b);
   });
-  if (auxView) {
-    app.append(nav, auxView === "help" ? renderHelp() : renderAbout());
+  const sidebar = h("aside", { class: "sidebar" },
+    h("div", { class: "brand" }, h("img", { src: logoUrl, alt: "" }), h("span", {}, "CTY")),
+    nav);
+  if (!nativeMenu && noticeAccepted) {
+    const saveBtn = h("button", { class: "utility" }, "Save…") as HTMLButtonElement;
+    saveBtn.addEventListener("click", saveReturn);
+    const loadBtn = h("button", { class: "utility" }, "Open…") as HTMLButtonElement;
+    loadBtn.addEventListener("click", loadReturn);
+    saveBtn.disabled = loadBtn.disabled = submitting;
+    const helpBtn = h("button", { class: `utility${auxView === "help" ? " active" : ""}` }, "Help");
+    helpBtn.addEventListener("click", () => { auxView = auxView === "help" ? null : "help"; render(); });
+    const aboutBtn = h("button", { class: `utility${auxView === "about" ? " active" : ""}` }, "About");
+    aboutBtn.addEventListener("click", () => { auxView = auxView === "about" ? null : "about"; render(); });
+    sidebar.append(h("div", { class: "utilities" }, saveBtn, loadBtn, helpBtn, aboutBtn));
+  }
+
+  // ---- pane: title, content, status bar ----
+  const title = !noticeAccepted ? "Before you start" : auxView === "help" ? "Help" : auxView === "about" ? "About CTY" : STEPS[step]!;
+  const content = h("div", { class: "content" });
+  const bar = h("footer", { class: "bar" });
+  const endpoint = h("span", { class: `status-line${endpointIsTest ? " test" : ""}` },
+    endpointBanner ? `${endpointIsTest ? "Developer test build — submissions go to HMRC's test service: " : "Files to "}${endpointBanner}` : "");
+  bar.append(endpoint);
+  if (!noticeAccepted) {
+    content.append(renderNotice());
+  } else if (auxView) {
+    content.append(auxView === "help" ? renderHelp() : renderAbout());
     const back = h("button", { class: "secondary" }, "Back to the form");
     back.addEventListener("click", () => { auxView = null; render(); });
-    app.append(h("div", { class: "step-actions" }, back));
-    return;
+    bar.append(back);
+  } else {
+    content.append(RENDERERS[step]!());
+    if (step > 0) {
+      const back = h("button", { class: "secondary" }, "Back");
+      back.addEventListener("click", () => { step--; render(); });
+      bar.append(back);
+    }
+    if (step < STEPS.length - 1) {
+      const next = h("button", { class: "primary" }, `Next: ${STEPS[step + 1]}`);
+      next.addEventListener("click", () => { step++; render(); });
+      bar.append(next);
+    }
   }
-  app.append(nav, RENDERERS[step]!());
-  const actions = h("div", { class: "step-actions" });
-  if (step > 0) {
-    const back = h("button", { class: "secondary" }, "Back");
-    back.addEventListener("click", () => { step--; render(); });
-    actions.append(back);
-  }
-  actions.append(h("span", { class: "spacer" }));
-  if (step < STEPS.length - 1) {
-    const next = h("button", { class: "primary" }, `Next: ${STEPS[step + 1]}`);
-    next.addEventListener("click", () => { step++; render(); });
-    actions.append(next);
-  }
-  app.append(actions);
+  app.append(h("div", { class: "shell" }, sidebar,
+    h("main", { class: "pane" }, h("header", { class: "pane-head" }, h("h1", {}, title)), content, bar)));
   refreshFindings();
+}
+
+/** True once the native menu bar carries File, Edit and Help; the sidebar then drops its links. */
+let nativeMenu = false;
+
+/**
+ * Under Tauri the file and help actions live where a desktop user looks for
+ * them: the menu bar. An Edit menu is what makes copy and paste work in the
+ * webview on macOS. Outside Tauri the sidebar keeps text links.
+ */
+async function installNativeMenu(): Promise<void> {
+  const { Menu, Submenu, MenuItem, PredefinedMenuItem } = await import("@tauri-apps/api/menu");
+  const item = (text: string, action: () => void, accelerator?: string) =>
+    MenuItem.new({ text, action, ...(accelerator ? { accelerator } : {}) });
+  const separator = () => PredefinedMenuItem.new({ item: "Separator" });
+  const appMenu = await Submenu.new({ text: "CTY", items: [
+    await item("About CTY", () => { auxView = "about"; render(); }),
+    await separator(),
+    await PredefinedMenuItem.new({ item: "Hide", text: "Hide CTY" }),
+    await PredefinedMenuItem.new({ item: "HideOthers" }),
+    await separator(),
+    await PredefinedMenuItem.new({ item: "Quit", text: "Quit CTY" }),
+  ] });
+  const file = await Submenu.new({ text: "File", items: [
+    await item("Open Return…", () => void loadReturn(), "CmdOrCtrl+O"),
+    await item("Save Return & Submission Files…", () => void saveReturn(), "CmdOrCtrl+S"),
+  ] });
+  const edit = await Submenu.new({ text: "Edit", items: [
+    await PredefinedMenuItem.new({ item: "Undo" }),
+    await PredefinedMenuItem.new({ item: "Redo" }),
+    await separator(),
+    await PredefinedMenuItem.new({ item: "Cut" }),
+    await PredefinedMenuItem.new({ item: "Copy" }),
+    await PredefinedMenuItem.new({ item: "Paste" }),
+    await PredefinedMenuItem.new({ item: "SelectAll" }),
+  ] });
+  const help = await Submenu.new({ text: "Help", items: [
+    await item("CTY Help", () => { auxView = "help"; render(); }),
+  ] });
+  const menu = await Menu.new({ items: [appMenu, file, edit, help] });
+  await menu.setAsAppMenu();
+  nativeMenu = true;
+  render();
 }
 
 // Outside the Tauri webview (plain browser, tests) these APIs are absent;
 // the app still renders, with submission disabled by the missing IPC.
+if ("__TAURI_INTERNALS__" in globalThis) installNativeMenu().catch(() => { nativeMenu = false; });
 try {
   listen<[string, string]>("submission-progress", (ev) => {
     submissionState = ev.payload[0];
