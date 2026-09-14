@@ -9,7 +9,7 @@ import {
 
 /**
  * The reviewed product oracle for every question on the return-input steps
- * (plan-eligibility-semantics.md). One contract per question: where it
+ * (testing.md). One contract per question: where it
  * applies, whether it is required, and what each answer must do. Changing a
  * question, an answer, an applicability rule or a refusal code means changing
  * its contract in the same commit — the question-contract tests fail

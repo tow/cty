@@ -1,22 +1,20 @@
-# CTY — MCP server and `.mcpb` bundle (work sketch)
+# MCP server and `.mcpb` bundle — design
 
-The agent interface decided in `decisions.md` D2, possibly grown into
-the paid tier sketched in D4 (D4 is undecided): an MCP server over the
-preparation pipeline,
-distributed as a `.mcpb` bundle that a Claude Desktop user installs by
-double-clicking. The agent interviews, transcribes and proposes; the
-engine validates; the human reviews and files in the app.
+**Status.** Nothing is built. `decisions.md` D2 decided the shape of Part 1
+(the transcription server: the agent interviews and proposes, the engine
+validates, the human reviews and files in the app) and its distribution as a
+`.mcpb` bundle for Claude Desktop. D4 — Part 2, the accountant-in-a-box grown
+from Part 1 as the paid tier — is **undecided**; its section below is a
+candidate shape, not a plan of record. Part 1 carries a worked-out first
+milestone (the `.mcpb` pipeline end-to-end with two stateless tools); the
+rest of Part 1 is a sketch. Sequencing against everything else is in
+`plan.md`.
 
 Two layers, one server. **Part 1** is the transcription server from D2 —
 figures the user already has, into the validated draft. **Part 2** is the
 accountant-in-a-box from D4 — the pre-work that produces those figures
 from a bank export and a pile of questions. Part 1 is a prerequisite of
 Part 2 and its tools remain the only route into the draft.
-
-**Status (2026-08-24): Part 1 carries an implementation plan for the
-infra milestone only — the `.mcpb` pipeline end-to-end with a bare
-minimum of tools; the full tool surface remains a sketch. Part 2 is
-undecided — see its banner.**
 
 ## The constraint that shapes Part 2: we ship no intelligence
 
@@ -64,7 +62,7 @@ a file the app opens.
 So the new work is a thin server over an existing pure core, plus
 packaging, plus a small piece of app-side UX.
 
-## Implementation plan — the infra milestone
+## First milestone — the infra pipe
 
 Goal: prove the whole `.mcpb` pipeline — TypeScript server → single-file
 bundle → packed, signed `.mcpb` → double-click install in Claude
@@ -144,16 +142,16 @@ question, answered by the real engine, with nothing written anywhere.
 Sequencing: 2's runtime-version check first (an afternoon), then 1, then
 3–5 in order. No Rust changes, no app changes, no schema changes.
 
-### Deferred — the rest of Part 1, unplanned
+### Deferred — the rest of Part 1
 
 Everything else in the sketch below waits for a later milestone: the
 draft-file lifecycle (`start_return`/`set_inputs`/`save_for_filing` and
 its merge semantics), `check_company` (network from the server, CH
 fetch), `preview_return`, the app-side provenance marker and review
 banner, and `user_config` for a drafts directory. The handoff story is
-the point of that milestone; this one is the pipe.
+the point of that milestone; the first one is the pipe.
 
-## Eventual tool surface (sketch — not this milestone)
+## Eventual tool surface (sketch)
 
 Stateless server over a draft file on disk; every mutating tool returns
 the engine's current findings so the model can't outrun validation.
@@ -179,10 +177,9 @@ finding; the user, not the model, decides disallowable splits.
 
 ## Full Part 1 work items (sketch — the follow-on milestone)
 
-The original sketch breakdown, kept for the milestone that follows the
-infra one. The infra milestone above carves out its slice of items 2, 4
-and 5; what remains here is dominated by items 1 and 3 — the draft
-lifecycle and the app handoff.
+The first milestone above carves out its slice of items 2, 4 and 5; what
+remains here is dominated by items 1 and 3 — the draft lifecycle and the
+app handoff.
 
 1. **Headless core entry point.** A `src/mcp/core.ts` that wraps the
    existing pipeline behind the draft-file lifecycle: load/validate/
@@ -194,11 +191,10 @@ lifecycle and the app handoff.
    schema tool written as an interviewing guide. This is where the time
    goes.
 3. **App-side handoff.** CTY opens a `return.json` the server saved (the
-   format already exists; confirm the app has an open/import path and add
-   one if it's save-only). Plus a provenance marker in the draft and a
-   review-screen banner — "prepared with assistance; check every figure" —
-   so an agent-prepared return gets, if anything, *more* scrutiny at
-   review.
+   open path exists — `loadReturn()`). Plus a provenance marker in the
+   draft and a review-screen banner — "prepared with assistance; check
+   every figure" — so an agent-prepared return gets, if anything, *more*
+   scrutiny at review.
 4. **Bundle.** esbuild the server to a single `dist/mcpb/server.js`
    (the core has zero runtime deps, so the bundle stays tiny; SDK gets
    bundled in). `mcpb/manifest.json` — name, version, `server.type: node`
@@ -237,10 +233,10 @@ It ends where Part 1 begins — `derive_inputs` feeds the same
 `set_inputs` surface, so nothing reaches the draft except through the
 engine's validation.
 
-*(An earlier revision of this plan put document ingestion out of scope;
-D4 reverses that for bank exports. Receipts and invoices stay out — the
-host model reads those in-chat natively, and our surface accepts only
-the resulting facts through tools.)*
+*(An earlier revision put document ingestion out of scope; D4 reverses
+that for bank exports. Receipts and invoices stay out — the host model
+reads those in-chat natively, and our surface accepts only the resulting
+facts through tools.)*
 
 ## State: the working papers file
 

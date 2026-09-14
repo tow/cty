@@ -82,7 +82,7 @@ The D1 free tier: everything below is CATO parity and stays free.
 
 | CATO | CTY |
 |---|---|
-| Guided entry in bookkeeping categories — per-category expense pages, trading account details, detailed P&L [MAP] | The same categories, deliberately (`cty-project-plan.md` §3.0) |
+| Guided entry in bookkeeping categories — per-category expense pages, trading account details, detailed P&L [MAP] | The same categories, deliberately (`architecture.md` §3.0) |
 | Computed the tax and built the computations from your figures [MAP: computations sections, machinery-and-plant calculations] | The tax engine, with every intermediate figure shown |
 | Automatic conversion of accounts to iXBRL [GOV-1] | Generated iXBRL accounts and computations |
 | CT600 (v3) filing direct to HMRC with your own Government Gateway login [GOV-1] | The same — credentials go from the form to HMRC and nowhere else |
@@ -191,7 +191,7 @@ smaller product.
 
 **Planned, above the line:** the Companies House WebFiling co-pilot
 (below), year-2 prefill from the evidence bundle, and the agent interface
-(`decisions.md` D2, `plan-mcp.md`).
+(`decisions.md` D2, `design/mcp.md`).
 
 ## Where CATO did more — and what CTY does about it
 
@@ -252,14 +252,15 @@ product.
   landlord company included. This path is built and covered by the accepted
   corpus; its property loss, sole-activity, overseas, non-resident-landlord,
   furnished-holiday-letting and borrowing-interest edges are named in the
-  refusal matrix. Design history is in `plan-property-income.md` §8.
+  refusal matrix. Decision: `decisions.md` D5; the costed larger build that
+  was not chosen is `design/property-income.md`.
 - **FRS 102 small-company accounts** with a directors' report and
   dormancy statements, and **charity accounts to £6.5m turnover**
   [MAP, ELIG]. These are not features CTY lacks but companies CTY is
   not for: serving them means a substantially different accounts
   product. Out of scope by decision (D3), not by backlog.
 
-CTY's position is stated in `cty-project-plan.md` §1: refuse clearly
+CTY's position is stated in `architecture.md` §1: refuse clearly
 rather than compute wrongly. A company needing a refused case gets a
 plain message saying so and why, not a wrong return. User-facing copy
 must never claim CTY does "everything CATO did" — the promise is
@@ -277,7 +278,7 @@ through WebFiling and CTY does not prepare CIC34.
 That distinction is stated plainly wherever the co-pilot is described:
 anyone expecting CATO's one-click joint submission must learn the
 difference *before* they rely on it, not after. (Direct CH filing waits
-on Companies House opening its API to software — `plan-v1.1-companies-house.md`.)
+on Companies House opening its API to software — `design/companies-house.md`.)
 
 ## Unverified — do not use in public copy until sourced
 

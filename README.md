@@ -131,7 +131,7 @@ did: a company needing FRS 102 small-company accounts, charity accounts, or a
 property business beyond that narrow line needs different software. If
 your situation falls outside what the app can compute correctly, it refuses
 clearly and tells you why, rather than filing wrong numbers. The full scope,
-and an honest comparison with CATO, are in `cty-project-plan.md` and
+and an honest comparison with CATO, are in `architecture.md` and
 `cato-comparison.md`.
 
 For v1, “outside” also includes multiple trades, chargeable gains, R&D or
@@ -189,12 +189,14 @@ shares its licence so their work and ours stay part of the same commons.
 ## Development
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-pip install lxml arelle-release==2.37.75 tinycss2==1.4.0
-npm install && npm test   # includes the mandatory nine-document Arelle UK qualification
+npm install
+npm run setup:oracles     # once per checkout: lxml + Arelle into ./.venv
+npm test                  # includes the mandatory nine-document Arelle UK qualification
 npx tauri dev             # run the app
 ```
+
+The tests find `./.venv` on their own; set `ARELLE_PYTHON` or `IRMARK_ORACLE`
+only to point at a different interpreter.
 
 The iXBRL gate validates nine committed qualification documents, checks the
 committed 260-obligation zero-uncovered certificate and reconciles core facts
@@ -218,8 +220,8 @@ Your SDST-issued vendor ID goes in an untracked `.env.local` as
 typed into the submission screen like real ones. The vendor ID is never
 committed — it identifies one registration, so forks register for their own.
 
-Architecture, protocol notes, test ladder and threat model live in
-`cty-project-plan.md`. `vendor/hmrc/` carries the CT600 schema
+Architecture, protocol notes and the threat model live in `architecture.md`;
+the test system in `testing.md`; remaining work in `plan.md`. `vendor/hmrc/` carries the CT600 schema
 and business rules from HMRC's
 [technical pack](https://www.gov.uk/government/publications/corporation-tax-technical-specifications-ct600-rim-artefacts)
 (Crown copyright).

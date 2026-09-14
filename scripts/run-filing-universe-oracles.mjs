@@ -9,10 +9,11 @@ import {
   materializeFilingCase,
   observeFiling,
 } from "../src/testing/filingUniverse.ts";
+import { oraclePython } from "../src/testing/oracles.ts";
 
 const shardCount = Number(process.env.FILING_UNIVERSE_SHARD_COUNT ?? "1");
 const shardIndex = Number(process.env.FILING_UNIVERSE_SHARD_INDEX ?? "0");
-const python = process.env.IRMARK_ORACLE ?? "python3";
+const python = oraclePython("IRMARK_ORACLE");
 if (!Number.isInteger(shardCount) || shardCount < 1) throw new Error("FILING_UNIVERSE_SHARD_COUNT must be a positive integer");
 if (!Number.isInteger(shardIndex) || shardIndex < 0 || shardIndex >= shardCount) throw new Error("FILING_UNIVERSE_SHARD_INDEX is outside the shard range");
 const manifestPath = process.env.FILING_UNIVERSE_MANIFEST;

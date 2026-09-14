@@ -23,7 +23,7 @@ import {
 } from "../testing/questionInventory.ts";
 
 /**
- * The question rules that need the real form (plan-eligibility-semantics.md):
+ * The question rules that need the real form (testing.md):
  * rule 1, shown exactly where the contract says, and rule 4, honest controls.
  * Rules 2 and 3 are in src/testing/questionContracts.test.ts. The closed
  * inventory runs here because only the rendered form can say which controls

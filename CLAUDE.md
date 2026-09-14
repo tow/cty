@@ -1,0 +1,68 @@
+# CTY — working in this repo
+
+Free, open-source desktop app (Tauri; all logic in TypeScript) that prepares
+and files a UK micro-company's CT600 with HMRC. Read this before anything else.
+
+## Setup and test
+
+```sh
+npm install
+npm run setup:oracles   # once per checkout: lxml + Arelle into ./.venv
+npm test                # ~5 min idle; the iXBRL qualification needs the venv
+npm run typecheck
+```
+
+The tests shell out to Python oracles (IRmark/Schematron via lxml, iXBRL via
+Arelle's UK plug-in) and resolve the interpreter through
+`src/testing/oracles.ts`: `ARELLE_PYTHON` / `IRMARK_ORACLE` if set, else
+`./.venv`, else `python3`. An Arelle `ModuleNotFoundError` means the venv is
+missing — run `setup:oracles`; don't install elsewhere or invent a workaround.
+The randomised document corpus is opt-in (`CORPUS_SIZE=300 npm test`); the
+exhaustive filing-universe oracle pass is a local release gate
+(`npm run filing:oracles:local`), not part of `npm test`.
+
+## The documents, and what each one is for
+
+Facts live in three files, decisions in one, remaining work in one. Do not
+add a plan file; extend `plan.md`. When work lands, its fact moves into
+`architecture.md` or `testing.md` and its item leaves `plan.md`.
+
+- `README.md` — what the product does and who it is for (user-facing).
+- `architecture.md` — scope, architecture, components as built, HMRC
+  process, threat model. Fact voice.
+- `testing.md` — the test ladder, the three testing universes, what runs
+  where, and the **change-discipline table**: if you change X, regenerate Y.
+  Read that table before touching the engine, emitters, validator or a
+  question.
+- `filing-universe-methodology.md` — how the 595,642 / 1,943,728 / 260
+  denominators are counted and when to recount.
+- `decisions.md` — D1–D13 and open questions. Every question contract and
+  every scope refusal cites one; a change of product meaning needs an entry.
+- `cato-comparison.md` — sourced record of what CATO did; the parity
+  yardstick behind the scope.
+- `plan.md` — everything remaining, ordered; `design/` holds the design
+  material for the larger unbuilt items (MCP, Companies House package route,
+  the un-chosen property build).
+
+## Load-bearing rules
+
+- Three testing universes (CT600 structures, iXBRL documents, eligibility
+  questions) are deliberately **not multiplied**; each non-multiplication is
+  proved (byte invariance, composition invariance). Keep it that way or move
+  the factor into the CT600 model and explain the count diff.
+- A refusal names a *valid tax case outside the product*, never a claim the
+  case is invalid; unanswered questions are a third, separate disposition.
+- The validator (`validate()`) is the enforcement boundary; the UI is an
+  early explanation of it. Never invent an eligibility answer in a migration.
+- Changing a question, answer, visibility rule or refusal code without its
+  contract in `src/testing/questionContracts.ts` fails the inventory locks —
+  in the same commit, citing the decision.
+- Unexplained drift in a committed certificate/report is a failure, not a
+  new baseline. `filing:universe:check` is not in CI (plan 2.1): run it
+  yourself after any change the table names.
+- Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
+  save format, versioned by `schemaVersion` (`src/model/migrate.ts`).
+- HMRC endpoint and vendor ID are compile-time; the vendor ID is never
+  committed (`.env.local`: `VITE_HMRC_VENDOR_ID`).
+- This repo is personal work outside the ArcticRex task store
+  (`.no-veloci`): action items go in `plan.md`, not Veloci.

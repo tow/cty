@@ -7,7 +7,7 @@ import type { NonQuestions, TypeDomain } from "./questionChecks.ts";
  * Discovers the question inventory from the code itself — the model types,
  * the UI source and the locality report — so a question cannot be added
  * anywhere without the contract tests noticing (lock 1 and lock 2 of
- * plan-eligibility-semantics.md).
+ * testing.md).
  */
 
 const ROOT = process.cwd();

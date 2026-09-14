@@ -40,7 +40,9 @@ describe("filing structural universe", () => {
     ? universe.filter((_record, index) => index % shardCount === shardIndex)
     : universe.filter((_record, index) => index % Math.ceil(universe.length / 1_000) === 0);
 
-  it("is finite, exactly counted and stably identified", { timeout: 30_000 }, () => {
+  // The universe is 1.9M records; recomputing the report and permuting it
+  // take tens of seconds on an idle machine and minutes on a busy one.
+  it("is finite, exactly counted and stably identified", { timeout: 120_000 }, () => {
     expect(universe.length).toBeGreaterThan(0);
     expect(new Set(universe.map((record) => record.id)).size).toBe(universe.length);
     for (const record of universe) expect(record.id).toBe(structuralCaseId(record.signature));
@@ -541,7 +543,7 @@ describe("filing structural universe", () => {
     }
   }, 120_000);
 
-  it("makes seeded exploration reproducible and restricted to declared profiles", () => {
+  it("makes seeded exploration reproducible and restricted to declared profiles", { timeout: 120_000 }, () => {
     const first = universe.slice(0, 100).map((_record, index) => seededValueProfile(1234, index));
     const again = universe.slice(0, 100).map((_record, index) => seededValueProfile(1234, index));
     expect(again).toEqual(first);

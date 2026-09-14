@@ -25,8 +25,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare, RefusalError } from "../prepare.ts";
 import { corpusCases } from "../testing/corpus.ts";
+import { oraclePython } from "../testing/oracles.ts";
 
-const PYTHON = process.env["IRMARK_ORACLE"] ?? "python3";
+const PYTHON = oraclePython("IRMARK_ORACLE");
 const SIZE = Number(process.env["CORPUS_SIZE"] ?? 300);
 const SEED = Number(process.env["CORPUS_SEED"] ?? 20260824);
 /**

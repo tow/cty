@@ -3,7 +3,7 @@ import { supportedReturnInput } from "./return.ts";
 
 /**
  * The whole-return context grid for the question-contract checks
- * (plan-eligibility-semantics.md). Each factor is a dimension along which a
+ * (testing.md). Each factor is a dimension along which a
  * question's meaning can change; the grid is their full product over the
  * supported baseline. Add a factor when the product gains a new composition
  * dimension — a legal form, a status, a period topology or a schedule.

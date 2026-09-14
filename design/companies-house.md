@@ -1,29 +1,35 @@
-# CTY v1.1 — Companies House filing
+# Companies House filing — design
 
-Extends the app to cover the Companies House accounts filing from the same
-data entry: one form, two filings. This plan is for later execution,
-sequenced **after the HMRC path is proven live** (TPVS, Test-in-Live, pilot
-filing).
+**Status.** The WebFiling co-pilot (§3.4 below) is built and shipped in v1
+as the app's Companies House step: walk-along mode (one WebFiling screen at
+a time, per-line ticks, click-to-copy), a keep-on-top compact window for
+filing side-by-side with the browser, due-date and already-filed
+intelligence from the public register, and a mark-as-filed record saved with
+the return (`src/ch/webfiling.ts`). CICs get a separate route card instead:
+WebFiling cannot accept CIC accounts, so they are directed to the CIC
+accounts/package service and told that CIC34 must accompany them; CTY does
+not prepare or validate CIC34. The route decision (§1) is made: the
+package-accounts service, not the XML Gateway. What remains — the filleted
+accounts variant, the CH-ready package, the package handoff step, and direct
+in-app upload once Companies House opens the service to micro-entity
+accounts — is design, sequenced in `plan.md` after the HMRC path is proven
+live. One open item on the shipped co-pilot: its label wording is to be
+calibrated against a real WebFiling walkthrough at the pilot filing.
 
-**Why now-ish:** re-keying the same balance sheet into WebFiling is the chore
-this tool exists to kill; and when the ECCTA software-only mandate lands
-(confirmed June 2026: accounts filed on or after **1 April 2028** must be
-software-filed in iXBRL; web and paper routes close for accounts), WebFiling
-for accounts closes and this feature stops being convenience and becomes
-access. From the same date micro-entities must also file a P&L, with a
-confirmed opt-out from public publication — which replaces filleting as the
+**Why it matters:** re-keying the same balance sheet into WebFiling is the
+chore this tool exists to kill; and when the ECCTA software-only mandate
+lands (confirmed June 2026: accounts filed on or after **1 April 2028** must
+be software-filed in iXBRL; web and paper routes close for accounts),
+WebFiling for accounts closes and this feature stops being convenience and
+becomes access. From the same date micro-entities must also file a P&L, with
+a confirmed opt-out from public publication — which replaces filleting as the
 least-disclosure option.
-
-Community Interest Companies are the current exception to the WebFiling
-interim: Companies House does not accept CIC accounts through WebFiling. CTY
-therefore gives CICs a CIC-service/package handoff and names the mandatory
-CIC34 report, but does not claim to prepare or file CIC34.
 
 ---
 
-## 1. Route decision: package accounts, not the XML Gateway
+## 1. Route: package accounts, not the XML Gateway
 
-Two routes exist. **v1.1 builds for the package-accounts route** and does not
+Two routes exist. CTY builds for the package-accounts route and does not
 build the XML Gateway transport.
 
 **The XML Gateway (rejected):** the GovTalk-derived gateway at
@@ -50,7 +56,7 @@ actively building out for the software-only era (its backing
 [accounts-filing API](https://github.com/companieshouse/accounts-filing-api)
 is public on GitHub).
 
-**Automating WebFiling (also rejected):** driving the web forms with the
+**Automating WebFiling (rejected):** driving the web forms with the
 user's existing sign-in is technically feasible, but WebFiling has no test
 environment — the first end-to-end run of any automation is a live,
 irreversible, public filing — and form automation breaks silently on any
@@ -63,8 +69,8 @@ the app makes it transcription.
 audit-exempt subsidiaries, dormant subsidiaries, limited partnerships and
 UKSEF filers — **plain micro-entity accounts are not yet in the list**. The
 software-only mandate forces CH to extend it (or the API) to ordinary micro
-and small companies; v1.1 builds the package so we're ready the day they do,
-and asks CH for the timeline at kick-off.
+and small companies; the package is built so CTY is ready the day they do,
+and CH is asked for the timeline at kick-off.
 
 ## 2. Scope
 
@@ -79,11 +85,7 @@ and asks CH for the timeline at kick-off.
 - A **guided handoff** in the UI: produce the package, link the upload
   service, tell the user exactly what they'll need (CH sign-in, company
   number, authentication code)
-- A **WebFiling co-pilot** for the pre-2028 interim: the same figures
-  presented in WebFiling's screen order under WebFiling's field labels, so
-  filing with the user's existing sign-in and company authentication code
-  becomes transcription, not re-derivation. This route is for ordinary
-  companies; CICs use the separate guided handoff above
+- The **WebFiling co-pilot** for the pre-2028 interim (built — see status)
 - **Direct submission the moment CH allows it**: when the package service
   covers micro-entities via an API open to third-party software, add the
   in-app upload (user authorises with their own CH account)
@@ -118,7 +120,7 @@ and asks CH for the timeline at kick-off.
   **iXBRL accounts test service** (linked from the package service) as the
   independent confirmation rung — their validator, not our reading of it
 
-### 3.3 UI: the Companies House step
+### 3.3 UI: the package handoff
 - Visibly separate from the HMRC submission, appearing after a successful
   HMRC filing (or standalone): full/filleted choice, "Save Companies House
   package…" producing the ZIP, then the guided checklist — the upload link,
@@ -129,30 +131,20 @@ and asks CH for the timeline at kick-off.
   dataset
 - Evidence bundle grows `ch-package.zip`
 
-### 3.4 WebFiling co-pilot (the pre-2028 interim) — **shipped early, in v1**
+### 3.4 WebFiling co-pilot (built)
 
-Built August 2026 as the app's step 6 (src/ch/webfiling.ts + the
-Companies House step): walk-along mode (one WebFiling screen at a time,
-per-line ticks, click-to-copy), a keep-on-top compact window mode for
-filing side-by-side with the browser, due-date and already-filed
-intelligence from the public register, and a mark-as-filed record saved
-with the return. Label wording remains to be calibrated against a real
-WebFiling walkthrough at the pilot filing. CIC status instead inserts a
-separate route card explaining that WebFiling cannot accept CIC accounts and
-that CIC34 must accompany them.
+Shipped in v1 as described in the status paragraph. The design it
+implements: a "File at Companies House" view that walks WebFiling's
+micro-accounts screens in order — for each screen, the field labels
+WebFiling shows and the figure to type, from the reviewed dataset — plus the
+sign-in checklist. No automation, no embedded browser, no credentials: the
+user drives WebFiling themselves; the app removes the re-derivation and
+cross-mapping that makes re-keying painful. Worst case after a CH redesign
+is stale labels next to still-correct figures — never a wrong filing.
 
-- A "File at Companies House" view that walks WebFiling's micro-accounts
-  screens in order: for each screen, the field labels WebFiling shows and
-  the figure to type, from the reviewed dataset — plus the sign-in
-  checklist (CH account, company number, authentication code)
-- No automation, no embedded browser, no credentials: the user drives
-  WebFiling themselves; the app removes the re-derivation and cross-mapping
-  that makes re-keying painful. Worst case after a CH redesign is stale
-  labels next to still-correct figures — never a wrong filing
-- Screen order transcribed from a real WebFiling walkthrough at build time
-  (the pilot company's own filing is the natural calibration run)
-- CICs retain the reviewed figures but are directed to the CIC accounts or
-  package service; CTY does not mark CIC34 as prepared or validated
+Open: label wording is to be calibrated against a real WebFiling
+walkthrough at the pilot filing (the pilot company's own filing is the
+natural calibration run).
 
 ### 3.5 Watch-and-integrate (no fixed milestone)
 - Track: micro-entity support in the package service; the accounts-filing
@@ -171,29 +163,23 @@ that CIC34 must accompany them.
 - The tool holds no credentials of its own on the CH side, and in the
   handoff model never touches the user's CH credentials at all
 
-## 5. Milestones
+## 5. Sequencing
 
-| # | Milestone | Est. effort |
-|---|-----------|-------------|
-| 1 | Kick-off: pin the package spec (ZIP structure, taxonomies, validation service); email CH asking when micro-entity accounts join the package service and how vendors should prepare | 0.5 day |
-| 2 | Filleted accounts variant, Arelle-validated | 0.5–1 day |
-| 3 | Package builder + validation against CH's test service | 1 day |
-| 4 | UI: CH step, package handoff, checklist, evidence bundle | 1 day |
-| 5 | WebFiling co-pilot: screen-ordered transcription view, calibrated against a real WebFiling walkthrough | 0.5–1 day |
-| 6 | Pilot: file the pilot company's real accounts via WebFiling with the co-pilot; keep the package as the on-disk record | 0.5 day |
-| 7 | When micro support lands in the package service / API opens to software: in-app upload with the user's own CH account | 1–2 days |
-
-Nothing depends on Companies House responding; the package and handoff are
-useful (as WebFiling's source of truth) even before micro support lands.
+The remaining steps — pin the package spec and ask CH about micro-entity
+timing; filleted variant; package builder and CH test-service validation;
+the handoff step; co-pilot calibration at the pilot filing; in-app upload
+when the API opens — are sequenced in `plan.md`. Nothing depends on
+Companies House responding; the package and handoff are useful (as
+WebFiling's source of truth) even before micro support lands.
 
 ## 6. Risks
 
 - **Micro-entity support timing:** the package service may not accept micro
   accounts until close to the mandate. Mitigation: the handoff still
-  delivers "one data entry" value meanwhile, and milestone 1's question to
+  delivers "one data entry" value meanwhile, and the kick-off question to
   CH prices the wait
 - **Package spec details:** the ZIP/manifest specifics may hold surprises;
-  they're pinned at milestone 1 before any building
+  they're pinned at kick-off before any building
 - **Filleting abolition:** filleting stays lawful until April 2028, then
   the publication opt-out replaces it — keep the variant switch trivial to
   flip, and plan the P&L-with-opt-out variant nearer the date

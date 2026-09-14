@@ -9,7 +9,7 @@ import { serializeDocument } from "../xml/builder.ts";
 import type { QuestionContext } from "./questionContexts.ts";
 
 /**
- * The question checks (plan-eligibility-semantics.md) are four rules, all
+ * The question checks (testing.md) are four rules, all
  * judged on what a user can observe — the findings, the questions and
  * sections on screen, and the documents that would be filed:
  *
@@ -138,9 +138,10 @@ export function holds(predicate: Predicate, input: ReturnInput): boolean {
     return readPath(input, predicate.present).some((value) => value !== undefined && (!Array.isArray(value) || value.length > 0));
   }
   if ("nonzero" in predicate) return readPath(input, predicate.nonzero).some((value) => typeof value === "number" && value !== 0);
-  if ("longPeriod" in predicate) return safely(() => isLongPeriod(input), false);
-  if ("tradingLoss" in predicate) return safely(() => wholePeriod(input).tradingLossArising > 0, false);
-  if ("nonTradingProfits" in predicate) return safely(() => wholePeriod(input).nonTradingProfits > 0, false);
+  // An engine throw is a test failure naming the context, never "hidden".
+  if ("longPeriod" in predicate) return isLongPeriod(input);
+  if ("tradingLoss" in predicate) return wholePeriod(input).tradingLossArising > 0;
+  if ("nonTradingProfits" in predicate) return wholePeriod(input).nonTradingProfits > 0;
   if ("and" in predicate) return predicate.and.every((item) => holds(item, input));
   if ("or" in predicate) return predicate.or.some((item) => holds(item, input));
   return !holds(predicate.not, input);
@@ -148,14 +149,6 @@ export function holds(predicate: Predicate, input: ReturnInput): boolean {
 
 function wholePeriod(input: ReturnInput) {
   return isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input);
-}
-
-function safely<T>(run: () => T, fallback: T): T {
-  try {
-    return run();
-  } catch {
-    return fallback;
-  }
 }
 
 export function shown(contract: QuestionContract, input: ReturnInput): boolean {
@@ -259,6 +252,15 @@ export function fileableFor(contract: QuestionContract, observation: Observation
 
 // ---------- rule 2: meaning ----------
 
+/**
+ * Two limits of this rule, deliberate and worth knowing:
+ * - Only an "accepted" effect forbids errors on the question. An error with
+ *   no code (an ordinary input error) on a non-accepted answer is tolerated,
+ *   and only coded refusals are matched against the declared set.
+ * - A question whose own stored answer satisfies `shownWhen` (a section
+ *   present, a claim set) is never hidden once answered, so rule 3 cannot
+ *   judge it; this rule is its only guard.
+ */
 export function meaningViolations(
   contracts: readonly QuestionContract[],
   contexts: readonly QuestionContext[],

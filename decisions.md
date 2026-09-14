@@ -112,7 +112,7 @@ ends in validated boxes is closer to what they need than any form. The
 form UI remains the canonical product; the agent interface is a second
 door into the same engine.
 
-**Work sketch:** `plan-mcp.md`.
+**Work sketch:** `design/mcp.md`.
 
 ---
 
@@ -199,7 +199,7 @@ home, the disallowables), director's-loan-account reconstruction
 declared. Output is where CTY begins: the guided form filled in,
 engine-validated, human-reviewed, human-filed. D2's three rules are
 unchanged — no submit tool, no credentials, the engine is the
-authority. Scope extension is plan work in `plan-mcp.md`.
+authority. Scope extension is plan work in `design/mcp.md`.
 
 **Charging mechanics.** Chosen to preserve the working principle (no
 server of ours, no accounts, no user data):
@@ -284,24 +284,24 @@ a case CATO never served has no claim on the free tier's founding promise.
   with incidental rent — not a mortgaged landlord. CATO refused *"complex
   loan-relationship entries"* and *"non-trading income (except interest
   received)"* outright, so nothing here obliges CTY to model a non-trading
-  debit. This is the half of `plan-property-income.md` §4 that disappears.
+  debit. This is the half of `design/property-income.md` §4 that disappears.
 - **No second capital allowances pool.** No property business to hang one
   on that the trade does not already have.
 
 What remains is small: a receipts-and-expenses pair in the input model,
 CT600 box 190, the UK property hypercube section in the computations
 document (whose dimensions are already worked out in
-`plan-property-income.md` §1), a form section, and the refusals that hold
+`design/property-income.md` §1), a form section, and the refusals that hold
 the £5,200 and expenses-not-exceeding-income lines — which are the
 load-bearing part, because silently computing a case past the line is
-exactly the failure `cty-project-plan.md` §1 exists to prevent.
+exactly the failure `architecture.md` §1 exists to prevent.
 
 **What it deliberately does not buy.** The incorporated landlord — the
 growth market, and the people most likely to search for a free CT600
 tool — is refused, clearly and by name. That is the trade accepted here:
 CTY's promise stays "CATO for micro-entities", kept literally, rather
 than becoming "CATO plus a property product" on the strength of a parity
-argument that turned out to be false. `plan-property-income.md` keeps the
+argument that turned out to be false. `design/property-income.md` keeps the
 full costing of the larger build; if that decision is ever revisited it
 will be as a deliberate expansion, priced as new-market work, not as a
 debt being paid.
@@ -392,8 +392,8 @@ sheet, no rent at all — is inside it. And a fixed-assets threshold cannot
 find that company: FRS 105 carries property at **cost**, so a dwelling
 bought for £150,000 and now worth £600,000 shows as £150,000. The question
 is the only honest mechanism, and it is independent of D5 — this applies to
-the current product, not a future property one. Background:
-`plan-property-income.md` §6.
+the current product, not a future property one. (The trap was first noted
+in the property-income costing, now `design/property-income.md`.)
 
 **Deliberately left open.** CTY files neither the ATED return nor the
 relief claim, and the warning says so. Whether it ever should is not
@@ -609,8 +609,9 @@ as the return. The CIC sources are recorded under D10.
 
 **Decision.** Schema 10 replaces the schema-9 declaration with independent
 facts and moves no case across the product boundary: every class refused
-before is still refused and every supported return is still supported. It is
-Phase 0 of `plan-eligibility-semantics.md`.
+before is still refused and every supported return is still supported. It was
+the model-normalisation phase that preceded the question contracts (D13; the
+result is recorded in `testing.md`).
 
 - **Status is three facts, not one list.** CIC status is `company.status`
   alone, which the accounts emitter already used; the eligibility copy and its
@@ -663,7 +664,7 @@ document that still carries a removed field is refused with
 ## D13 (2026-09-13) — Question correctness is proved by flipping answers and looking at what changes
 
 **Decision.** Every question on the return-input steps has a reviewed
-contract, and four rules are checked across a 768-context grid of company
+contract, and four rules are checked across a 512-context grid of company
 types, periods, income and schedules, judged on what a user can observe — the
 findings, what is on screen and the documents that would be filed: a question
 is shown exactly where its contract says; wherever shown on an otherwise
@@ -671,7 +672,7 @@ fileable return, its answers change something observable as declared;
 wherever hidden, a stored answer changes nothing; and controls store what they
 display. The question set is discovered from the form, the UI source, the
 model types and the validator, and a planted defect per rule proves each rule
-still bites. `plan-eligibility-semantics.md` has the detail.
+still bites. `testing.md` has the detail.
 
 **Why not the exhaustive certificate.** The 2026-09-07 plan derived finite
 domains and a witness for every validator behaviour cell. After D12 the
@@ -765,7 +766,7 @@ The options, roughly:
   activity, no mixed trade-and-property, no property losses brought
   forward — and refuse the rest by name.
 
-**Costed (2026-08-24): `plan-property-income.md`.** Two things came out
+**Costed (2026-08-24): `design/property-income.md`.** Two things came out
 of the costing.
 
 *The unit of work is bigger than it looks.* It is really **property
@@ -800,7 +801,7 @@ light of the sourcing:
   beside FRS 102 and charities — the option the sourcing most supports,
   and the cheapest honest answer.
 - **Build it as a deliberate expansion**, priced as new-market work in
-  `plan-property-income.md`, with no claim that it restores anything.
+  `design/property-income.md`, with no claim that it restores anything.
 - **Match CATO exactly** — gross rent to £5,200, expenses never exceeding
   income, alongside a trade — which is genuine parity, needs no loss
   stream and no loan-relationship work, and is a small fraction of the
@@ -839,9 +840,9 @@ report, and three items on it are not answered anywhere in CTY's scope:
   interest companies, not only limited companies. CTY assumes an FRS 105
   limited company throughout.
 
-None of these is decided. The first is the one that matters, and it has a
-concrete code item in `TODO.md` (items 1 and 2) because it can produce a
-wrong return today, not merely a refused one.
+None of these is decided. The first is the one that matters, because it can
+produce a wrong return today, not merely a refused one (it was TODO items 1
+and 2 at the time; D6 closed them).
 
 *Since written: low-emission cars were decided by D6 and CT600J by D8.
 CT600E and the organisation types remain undecided.*

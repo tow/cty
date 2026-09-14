@@ -10,6 +10,7 @@ import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
 import coverageCertificate from "../testing/ixbrl-coverage-certificate.json";
 import { prepare, RefusalError } from "../prepare.ts";
+import { oraclePython } from "../testing/oracles.ts";
 import { validate } from "../engine/refusals.ts";
 import { migrateReturnInput } from "../model/migrate.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
@@ -368,10 +369,11 @@ describe("iXBRL qualification corpus", () => {
  * Arelle's UK plug-in adds the Joint Filing Common Validation Checks to core
  * XBRL validation. Its taxonomy auto-detection predates the 2024 computation
  * namespace, so the document type must be supplied explicitly.
- * ARELLE_PYTHON may select a non-default interpreter; the qualification is
- * mandatory and deliberately fails if Arelle or its UK plug-in is missing.
+ * ARELLE_PYTHON may select a non-default interpreter (else the repo's .venv);
+ * the qualification is mandatory and deliberately fails if Arelle or its UK
+ * plug-in is missing — `npm run setup:oracles` installs it.
  */
-const ARELLE = process.env["ARELLE_PYTHON"] ?? "python3";
+const ARELLE = oraclePython("ARELLE_PYTHON");
 
 describe("Arelle UK qualification", () => {
   const dir = mkdtempSync(join(tmpdir(), "ixbrl-qualification-"));

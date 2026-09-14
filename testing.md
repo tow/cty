@@ -1,0 +1,244 @@
+# Testing — what is proved, by what, and what to do when you change things
+
+This is the record of CTY's test system as it stands. It states facts; the
+work still to do is in `plan.md`. The counting method behind the filing
+numbers is in `filing-universe-methodology.md`; the product decisions the
+tests enforce are in `decisions.md`.
+
+## The ladder
+
+Cheapest first, each rung gating the next. Rungs 1–6 run in CI or the local
+release gate; 7–9 are the road to a real filing (`plan.md`).
+
+1. **IRmark vectors.** The ported implementation reproduces HMRC's published
+   test vectors byte-for-byte (`src/govtalk/irmark.test.ts`).
+2. **Eligibility and refusal gate.** One data-driven witness per refusal
+   class, set-equal in both directions to the reviewed class list; direct-JSON,
+   migration and preparation-bypass tests; byte-invariance of accepted
+   documents under supported declarations (`src/engine/eligibility.test.ts`,
+   `src/testing/scopeRefusalClasses.ts`).
+3. **Tax engine.** Property-based tests plus worked examples cross-checked
+   against HMRC's marginal relief calculator (`src/engine/*.test.ts`).
+4. **iXBRL qualification.** Four committed inputs → nine documents, all
+   validated by Arelle's UK plug-in on every PR (below).
+5. **Rejection mapping.** HMRC's error numbers and locations, mined from the
+   technical pack's business rules into `src/govtalk/rejection-map.json`,
+   resolve to the field or box each concerns (`src/govtalk/rejections.test.ts`).
+   Schematron itself runs in CI (rung 6), not in the app.
+6. **The filing document corpus.** The 595,642 CT600 submission structures
+   through XSD, independent IRmark and Schematron (below).
+7. **TPVS.** Eleven feature fixtures accepted by HMRC's test service on
+   2026-09-13 (`scripts/gen-tpvs-fixture.ts`).
+8. **Test-in-Live.** 9. **A real filing.**
+
+Beside the ladder, and orthogonal to it: the **question contracts** (below),
+which prove the eligibility questions mean what they claim.
+
+**Why rung 6 exists.** On 2026-08-24 rungs 3 and 4 were both green while five
+real defects sat in the code. The engine's property tests prove the *pence*
+arithmetic; the schema proves the XML *shape*. Neither sees the layer between
+them — the translation into whole-pound boxes — and that is where all five
+lived: subtractions between boxes broken by rounding each box independently,
+financial-year apportionment rounded down where HMRC rounds to nearest, a box
+omitted when its value was zero, a relief window off by one day. Four were
+found only when a generated document met a real validator; the fifth was
+actively asserted as correct by a hand-written unit test, because the test and
+the code shared one misunderstanding. The lesson generalises: **a fixture you
+wrote cannot test an assumption you did not know you were making; only an
+oracle you did not write can.**
+
+**Why rungs 4 and 6 are separate.** Arelle checks concepts, contexts,
+dimensions and taxonomy relationships inside the accounts and computations;
+it does not prove CT600 filing logic or intended fact values. XSD, Schematron
+and IRmark validate the submitted package but never look inside the
+base64-encoded iXBRL. Different coverage ledgers, different size arguments.
+
+## Three universes, deliberately not multiplied
+
+| Universe | Denominator | Contract | Regenerate with |
+|---|---|---|---|
+| CT600 submission structures | 595,642 distinct IRenvelope shapes, from 1,943,728 source-state assignments | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` | `npm run filing:universe -- --write`, then `filing:universe:check` |
+| Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
+| Eligibility questions | 30 contracts, four rules, a 512-context grid | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
+
+They stay apart because multiplying them adds workload without adding a
+distinct outcome, and each non-multiplication is proved rather than assumed:
+
+- **Eligibility answers do not change an accepted document.** Every accepted
+  witness carries the single supported declaration; a byte-equivalence test
+  proves that changing only those answers changes nothing emitted. Unsupported
+  answers stop before generation and live in the refusal universe.
+- **Legal form (shares/guarantee) and CIC status change only the accounts
+  attachment.** Both are *attachment-composition equivalences*: the iXBRL
+  universe covers each state, and a composition test proves the computation
+  and CT600 are byte-identical across them. If either ever touches a CT600
+  field, it becomes a CT600 factor and the 595,642 must be recounted.
+- **Value and structure are separate claims.** Six pence profiles over the
+  structures give 3,573,852 valued witnesses — broad deterministic boundary
+  coverage, never an exhaustive value universe.
+
+### CT600 submission structures — the filing corpus
+
+`FilingStructuralSignature` is a finite cross-product of reviewed factors
+(period topology, turnover class, profit/loss route, relief state,
+capital-allowance outcome and timing, CT600A state, CT600J cardinality,
+repayment bank, associated companies) with legality constraints; an
+independent product/sum proof (`filingUniverseCountProof()`) reproduces the
+1,943,728 without calling the enumerator. Every assignment is materialised,
+the real IRenvelope built, normalised (element tree, cardinality, sign classes,
+yes/no, rate branches; not values, dates, text or attribute values) and
+deduplicated to 595,642 structures: 581,952 ordinary, 7,286 long first returns,
+6,404 long second returns.
+
+The committed report carries an **audit certificate of 109 obligations** —
+14 accepted-structure, 15 accepted-value, 80 refusal — in three disjoint
+dispositions: 29 covered, 51 valid-but-outside-the-product, 29
+invalid-or-incomplete input, zero unknown. Repeated rows use declared
+quotients (CT600A zero/one/many with two as the many witness; CT600J absent /
+one / two / ten). Reviewed observational equivalences (donation categories,
+main-pool car additions, disposal relations) are recorded in the report, not
+silently omitted.
+
+What runs where:
+
+- `npm test`: the count proof, a 1,000-cell materialisation/structure subset,
+  the value-profile stability checks, the s455 window boundary. Not the
+  committed-report byte comparison.
+- `npm run filing:universe:check`: recomputes everything and fails on any
+  byte of drift in the committed report. About 15 minutes; not in CI.
+- `npm run filing:oracles:local`: the release gate. Builds the canonical
+  manifest (one deterministic representative per structure), runs 64
+  resumable batches through XSD, independent IRmark and Schematron, accepts
+  only `595642/595642`. `src/testing/filing-universe-validation.json` records
+  the last complete pass — currently the pre-CT600J 159,178 universe at
+  `183c8ee`; it is rewritten only by a complete passing run.
+- CI (`ci.yml`, every push): the vitest suite excluding iXBRL, then a
+  2,000-case randomised corpus with a rotating seed through XSD, IRmark and
+  Schematron. The rotating run explores; it is not a regression suite and its
+  size is a runtime choice, not a coverage claim.
+- `filing-universe.yml`: manual fallback for the release gate on hosted
+  runners (no push, PR or schedule trigger).
+
+Oracles: `scripts/schematron-batch.py`, `irmark-batch.py`, `c14n-oracle.py`
+(lxml); the CT600 XSD via `xmllint`; each has a negative control so an empty
+run cannot pass.
+
+### Attached iXBRL — the qualification set
+
+The emitters (`src/docs/accounts.ts`, `computations.ts`) own an inventory of
+127 stable fact-site and 22 context-site definitions; the observer only
+supplies witnesses and reports unregistered output as `unknown`. The 260
+resulting obligations (fact sites, context sites, present/absent states,
+value/text classes, schema references, the four accounts branch combinations,
+ordinary/long topology) are all covered by four committed inputs producing
+four accounts and five computations documents — the proven lower bound (the
+accounts template's four prior-comparatives × unpaid-capital combinations are
+one component, and one input must be long). The same four inputs carry the
+complete ordinary/CIC × shares/guarantee cross. Every input is
+validator-clean, so Arelle only ever qualifies a return CTY would let a user
+prepare.
+
+All nine documents are validated on every PR in Arelle 2.37.75 with
+`validate/UK`, explicit `type=accounts`/`type=computation` (the plug-in's
+auto-detection misclassifies current computations), offline against the
+vendored taxonomy closure (`vendor/arelle/taxonomy-cache.tgz`). Five
+mutation controls — wrong concept, wrong context, wrong dimension, missing
+mandatory fact, inconsistent duplicate — must each be rejected; they are
+controls, not corpus documents. Parsed facts are reconciled to engine results,
+balance-sheet inputs and long-period part identities. Both DTSes have no
+calculation or Formula relationships; that is asserted, so a taxonomy upgrade
+that adds one becomes a new obligation rather than a silent gap. Runtime is
+about four minutes locally.
+
+### Eligibility questions — the contracts
+
+The defect this exists for: **a question whose answer does not do what the
+product claims** — required but inert, shown where it does not apply, or
+still acting after being hidden. The 2026-09-07 share-CIC defect was one:
+a required answer that changed nothing for share CICs, invisible to every
+document oracle because eligibility answers are never emitted.
+
+A *question* is any select or checkbox on the return-input steps that stores a
+finite answer in `ReturnInput`, including section toggles. Figures are not
+questions. Each has a contract: model path (= `data-field-control` key), step,
+control kind, a declarative `shownWhen`, whether required, every answer with
+its UI value, model write and declared effect (accepted / refuses a code /
+warns / reveals follow-ups / opens its section / changes the documents), and
+the `decisions.md` entry that justifies it.
+
+The four rules, judged only on what a user can observe (findings, what is on
+screen, the documents that would be filed):
+
+1. **Shown** — in every grid context the form shows exactly the contracted
+   questions with exactly the contracted options.
+2. **Meaning** — wherever shown and otherwise fileable, any two answers change
+   something observable, as declared; unanswered-when-required is refused; the
+   refusal codes observed are exactly those declared.
+3. **No hidden effect** — wherever not shown, a stored answer changes nothing
+   and nothing is required of it.
+4. **Honest controls** — each real control stores exactly its contracted
+   value, survives save/load, and a stored state behaves like what its control
+   displays.
+
+Why they cannot be bypassed: the question set is *discovered*, not listed —
+every rendered control across the grid, every select/checkbox creation site in
+`main.ts` (static scan; declared non-return controls are proved never to touch
+the return), every finite-answer leaf of `ReturnInput` (TypeScript checker),
+every finding field in the locality report — and each must map to exactly one
+contract or a declared non-question. A planted defect per rule proves each
+still bites (`questionMutations.test.ts`, `questions.test.ts`). The static
+analyser (`scripts/analyze-eligibility-locality.mjs`) fails closed on any
+construct it cannot account for, and its committed report must be current.
+
+**What the grid proves, exactly.** The grid is eight factors — entity, legal
+form, CIC status, period length, property, loans, result shape (four), accounts
+path — over one baseline company: 512 contexts. Rules 2–3 are exhaustive over
+the grid, and the grid varies every path the eligibility validator reads
+alongside an answer (a test asserts this against the locality report). So on
+the validator side the claim is complete over declared dependencies. On the
+*documents* side — an answer contracted to change the filed output — there is
+no static bound, and the grid is a sample: no context has donations, capital
+allowances, cars, brought-forward losses, CT600J rows, a first period without
+comparatives or a period straddling 1 April. A question inert only alongside
+one of those would pass. Two further deliberate limits: only an `accepted`
+effect forbids errors on a question (codeless input errors on other answers
+are tolerated, and only coded refusals are matched); and a question whose own
+stored answer satisfies its `shownWhen` — a section toggle, the same-period
+claim — is never hidden once answered, so rule 2 is its only guard.
+
+The 2026-09-13 run found six real defects (D13), all fixed. Runtime about a
+minute.
+
+## Change discipline
+
+| If you change… | You must also… |
+|---|---|
+| a question, an answer, where it is shown, or a refusal code | change its contract in `questionContracts.ts` in the same commit — the inventory locks make this unavoidable — citing the `decisions.md` entry |
+| the meaning of a question (the product boundary) | add or amend a `decisions.md` entry; never add an exception to the four rules — a case that does not fit is a decision to raise |
+| `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
+| accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, refusal reachability, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
+| an iXBRL emitter, concept, context, branch or topology | `npm run ixbrl:certificate`; `uncovered: []` and `unknown: []` must hold; a validity failure means the model was incomplete — add the obligation, do not grow a second pile of Arelle documents |
+| the product scope | `README.md` "Who it's for", `architecture.md` §1, `cato-comparison.md`, `src/testing/scopeRefusalClasses.ts` (and a refusal witness) |
+| the deterministic value profiles or a row quotient | the methodology document and the report |
+
+A refusal names a *valid tax case outside the product*, never a claim that the
+case is invalid; unanswered questions are a third, separate disposition. A
+structural cell may be classified unreachable only with a reviewed constraint
+or refusal reason — failure to generate it randomly is not evidence. The
+validator is the enforcement boundary; the UI is an early explanation of it.
+
+## Running it
+
+```sh
+npm run setup:oracles     # once: lxml + Arelle into ./.venv
+npm test                  # ~5 min idle; iXBRL needs the venv
+CORPUS_SIZE=300 npm test  # also the randomised document corpus
+npm run filing:universe:check
+npm run filing:oracles:local [-- --resume]
+```
+
+Interpreters resolve through `src/testing/oracles.ts`: `ARELLE_PYTHON` /
+`IRMARK_ORACLE`, else `./.venv`, else `python3`. The filing-universe test
+enumerates 1.9M records at import (about 3½ minutes idle); its per-test
+timeouts are set for a loaded machine, and sharing the CPU with the Arelle
+suite makes both crawl.

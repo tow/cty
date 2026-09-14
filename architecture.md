@@ -1,0 +1,184 @@
+# CTY — architecture
+
+A free, open-source desktop app that lets a UK micro-company prepare and submit its Corporation Tax return (CT600) with iXBRL accounts and computations directly to HMRC, using the user's own Government Gateway credentials. No server ever sees the user's figures or credentials.
+
+**Working principle:** CTY is distributed software, not an operated filing service. Everything runs on the user's machine; the only server-side asset is a static download page.
+
+How it is tested is in `testing.md`; what is decided and why is in `decisions.md`; what remains to build is in `plan.md`.
+
+---
+
+## 1. Scope
+
+Deliberately narrow — what CATO covered for a micro-entity, and what keeps the tax logic tractable.
+
+**The positive boundary** (D11, D12): a UK private company limited by shares or guarantee, ordinary or CIC, that qualifies for the Companies Act micro-entity regime, prepares FRS 105 accounts and is taxed under the ordinary-company rules on one UK trade, with only the ancillary paths CTY explicitly implements. Schema 10 asks those dimensions as independent plain-language questions at the start and persists the answers. A missing declaration in a new or migrated save blocks preparation in the TypeScript validator; a valid case outside the boundary is refused by name as outside CTY's current scope, never described as invalid.
+
+**In scope:**
+- UK-registered private companies limited by shares or guarantee, including CICs, that qualify for and choose the micro-entity regime and report under FRS 105 (2 of: turnover ≤ £1m, balance sheet ≤ £500k, ≤ 10 employees)
+- A single trade and a 12-month accounting period; a long first period of account is handled as the two returns HMRC expects
+- Core CT600 (version 3) boxes: trading profits, capital allowances (AIA, main-pool WDA, the zero-emission-car first-year allowance and main-pool cars), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
+- **The CATO-parity cases** (D3, D5, D8): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), qualifying charitable and grassroots sport donations, gross UK property income up to £5,200 with expenses no greater than income alongside the trade, and CT600J disclosure of 1–10 eight-digit Scheme Reference Numbers (SRNs) or Promoter Reference Numbers (PRNs)
+- iXBRL micro-entity accounts (the full members' set: P&L, balance sheet, minimal notes) and iXBRL computations
+- Submission to HMRC's live endpoint, with Test-in-Live rehearsal
+- A **WebFiling co-pilot** for the Companies House accounts filing: the reviewed figures laid out in WebFiling's screen order, the user files with their own sign-in. CICs are routed to the CIC accounts/package service with the CIC34 reminder, because WebFiling does not accept CIC accounts. Direct software submission to Companies House is future work: `design/companies-house.md`
+
+**Refused, with a named message:**
+- Unsupported legal forms and specially taxed bodies: charities/SORP, CASCs, members' clubs with mutual income, mutual concerns, investment companies, commercial-property management companies, insurers, credit unions and other specialist regimes
+- FRS 102, audited, group/consolidated, dormant and other accounts paths; groups, associated companies beyond a simple count, R&D claims, chargeable gains, property income businesses, multiple trades, non-standard periods beyond the split-period case
+- **Property income beyond CATO's own line** (D5): a company whose only activity is letting, property losses, overseas property, non-resident landlords, and interest on property borrowing. The in-scope case is the one built; the larger landlord-company build was costed and not chosen (`design/property-income.md`)
+- Loans to participators in a long (>12 month) period of account — the loans would need allocating between the two returns
+- A loss carry-back claim in a long period — the single whole-period claim cannot express the per-return allocation
+- CT600J in a long period of account — the whole-period rows do not establish which of the two returns each reference belongs on; CTY refuses instead of duplicating or inferring an allocation
+- CT600A Part 3 relief for a repayment belonging to an earlier return — a separate claim CTY does not prepare
+- Special-rate-pool (6%) assets, including cars over 50g/km, and the disposal of a zero-emission car previously relieved in full — refuse rather than compute wrongly
+- Amended returns — CTY files originals only, with a message pointing at HMRC's amendment routes
+- Owner distributions by a guarantee CIC; a share CIC's dividends must be classified against the 35% aggregate cap (D10)
+
+The refusal messages are load-bearing: the tool knows what it cannot do and says so, rather than letting an unusual case through with wrong numbers.
+
+**Scope sources checked 7 September 2026:** [HMRC's Company Tax Return guide](https://www.gov.uk/guidance/the-company-tax-return-guide) and [supplementary-page inventory](https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm93140); [Companies House accounts, micro-entity and CIC guidance](https://www.gov.uk/government/publications/life-of-a-company-annual-requirements/life-of-a-company-part-1-accounts); [FRC FRS 105](https://www.frc.org.uk/library/standards-codes-policy/accounting-and-reporting/uk-accounting-standards/frs-105/); [HMRC's CIC tax treatment](https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm40145); and the [CIC Regulator's guidance](https://www.gov.uk/government/publications/community-interest-companies-how-to-form-a-cic/community-interest-companies-guidance-chapters). Decision rationale and the artefact-based CIC correction are D10–D12.
+
+## 2. Architecture
+
+One deliverable: a **desktop app**, built with [Tauri](https://tauri.app) — the Rust equivalent of Electron, producing small native binaries. The UI is ordinary web tech (TypeScript/HTML) rendered in the OS's built-in webview; the app core is a compiled Rust binary. One codebase, one download; CI builds macOS and Windows.
+
+```
+┌───────────────────────────────────────────────────┐
+│ Desktop app (Tauri)                               │
+│                                                   │
+│  UI layer (TypeScript — all logic lives here)     │
+│   Guided form → Tax engine → Review screen        │
+│        ↓             ↓            ↓               │
+│   iXBRL accounts  iXBRL comps  CT600 XML          │
+│        └──────────────┴────────────┘              │
+│                     ↓                             │
+│          GovTalk envelope + IRmark                │
+│                     ↓                             │
+│  Rust core (thin: network + files only)           │
+│   credentials prompt → inject into header →       │
+│   POST to HMRC Transaction Engine → poll loop     │
+│                     ↓                             │
+│  Saved to disk: return.json, submission.xml,      │
+│                 response.xml (evidence bundle)    │
+└───────────────────────────────────────────────────┘
+```
+
+**The layering rule: everything that thinks lives in the TypeScript UI layer** — tax engine, document generation, GovTalk packaging, IRmark. The IRmark hashes only the GovTalk `Body`; credentials sit in `Header/SenderDetails`, outside the hash, so the UI layer produces the byte-final submission before credentials exist. The Rust core stays thin and auditable: prompt for Gateway credentials at submit time, inject them into the envelope header, run the HTTPS submit/poll cycle, write files. Credentials live in memory only, for seconds, and are never written anywhere. The UI-layer logic has zero Tauri dependencies, so the entire preparation pipeline — engine, documents, envelope — runs headless under test and in plain Node.
+
+**Outputs are saved faithfully.** The app is one-shot (no year-2 prefill), so the evidence bundle on disk is the contract with the future: `return.json` (all inputs and every computed figure, including closing pool balances and losses carried forward — everything needed to prepare next year by hand), `submission.xml` (the byte-final signed file, independently verifiable), and `response.xml` (HMRC's acceptance or rejection).
+
+**Alternatives rejected:** a hosted filing service or relay proxy — credentials and figures would transit our infrastructure, the exact liability this design exists to avoid (and a browser cannot POST to the Transaction Engine anyway: no CORS headers). A website plus a separate CLI submitter — the strongest credential isolation, but a two-artifact workflow is too hostile for the non-technical directors this is for.
+
+## 3. Components
+
+### 3.0 Input model
+
+The canonical input document — one versioned JSON schema (`src/model/types.ts`, schema 10) that drives the guided form, the tax engine's signature, both iXBRL templates and the refusal logic. It is also the save format (`return.json`); older schemas load through `src/model/migrate.ts` without inventing eligibility answers. The categories are the ones CATO asked for, battle-tested against exactly this audience:
+
+- **Company and scope:** name, registration number, UTR, accounting-period dates, associated-company count, director name, average employees, legal form (shares/guarantee) and ordinary/CIC status, plus the explicit legal-entity, special-tax-status, mutual-trading, micro-entity-accounts, activity, return-type and tax-path declarations (D12). A guarantee company records its maximum per-member guarantee. A share CIC classifies the dividend amount subject to the cap; a guarantee CIC distribution is derived from `dividendsPaid`
+- **Income:** turnover; other income (e.g. bank interest received); incidental property receipts and expenses
+- **Expenses, by CATO's categories** — each category asks for the total *and* the disallowable portion (this per-category split is what makes the tax add-backs computable rather than a question the user can't answer): cost of sales / raw materials; staff costs; premises costs; repairs and maintenance; general administrative expenses; motor and travel; advertising and promotion; legal and professional fees; bank charges and interest payable; depreciation and losses on disposal (disallowable by definition — added back automatically); other expenses
+- **Capital allowances:** main-pool written-down value brought forward; additions qualifying for AIA; zero-emission and main-pool car additions; disposals; second-period splits for a long period
+- **Losses and donations:** trading losses brought forward; the same-period and carry-back claims; charitable, grassroots-body and direct grassroots donations
+- **CT600A:** loans to participators, repayments/releases after the period end, earlier-period balances; **CT600J:** 1–10 rows, each preserving an eight-digit SRN or PRN as text and the real ISO last day of the earliest accounting period in which the expected advantage arises
+- **Balance sheet:** fixed assets; debtors; cash; creditors within and after one year; the profit and loss reserve (derived, never typed); prior-year comparatives (absent for a first year). Share companies also enter called-up and unpaid share capital; guarantee companies have neither and reconcile net assets to reserves/members' funds alone
+
+The input categories aggregate onto the FRS 105 statutory P&L lines (turnover / other income / raw materials & consumables / staff costs / depreciation & write-offs / other charges / tax) — the user answers in bookkeeping terms, the statutory format falls out.
+
+### 3.1 Tax engine
+
+Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, AIA, WDA 18%, the car allowances, loss-offset ordering, donations relief, s455, CT due. The marginal relief thresholds (£50k/£250k) are divided by (1 + associated companies) and prorated for short periods — the "simple count" from the form feeds the engine, not just the display. Rates and thresholds live in per-financial-year parameter tables, and an accounting period straddling 1 April is apportioned between the two FYs — the CT600 has two financial-year columns, so the form structure demands this even while rates are stable. Every intermediate figure is exposed so the computations document and the CT600 boxes derive from one source of truth — the accounts and the return cannot disagree. All money is integer pence.
+
+### 3.2 iXBRL accounts generator (FRS 105)
+
+- Taxonomy: the FRC UK GAAP set HMRC's service accepts (FRS 102/105 2023 entry point, pinned; HMRC lags the FRC's newest release)
+- **Full members' accounts, not the filleted set.** HMRC requires the accounts as prepared for members — for FRS 105 that includes the micro-entity profit & loss format, not the balance-sheet-only version Companies House accepts
+- A hand-built HTML template with inline `ix:nonFraction` / `ix:nonNumeric` tags for the concepts the full micro-entity accounts need — balance sheet, P&L, notes (average employees, director approval statement, company number, period dates). The legal-form context uses the FRC CIC member for a CIC and otherwise the shares/guarantee member; the underlying form independently controls share capital versus guarantee/members' funds. CIC accounts show the statutory asset-lock status; guarantee accounts include the tagged no-share-capital/per-member-guarantee note
+- Contexts: instant (balance-sheet dates, current + prior year) and duration (the period); units GBP and pure. The template renders with prior-year contexts absent — a first-year company has no comparatives
+- Not a general tagging engine: a fixed template with slots is auditable and sufficient for FRS 105
+
+### 3.3 iXBRL computations generator
+
+- Taxonomy: HMRC's Corporation Tax computational taxonomy (2024, pinned)
+- The same template approach: profit per accounts → add-backs → capital allowances → trading profit → losses → profits chargeable → tax calculation, mirroring the tax engine's intermediate values one-to-one, plus the UK property hypercube section for incidental property income and the trade-level profit/loss concepts for the final trade result
+
+### 3.4 CT600 XML
+
+- Schema: HMRC's CT600 v1.994 XML schema and business rules from the Corporation Tax technical pack, vendored in `vendor/hmrc/` (Crown copyright)
+- Boxes are populated from the tax engine through `src/docs/boxes.ts` (`BOX_MAP`), whole-pounded at the box layer. Every generated document is validated against the XSD and HMRC's Schematron rules in CI (browsers have no native XSD support, and shipping a WASM validator is not worth it for a fixed generator); the in-app validator (`validate()`) catches the input and consistency failures behind most real rejections at the review screen; HMRC's Schematron rules themselves run in CI, not in the app, and a rejection that reaches HMRC is mapped back to its field (§3.8)
+- Attachments: both iXBRL files ride inside the CT600 body as plain base64 (`AttachedFiles/XBRLsubmission/…/EncodedInlineXBRLDocument` — no gzip; the schema type is `xsd:base64Binary`). A long period files two returns: the accounts with the first, the second marked as accompanying it
+
+### 3.5 GovTalk envelope and protocol
+
+Per the Transaction Engine Document Submission Protocol (`src/govtalk/`):
+- `GovTalkMessage` with `Class = HMRC-CT-CT600` (or `HMRC-CT-CT600-TIL` for Test-in-Live), `Qualifier/Function = request/submit`
+- `SenderDetails`: the user's Gateway ID and password, inserted only by the Rust core at submit time
+- `Keys`: the company UTR
+- Lifecycle: submit → acknowledgement with poll interval and correlation ID → poll (`request/poll`) until `response` or `error` → `request/delete` to close. The Rust core automates this loop and saves the response as `response.xml` in the evidence bundle
+
+### 3.6 IRmark
+
+The integrity signature HMRC requires inside the IRheader (`src/govtalk/irmark.ts`):
+1. Take the `Body` element, with the IRmark element present but empty
+2. Canonicalize (XML C14N, inclusive, with the GovTalk namespace handling per HMRC's IRmark spec — the step where everyone loses a day; the spec's worked example is followed byte-for-byte)
+3. SHA-1 hash → base64 → insert into `<IRmark>`
+
+The implementation reproduces HMRC's published test vectors and is cross-checked against an independent lxml C14N recomputation (`testing.md`). Because credentials sit in the Header and the hash covers only the Body, the UI layer computes the final IRmark before credentials exist; the Rust core never needs this code.
+
+### 3.7 Review screen
+
+Every box, every figure, both documents rendered human-readably, with a required "I have checked this return and confirm it is correct" step. This is both good UX and the load-bearing wall of the liability position: the user reviews and submits their own return; the tool is a calculator and formatter.
+
+### 3.8 Rejection handling
+
+The worst UX moment is a rejected return, so it gets a designed path, not just a saved file. Errors arrive in the GovTalk response as structured `Error` elements (`Number`, `Type`, `Text`, `Location`) and split into two classes:
+
+- **Transport and auth errors** (bad credentials, wrong UTR enrolment, service unavailable) are shown at the submit screen with plain-language guidance — "check your Government Gateway user ID", "HMRC's service is down, try later". Nothing about the return itself is wrong; nothing navigates away.
+- **Validation and business-rule errors** are mapped back to the form. A lookup table keyed on error `Number` + `Location` (an XPath into the CT600 body), generated from the technical pack's business rules (`src/govtalk/rejection-map.json`, `scripts/gen-rejection-map.py`), resolves each error to the input field or review-screen box it concerns and renders it in context. Unmapped errors are shown verbatim with the raw XML one click away — never swallowed.
+
+Every response, success or failure, lands in the evidence bundle. Resubmission after a fix is simply a fresh submission (new correlation ID) — safe, because a rejected return was never accepted. The submit/poll state machine is submitting → acknowledged (poll) → accepted | rejected(errors) | gateway-error, and the UI shows which state it is in at all times — no spinner that could mean anything.
+
+## 4. HMRC developer process
+
+1. Software-developer registration with HMRC is free, via the "Basic guide for XML software developers" page on GOV.UK → SDST (SDSTeam@hmrc.gov.uk), who issue a 4-digit vendor ID and test credentials. CTY holds a registration; the vendor ID lives in an untracked `.env.local` as `VITE_HMRC_VENDOR_ID` and is never committed — it identifies one registration, so forks register for their own
+2. The CT technical pack — CT600 schemas, business rules, IRmark spec, taxonomy lists, Transaction Engine protocol — is vendored under `vendor/hmrc/`; the business rules feed the in-app validation (§3.4), not just the shelf
+3. Development runs against the Third Party Validation Service (TPVS), a distinct build (`npx tauri dev --features tpvs`): the endpoint is a compile-time constant, never a runtime switch
+4. Test-in-Live (`HMRC-CT-CT600-TIL`) is full validation against production, with real credentials, without filing — the dress rehearsal every user can run before their real submission, as a first-class button
+5. Live submissions need no further approval. Formal "HMRC recognition" (the public software list) is an optional extra: a set of SDST test scenarios to pass. Being on the government's own list is the best possible advertisement for a free tool (`plan.md`)
+
+## 5. Legal and trust wrapper
+
+- Licence: GPL-3.0 — matches the prior art it builds on (`cybermaggedon/ct600`, GPL-3.0), so its code can be adapted directly rather than clean-roomed around, and honours the spirit of that project's licence choice. Copyleft costs an end-user app nothing: it binds forks, not users, and carries the same "AS IS, no warranty" disclaimer. (An earlier revision said MIT — reversed once the prior art's licence was discovered)
+- No telemetry, no accounts, no server-side storage. Everything the user needs to keep is the local evidence bundle (§2)
+- Positioning in README and UI: "This software prepares and transmits the return you construct. You are responsible for its accuracy. It is not tax advice."
+- Distribution: CI builds the macOS and Windows binaries; the release workflow signs and notarizes the macOS app and dmg and signs the Windows build when the signing secrets exist, and builds unsigned otherwise. Unsigned builds hit Gatekeeper/SmartScreen warnings this audience will not click through, so signing is the primary trust anchor; published checksums are the intended fallback and the release workflow does not yet produce them (`plan.md`)
+
+### Threat model
+
+**Assets:** Gateway credentials; the company's figures; integrity of the submitted return; integrity of the distributed binaries. **Trust boundaries:** webview ↔ Rust core (IPC), app ↔ HMRC (TLS), build pipeline → user's machine.
+
+**Non-goals, stated so the security story does not overclaim:** malware on the user's machine defeats everything (true of every filing route, including HMRC's own portal); SHA-1 in the IRmark is HMRC-mandated integrity, not security, and not ours to fix.
+
+**Controls:**
+
+- **Supply chain (the dominant risk — the attack is shipping a credential stealer to every user, not attacking one return):** dependency minimalism as a principle — the tax engine and document generation are vanilla TypeScript with zero runtime dependencies, no framework in the logic layer; lockfiles committed, every bump reviewed. Two controls the design assumes are not yet in place: CI artifact attestations tracing binaries to a public build, and published checksums (`plan.md`); hardware-key 2FA on the GitHub account is account policy the repo cannot show
+- **Injection:** free-text inputs (company name, director name) are interpolated into three generated documents — all XML/HTML is built via a serializer (`src/xml/builder.ts`), never string concatenation (a company named `Smith & Jones Ltd` just works); document previews render in a sandboxed iframe with no IPC capability, so script in a generated document cannot reach the Rust core
+- **Endpoint:** the Transaction Engine URL is a compile-time constant — never a config value, environment variable or saved-state field (an overridable endpoint is a ready-made credential-harvesting primitive); live vs TPVS vs Test-in-Live are build flavours or loud UI states. One deliberate exception to "the app talks only to HMRC": a user-initiated, advisory Companies House check fetches the company's public web page (compile-time host constant, no credential of any kind, only the registration number leaves the machine, results never feed into the return). The HMRC vendor ID is never committed (§4)
+- **Credentials:** the credential-bearing envelope is never written to disk, in any mode; `SenderDetails` is scrubbed from responses before `response.xml` is saved (HMRC is not trusted not to echo it); no logging of envelope contents ever — debug output redacts; masked password field; the credential buffer is zeroized in Rust after use
+- **Updates:** no auto-updater — users re-download from the single official page; if one is ever added, it is Tauri's signed updater with an offline key, nothing less. Taxonomy versions and business rules ship bundled in the release — never fetched at runtime (a remote rules feed is remote code injection with extra steps)
+- **Tauri hardening:** capabilities locked to the minimum (HTTPS to the one HMRC host, file dialogs, nothing else — no shell, no arbitrary filesystem); webview CSP `default-src 'self'`, so the app can never load remote content; devtools disabled in release builds
+- **Lookalikes:** the licence permits forks, and a free credential-handling tax tool is a phishing template — the README and UI name the single official distribution point
+
+Publishing open-source software is a well-trodden, low-liability activity, unlike operating a service.
+
+## 6. Standing risks
+
+- **Taxonomy churn:** HMRC updates accepted taxonomy versions periodically; versions are pinned and the CT service taxonomy list is checked each filing season
+- **Schema updates:** CT600 boxes change with Finance Acts; scope discipline keeps the delta small
+- **Tax-logic bugs:** the reason for the narrow scope, the exposed computation, the review screen, Test-in-Live and the test system in `testing.md`
+- **Policy shift:** if HMRC ever restricts developer registration or the XML channel (a Making Tax Digital-style API migration is plausible long-term), the Rust core and GovTalk packaging need rework; the form, tax engine and document generation survive any such change
+
+## 7. Prior art
+
+`cybermaggedon/ct600` (Copyright © 2020–2026 Cyberapocalypse Limited, GPL-3.0) proved this filing route works for a real company. Its source was the primary protocol reference for the GovTalk and IRmark modules, which carry attribution notices, and it runs as an independent test oracle in CI. Roughly 3–4 weeks of evenings for one competent developer leaning on it; from scratch, the iXBRL templates and tax edge cases push the estimate to 6–8.

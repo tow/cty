@@ -16,7 +16,7 @@ import {
 import { contractDomains } from "./questionInventory.ts";
 
 /**
- * Planted defects for the question rules (plan-eligibility-semantics.md).
+ * Planted defects for the question rules (testing.md).
  * Each mutant reproduces a failure a rule exists to catch; if a future change
  * weakens a rule, its mutant stops being detected and this fails. Rules 1 and
  * 4 are planted in src/ui/questions.test.ts.

@@ -7,6 +7,7 @@
   "license": "GPL-3.0-only",
   "scripts": {
     "test": "vitest run",
+    "setup:oracles": "sh scripts/setup-oracles.sh",
     "filing:universe": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/report-filing-universe.mjs",
     "filing:universe:check": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/report-filing-universe.mjs --check",
     "filing:manifest": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/build-filing-universe-manifest.mjs",

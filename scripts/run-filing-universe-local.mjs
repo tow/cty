@@ -100,7 +100,7 @@ for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
       FILING_UNIVERSE_MANIFEST: manifestPath,
       FILING_UNIVERSE_OUTPUT_DIR: shardRoot,
       FILING_UNIVERSE_KEEP_DOCUMENTS: "0",
-      IRMARK_ORACLE: process.env.IRMARK_ORACLE ?? "python3",
+      // The oracle script resolves IRMARK_ORACLE, then ./.venv, itself.
     },
   );
   const summary = JSON.parse(readFileSync(summaryPath, "utf8"));
