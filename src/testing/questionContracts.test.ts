@@ -70,3 +70,24 @@ describe("question contracts in the model", () => {
     expect(policyViolations(QUESTION_CONTRACTS, readFileSync("decisions.md", "utf8"))).toEqual([]);
   });
 });
+
+/**
+ * The situations list is read top to bottom by an owner deciding whether any
+ * line is theirs, so it is ordered as they think — what the company is, how
+ * its accounts are prepared, what happened this period, the catch-all — and
+ * within each, the line most owners will need first. The kinds are declared
+ * on the lines; the frequencies are the cost model's. Neither order is
+ * remembered: this holds the list to both.
+ */
+describe("the situations list order", () => {
+  it("follows kind, then the model's prevalence", async () => {
+    const { SITUATION_EXCLUSIONS, EXCLUSION_KIND_ORDER } = await import("../engine/exclusions.ts");
+    const prevalence = new Map(SCOPE_FACTS.map((f) => [f.id, f.prevalence]));
+    const expected = [...SITUATION_EXCLUSIONS]
+      .map((x) => ({ id: x.id, kind: EXCLUSION_KIND_ORDER.indexOf(x.kind ?? "other"), p: prevalence.get(x.id) ?? 0 }))
+      .sort((a, b) => a.kind - b.kind || b.p - a.p)
+      .map((x) => x.id);
+    for (const line of SITUATION_EXCLUSIONS) expect(prevalence.has(line.id), `${line.id} has no fact in the model`).toBe(true);
+    expect(SITUATION_EXCLUSIONS.map((x) => x.id)).toEqual(expected);
+  });
+});

@@ -11,24 +11,37 @@
 export interface Exclusion {
   id: string;
   text: string;
+  /**
+   * What kind of fact the line states, which sets its place in the list:
+   * what the company is, how its accounts are prepared, what happened this
+   * period, then the catch-all. Within a kind the more common line comes
+   * first; a test holds the order to the cost model's prevalences.
+   */
+  kind?: "company" | "accounts" | "period" | "other";
 }
+
+export const EXCLUSION_KIND_ORDER = ["company", "accounts", "period", "other"] as const;
 
 export const OTHER_SOFTWARE = "Use other Corporation Tax/accounts software or get professional advice.";
 
-/** The company as a whole (the one scope screen). */
+/** The company as a whole (the one scope screen), in the owner's reading order. */
 export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
-  { id: "charity", text: "It is a registered charity" },
-  { id: "casc", text: "It is a Community Amateur Sports Club (CASC) registered with HMRC" },
-  { id: "otherSpecialTax", text: "It is taxed under special rules — a housing association, political party or similar body" },
-  { id: "mutualIncome", text: "It is a members' club whose money comes from its own members — subscriptions, bar or catering" },
-  { id: "audited", text: "Its accounts are audited" },
-  { id: "group", text: "It owns more than half of another company, or is more than half owned by one (a parent or subsidiary)" },
-  { id: "frs102", text: "An accountant prepares fuller accounts for it (FRS 102, not micro-entity accounts)" },
-  { id: "financialCompany", text: "It is an investment, insurance, financial or property-management company" },
-  { id: "multipleTrades", text: "It runs more than one distinct business" },
-  { id: "gains", text: "It sold property, shares or another investment for more than it paid" },
-  { id: "rAndD", text: "It is claiming Research and Development tax relief" },
-  { id: "extraPages", text: "HMRC or an accountant has said the return needs extra pages beyond the main form" },
+  // What the company is
+  { id: "group", kind: "company", text: "It owns more than half of another company, or is more than half owned by one (a parent or subsidiary)" },
+  { id: "charity", kind: "company", text: "It is a registered charity" },
+  { id: "financialCompany", kind: "company", text: "It is an investment, insurance, financial or property-management company" },
+  { id: "mutualIncome", kind: "company", text: "It is a members' club whose money comes from its own members — subscriptions, bar or catering" },
+  { id: "casc", kind: "company", text: "It is a Community Amateur Sports Club (CASC) registered with HMRC" },
+  { id: "otherSpecialTax", kind: "company", text: "It is taxed under special rules — a housing association, political party or similar body" },
+  // How its accounts are prepared
+  { id: "frs102", kind: "accounts", text: "An accountant prepares fuller accounts for it (FRS 102, not micro-entity accounts)" },
+  { id: "audited", kind: "accounts", text: "Its accounts are audited" },
+  // What happened this period
+  { id: "multipleTrades", kind: "period", text: "It runs two separate businesses, each with its own books — a café and a consultancy, say" },
+  { id: "gains", kind: "period", text: "It sold property, shares or another investment for more than it paid" },
+  { id: "rAndD", kind: "period", text: "It is claiming Research and Development tax relief" },
+  // The catch-all
+  { id: "extraPages", kind: "other", text: "HMRC or an accountant has said the return needs extra pages beyond the main form" },
 ];
 
 /** Beside the property income figures. */

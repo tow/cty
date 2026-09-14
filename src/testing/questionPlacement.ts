@@ -174,7 +174,7 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "frs102", refuses: ["scope.accounts.frs-102"], jargon: 1, prevalence: 0.03, situation: "An accountant prepares fuller (FRS 102) accounts for it" },
   { id: "propertyOnly", refuses: ["scope.property.sole-activity"], derivable: { source: "figures", refusal: "scope.property.sole-activity" }, jargon: 0, prevalence: 0.05, situation: "Its only business is letting property" },
   { id: "financialCompany", refuses: ["scope.activity.financial-or-specialist"], jargon: 1, prevalence: 0.005, situation: "It is an investment, insurance or other financial company" },
-  { id: "multipleTrades", refuses: ["scope.activity.multiple-uk-trades"], jargon: 0, prevalence: 0.01, situation: "It runs more than one distinct business" },
+  { id: "multipleTrades", refuses: ["scope.activity.multiple-uk-trades"], jargon: 0, prevalence: 0.01, situation: "It runs two separate businesses, each with its own books" },
   { id: "amended", refuses: ["scope.return.amended"], derivable: { source: "context", step: 5 }, jargon: 0, prevalence: 0.02, situation: "This replaces a return already filed for the period" },
   { id: "gains", refuses: ["scope.tax.chargeable-gains"], jargon: 1, prevalence: 0.01, situation: "It sold property, shares or an investment for more than it paid" },
   { id: "rAndD", refuses: ["scope.tax.r-and-d"], jargon: 0, prevalence: 0.01, situation: "It is claiming Research & Development tax relief" },
