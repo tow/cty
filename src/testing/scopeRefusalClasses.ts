@@ -1,7 +1,11 @@
 /**
- * The reviewed valid-but-out-of-product scope classes. This list is the
- * refusal-certificate contract: the data-driven witnesses must match it
- * exactly, so a class cannot disappear from either side unnoticed.
+ * The reviewed valid-but-out-of-product scope classes CTY can *detect* — from
+ * the register or from the entered figures. This list is the refusal-
+ * certificate contract: the data-driven witnesses must match it exactly, so a
+ * class cannot disappear from either side unnoticed. The situations CTY
+ * cannot detect are signposted on the form and gated by a confirmation
+ * (src/engine/exclusions.ts, D14); they are completeness classes below, not
+ * refusal codes.
  */
 export const SCOPE_REFUSAL_CLASS_IDS = [
   "scope.entity.public-limited-company",
@@ -13,77 +17,27 @@ export const SCOPE_REFUSAL_CLASS_IDS = [
   "scope.entity.sole-trader",
   "scope.entity.unincorporated-organisation",
   "scope.entity.other",
-  "scope.accounts.standard.frs-102",
-  "scope.accounts.standard.charity-sorp",
-  "scope.accounts.not-micro-eligible",
-  "scope.accounts.path.audited",
-  "scope.accounts.path.group-or-consolidated",
-  "scope.accounts.path.dormant",
-  "scope.accounts.other",
   "scope.accounts.micro-size-limits",
-  "scope.status.charity",
-  "scope.status.casc",
-  "scope.status.other-special-tax",
-  "scope.tax.mutual-trading",
-  "scope.activity.no-uk-trade",
-  "scope.activity.multiple-uk-trades",
-  "scope.activity.property-only",
-  "scope.activity.investment-company",
-  "scope.activity.commercial-property-management-company",
-  "scope.activity.insurance-company",
-  "scope.activity.credit-union",
-  "scope.activity.other-specialist-regime",
-  "scope.return.amended",
-  "scope.tax.chargeable-gains",
-  "scope.tax.r-and-d",
-  "scope.tax.group-relief",
-  "scope.tax.group-payment",
-  "scope.tax.other-supplementary-pages",
-  "scope.tax.special-rate-pool",
-  "scope.tax.car-over-emissions-boundary",
-  "scope.tax.car-disposal-balancing-treatment",
   "scope.property.beyond-incidental",
   "scope.property.loss",
   "scope.property.sole-activity",
   "scope.property.borrowing-interest-ambiguous",
-  "scope.property.overseas",
-  "scope.property.non-uk-resident-landlord",
-  "scope.property.furnished-holiday-letting",
-  "scope.property.borrowing-interest",
-  "scope.tax.ct600a-part-3",
   "scope.long-period.ct600a",
   "scope.long-period.carry-back",
   "scope.long-period.ct600j",
   "scope.cic.guarantee-owner-distribution",
 ] as const;
 
-/** Required classifications are input completeness failures, not valid cases. */
+/** Required classifications and confirmations are input completeness failures, not valid cases. */
 export const SCOPE_COMPLETENESS_CLASS_IDS = [
   "scope.unanswered.eligibility",
   "scope.unanswered.eligibility.legalEntity",
-  "scope.unanswered.eligibility.specialTaxStatus",
-  "scope.unanswered.eligibility.mutualTradingIncome",
-  "scope.unanswered.eligibility.microEntityAccounts",
-  "scope.unanswered.eligibility.accountsExclusion",
-  "scope.unanswered.eligibility.activityPath",
+  "scope.unanswered.eligibility.confirmedNoSituations",
   "scope.unanswered.eligibility.returnType",
   "scope.unanswered.company.legalForm",
   "scope.unanswered.company.status",
-  "scope.unanswered.taxPath",
-  "scope.unanswered.taxPath.chargeableGains",
-  "scope.unanswered.taxPath.researchAndDevelopmentClaim",
-  "scope.unanswered.taxPath.groupRelief",
-  "scope.unanswered.taxPath.groupPaymentArrangement",
-  "scope.unanswered.taxPath.extraReturnPages",
-  "scope.unanswered.taxPath.specialRatePoolAssets",
-  "scope.unanswered.taxPath.carOverEmissionsBoundary",
-  "scope.unanswered.taxPath.disposedCarRequiringBalancingTreatment",
-  "scope.unanswered.property.overseasProperty",
-  "scope.unanswered.property.nonUKResidentLandlord",
-  "scope.unanswered.property.furnishedHolidayLetting",
-  "scope.unanswered.property.borrowingInterest",
-  "scope.unanswered.participatorLoans.laterSection458Relief",
+  "scope.unanswered.taxPath.confirmedNoExclusions",
+  "scope.unanswered.property.confirmedIncidental",
+  "scope.unanswered.participatorLoans.confirmedNoPart3Claim",
   "scope.unanswered.cic-dividend-classification",
-  // A raw schema-10 document still carrying a field schema 10 removed.
-  "input.schema.removed-field",
 ] as const;

@@ -13,8 +13,8 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
 1. **IRmark vectors.** The ported implementation reproduces HMRC's published
    test vectors byte-for-byte (`src/govtalk/irmark.test.ts`).
 2. **Eligibility and refusal gate.** One data-driven witness per refusal
-   class, set-equal in both directions to the reviewed class list; direct-JSON,
-   migration and preparation-bypass tests; byte-invariance of accepted
+   class, set-equal in both directions to the reviewed class list; direct-JSON
+   and preparation-bypass tests; byte-invariance of accepted
    documents under supported declarations (`src/engine/eligibility.test.ts`,
    `src/testing/scopeRefusalClasses.ts`).
 3. **Tax engine.** Property-based tests plus worked examples cross-checked
@@ -57,9 +57,9 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 595,642 distinct IRenvelope shapes, from 1,943,728 source-state assignments | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` | `npm run filing:universe -- --write`, then `filing:universe:check` |
+| CT600 submission structures | 595,642 distinct IRenvelope shapes, from 1,943,728 source-state assignments | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~20 min, only when the filing model changes); certificate: `npm run filing:certificate` (a second) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
-| Eligibility questions | 30 contracts, four rules, a 512-context grid | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
+| Eligibility questions | 16 contracts (five of them confirmations covering 23 signposted exclusions), four rules, a 1,536-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
 They stay apart because multiplying them adds workload without adding a
 distinct outcome, and each non-multiplication is proved rather than assumed:
@@ -90,10 +90,13 @@ yes/no, rate branches; not values, dates, text or attribute values) and
 deduplicated to 595,642 structures: 581,952 ordinary, 7,286 long first returns,
 6,404 long second returns.
 
-The committed report carries an **audit certificate of 109 obligations** —
-14 accepted-structure, 15 accepted-value, 80 refusal — in three disjoint
-dispositions: 29 covered, 51 valid-but-outside-the-product, 29
-invalid-or-incomplete input, zero unknown. Repeated rows use declared
+A separate **audit certificate of 32 obligations** (`filing-audit-certificate.json`)
+— 14 accepted-structure, 15 accepted-value, 3 filing-model refusals — maps
+every reviewed obligation to its witness, zero unknown. It is a pure function
+of the obligation list, regenerated in a second, and kept apart from the
+counts so a change to one never forces a regeneration of the other; the scope
+refusal classes live in the validator's own inventory
+(`scopeRefusalClasses.ts`), not here. Repeated rows use declared
 quotients (CT600A zero/one/many with two as the many witness; CT600J absent /
 one / two / ten). Reviewed observational equivalences (donation categories,
 main-pool car additions, disposal relations) are recorded in the report, not
@@ -159,8 +162,14 @@ a required answer that changed nothing for share CICs, invisible to every
 document oracle because eligibility answers are never emitted.
 
 A *question* is any select or checkbox on the return-input steps that stores a
-finite answer in `ReturnInput`, including section toggles. Figures are not
-questions. Each has a contract: model path (= `data-field-control` key), step,
+finite answer in `ReturnInput`, including section toggles and confirmations.
+Figures are not questions. A *confirmation* (D14) is the shape every
+verdict-with-refusal-only-consequence takes: CTY lists the situations it
+cannot prepare a return for (`src/engine/exclusions.ts`), and the one stored
+answer is that none applies — `true` or absent, nothing else satisfies it.
+There are five: the company as a whole, the property income, the equipment
+and cars, the CT600A Part 3 claim, and the first return at filing. A test
+asserts every exclusion line renders on the screen its confirmation sits on. Each has a contract: model path (= `data-field-control` key), step,
 control kind, a declarative `shownWhen`, whether required, every answer with
 its UI value, model write and declared effect (accepted / refuses a code /
 warns / reveals follow-ups / opens its section / changes the documents), and
@@ -179,6 +188,16 @@ screen, the documents that would be filed):
 4. **Honest controls** — each real control stores exactly its contracted
    value, survives save/load, and a stored state behaves like what its control
    displays.
+5. **What the owner reads** (`src/ui/copy.test.ts`, `src/testing/copyRules.ts`)
+   — every label, note and list line the return-input steps render, and every
+   finding the validator can raise across the grid, is in the owner's words:
+   no input jargon (AIA, written-down value, main pool, loan relationship,
+   section numbers…), no implementer voice ("is not treated as", "CTY reads"),
+   no vague pointer to a category the form names, no sentence over 32 words
+   or chained with semicolons or a second dash pair; and a confirmation that
+   covers one fact is one sentence, never a one-item list with a separate
+   tick. This catches the class of every copy failure found so far, not the
+   judgment — reading well is still a person's job.
 
 Why they cannot be bypassed: the question set is *discovered*, not listed —
 every rendered control across the grid, every select/checkbox creation site in
@@ -190,24 +209,34 @@ still bites (`questionMutations.test.ts`, `questions.test.ts`). The static
 analyser (`scripts/analyze-eligibility-locality.mjs`) fails closed on any
 construct it cannot account for, and its committed report must be current.
 
-**What the grid proves, exactly.** The grid is eight factors — entity, legal
-form, CIC status, period length, property, loans, result shape (four), accounts
-path — over one baseline company: 512 contexts. Rules 2–3 are exhaustive over
-the grid, and the grid varies every path the eligibility validator reads
-alongside an answer (a test asserts this against the locality report). So on
-the validator side the claim is complete over declared dependencies. On the
-*documents* side — an answer contracted to change the filed output — there is
-no static bound, and the grid is a sample: no context has donations, capital
-allowances, cars, brought-forward losses, CT600J rows, a first period without
-comparatives or a period straddling 1 April. A question inert only alongside
-one of those would pass. Two further deliberate limits: only an `accepted`
+**Where each question sits is derived, not decided.** `questionPlacement.ts`
+(D14) prices every way of settling each scope fact — from the register, from
+the figures, beside the figure that reveals it, as a line in the one "does any
+of this apply?" list, or up front — and a test holds every contract to the
+placement the model chooses for its fact. `npm run questions:ledger` prints
+the outcome; today one prompt before the first figure.
+
+**What the grid proves, exactly.** The grid is eight factors — identity
+(register, answered, unavailable, refused entity), legal form, CIC status,
+period length, property, loans, result shape (four), and which figures reveal
+the equipment confirmation (three) — over one baseline company: 1,536
+contexts. Rules 2–3 are exhaustive over the grid, and the grid
+varies every path the eligibility validator reads alongside an answer (a test
+asserts this against the locality report). So on the validator side the claim
+is complete over declared dependencies. On the *documents* side — an answer
+contracted to change the filed output — there is no static bound, and the
+grid is a sample: no context has donations, brought-forward losses, CT600J
+rows, a first period without comparatives or a period straddling 1 April. A
+question inert only alongside one of those would pass. Two further deliberate limits: only an `accepted`
 effect forbids errors on a question (codeless input errors on other answers
 are tolerated, and only coded refusals are matched); and a question whose own
 stored answer satisfies its `shownWhen` — a section toggle, the same-period
 claim — is never hidden once answered, so rule 2 is its only guard.
 
-The 2026-09-13 run found six real defects (D13), all fixed. Runtime about a
-minute.
+The 2026-09-13 run found six real defects (D13), all fixed. Runtime about
+six minutes: two for the model rules, four for the rendered form (which
+yields to the event loop every few contexts — happy-dom holds nodes through
+WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 
 ## Change discipline
 
@@ -216,7 +245,9 @@ minute.
 | a question, an answer, where it is shown, or a refusal code | change its contract in `questionContracts.ts` in the same commit — the inventory locks make this unavoidable — citing the `decisions.md` entry |
 | the meaning of a question (the product boundary) | add or amend a `decisions.md` entry; never add an exception to the four rules — a case that does not fit is a decision to raise |
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
-| accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, refusal reachability, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
+| accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
+| the reviewed filing obligations (`FILING_AUDIT_OBLIGATIONS`) | `npm run filing:certificate` |
+| a scope refusal class or a confirmation | `scopeRefusalClasses.ts` and its witness in `eligibility.test.ts`; the filing report is untouched |
 | an iXBRL emitter, concept, context, branch or topology | `npm run ixbrl:certificate`; `uncovered: []` and `unknown: []` must hold; a validity failure means the model was incomplete — add the obligation, do not grow a second pile of Arelle documents |
 | the product scope | `README.md` "Who it's for", `architecture.md` §1, `cato-comparison.md`, `src/testing/scopeRefusalClasses.ts` (and a refusal witness) |
 | the deterministic value profiles or a row quotient | the methodology document and the report |

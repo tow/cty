@@ -649,14 +649,7 @@ so no entered amount gives them a narrower applicability condition.
 (`associatedCompanies` is not one: a passive holding company is excluded from
 that count yet can be in a group-relief group.)
 
-**Migration and raw input.** Schema-9 answers are translated only where they
-mean the same thing: the old exclusive "ordinary" or "cic" also answered no
-special tax status and no mutual income. Answers with no single schema-10
-meaning — a members'-club status, a status that disagreed with
-`company.status`, or a partially answered accounts triple — become unanswered,
-never supported. A `true` car flag from either old copy is kept. A schema-10
-document that still carries a removed field is refused with
-`input.schema.removed-field` instead of being silently read or ignored.
+**Migration.** None: pre-release there are no saves to migrate (see D14).
 
 
 ---
@@ -700,6 +693,137 @@ deferred until the rules are shown to miss a real defect.
 - Repayment bank details were offered only under a carry-back claim, although
   the audited filing universe (TODO item 8) treats them as independent. They
   are now offered on their own; no accepted return shape changes.
+
+---
+
+## D14 (2026-09-14) — Questions are priced by the in-scope owner's roadbumps, and the register is authoritative for who the company is
+
+**Decision.** The cost function for the question surface changes. D11 and D12
+priced a question by whether its `true` had a refusal branch, and required a
+positive answer from everyone because "a hidden control is not evidence that a
+condition is false". That optimised the refusal certificate and transposed it
+onto the user: sixteen mandatory gate questions before the first figure, for an
+audience that is a micro-company owner with no accountant, most of which ask
+about things they have never met (PLCs, credit unions, tonnage tax, the 6%
+pool). From now on a question is priced by the roadbumps it puts in front of
+an in-scope owner, subject to one constraint that does not move: **no
+out-of-scope case reaches filing without a named refusal.** The refusal must
+still happen before filing; it need not happen by a question, and not at the
+start.
+
+**The cost function.** Where each fact is settled is not decided here; it
+is the output of a model (`src/testing/questionPlacement.ts`, printed by
+`npm run questions:ledger`) over judgments recorded as data. For each fact the
+model prices every way of settling it and takes the cheapest:
+
+- *derive* — from the Companies House register (which is authoritative for
+  who the company is: type string, CIC subtype, status), from the entered
+  figures (a refusal that already fires from them), or from a step that needs
+  the answer anyway (original-or-amended at submission). A register-derived
+  fact costs only the chance the register is unreachable, times the fallback
+  question it then has to ask; what the register said is stored with its
+  provenance.
+- *beside the figure that reveals it* — asked only when a figure makes the
+  subject exist, costing a prompt times the share of owners who enter one.
+  The figure supplies the context, so the jargon penalty is halved there;
+  and a fact that belongs with a figure pays a *displacement* penalty
+  anywhere else, because "did it buy a car?" before the equipment section is
+  a non-sequitur and invites a wrong answer. This is the model's term for
+  simplicity of understanding: questions about a thing sit with the thing.
+- *a line in one "does any of this apply?" list* — the cost of scanning a
+  line and leaving it unticked, plus half the jargon penalty; facts describing
+  the same owner-facing situation share a line and pay once; the list has one
+  stored confirmation.
+- *a mandatory prompt up front* — a prompt plus the jargon penalty, which
+  prices both the looking-up and the chance a wrong answer refuses an
+  in-scope owner.
+
+The judgments are: what each fact can be derived from, which figure reveals
+it, how much its plainest wording needs looking up, and how many owners it
+applies to. The constraint is that every fact has a placement (the list and
+the up-front prompt are always available), so nothing is settled by silence.
+A judgment changes by editing the data; the placement then changes visibly.
+The set of refused *cases* is unchanged by this decision; where several old
+classes described one owner-facing situation (group relief, group payment and
+group accounts; dormant and no trade; the five specialist activity regimes)
+the classes merged with the line, and the certificate was regenerated.
+
+**Schema 11.** Identity facts carry their provenance
+(`eligibility.identity.source`: register, answered, or unavailable — the
+register was asked for this number and could not answer; the fallback
+questions appear only in the last two states, never before a number is
+entered or while the lookup runs — and the fallback itself is one
+confirmation, "this is a private limited company", not a ten-way
+classification); the separate status, accounts, activity and tax-path
+answers become `eligibility.confirmedNoSituations`; the four property
+follow-ups become `property.confirmedIncidental`; the three car and
+equipment questions become `taxPath.confirmedNoExclusions`, required only
+while a figure reveals them; the CT600A Part 3 question becomes
+`participatorLoans.confirmedNoPart3Claim`; original-or-amended becomes
+`returnType: "original"`, confirmed at the review step. A confirmation is
+`true` or absent.
+
+**No migration, and no schema history.** Nothing is released, so no save
+exists that anyone holds; every "older save" was a test fixture. The
+migration chain (schemas 1–10), the removed-field refusals and the deprecated
+CIC fields were machinery serving an obligation that did not exist — the same
+internal need leaking that this decision is about. The loader accepts exactly
+the current `schemaVersion` (1) and rejects anything else; a format change
+bumps the version and regenerates the fixtures. Compatibility becomes an
+obligation on the first release, not before.
+
+**Wording standard.** A question is written for someone who reads the
+Companies House letter and the bank statement, not the Corporation Tax Acts:
+one clause; the thing named by what the owner calls it; a statutory or form
+name only after the answer, in the explanation; the expected answer for an
+ordinary company obvious from the wording; no option offered as a live choice
+that the audience would need to look up ("scientific research association").
+
+**Confirmations, not verdicts.** A question fails this standard if it asks
+the owner for a classification whose only consequence is that CTY cannot
+help — "is it a charity?", "is the company a non-UK-resident landlord?",
+"did it buy a car over 50g/km?", "is this an amended return?". Those are
+verdicts the app should state itself: *CTY can't prepare the return if any
+of these apply* — the list — and one stored confirmation that none does.
+CTY never asks which applies, because the signposting is the same for all
+of them; asking would be an internal need (one stored fact per refusal
+class, for the contracts and the certificate) leaking into the owner's task.
+The excluded situations live as data (`src/engine/exclusions.ts`) rendered
+on the screen where their confirmation sits, and a test asserts each line
+appears there. The refusal classes CTY keeps are the ones it can *detect*:
+from the register (the entity) and from the figures.
+
+**The wording standard is checked, not remembered.** A fifth rule
+(`src/ui/copy.test.ts`) runs the standard's mechanical part over every label,
+note and list line the form renders and every finding the validator can raise:
+input jargon, implementer voice, vague pointers, over-long or over-chained
+sentences, and a one-fact confirmation rendered as a list. Each failure found
+by reading becomes a rule there, so the same class does not come back.
+
+**Copy earns its place by changing what the owner enters next.** Text on
+the form that explains CTY to the owner — how it works ("CTY reads this from
+Companies House once…"), what it will do later, or why the form is shaped as
+it is ("cars never qualify for AIA, so they belong here") — is the implementer
+talking, and goes. What stays is instruction (what to enter, what counts, what
+to leave at zero), a consequence the owner must act on, and a fact CTY has
+established about their company. An explanation belongs after an answer, in
+the refusal or a disclosure, never in front of a control. This applies to the
+whole form, not only the scope questions.
+
+**Mechanism.** Each question contract carries its exact label and help text
+and names the fact in the model it settles; a test asserts the contract's
+placement (where it is shown) is the model's placement for that fact, so the
+form cannot drift from the priced outcome. The ledger is the wording review
+artefact, and it reports one number: **prompts the baseline in-scope owner
+answers before the first figure.** That number moves only by changing a
+recorded judgment or a parameter, and either is a diff to review.
+
+**Deliberately left open.** The list-line cost is linear in the model; a
+long list may cost more than the sum of its lines, and if the model keeps
+choosing the list for a fact a conditional question would serve better, that
+parameter is the first suspect. Whether the register should also settle
+micro-entity entitlement (its filing history shows the accounts type last
+filed; the overview page CTY reads does not).
 
 ---
 

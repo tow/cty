@@ -1,14 +1,71 @@
 /**
- * Companies House advisory check: parse the company's public web page (the
- * same one a browser shows — no API, no key) and compare what it says with
- * what the user typed. Purely advisory: results never feed into the return.
+ * Companies House check: parse the company's public web page (the same one a
+ * browser shows — no API, no key). The register is authoritative for who the
+ * company is — entity type, legal form, CIC status (D14) — and those three
+ * facts are adopted into the return with their provenance. Its name, nature of
+ * business and accounts dates fill fields the owner has not typed, as defaults
+ * they can change; status and officers stay advisory and never feed the return.
  *
  * The authoritative check for the CT600's accounting period is HMRC's own
  * record, exercised by Test in Live; Companies House dates concern the
  * statutory accounts and can legitimately differ.
  */
 
-import type { CompanyLegalForm, CompanyStatus } from "../model/types.ts";
+import type { CompanyLegalForm, CompanyStatus, EligibilityLegalEntity } from "../model/types.ts";
+
+/** The identity facts the register settles (D14). */
+export interface RegisterIdentity {
+  legalEntity: EligibilityLegalEntity;
+  /** Present for a UK private company. */
+  legalForm?: CompanyLegalForm;
+  cic: boolean;
+}
+
+/** The register's word as a default for what the owner would otherwise type (D14). */
+export interface RegisterDefaults {
+  principalActivity?: string;
+  periodStart?: string;
+  periodEnd?: string;
+}
+
+function dayAfter(iso: string): string {
+  const time = Date.parse(`${iso}T00:00:00Z`);
+  return new Date(time + 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Defaults the register supplies: the first nature-of-business line as the
+ * principal activity, and the accounting period from the accounts dates —
+ * ending at the next accounts made-up-to date, starting the day after the
+ * last one (or at incorporation for a first period). Each is offered only
+ * where the owner has not typed something, and stays theirs to change.
+ */
+export function registerDefaults(profile: CompanyProfile): RegisterDefaults {
+  const defaults: RegisterDefaults = {};
+  const activity = profile.natureOfBusiness?.[0];
+  if (activity) defaults.principalActivity = activity.charAt(0).toLowerCase() + activity.slice(1);
+  if (profile.nextAccountsMadeUpTo) defaults.periodEnd = profile.nextAccountsMadeUpTo;
+  const start = profile.lastAccountsMadeUpTo ? dayAfter(profile.lastAccountsMadeUpTo) : profile.incorporated;
+  if (start) defaults.periodStart = start;
+  return defaults;
+}
+
+/**
+ * Map the register's company type string to CTY's identity facts; null when
+ * the string is one CTY does not recognise, in which case the facts are asked.
+ */
+export function identityFromProfile(profile: CompanyProfile): RegisterIdentity | null {
+  const type = (profile.type ?? "").toLowerCase();
+  const cic = /community interest company/i.test(profile.subtype ?? "");
+  if (/^private limited company$/.test(type)) return { legalEntity: "uk-private-company", legalForm: "shares", cic };
+  if (/private company limited by guarantee/.test(type)) return { legalEntity: "uk-private-company", legalForm: "guarantee", cic };
+  if (/^public limited company/.test(type)) return { legalEntity: "public-limited-company", cic };
+  if (/limited liability partnership/.test(type)) return { legalEntity: "llp", cic };
+  if (/unlimited/.test(type)) return { legalEntity: "unlimited-company", cic };
+  if (/registered society|industrial and provident/.test(type)) return { legalEntity: "registered-society", cic };
+  if (/overseas|branch/.test(type)) return { legalEntity: "overseas-company", cic };
+  return null;
+}
 
 export interface CompanyProfile {
   name: string;
@@ -19,6 +76,8 @@ export interface CompanyProfile {
   nextAccountsMadeUpTo?: string;
   nextAccountsDueBy?: string;
   lastAccountsMadeUpTo?: string;
+  /** "Nature of business" descriptions, without their SIC code numbers. */
+  natureOfBusiness?: string[];
 }
 
 export interface ChNote {
@@ -58,6 +117,11 @@ export function parseCompanyPage(html: string): CompanyProfile | null {
 
   const type = /id="company-type-value"[^>]*>\s*([^<]+?)\s*</.exec(html);
   if (type) profile.type = clean(type[1]!);
+
+  const nature = [...html.matchAll(/id="sic\d+"[^>]*>\s*([^<]+?)\s*</g)]
+    .map((m) => clean(m[1]!).replace(/^\d{4,5}\s*-\s*/, ""))
+    .filter(Boolean);
+  if (nature.length > 0) profile.natureOfBusiness = nature;
 
   const subtype = /id="company_subtype"[^>]*>\s*([^<]+?)\s*</.exec(html);
   if (subtype) profile.subtype = clean(subtype[1]!);

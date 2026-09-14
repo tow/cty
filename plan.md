@@ -18,6 +18,21 @@ test-system debts that make the next filing safe, then growth.
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.4 |
 | 1.6 | **Release hardening the threat model assumes** (`architecture.md` §5): publish SHA-256 checksums with every release and add CI artifact attestations so a binary is traceable to a public build. Before anything public. | — |
 
+## 1a. Next after the pilot filing: year two from last year's return
+
+**Open last year's CTY return and start this year's from it.** `return.json`
+already records every closing balance the next return needs — main-pool
+written-down value, losses carried forward, the closing balance sheet — and
+that is the only place they exist: HMRC gives nothing back, and Companies
+House holds the accounting net book value, not the tax WDV. Prefill: pool
+and losses brought forward, the prior-year balance sheet column, company
+details, and the period dates moved on a year — so the Company and
+Allowances steps become a check rather than an entry. Same rule as the
+register (D14): fill what is not typed, never overwrite, show where each
+figure came from. Second prize, separately: last year's *accounts* from the
+Companies House filing history as a cross-check on the prior column for a
+first-time CTY user.
+
 ## 2. Test-system debts
 
 These are the parts of the testing design (`testing.md`) that are described
@@ -58,6 +73,18 @@ quietly decay.
   or extend the static locality analysis to `validate()` and the emitters.
   Add the exhaustive per-cell certificate (the deferred 2026-09-07 design)
   only if the four rules are shown to miss a real defect.
+- 2.8 **A population model under the question cost function.** The model
+  (`src/testing/questionPlacement.ts`, D14) places each fact independently
+  with flat prevalences and a linear list cost. Replace the flat parameters
+  with sampled synthetic owners (joint prevalences: an owner with equipment
+  meets the car *and* pool questions), a superlinear list cost, and gating
+  chains, then minimise expected roadbumps over the whole assignment — the
+  search is small (~20 facts, ≤4 placements, coupling only through list
+  membership and reveal triggers). Until then the per-fact argmin is exact
+  for the model as written, and its judgments are the author's.
+- 2.9 **Question copy review.** Every contract now names its fact; add the
+  label and help text to the contract so the ledger prints them, and review
+  the wording once against the D14 standard.
 
 ## 3. Companies House — the package route
 

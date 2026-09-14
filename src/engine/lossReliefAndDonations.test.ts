@@ -12,7 +12,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function baseInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 10,
+    schemaVersion: 1,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -198,7 +198,7 @@ describe("carrying a loss back to the previous period", () => {
     input.company.periodEnd = "2025-03-31";
     input.losses.carryBack!.priorPeriodEnd = "2023-12-31";
     const errors = validate(input).filter((f) => f.severity === "error").map((f) => f.message);
-    expect(errors.some((m) => m.includes("must be allocated to the period"))).toBe(true);
+    expect(errors.some((m) => m.includes("claimed on the one whose loss it is"))).toBe(true);
     expect(errors.some((m) => m.includes("has no earlier period"))).toBe(false);
   });
 

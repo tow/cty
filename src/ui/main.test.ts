@@ -46,59 +46,68 @@ beforeAll(async () => {
   await import("./main.ts");
 });
 
+/** Tick a checkbox by its label text (the box is the label's `for` target). */
+function tick(text: string, checked: boolean): void {
+  const label = [...document.querySelectorAll("label")].find((l) => l.textContent!.includes(text));
+  if (!label) throw new Error(`no label containing "${text}"`);
+  const box = document.getElementById(label.htmlFor) as HTMLInputElement;
+  box.checked = checked;
+  box.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 describe("inline validation", () => {
-  it("starts with the eligibility gate and keeps untouched questions quiet", () => {
-    expect(bodyText()).toContain("Eligibility and scope");
-    expect(bodyText()).toContain("never treats a missing answer as eligible");
+  it("starts on the company step, asks nothing until the register has been asked, and keeps untouched questions quiet", async () => {
+    expect(bodyText()).toContain("Your company");
+    expect(bodyText()).not.toContain("What kind of organisation is it?");
     expect(document.querySelectorAll(".field-findings").length).toBeGreaterThan(0);
-    // Nothing beyond the legal entity applies until it is a UK private company.
     expect(bodyText()).not.toContain("community interest company (CIC)?");
+    expect(bodyText()).not.toContain("Does any of this apply");
     expect(findings()).toEqual([]); // untouched form stays quiet
+
+    // With no Tauri backend the lookup fails, so the register is unavailable
+    // and the identity is asked.
+    type(labelInput("Company registration number"), "12345678");
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(bodyText()).toContain("This is a private limited company");
   });
 
-  it("names an unsupported legal form and accepts the supported positive scope", () => {
-    choose("organisation's legal entity", "partnership");
-    expect(bodyText()).not.toContain("How is the private company limited");
-    expect(findings().some((finding) =>
-      finding.includes("partnership") && finding.includes("outside CTY's current scope")
-    )).toBe(true);
-
-    choose("organisation's legal entity", "uk-private-company");
-    expect(bodyText()).toContain("How is the private company limited");
-    choose("private company limited", "shares");
+  it("signposts the unsupported entities and confirms the supported one, then states the scope as a signpost with one confirmation", () => {
+    expect(bodyText()).toContain("A PLC, LLP, partnership");
+    expect(bodyText()).not.toContain("limited by shares or by guarantee");
+    tick("This is a private limited company", true);
+    expect(bodyText()).toContain("limited by shares or by guarantee");
+    choose("limited by shares or by guarantee", "shares");
     choose("community interest company (CIC)?", "no");
-    choose("taxed under other special rules", "none");
-    choose("its own members dealing with it", "no");
-    choose("simple micro-entity accounts", "yes");
-    choose("activity pattern", "one-uk-trade");
-    choose("original or amended", "original");
+    expect(bodyText()).toContain("Can CTY prepare this return?");
+    expect(bodyText()).toContain("Its accounts are audited");
+    expect(document.querySelectorAll("select").length).toBe(2); // only the two identity facts are asked
+    tick("None of these apply to the company", true);
     expect(findings().some((finding) => finding.includes("outside CTY's current scope"))).toBe(false);
+    expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
   });
 
-  it("asks for an accounts reason only when the accounts are not micro-entity accounts", () => {
-    expect(bodyText()).not.toContain("Which kind of accounts is the company preparing instead");
-    choose("simple micro-entity accounts", "no");
-    choose("preparing instead", "audited");
-    expect(findings().some((finding) => finding.includes("Audited accounts are outside"))).toBe(true);
-    choose("simple micro-entity accounts", "yes");
-    expect(bodyText()).not.toContain("Which kind of accounts is the company preparing instead");
-    expect(findings().some((finding) => finding.includes("Audited accounts are outside"))).toBe(false);
-    expect(bodyText()).not.toContain("CT600E?");
+  it("refuses to proceed while the scope confirmation is unticked, and never asks which situation applies", () => {
+    tick("None of these apply to the company", false);
+    expect(findings().some((finding) => finding.includes("Tick to confirm that none of these applies to the company"))).toBe(true);
+    expect(document.querySelectorAll('input[id^="situation-"]').length).toBe(0);
+    tick("None of these apply to the company", true);
+    expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
   });
 
-  it("cannot offer document generation while detailed scope answers are missing", () => {
+  it("confirms the first return at the review step and cannot offer document generation until then", () => {
     goToStep("Review & file");
-    expect(bodyText()).toContain("Say whether the company has any chargeable gains");
+    expect(bodyText()).toContain("replaces a return already filed");
     expect(bodyText()).not.toContain("Generate documents");
-    goToStep("Eligibility");
+    tick("first Corporation Tax return filed for this period", true);
+    goToStep("Your company");
   });
 
   it("gates guarantee details and removes share-capital inputs", () => {
-    const legalForm = labelSelect("private company limited");
+    const legalForm = labelSelect("limited by shares or by guarantee");
     expect(legalForm.value).toBe("shares");
     legalForm.value = "guarantee";
     legalForm.dispatchEvent(new Event("change", { bubbles: true }));
-    goToStep("Company");
+    goToStep("Company details");
     expect(bodyText()).toContain("Maximum amount guaranteed by each member");
 
     goToStep("Balance sheet");
@@ -106,19 +115,19 @@ describe("inline validation", () => {
     expect(bodyText()).toContain("Members’ funds / profit and loss reserve");
     expect(bodyText()).toContain("Distributions paid to members");
 
-    goToStep("Eligibility");
-    const reset = labelSelect("private company limited");
+    goToStep("Your company");
+    const reset = labelSelect("limited by shares or by guarantee");
     reset.value = "shares";
     reset.dispatchEvent(new Event("change", { bubbles: true }));
   });
 
   it("gates CIC eligibility and dividend-cap inputs independently of legal form", () => {
-    choose("private company limited", "shares");
+    choose("limited by shares or by guarantee", "shares");
     expect(labelSelect("community interest company (CIC)?").value).toBe("no");
     choose("community interest company (CIC)?", "yes");
     expect(bodyText()).toContain("CIC filing responsibilities");
-    expect(bodyText()).toContain("ordinary-company scope");
-    expect(bodyText()).toContain("does not prepare CIC34");
+    expect(bodyText()).toContain("file form CIC34");
+    expect(bodyText()).toContain("does not prepare it");
     expect(bodyText()).not.toContain("Does the CIC have excluded");
     expect(bodyText()).not.toContain("performance-related interest");
 
@@ -132,21 +141,41 @@ describe("inline validation", () => {
     type(resetDividends, "0");
     resetDividends.dispatchEvent(new Event("change", { bubbles: true }));
 
-    goToStep("Eligibility");
+    goToStep("Your company");
     choose("community interest company (CIC)?", "no");
     expect(bodyText()).not.toContain("CIC filing responsibilities");
-    goToStep("Company");
+    goToStep("Company details");
+  });
+
+  it("signposts the equipment and car exclusions only once a figure reveals them", () => {
+    goToStep("Balance sheet");
+    const fixed = fieldInput("balanceSheet.current.fixedAssets");
+    type(fixed, "0");
+    fixed.dispatchEvent(new Event("change", { bubbles: true }));
+    goToStep("Allowances & losses");
+    expect(bodyText()).not.toContain("more than 50g/km");
+    const other = labelInput("Other cars");
+    type(other, "5000");
+    other.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).toContain("more than 50g/km");
+    expect(bodyText()).toContain("full cost was claimed");
+    expect(bodyText()).toContain("built into a building");
+    const reset = labelInput("Other cars");
+    type(reset, "0");
+    reset.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).not.toContain("more than 50g/km");
+    goToStep("Company details");
   });
 
   it("shows a finding while typing, without waiting for blur or review", () => {
-    goToStep("Company");
+    goToStep("Company details");
     const utr = labelInput("Unique Taxpayer");
     type(utr, "12345"); // too short
     expect(findings().some((f) => f.includes("10 digits"))).toBe(true);
   });
 
   it("clears the finding when the value becomes valid", () => {
-    goToStep("Company");
+    goToStep("Company details");
     const utr = labelInput("Unique Taxpayer");
     // A UTR with a correct check digit (constructed by the same algorithm).
     const weights = [6, 7, 8, 9, 10, 5, 4, 3, 2];
@@ -157,14 +186,14 @@ describe("inline validation", () => {
   });
 
   it("warns on a wrong check digit while typing", () => {
-    goToStep("Company");
+    goToStep("Company details");
     const utr = labelInput("Unique Taxpayer");
     type(utr, "1234567890");
     expect(findings().some((f) => f.includes("check digit"))).toBe(true);
   });
 
   it("surfaces a required-field error on blur even with no change event", () => {
-    goToStep("Company");
+    goToStep("Your company");
     const name = labelInput("Company name");
     name.dispatchEvent(new Event("blur"));
     expect(findings().some((f) => f.includes("company name is required"))).toBe(true);
@@ -217,7 +246,7 @@ function bodyText(): string {
 describe("the parity form sections", () => {
   // The loss options depend on a real computation, which needs valid dates.
   beforeAll(() => {
-    goToStep("Company");
+    goToStep("Company details");
     type(labelInput("Accounting period start"), "2024-04-01");
     type(labelInput("Accounting period end"), "2025-03-31");
   });
@@ -238,7 +267,7 @@ describe("the parity form sections", () => {
     type(gross, "5200.01");
     expect(findings().some((f) => f.includes("over £5,200"))).toBe(true);
     gross.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).toContain("property outside the UK");
+    expect(bodyText()).toContain("outside the UK");
     expect(bodyText()).toContain("non-UK-resident landlord");
     expect(bodyText()).toContain("furnished holiday letting");
     const rerenderedGross = labelInput("Gross property income");
@@ -250,7 +279,7 @@ describe("the parity form sections", () => {
     goToStep("Income & expenses");
     type(labelInput("Turnover"), "80000");
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("These figures show a trading profit");
+    expect(bodyText()).not.toContain("Using this period's loss");
     expect(bodyText()).not.toContain("Set it against this period's other income");
   });
 
@@ -308,11 +337,15 @@ describe("the parity form sections", () => {
     expect(maximum.disabled).toBe(true);
   });
 
-  it("asks about disposals of zero-emission cars relieved in full and refuses them inline", () => {
+  it("gates the equipment figures on one confirmation that none of the signposted situations applies", () => {
     goToStep("Allowances & losses");
-    const label = "Did the company dispose of a zero-emission car that previously received";
-    expect(bodyText()).toContain(label);
-    choose(label, "yes");
-    expect(findings().some((f) => f.includes("balancing charge"))).toBe(true);
+    const other = labelInput("Other cars");
+    type(other, "5000");
+    other.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).toContain("sold or scrapped an electric car");
+    tick("None of these apply", false);
+    expect(findings().some((f) => f.includes("Tick to confirm that none of these applies to the company's equipment"))).toBe(true);
+    tick("None of these apply", true);
+    expect(findings().some((f) => f.includes("equipment and cars"))).toBe(false);
   });
 });

@@ -1,36 +1,37 @@
 import type {
   CommunityInterestCompanyInput,
+  CompanyLegalForm,
   EligibilityDeclaration,
   TaxPathDeclaration,
   ReturnInput,
 } from "../model/types.ts";
 
-/** Canonical answered declarations for supported test and corpus witnesses. */
-export const SUPPORTED_ELIGIBILITY: Readonly<EligibilityDeclaration> = {
-  legalEntity: "uk-private-company",
-  specialTaxStatus: "none",
-  mutualTradingIncome: false,
-  microEntityAccounts: true,
-  activityPath: "one-uk-trade",
-  returnType: "original",
+/** The register type strings the identity facts are derived from (D14). */
+export const REGISTER_TYPE: Readonly<Record<CompanyLegalForm, string>> = {
+  shares: "Private limited Company",
+  guarantee: "Private company limited by guarantee without share capital",
 };
 
+/** Canonical answered declaration for supported test and corpus witnesses. */
+export function supportedEligibility(legalForm: CompanyLegalForm = "shares"): EligibilityDeclaration {
+  return {
+    identity: { source: "register", registerNumber: "12345678", registerType: REGISTER_TYPE[legalForm] },
+    legalEntity: "uk-private-company",
+    confirmedNoSituations: true,
+    returnType: "original",
+  };
+}
+
+/** The equipment confirmation given; harmless where no figure has revealed it. */
 export const SUPPORTED_TAX_PATH: Readonly<TaxPathDeclaration> = {
-  chargeableGains: false,
-  researchAndDevelopmentClaim: false,
-  groupRelief: false,
-  groupPaymentArrangement: false,
-  extraReturnPages: false,
-  specialRatePoolAssets: false,
-  carOverEmissionsBoundary: false,
-  disposedCarRequiringBalancingTreatment: false,
+  confirmedNoExclusions: true,
 };
 
 export const SUPPORTED_CIC_DETAILS: Readonly<CommunityInterestCompanyInput> = {};
 
-export function answeredSupportedScope(): Pick<ReturnInput, "eligibility" | "taxPath"> {
+export function answeredSupportedScope(legalForm: CompanyLegalForm = "shares"): Pick<ReturnInput, "eligibility" | "taxPath"> {
   return {
-    eligibility: { ...SUPPORTED_ELIGIBILITY },
+    eligibility: supportedEligibility(legalForm),
     taxPath: { ...SUPPORTED_TAX_PATH },
   };
 }

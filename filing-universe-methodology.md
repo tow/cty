@@ -30,14 +30,16 @@ their accounts and accompanying-return metadata differ. The fixed GovTalk
 wrapper does not add another distinction; if it acquires conditional structure,
 the observer must be extended to include it.
 
-The companion audit certificate contains **109 obligations**: 14 accepted
-structural, 15 accepted value, and 80 refusal obligations. By disposition that
-is 29 accepted/covered, 51 valid-but-out-of-product and 29 invalid/incomplete,
-with zero unknown. The pre-gate certificate had 46 total and 17 refusal
-obligations; the 63 added entries are scope/refusal coverage, not accepted
-document states, so every accepted count in the table is unchanged. Schema 10
-(D12) replaced the schema-9 certificate's 113 entries by merging status and
-accounts classes that named the same refusal, without changing any count above.
+The companion audit certificate (`src/testing/filing-audit-certificate.json`,
+`npm run filing:certificate`) contains **32 obligations**: 14 accepted
+structural, 15 accepted value, and 3 refusal obligations that belong to the
+filing model itself (sub-pound CT600A rows, invalid CT600J row counts). By
+disposition that is 29 accepted/covered and 3 invalid input, with zero unknown.
+It is a pure function of the reviewed obligation list and is regenerated in a
+second; it lives apart from the counts above so that neither changes when the
+other does. The scope refusal and completeness classes — which change with the
+question surface, not the filing model — are the validator's inventory
+(`scopeRefusalClasses.ts`) and are not in this certificate.
 
 Company legal form is deliberately not another factor in this CT600 universe.
 Shares versus guarantee changes the attached accounts but leaves the tax
@@ -69,13 +71,15 @@ The audit certificate has three disjoint dispositions:
 - invalid or incomplete inputs, including every required unanswered scope
   answer.
 
-`src/testing/scopeRefusalClasses.ts` is the reviewed contract for the latter
-two sets. `src/engine/eligibility.test.ts` supplies one data-driven witness for
-every listed code and checks exact set equality in both directions. The
-certificate imports the same registries, so deleting a class, witness or
-certificate entry makes a test fail rather than silently reducing coverage.
-Multiple simultaneous refusal reasons remain separate findings even though
-one reason is sufficient to block preparation.
+`src/testing/scopeRefusalClasses.ts` is the reviewed contract for the scope
+classes in the latter two sets, and `src/engine/eligibility.test.ts` supplies
+one data-driven witness for every listed code and checks exact set equality in
+both directions. That inventory is deliberately *not* in this report's
+certificate: it changes with the question surface (D14), not with the filing
+model, and this report changes only with the filing model. The certificate
+keeps the refusals that belong to the filing model itself — sub-pound CT600A
+rows, invalid CT600J row counts. Multiple simultaneous refusal reasons remain
+separate findings even though one reason is sufficient to block preparation.
 
 This is not a claim to enumerate every invalid JSON value or every UK tax
 regime. It is a finite inventory of the explicit scope questions and every
@@ -250,8 +254,10 @@ or silently call the transition stable.
 6. normalize and hash each individual submission as defined above;
 7. deduplicate individual submission keys, while separately retaining package
    and mapped-box diagnostics; and
-8. write all denominators, breakdowns, equivalence declarations and the audit
-   certificate to `src/testing/filing-universe-report.json`.
+8. write all denominators, breakdowns and equivalence declarations to
+   `src/testing/filing-universe-report.json`. The audit certificate is not
+   part of this run: `npm run filing:certificate` writes it from the
+   obligation list alone.
 
 `npm run filing:universe:check` repeats the analysis and fails if the committed
 report differs byte-for-byte. The report generator is the executable counting

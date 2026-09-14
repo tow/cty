@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { identityFromProfile, registerDefaults } from "./lookup.ts";
 import {
   compareWithInput,
   directorNote,
@@ -215,5 +216,47 @@ describe("officers", () => {
   it("stays silent with no name or no directors", () => {
     expect(directorNote([], "Jane Doe")).toBeNull();
     expect(directorNote([{ name: "DOE, Jane", role: "Director", active: true }], "")).toBeNull();
+  });
+});
+
+describe("identity from the register (D14)", () => {
+  it("maps every company type string CTY recognises, and declines the rest", () => {
+    const cases: [string, string | undefined, ReturnType<typeof identityFromProfile>][] = [
+      ["Private limited Company", undefined, { legalEntity: "uk-private-company", legalForm: "shares", cic: false }],
+      ["Private limited Company", "Community Interest Company", { legalEntity: "uk-private-company", legalForm: "shares", cic: true }],
+      ["Private company limited by guarantee without share capital", undefined, { legalEntity: "uk-private-company", legalForm: "guarantee", cic: false }],
+      ["Private company limited by guarantee without share capital, exempt under section 60", "Community Interest Company", { legalEntity: "uk-private-company", legalForm: "guarantee", cic: true }],
+      ["Public limited Company", undefined, { legalEntity: "public-limited-company", cic: false }],
+      ["Limited liability partnership", undefined, { legalEntity: "llp", cic: false }],
+      ["Private unlimited Company", undefined, { legalEntity: "unlimited-company", cic: false }],
+      ["Registered Society", undefined, { legalEntity: "registered-society", cic: false }],
+      ["Overseas company", undefined, { legalEntity: "overseas-company", cic: false }],
+      ["Charitable incorporated organisation", undefined, null],
+    ];
+    for (const [type, subtype, expected] of cases) {
+      expect(identityFromProfile({ name: "X", type, ...(subtype ? { subtype } : {}) }), type).toEqual(expected);
+    }
+  });
+});
+
+describe("register defaults (D14)", () => {
+  it("reads the nature of business without its SIC code, and the accounting period from the accounts dates", () => {
+    const profile = parseCompanyPage(readFileSync("src/ch/fixtures/google-uk.html", "utf8"))!;
+    expect(profile.natureOfBusiness).toEqual(["Other business support service activities not elsewhere classified"]);
+    const defaults = registerDefaults({
+      ...profile,
+      lastAccountsMadeUpTo: "2025-03-31",
+      nextAccountsMadeUpTo: "2026-03-31",
+    });
+    expect(defaults).toEqual({
+      principalActivity: "other business support service activities not elsewhere classified",
+      periodStart: "2025-04-01",
+      periodEnd: "2026-03-31",
+    });
+  });
+
+  it("starts a first period at incorporation when no accounts have been filed", () => {
+    expect(registerDefaults({ name: "X", incorporated: "2025-06-10", nextAccountsMadeUpTo: "2026-06-30" }))
+      .toEqual({ periodStart: "2025-06-10", periodEnd: "2026-06-30" });
   });
 });

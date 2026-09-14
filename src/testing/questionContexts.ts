@@ -3,20 +3,23 @@ import { supportedReturnInput } from "./return.ts";
 
 /**
  * The whole-return context grid for the question-contract checks
- * (testing.md). Each factor is a dimension along which a
- * question's meaning can change; the grid is their full product over the
- * supported baseline. Add a factor when the product gains a new composition
- * dimension — a legal form, a status, a period topology or a schedule.
+ * (testing.md). Each factor is a dimension along which a question's meaning
+ * can change; the grid is their full product over the supported baseline.
+ * Add a factor when the product gains a new composition dimension — a legal
+ * form, a status, a period topology, a schedule, or a figure that reveals a
+ * question. A test checks the grid varies every path the validator reads.
  */
 export const CONTEXT_FACTORS = {
-  entity: ["private", "partnership"],
+  /** Identity from the register, answered by the user, unavailable and unanswered, or a refused entity. */
+  entity: ["register", "answered", "unavailable", "partnership"],
   form: ["shares", "guarantee"],
   status: ["ordinary", "cic"],
   period: ["ordinary", "long"],
   property: ["zero-figures", "incidental"],
   loans: ["none", "with-repayment"],
   result: ["profit", "loss", "loss-with-other-income", "loss-carried-back"],
-  accounts: ["micro-entity", "audited"],
+  /** Figures that reveal the equipment confirmation. */
+  equipment: ["none", "additions", "cars"],
 } as const;
 
 export type ContextFactors = { [K in keyof typeof CONTEXT_FACTORS]: (typeof CONTEXT_FACTORS)[K][number] };
@@ -29,7 +32,17 @@ export interface QuestionContext {
 
 export function buildContext(factors: ContextFactors): ReturnInput {
   const input = supportedReturnInput(factors.status, factors.form);
-  if (factors.entity === "partnership") input.eligibility!.legalEntity = "partnership";
+  if (factors.entity === "answered") input.eligibility!.identity = { source: "answered" };
+  if (factors.entity === "unavailable") {
+    input.eligibility!.identity = { source: "unavailable", registerNumber: "12345678" };
+    delete input.eligibility!.legalEntity;
+  }
+  if (factors.entity === "partnership") {
+    // A refused entity can only come from the register: the fallback stores
+    // "private limited company" or nothing.
+    input.eligibility!.identity = { source: "register", registerNumber: "12345678", registerType: "Partnership" };
+    input.eligibility!.legalEntity = "partnership";
+  }
   if (factors.period === "long") input.company.periodEnd = "2025-09-30";
   // The form always holds a property group; "zero-figures" is its no-income state.
   if (factors.property === "zero-figures") input.property = { grossReceipts: 0, expenses: 0 };
@@ -37,17 +50,14 @@ export function buildContext(factors: ContextFactors): ReturnInput {
     input.property = {
       grossReceipts: 1_000_00,
       expenses: 200_00,
-      overseasProperty: false,
-      nonUKResidentLandlord: false,
-      furnishedHolidayLetting: false,
-      borrowingInterest: false,
+      confirmedIncidental: true,
     };
   }
   if (factors.loans === "with-repayment") {
     input.participatorLoans = {
       loans: [{ name: "Jane Doe", amount: 2_000_00 }],
       repayments: [{ name: "Jane Doe", amount: 500_00, date: "2025-06-30" }],
-      laterSection458Relief: false,
+      confirmedNoPart3Claim: true,
     };
     input.balanceSheet.current.debtors += 2_000_00;
     input.balanceSheet.current.cashAtBankAndInHand -= 2_000_00;
@@ -73,9 +83,19 @@ export function buildContext(factors: ContextFactors): ReturnInput {
       };
     }
   }
-  if (factors.accounts === "audited") {
-    input.eligibility!.microEntityAccounts = false;
-    input.eligibility!.accountsExclusion = "audited";
+  if (factors.equipment === "none") {
+    // No fixed assets and nothing bought or sold: no tax-path question is revealed.
+    input.balanceSheet.current.cashAtBankAndInHand += input.balanceSheet.current.fixedAssets;
+    input.balanceSheet.current.fixedAssets = 0;
+  }
+  if (factors.equipment === "additions") {
+    input.capitalAllowances.additionsQualifyingForAIA = 1_000_00;
+    input.capitalAllowances.mainPoolBroughtForward = 2_000_00;
+  }
+  if (factors.equipment === "cars") {
+    input.capitalAllowances.zeroEmissionCarAdditions = 3_000_00;
+    input.capitalAllowances.carAdditionsToMainPool = 5_000_00;
+    input.capitalAllowances.disposalProceeds = 200_00;
   }
   return input;
 }

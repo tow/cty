@@ -9,7 +9,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function baseInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 10,
+    schemaVersion: 1,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -225,7 +225,7 @@ describe("s455 in the whole computation", () => {
 describe("what the loans section refuses", () => {
   const withLoans = (pl: NonNullable<ReturnInput["participatorLoans"]>): ReturnInput => {
     const input = baseInput();
-    input.participatorLoans = { laterSection458Relief: false, ...pl };
+    input.participatorLoans = { confirmedNoPart3Claim: true, ...pl };
     return input;
   };
   const errors = (input: ReturnInput) =>

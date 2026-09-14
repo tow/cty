@@ -53,7 +53,7 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
 - A refusal names a *valid tax case outside the product*, never a claim the
   case is invalid; unanswered questions are a third, separate disposition.
 - The validator (`validate()`) is the enforcement boundary; the UI is an
-  early explanation of it. Never invent an eligibility answer in a migration.
+  early explanation of it.
 - Changing a question, answer, visibility rule or refusal code without its
   contract in `src/testing/questionContracts.ts` fails the inventory locks —
   in the same commit, citing the decision.
@@ -61,7 +61,9 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   new baseline. `filing:universe:check` is not in CI (plan 2.1): run it
   yourself after any change the table names.
 - Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
-  save format, versioned by `schemaVersion` (`src/model/migrate.ts`).
+  save format. Pre-release there is no compatibility obligation: the loader
+  accepts exactly the current `schemaVersion`; a format change bumps it and
+  regenerates the fixtures. Don't write migrations for saves nobody holds.
 - HMRC endpoint and vendor ID are compile-time; the vendor ID is never
   committed (`.env.local`: `VITE_HMRC_VENDOR_ID`).
 - This repo is personal work outside the ArcticRex task store

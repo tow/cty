@@ -9,8 +9,17 @@ import { listen } from "@tauri-apps/api/event";
 import { save, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import logoUrl from "./logo.png";
-import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
-import { migrateReturnInput } from "../model/migrate.ts";
+import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../model/types.ts";
+import { identityFromProfile, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
+import {
+  EQUIPMENT_EXCLUSIONS,
+  LOAN_CONFIRMATION,
+  PROPERTY_EXCLUSIONS,
+  RETURN_CONFIRMATION,
+  SITUATION_EXCLUSIONS,
+  type Exclusion,
+} from "../engine/exclusions.ts";
+import { readReturnInput } from "../model/migrate.ts";
 import { compute } from "../engine/compute.ts";
 import { validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
@@ -120,7 +129,7 @@ let submittingPart = "";
 let prepared: PreparedReturn | null = null;
 let preparedInputFingerprint: string | null = null;
 
-const STEPS = ["Eligibility", "Company", "Income & expenses", "Allowances & losses", "Balance sheet", "Review & file", "Companies House"];
+const STEPS = ["Your company", "Company details", "Income & expenses", "Allowances & losses", "Balance sheet", "Review & file", "Companies House"];
 
 const app = document.getElementById("app")!;
 
@@ -159,7 +168,9 @@ function slotId(key: string): string {
 }
 
 function stepOfField(field: string): number {
+  if (field === "eligibility.returnType") return 5;
   if (field.startsWith("eligibility") || field === "company.legalForm" || field === "company.status" || field === "company.cic") return 0;
+  if (field === "company.name" || field === "company.registrationNumber") return 0;
   if (field === "company.cic.dividendsSubjectToCap") return 4;
   if (field.startsWith("taxPath")) return 3;
   if (field.startsWith("company")) return 1;
@@ -379,8 +390,11 @@ async function runChCheck(): Promise<void> {
       httpStatus: page.status,
       profile: page.status === 200 ? parseCompanyPage(page.body) : null,
     };
+    // The register is authoritative for who the company is (D14).
+    adoptRegisterIdentity(crn, chCheck.profile ?? null);
     // The registered name is now known: fill an empty name field with it.
     if (chCheck.profile && state.company.name.trim() === "") adoptRegisteredName();
+    if (chCheck.profile) adoptRegisterDefaults(chCheck.profile);
     // The officers list feeds the director-name check; its failure is
     // silent — the main check stands on its own.
     if (chCheck.profile) {
@@ -396,8 +410,111 @@ async function runChCheck(): Promise<void> {
   } catch (e) {
     if (crnNormalized() !== crn) return;
     chCheck = { crn, pending: false, error: String(e), failedAt: Date.now() };
+    markRegisterUnavailable(crn);
   }
   updateChPanel();
+}
+
+/**
+ * Adopt the register's identity facts into the return, or drop facts that
+ * came from the register for a different number or a page that no longer
+ * maps. A network failure changes nothing: the last known facts stand.
+ */
+function adoptRegisterIdentity(crn: string, profile: RegisterProfile | null): void {
+  const e = (state.eligibility ??= {});
+  const identity = profile ? identityFromProfile(profile) : null;
+  if (!identity) {
+    // The register answered, but not with a type CTY recognises (or 404).
+    if (e.identity?.source === "register") clearIdentityFacts();
+    if (!e.identity) e.identity = { source: "unavailable", registerNumber: crn };
+    updateIdentityPanel();
+    refreshFindings();
+    return;
+  }
+  e.identity = {
+    source: "register",
+    registerNumber: crn,
+    ...(profile!.type !== undefined ? { registerType: profile!.type } : {}),
+    ...(profile!.subtype !== undefined ? { registerSubtype: profile!.subtype } : {}),
+  };
+  e.legalEntity = identity.legalEntity;
+  if (identity.legalForm) {
+    setLegalForm(identity.legalForm);
+    setCicStatus(identity.cic);
+  } else {
+    delete state.company.legalForm;
+    delete state.company.guaranteeAmountPerMember;
+    delete state.company.status;
+    delete state.company.cic;
+  }
+  updateIdentityPanel();
+  refreshFindings();
+}
+
+/** The register could not be reached: the last known facts stand; with none, the facts are asked. */
+function markRegisterUnavailable(crn: string): void {
+  const e = (state.eligibility ??= {});
+  if (e.identity) return;
+  e.identity = { source: "unavailable", registerNumber: crn };
+  updateIdentityPanel();
+  refreshFindings();
+}
+
+function clearIdentityFacts(): void {
+  const e = (state.eligibility ??= {});
+  delete e.identity;
+  delete e.legalEntity;
+  delete state.company.legalForm;
+  delete state.company.guaranteeAmountPerMember;
+  delete state.company.status;
+  delete state.company.cic;
+}
+
+function setLegalForm(value: CompanyLegalForm): void {
+  const c = state.company;
+  c.legalForm = value;
+  if (value === "guarantee") {
+    c.guaranteeAmountPerMember ??= 0;
+    for (const column of [state.balanceSheet.current, state.balanceSheet.prior]) {
+      if (!column) continue;
+      column.calledUpShareCapital = 0;
+      column.calledUpShareCapitalNotPaid = 0;
+    }
+  } else {
+    delete c.guaranteeAmountPerMember;
+  }
+}
+
+function setCicStatus(cic: boolean): void {
+  const c = state.company;
+  if (cic) {
+    c.status = "cic";
+    c.cic ??= {};
+  } else {
+    c.status = "ordinary";
+    delete c.cic;
+  }
+}
+
+/**
+ * Fill what the register can supply and the owner has not typed: principal
+ * activity from the nature of business, the accounting period from the
+ * accounts dates. Rendered controls update in place; nothing typed is
+ * overwritten.
+ */
+function adoptRegisterDefaults(profile: RegisterProfile): void {
+  const defaults = registerDefaults(profile);
+  const c = state.company;
+  const fill = (key: "principalActivity" | "periodStart" | "periodEnd", value: string | undefined) => {
+    if (value === undefined || c[key].trim() !== "") return;
+    c[key] = value;
+    const control = document.querySelector(`[data-field-control="company.${key}"]`) as HTMLInputElement | null;
+    if (control) control.value = value;
+  };
+  fill("principalActivity", defaults.principalActivity);
+  fill("periodStart", defaults.periodStart);
+  fill("periodEnd", defaults.periodEnd);
+  refreshFindings();
 }
 
 /** Take the registered name from Companies House into the name field. */
@@ -469,144 +586,122 @@ function chBlock(): HTMLElement {
   return chPanel;
 }
 
-function renderEligibility(): HTMLElement {
+let identityPanel: HTMLElement | null = null;
+
+/**
+ * A signpost (D14): the situations CTY cannot prepare a return for, then one
+ * confirmation that none applies. CTY never asks which.
+ */
+function signpost(lead: string, exclusions: readonly Exclusion[]): Node[] {
+  return [
+    h("p", { class: "muted" }, lead),
+    h("ul", { class: "muted" }, ...exclusions.map(({ text }) => h("li", {}, text))),
+  ];
+}
+
+/**
+ * The identity facts: shown as a statement when the register supplied them,
+ * asked when it could not (D14). Rebuilt in place when a lookup lands, so a
+ * user typing elsewhere keeps their focus.
+ */
+function identityContent(): Node[] {
   const e = (state.eligibility ??= {});
   const c = state.company;
-  const entity = choiceSelect(
-    () => e.legalEntity,
-    (value) => { e.legalEntity = value; },
-    [
-      ["uk-private-company", "UK private company"],
-      ["public-limited-company", "Public limited company (PLC)"],
-      ["unlimited-company", "Unlimited company"],
-      ["overseas-company", "Overseas company"],
-      ["registered-society", "Registered society"],
-      ["partnership", "Partnership"],
-      ["llp", "Limited liability partnership (LLP)"],
-      ["sole-trader", "Sole trader"],
-      ["unincorporated-organisation", "Other unincorporated organisation"],
-      ["other", "Another legal form"],
-    ] as const,
-  );
-  const legalForm = choiceSelect(
-    () => c.legalForm,
-    (value) => {
-      if (!value) return;
-      c.legalForm = value;
-      if (value === "guarantee") {
-        c.guaranteeAmountPerMember ??= 0;
-        for (const column of [state.balanceSheet.current, state.balanceSheet.prior]) {
-          if (!column) continue;
-          column.calledUpShareCapital = 0;
-          column.calledUpShareCapitalNotPaid = 0;
-        }
-      } else {
-        delete c.guaranteeAmountPerMember;
-      }
-    },
-    [["shares", "Limited by shares"], ["guarantee", "Limited by guarantee"]] as const,
-  );
-  const card = h("div", { class: "card" },
-    h("h2", {}, "Eligibility and scope"),
-    h("p", { class: "muted" },
-      "CTY supports UK private companies limited by shares or guarantee that qualify as " +
-        "micro-entities, prepare FRS 105 accounts and use the ordinary-company rules for one " +
-        "UK trade. Answer every question: CTY never treats a missing answer as eligible."),
-    labelled("What is the organisation's legal entity?", entity, "eligibility.legalEntity"),
-    fieldErrorSlot("eligibility"),
-  );
-  // Any other entity is already refused; nothing else it answered could matter.
-  if (e.legalEntity !== "uk-private-company") return card;
-
-  card.append(
-    labelled("How is the private company limited?", legalForm, "company.legalForm"),
-    labelled("Is it a community interest company (CIC)?",
-      yesNoSelect(() => (c.status === undefined ? undefined : c.status === "cic"), (value) => {
-        if (value === undefined) {
-          delete c.status;
-          delete c.cic;
-        } else if (value) {
-          c.status = "cic";
-          c.cic ??= {};
-        } else {
-          c.status = "ordinary";
-          delete c.cic;
-        }
-      }),
-      "company.status"),
-    labelled("Is the company a charity, a Community Amateur Sports Club, or taxed under other special rules?", choiceSelect(
-      () => e.specialTaxStatus,
-      (value) => { e.specialTaxStatus = value; },
-      [
-        ["none", "None of these"],
-        ["charity", "A charity or charitable company"],
-        ["casc", "A Community Amateur Sports Club (CASC) registered with HMRC"],
-        ["other", "Taxed under other special rules — for example a housing association, political party or scientific research association"],
-      ] as const,
-    ), "eligibility.specialTaxStatus"),
-    labelled("Does any of its income come from its own members dealing with it as a group — for example a members’ club’s subscriptions, and its bar or catering sales to members?",
-      yesNoSelect(() => e.mutualTradingIncome, (value) => { e.mutualTradingIncome = value; }),
-      "eligibility.mutualTradingIncome"),
-    labelled("Will the company prepare its own simple micro-entity accounts — not audited, not combined with other companies, and not dormant-company accounts?",
-      yesNoSelect(() => e.microEntityAccounts, (value) => {
-        e.microEntityAccounts = value;
-        if (value !== false) delete e.accountsExclusion;
-      }),
-      "eligibility.microEntityAccounts"),
-    h("p", { class: "muted" },
-      "Micro-entity accounts are the shortest statutory accounts, for the smallest companies " +
-        "(the accounting standard is called FRS 105). CTY checks the size limits against the " +
-        "figures you enter later."),
-  );
-  if (e.microEntityAccounts === false) {
-    card.append(labelled("Which kind of accounts is the company preparing instead?", choiceSelect(
-      () => e.accountsExclusion,
-      (value) => { e.accountsExclusion = value; },
-      [
-        ["not-entitled", "It is not allowed to use micro-entity accounts — for example an investment or financial company, or a parent company preparing group accounts"],
-        ["frs-102", "Fuller small-company or larger accounts (FRS 102)"],
-        ["charity-sorp", "Charity accounts (SORP)"],
-        ["audited", "Audited accounts"],
-        ["group-or-consolidated", "Group or consolidated accounts"],
-        ["dormant", "Dormant-company accounts"],
-        ["other", "Something else, or not sure"],
-      ] as const,
-    ), "eligibility.accountsExclusion"));
+  if (e.identity?.source === "register") {
+    const form = c.legalForm === "guarantee" ? "limited by guarantee" : c.legalForm === "shares" ? "limited by shares" : undefined;
+    const description = e.legalEntity === "uk-private-company"
+      ? `a UK private company ${form ?? ""}${c.status === "cic" ? ", registered as a community interest company (CIC)" : ""}`
+      : `“${e.identity.registerType ?? "an organisation"}”`;
+    return [
+      h("p", { class: "muted" }, `Companies House: ${description}.`),
+      fieldErrorSlot("eligibility"),
+    ];
   }
-  card.append(
-    labelled("Which activity pattern best describes the company?", choiceSelect(
-      () => e.activityPath,
-      (value) => { e.activityPath = value; },
-      [
-        ["one-uk-trade", "One ordinary UK trade"],
-        ["no-uk-trade", "No UK trade"],
-        ["multiple-uk-trades", "More than one UK trade"],
-        ["property-only", "Property business is the sole activity"],
-        ["investment-company", "Investment company"],
-        ["commercial-property-management-company", "Commercial property management company"],
-        ["insurance-company", "Insurance company"],
-        ["credit-union", "Credit union"],
-        ["other-specialist-regime", "Another specialist activity or tax regime"],
-      ] as const,
-    ), "eligibility.activityPath"),
-    labelled("Is this an original or amended Corporation Tax return?", choiceSelect(
-      () => e.returnType,
-      (value) => { e.returnType = value; },
-      [["original", "Original return"], ["amended", "Amended return"]] as const,
-    ), "eligibility.returnType"),
-  );
+  // Nothing asked until the register has been asked and could not answer.
+  if (e.identity === undefined) return [fieldErrorSlot("eligibility")];
+  const nodes: Node[] = [
+    h("p", { class: "muted" },
+      "CTY prepares returns for private limited companies (Ltd). A PLC, LLP, partnership, " +
+        "sole trader, registered society or unincorporated body needs other software."),
+    checkbox("identity-private", "This is a private limited company",
+      () => e.legalEntity === "uk-private-company",
+      (v) => {
+        if (v) e.legalEntity = "uk-private-company";
+        else delete e.legalEntity;
+        e.identity = { source: "answered" };
+      },
+      "eligibility.legalEntity"),
+    fieldErrorSlot("eligibility"),
+  ];
+  if (e.legalEntity === "uk-private-company") {
+    nodes.push(
+      labelled("Is it limited by shares or by guarantee?", choiceSelect(
+        () => c.legalForm,
+        (value) => {
+          if (!value) return;
+          setLegalForm(value);
+          e.identity = { source: "answered" };
+        },
+        [["shares", "Limited by shares — the usual kind"], ["guarantee", "Limited by guarantee — no shareholders, usually a club or community body"]] as const,
+      ), "company.legalForm"),
+      labelled("Is it a community interest company (CIC)?",
+        yesNoSelect(() => (c.status === undefined ? undefined : c.status === "cic"), (value) => {
+          if (value === undefined) {
+            delete c.status;
+            delete c.cic;
+          } else {
+            setCicStatus(value);
+          }
+          e.identity = { source: "answered" };
+        }),
+        "company.status"),
+    );
+  }
+  return nodes;
+}
 
-  if (c.status === "cic") {
-    card.append(h("div", { class: "walk" },
+function updateIdentityPanel(): void {
+  if (!identityPanel || !identityPanel.isConnected) return;
+  identityPanel.replaceChildren(...identityContent());
+  // The scope screen below depends on the entity; rebuild it too.
+  const scope = document.getElementById("scope-screen");
+  if (scope) scope.replaceChildren(...scopeContent());
+}
+
+function scopeContent(): Node[] {
+  const e = (state.eligibility ??= {});
+  if (e.legalEntity !== "uk-private-company") return [];
+  const nodes: Node[] = [
+    h("h2", {}, "Can CTY prepare this return?"),
+    ...signpost("CTY can't prepare the return if any of these apply to the company — use other Corporation Tax software or an accountant instead:", SITUATION_EXCLUSIONS),
+    checkbox("situations-none", "None of these apply to the company",
+      () => e.confirmedNoSituations === true,
+      (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
+      "eligibility.confirmedNoSituations"),
+  ];
+  if (state.company.status === "cic") {
+    nodes.push(h("div", { class: "walk" },
       h("h3", {}, "CIC filing responsibilities"),
       h("p", { class: "muted" },
-        "CTY prepares the Corporation Tax return and FRS 105 accounts for a registered " +
-          "private CIC whose tax affairs otherwise fit CTY's ordinary-company scope. CTY " +
-          "does not prepare CIC34 or decide whether the company continues to satisfy the " +
-          "community-interest test. CIC34 remains a separate annual Companies House obligation."),
+        "A CIC must also file form CIC34 with its Companies House accounts each year. CTY does not prepare it."),
     ));
   }
-  return card;
+  return nodes;
+}
+
+function renderEligibility(): HTMLElement {
+  const c = state.company;
+  identityPanel = h("div", { id: "identity-panel" }, ...identityContent());
+  return h("div", {},
+    h("div", { class: "card" },
+      h("h2", {}, "Your company"),
+      labelled("Company registration number", textInput(() => c.registrationNumber, (v) => (c.registrationNumber = v.toUpperCase())), "company.registrationNumber"),
+      chBlock(),
+      labelled("Company name", textInput(() => c.name, (v) => (c.name = v)), "company.name"),
+      identityPanel,
+    ),
+    h("div", { class: "card", id: "scope-screen" }, ...scopeContent()),
+  );
 }
 
 function renderCompany(): HTMLElement {
@@ -625,19 +720,13 @@ function renderCompany(): HTMLElement {
             ),
             "company.guaranteeAmountPerMember",
           ),
-          h("p", { class: "muted" },
-            "Enter the amount each guarantor agreed to contribute if the company is wound up, " +
-              "usually £1. This is a contingent guarantee, not an asset, liability or share capital. " +
-              "This route is for a non-charitable company using FRS 105; CTY does not prepare charity/SORP accounts."),
+          h("p", { class: "muted" }, "The amount each member agreed to contribute if the company is wound up — usually £1."),
         ]
       : []),
-    labelled("Company name", textInput(() => c.name, (v) => (c.name = v)), "company.name"),
-    labelled("Company registration number", textInput(() => c.registrationNumber, (v) => (c.registrationNumber = v.toUpperCase())), "company.registrationNumber"),
-    chBlock(),
     labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
     labelled("Accounting period start", textInput(() => c.periodStart, (v) => (c.periodStart = v), "date"), "company.periodStart"),
     labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),
-    labelled("Associated companies (0 if none)", shortInput(textInput(
+    labelled("Other companies controlled by the same people — for example another company you or your fellow shareholders own (0 if none)", shortInput(textInput(
       () => String(c.associatedCompanies),
       (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
@@ -739,24 +828,11 @@ function renderPropertyIncome(): HTMLElement {
     ),
   );
   if (property.grossReceipts !== 0 || property.expenses !== 0) card.append(
-    h(
-      "p",
-      { class: "muted" },
-      "If there is property income, answer each follow-up. These cases need different " +
-        "computations, so CTY will stop and point you to another filing route.",
-    ),
-    labelled("Do any figures relate to property outside the UK?",
-      yesNoSelect(() => property.overseasProperty, (v) => { property.overseasProperty = v; }),
-      "property.overseasProperty"),
-    labelled("Is the company a non-UK-resident landlord?",
-      yesNoSelect(() => property.nonUKResidentLandlord, (v) => { property.nonUKResidentLandlord = v; }),
-      "property.nonUKResidentLandlord"),
-    labelled("Do the figures include a furnished holiday letting from before its special treatment ended?",
-      yesNoSelect(() => property.furnishedHolidayLetting, (v) => { property.furnishedHolidayLetting = v; }),
-      "property.furnishedHolidayLetting"),
-    labelled("Is there interest on borrowing used to buy or improve the property?",
-      yesNoSelect(() => property.borrowingInterest, (v) => { property.borrowingInterest = v; }),
-      "property.borrowingInterest"),
+    ...signpost("CTY can't prepare the return if any of these apply to the property income:", PROPERTY_EXCLUSIONS),
+    checkbox("property-none", "None of these apply",
+      () => property.confirmedIncidental === true,
+      (v) => { if (v) property.confirmedIncidental = true; else delete property.confirmedIncidental; },
+      "property.confirmedIncidental"),
   );
   card.append(fieldErrorSlot("property"));
   return card;
@@ -772,9 +848,8 @@ function renderDonations(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Charitable and sport donations"),
     h("p", { class: "muted" },
-      "Gift Aid donations to charities and Community Amateur Sports Clubs, and grassroots " +
-        "sport payments. Leave at zero if the company made none. Sponsorship the company got " +
-        "something back for is advertising, not a donation — put that under expenses."),
+      "Leave at zero if none. If the company got something in return — a logo, a mention, " +
+        "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
     labelled("Donations to charities and CASCs (£)",
       moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
     labelled("Grassroots sport payments through a qualifying sport governing body (£)",
@@ -785,9 +860,7 @@ function renderDonations(): HTMLElement {
   if (stateIsLong()) {
     card.append(
       h("p", { class: "muted" },
-        "Your period is longer than 12 months, so it is filed as two returns. Donations are " +
-          "relieved in the part of the period they were actually paid in — say how much of " +
-          "the above falls in the second (final) part."),
+        "This period is filed as two returns. Say how much of the above was paid in the second (final) part."),
       labelled("Of the charity donations: paid in the second period (£)",
         moneyInput(() => d.charitableInSecondPeriod ?? 0, (v) => (d.charitableInSecondPeriod = v)),
         "donations.charitableInSecondPeriod"),
@@ -813,38 +886,6 @@ function fyaLastDay(): string {
   });
 }
 
-function renderTaxPath(): HTMLElement {
-  const tax = (state.taxPath ??= {});
-  return h("div", { class: "card" },
-    h("h2", {}, "Other tax features"),
-    h("p", { class: "muted" },
-      "These are valid Corporation Tax cases, but they need calculations or supplementary " +
-        "pages outside CTY's ordinary-company engine. Answer each question explicitly."),
-    labelled("Did the company make a taxable gain by selling or disposing of an asset or investment?",
-      yesNoSelect(() => tax.chargeableGains, (v) => { tax.chargeableGains = v; }),
-      "taxPath.chargeableGains"),
-    labelled("Does this return include a Research and Development claim?",
-      yesNoSelect(() => tax.researchAndDevelopmentClaim, (v) => { tax.researchAndDevelopmentClaim = v; }),
-      "taxPath.researchAndDevelopmentClaim"),
-    labelled("Will it claim tax losses from another company, or give its losses to another company (group relief)?",
-      yesNoSelect(() => tax.groupRelief, (v) => { tax.groupRelief = v; }),
-      "taxPath.groupRelief"),
-    labelled("Will another group company pay this company's Corporation Tax under a group payment arrangement?",
-      yesNoSelect(() => tax.groupPaymentArrangement, (v) => { tax.groupPaymentArrangement = v; }),
-      "taxPath.groupPaymentArrangement"),
-    labelled("Has HMRC or an adviser said this return needs extra pages beyond the main form?",
-      yesNoSelect(() => tax.extraReturnPages, (v) => { tax.extraReturnPages = v; }),
-      "taxPath.extraReturnPages"),
-    h("p", { class: "muted" },
-      "Answer yes too if the company holds 25% or more of a foreign company controlled from " +
-        "the UK, runs ships under tonnage tax, pays royalties abroad, extracts oil or gas, " +
-        "received restitution interest from HMRC, claims Freeport allowances or film, TV, games, " +
-        "theatre, orchestra or museum reliefs, owes Residential Property Developer Tax, or " +
-        "carries on overseas life assurance business. CTY prepares only the " +
-        "loans-to-participators and tax-avoidance-scheme pages."),
-  );
-}
-
 /**
  * Cars never qualify for the AIA (s38B CAA 2001) and had nowhere correct to
  * go before this card existed. See D6.
@@ -852,28 +893,19 @@ function renderTaxPath(): HTMLElement {
 function renderCars(): HTMLElement {
   const ca = state.capitalAllowances;
   const tax = (state.taxPath ??= {});
+  const zero = moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v));
+  const other = moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v));
+  for (const input of [zero, other]) input.addEventListener("change", render);
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
     h("p", { class: "muted" },
-      "Cars never qualify for the annual investment allowance, whatever their emissions, " +
-        "so they belong here rather than in the equipment box above. A van, lorry or " +
-        "motorcycle is not a car for this purpose."),
-    labelled(`Zero-emission cars bought new and unused on or before ${fyaLastDay()} — relieved in full (£)`,
-      moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v)),
-      "capitalAllowances.zeroEmissionCarAdditions"),
-    labelled("Other cars: emissions of 50g/km or less, or a second-hand electric car (£)",
-      moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v)),
-      "capitalAllowances.carAdditionsToMainPool"),
-    labelled("Did the company buy a car emitting more than 50g/km of CO2?",
-      yesNoSelect(() => tax.carOverEmissionsBoundary, (v) => { tax.carOverEmissionsBoundary = v; }),
-      "taxPath.carOverEmissionsBoundary"),
-    labelled("Did the company dispose of a zero-emission car that previously received the 100% first-year allowance?",
-      yesNoSelect(() => tax.disposedCarRequiringBalancingTreatment, (v) => { tax.disposedCarRequiringBalancingTreatment = v; }),
-      "taxPath.disposedCarRequiringBalancingTreatment"),
+      "Cars go here, not in the equipment box above. A van, lorry or motorcycle is not a car."),
+    labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
+    labelled("Other cars — second-hand electric, or petrol, diesel or hybrid at 50g/km CO2 or less (£)", other, "capitalAllowances.carAdditionsToMainPool"),
   );
   if (stateIsLong()) {
     card.append(
-      labelled("Of the zero-emission cars: amount bought in the second period (£)",
+      labelled("Of the electric cars: amount bought in the second period (£)",
         moneyInput(() => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v)),
         "capitalAllowances.zeroEmissionCarsInSecondPeriod"),
       labelled("Of the other cars: amount bought in the second period (£)",
@@ -887,24 +919,37 @@ function renderCars(): HTMLElement {
 function renderAllowances(): HTMLElement {
   const ca = state.capitalAllowances;
   const tax = (state.taxPath ??= {});
+  const broughtForward = moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v));
+  const additions = moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v));
+  const disposals = moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v));
+  for (const input of [broughtForward, additions, disposals]) input.addEventListener("change", render);
+  const equipmentRevealed = ca.additionsQualifyingForAIA !== 0 || ca.mainPoolBroughtForward !== 0
+    || ca.disposalProceeds !== 0 || (ca.zeroEmissionCarAdditions ?? 0) !== 0
+    || (ca.carAdditionsToMainPool ?? 0) !== 0 || state.balanceSheet.current.fixedAssets !== 0;
   return h(
     "div",
     {},
-    renderTaxPath(),
     h("div", { class: "card" },
-      h("h2", {}, "Capital allowances (main pool)"),
-      labelled("Main pool written-down value brought forward (£)", moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v)), "capitalAllowances.mainPoolBroughtForward"),
-      labelled("Equipment bought this period qualifying for AIA — not cars (£)", moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v)), "capitalAllowances.additionsQualifyingForAIA"),
-      labelled("Proceeds from selling pool assets (£)", moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v)), "capitalAllowances.disposalProceeds"),
-      labelled("Do any assets need the 6% capital-allowances rate, such as integral features in a building?",
-        yesNoSelect(() => tax.specialRatePoolAssets, (v) => { tax.specialRatePoolAssets = v; }),
-        "taxPath.specialRatePoolAssets"),
+      h("h2", {}, "Equipment"),
+      h("p", { class: "muted" },
+        "Computers, tools, machinery, furniture, vans — anything the company bought to keep and use. " +
+          "CTY works out the tax allowances and shows the working at review."),
+      labelled("Equipment bought this period — not cars (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
+      labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
+      labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
+      ...(equipmentRevealed
+        ? [
+            ...signpost("CTY can't prepare the return if any of these apply to the company's equipment or cars:", EQUIPMENT_EXCLUSIONS),
+            checkbox("equipment-none", "None of these apply",
+              () => tax.confirmedNoExclusions === true,
+              (v) => { if (v) tax.confirmedNoExclusions = true; else delete tax.confirmedNoExclusions; },
+              "taxPath.confirmedNoExclusions"),
+          ]
+        : []),
       ...(stateIsLong()
         ? [
             h("p", { class: "muted" },
-              "Your period is longer than 12 months, so it is filed as two returns. " +
-                "Capital allowances follow the date of purchase — say how much of the " +
-                "above falls in the second (final) part of the period."),
+              "This period is filed as two returns. Say how much of the above was bought or sold in the second (final) part."),
             labelled("Of the equipment bought: amount bought in the second period (£)",
               moneyInput(() => ca.additionsInSecondPeriod ?? 0, (v) => (ca.additionsInSecondPeriod = v)),
               "capitalAllowances.additionsInSecondPeriod"),
@@ -952,7 +997,7 @@ function checkbox(
 function renderLosses(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Losses"),
-    labelled("Trading losses brought forward from earlier periods (£)",
+    labelled("Losses from earlier years not yet used (£)",
       moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)),
       "losses.broughtForward"),
   );
@@ -967,12 +1012,6 @@ function renderLosses(): HTMLElement {
   }
   const claiming = !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack;
   if (loss === 0 && !claiming) {
-    card.append(h("p", { class: "muted" },
-      computed
-        ? "These figures show a trading profit. If the period made a loss, the options for " +
-            "using it appear here."
-        : "Once the accounting period dates and your figures are in, any options for using " +
-            "a loss will appear here."));
     return card;
   }
 
@@ -1027,10 +1066,7 @@ function renderLosses(): HTMLElement {
 
   if (cb) {
     card.append(
-      h("p", { class: "muted" },
-        "From the Corporation Tax return you filed for the previous period. The claim goes " +
-          "to the period immediately before this one, and HMRC repays the tax it already " +
-          "collected on those profits."),
+      h("p", { class: "muted" }, "From the Corporation Tax return filed for the period immediately before this one."),
       labelled("Previous period start",
         textInput(() => cb.priorPeriodStart, (v) => (cb.priorPeriodStart = v), "date"),
         "losses.carryBack"),
@@ -1092,9 +1128,8 @@ function renderParticipatorLoans(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
     h("p", { class: "muted" },
-      "If your company lent money to a director or shareholder (or they overdrew their " +
-        "loan account) and it wasn't paid back by the end of the period, the company owes " +
-        "tax on it at 33.75% — refunded when the loan is repaid. This is the CT600A."),
+      "This covers a loan to a director or shareholder, or an overdrawn loan account, still owed " +
+        "at the end of the period. The company pays tax on it at 33.75%, refunded when it is repaid."),
     checkbox("has-participator-loans",
       "The company lent money to a director, shareholder or their family",
       () => on,
@@ -1115,9 +1150,10 @@ function renderParticipatorLoans(): HTMLElement {
   }
 
   card.append(
-    labelled("Is the company claiming a tax refund now because a director or shareholder loan reported on an earlier return was later repaid (CT600A Part 3 relief)?",
-      yesNoSelect(() => pl.laterSection458Relief, (v) => { pl.laterSection458Relief = v; }),
-      "participatorLoans.laterSection458Relief"),
+    checkbox("loans-no-part3", LOAN_CONFIRMATION,
+      () => pl.confirmedNoPart3Claim === true,
+      (v) => { if (v) pl.confirmedNoPart3Claim = true; else delete pl.confirmedNoPart3Claim; },
+      "participatorLoans.confirmedNoPart3Claim"),
     checkbox("loans-repaid-before-end",
       "Some loans made during the period were repaid, released or written off before the period ended",
       () => !!pl.repaidBeforePeriodEnd,
@@ -1151,9 +1187,8 @@ function renderParticipatorLoans(): HTMLElement {
       "participatorLoans.earlier"),
     h("h2", {}, "Repaid since the period ended"),
     h("p", { class: "muted" },
-      "Repayments, releases or write-offs made AFTER the period end. Those within nine " +
-        "months and a day of it cancel the tax on that amount in this return; later ones " +
-        "are claimed separately once the relief falls due."),
+      "Repayments, releases or write-offs made AFTER the period end. Those within nine months " +
+        "and a day of it cancel the tax on that amount in this return."),
   );
   pl.repayments.forEach((r, i) => {
     const nameInput = textInput(() => r.name, (v) => (r.name = v));
@@ -1199,11 +1234,9 @@ function renderAvoidanceSchemes(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Tax avoidance arrangements (CT600J)"),
     h("p", { class: "muted" },
-      "CTY does not determine whether an arrangement is reportable. HMRC requires CT600J " +
-        "for relevant tax-avoidance arrangements where the company has an eight-digit " +
-        "Scheme Reference Number (SRN), and for relevant arrangements involving an " +
-        "eight-digit Promoter Reference Number (PRN) from a monitored promoter. Check " +
-        "HMRC's guidance or speak to an accountant if you are unsure."),
+      "Only if HMRC or a promoter has given the company an eight-digit Scheme Reference Number " +
+        "(SRN) or Promoter Reference Number (PRN). CTY does not determine whether an arrangement " +
+        "is reportable — check HMRC's guidance or ask an accountant if unsure."),
     checkbox("has-avoidance-schemes",
       "The company has an SRN or PRN to report on CT600J",
       () => on,
@@ -1388,11 +1421,15 @@ function renderReview(): HTMLElement {
   const findings = validate(state);
   const errors = findings.filter((f) => f.severity === "error");
   const container = h("div", {});
-
-  if (prepared && preparedInputFingerprint !== JSON.stringify(state)) {
-    prepared = null;
-    preparedInputFingerprint = null;
-    confirmedAccuracy = false;
+  // Confirmed here, at the point of filing (D14); CTY files original returns only.
+  if (state.eligibility?.legalEntity === "uk-private-company") {
+    const e = state.eligibility;
+    container.append(h("div", { class: "card" },
+      checkbox("return-original", RETURN_CONFIRMATION,
+        () => e.returnType === "original",
+        (v) => { if (v) e.returnType = "original"; else delete e.returnType; },
+        "eligibility.returnType"),
+    ));
   }
 
   for (const f of findings) {
@@ -1407,7 +1444,7 @@ function renderReview(): HTMLElement {
     container.append(item);
   }
   if (errors.length > 0) {
-    container.append(h("p", { class: "muted" }, "Fix the errors above to continue. This tool refuses rather than filing wrong numbers."));
+    container.append(h("p", { class: "muted" }, "Fix the errors above to continue."));
     return container;
   }
 
@@ -1540,7 +1577,7 @@ function renderReview(): HTMLElement {
 
   const returnsWord = prepared.parts.length > 1 ? "both returns" : "this return";
   const tick = (id: string, get: () => boolean, set: (v: boolean) => void, text: string) => {
-    const box = h("input", { type: "checkbox", id }) as HTMLInputElement;
+    const box = h("input", { type: "checkbox", id, "data-non-return": "declaration" }) as HTMLInputElement;
     box.checked = get();
     box.addEventListener("change", () => { set(box.checked); render(); });
     return h("div", { class: "confirm" }, box, h("label", { for: id }, text));
@@ -1680,8 +1717,8 @@ function renderCompaniesHouse(): HTMLElement {
   container.append(walk);
   container.append(h("p", { class: "muted" },
     isCic
-      ? "The CIC service and CIC34 wording may change; check the live Companies House guidance before filing. CTY does not prepare or validate CIC34."
-      : "Screen wording on WebFiling may differ slightly; the figures map one to one. From April 2028 accounts must be filed by software and this step will file directly from the app."));
+      ? "Check the live Companies House CIC guidance before filing; CTY does not prepare CIC34."
+      : "WebFiling's wording may differ slightly; the figures map one to one."));
   return container;
 }
 
@@ -1690,7 +1727,7 @@ let senderId = "";
 
 function renderSubmission(): HTMLElement {
   const div = h("div", {});
-  const modeToggle = h("input", { type: "checkbox", id: "til" }) as HTMLInputElement;
+  const modeToggle = h("input", { type: "checkbox", id: "til", "data-non-return": "mode" }) as HTMLInputElement;
   modeToggle.checked = testInLive;
   modeToggle.addEventListener("change", () => { testInLive = modeToggle.checked; prepared = null; outcomes = []; render(); });
   div.append(h("div", { class: "confirm" }, modeToggle,
@@ -1867,27 +1904,11 @@ async function loadReturn(): Promise<void> {
 /** The shared load path: parse, migrate and adopt a saved return. */
 function adoptSavedReturn(text: string): boolean {
   const parsed = JSON.parse(text);
-  const input = migrateReturnInput(parsed.input ?? parsed);
+  const input = readReturnInput(parsed.input ?? parsed);
   if (!input) return false;
   state = input;
-  // Saves from before dividends existed stored a typed reserve; infer the
-  // dividends that reproduce it so loading never silently changes figures.
-  if (state.dividendsPaid === undefined) {
-    try {
-      const pat = (isLongPeriod(state) ? computeLongPeriod(state).combined : compute(state)).profitAfterTax;
-      const opening = state.balanceSheet.prior?.profitAndLossReserve ?? 0;
-      state.dividendsPaid = Math.max(0, opening + pat - state.balanceSheet.current.profitAndLossReserve);
-    } catch {
-      state.dividendsPaid = 0;
-    }
-  }
   prepared = null;
   preparedInputFingerprint = null;
-  if (!state.eligibility || !state.taxPath) {
-    step = 0;
-    touched.add("eligibility");
-    touched.add("taxPath");
-  }
   render();
   return true;
 }
@@ -1906,7 +1927,7 @@ function renderNotice(): HTMLElement {
     h("h2", {}, "Before you start"),
     h("p", {},
       "CTY is free software that helps you prepare and file your own company's " +
-        "Corporation Tax return directly with HMRC. Everything runs on this computer; " +
+        "Corporation Tax return directly with HMRC. Everything runs on this computer. " +
         "your figures and credentials are never sent to anyone except HMRC."),
     h("p", {},
       "It is not tax advice, and it is not HMRC. You are responsible for the accuracy " +
@@ -2004,7 +2025,7 @@ function render(): void {
       h("h1", {}, "CTY")),
     h("p", { class: "tagline" },
       step === 0
-        ? "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer; your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."
+        ? "Prepare and file your micro-company's Corporation Tax return. Everything runs on this computer. Your figures and credentials never touch anyone else's server. This software is not tax advice — you are responsible for the accuracy of what you file."
         : "Everything runs on this computer — nothing is sent anywhere until you file."),
   );
   if (endpointBanner) {

@@ -19,10 +19,6 @@ import { buildIRenvelope } from "../docs/ct600.ts";
 import { extractBoxes } from "../docs/boxes.ts";
 import type { XmlElement } from "../xml/builder.ts";
 import { answeredSupportedScope } from "./eligibility.ts";
-import {
-  SCOPE_COMPLETENESS_CLASS_IDS,
-  SCOPE_REFUSAL_CLASS_IDS,
-} from "./scopeRefusalClasses.ts";
 
 export const PERIOD_STATES = [
   "short-one-fy",
@@ -241,18 +237,10 @@ export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "accounts.cic-status-and-form-cross", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification corpus and Arelle" },
   { id: "cic.dividend-cap", layer: "accepted-value", disposition: "covered", witness: "refusals.test.ts: capped and exempt dividends" },
   { id: "companies-house.cic-subtype-and-filing-route", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
-  ...SCOPE_REFUSAL_CLASS_IDS.map((id) => ({
-    id,
-    layer: "refusal" as const,
-    disposition: "valid-v1-product-refusal" as const,
-    witness: "eligibility.test.ts: data-driven named refusal matrix",
-  })),
-  ...SCOPE_COMPLETENESS_CLASS_IDS.map((id) => ({
-    id,
-    layer: "refusal" as const,
-    disposition: "invalid-input-refusal" as const,
-    witness: "eligibility.test.ts: explicit unanswered-state matrix",
-  })),
+  // The scope refusal and completeness classes are the validator's inventory
+  // (scopeRefusalClasses.ts, set-equal to eligibility.test.ts' witnesses) and
+  // deliberately not listed here: they change with the question surface, not
+  // with the filing model, and this report changes only with the latter.
 ] as const;
 
 export interface FilingValueProfile {
@@ -517,7 +505,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 10,
+    schemaVersion: 1,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -710,7 +698,7 @@ function addLoans(input: ReturnInput, state: LoanState, beforeEnd: LoansBeforeEn
   if (state === "earlier-only") {
     input.participatorLoans = {
       repaidBeforePeriodEnd: beforeEnd === "yes",
-      laterSection458Relief: false,
+      confirmedNoPart3Claim: true,
       loans: [],
       repayments: [],
       outstandingFromEarlierPeriods: 2_000_00,
@@ -762,7 +750,7 @@ function addLoans(input: ReturnInput, state: LoanState, beforeEnd: LoansBeforeEn
   }
   input.participatorLoans = {
     repaidBeforePeriodEnd: beforeEnd === "yes",
-    laterSection458Relief: false,
+    confirmedNoPart3Claim: true,
     loans,
     repayments,
     ...(state === "current-and-earlier" ? { outstandingFromEarlierPeriods: 2_000_00 } : {}),
@@ -949,13 +937,6 @@ export interface FilingUniverseReport {
   };
   attachmentCompositionEquivalences: typeof ATTACHMENT_COMPOSITION_EQUIVALENCES;
   observationalEquivalences: typeof OBSERVATIONAL_EQUIVALENCES;
-  auditCertificate: {
-    obligations: number;
-    byLayer: Record<FilingAuditLayer, number>;
-    byDisposition: Record<FilingAuditDisposition, number>;
-    unknown: 0;
-    entries: readonly FilingAuditObligation[];
-  };
 }
 
 export interface FilingUniverseCountProof {
@@ -1104,6 +1085,37 @@ export function filingUniverseReport(
       counts[dimension]![value] = (counts[dimension]![value] ?? 0) + 1;
     }
   }
+  return {
+    modelStatus: "audited",
+    sourceStateAssignmentCount,
+    countProof: filingUniverseCountProof(),
+    counts,
+    boundaryProfilesPerStructure: PENCE_PROFILES.length,
+    exhaustiveStructuralCoverageTarget: "100%",
+    rowMultiplicityEquivalences: {
+      ct600a: CT600A_ROW_MULTIPLICITY_EQUIVALENCE,
+      ct600j: CT600J_ROW_MULTIPLICITY_EQUIVALENCE,
+    },
+    attachmentCompositionEquivalences: ATTACHMENT_COMPOSITION_EQUIVALENCES,
+    observationalEquivalences: OBSERVATIONAL_EQUIVALENCES,
+  };
+}
+
+export interface FilingAuditCertificate {
+  obligations: number;
+  byLayer: Record<FilingAuditLayer, number>;
+  byDisposition: Record<FilingAuditDisposition, number>;
+  unknown: number;
+  entries: readonly FilingAuditObligation[];
+}
+
+/**
+ * The audit certificate: every reviewed filing obligation with its layer,
+ * disposition and witness. A pure function of the static list, so it is
+ * committed as its own file (filing-audit-certificate.json) and regenerated
+ * in a second, never by re-enumerating the universe.
+ */
+export function filingAuditCertificate(): FilingAuditCertificate {
   const byLayer: Record<FilingAuditLayer, number> = {
     "accepted-structure": 0,
     "accepted-value": 0,
@@ -1119,24 +1131,10 @@ export function filingUniverseReport(
     byDisposition[obligation.disposition]++;
   }
   return {
-    modelStatus: "audited",
-    sourceStateAssignmentCount,
-    countProof: filingUniverseCountProof(),
-    counts,
-    boundaryProfilesPerStructure: PENCE_PROFILES.length,
-    exhaustiveStructuralCoverageTarget: "100%",
-    rowMultiplicityEquivalences: {
-      ct600a: CT600A_ROW_MULTIPLICITY_EQUIVALENCE,
-      ct600j: CT600J_ROW_MULTIPLICITY_EQUIVALENCE,
-    },
-    attachmentCompositionEquivalences: ATTACHMENT_COMPOSITION_EQUIVALENCES,
-    observationalEquivalences: OBSERVATIONAL_EQUIVALENCES,
-    auditCertificate: {
-      obligations: FILING_AUDIT_OBLIGATIONS.length,
-      byLayer,
-      byDisposition,
-      unknown: 0,
-      entries: FILING_AUDIT_OBLIGATIONS,
-    },
+    obligations: FILING_AUDIT_OBLIGATIONS.length,
+    byLayer,
+    byDisposition,
+    unknown: 0,
+    entries: FILING_AUDIT_OBLIGATIONS,
   };
 }

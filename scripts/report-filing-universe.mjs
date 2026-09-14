@@ -118,7 +118,6 @@ const report = {
   rowMultiplicityEquivalences: modelReport.rowMultiplicityEquivalences,
   attachmentCompositionEquivalences: modelReport.attachmentCompositionEquivalences,
   observationalEquivalences: modelReport.observationalEquivalences,
-  auditCertificate: modelReport.auditCertificate,
   generatedBy: "npm run filing:universe",
 };
 

@@ -207,7 +207,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
       wantLoans && (loans.length > 0 || earlierOnly)
         ? {
             repaidBeforePeriodEnd: r.repaidBefore,
-            laterSection458Relief: false,
+            confirmedNoPart3Claim: true as const,
             loans,
             repayments: uniqueRepayments,
             outstandingFromEarlierPeriods: earlierOnly ? Math.max(100, r.earlierLoans) : r.earlierLoans,

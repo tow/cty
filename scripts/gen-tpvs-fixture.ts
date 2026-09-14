@@ -57,10 +57,7 @@ const cases: Record<string, ReturnInput> = {
     input.property = {
       grossReceipts: 4_800_00,
       expenses: 600_00,
-      overseasProperty: false,
-      nonUKResidentLandlord: false,
-      furnishedHolidayLetting: false,
-      borrowingInterest: false,
+      confirmedIncidental: true,
     };
     return input;
   })(),
@@ -85,7 +82,7 @@ const cases: Record<string, ReturnInput> = {
         { name: "John Doe", amount: 2_000_00, date: "2025-07-31", releasedOrWrittenOff: true },
       ],
       outstandingFromEarlierPeriods: 0,
-      laterSection458Relief: false,
+      confirmedNoPart3Claim: true,
     };
     input.balanceSheet.current.debtors += 12_000_00;
     input.balanceSheet.current.cashAtBankAndInHand -= 12_000_00;

@@ -12,7 +12,6 @@ import coverageCertificate from "../testing/ixbrl-coverage-certificate.json";
 import { prepare, RefusalError } from "../prepare.ts";
 import { oraclePython } from "../testing/oracles.ts";
 import { validate } from "../engine/refusals.ts";
-import { migrateReturnInput } from "../model/migrate.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
 import {
   buildCoverageCertificate,
@@ -26,7 +25,7 @@ import {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 10,
+    schemaVersion: 1,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -141,50 +140,6 @@ describe("iXBRL documents", () => {
       expect(html).toContain("The company is a community interest company and is subject to the statutory asset lock.");
       expect(html.includes("Members' funds")).toBe(legalForm === "guarantee");
     }
-  });
-
-  it("loads pre-v7 inputs as companies limited by shares", async () => {
-    const legacy = sampleInput();
-    (legacy as any).schemaVersion = 6;
-    delete (legacy.company as any).legalForm;
-    delete legacy.eligibility;
-    delete legacy.taxPath;
-    const migrated = migrateReturnInput(legacy)!;
-    await expect(prepare(migrated, {
-      mode: "test-in-live", vendorId: "0000", productName: "CTY", productVersion: "0.0.1",
-    })).rejects.toBeInstanceOf(RefusalError);
-    Object.assign(migrated, answeredSupportedScope());
-    const prepared = await prepare(migrated, {
-      mode: "test-in-live",
-      vendorId: "0000",
-      productName: "CTY",
-      productVersion: "0.0.1",
-    });
-    expect(prepared.accountsHtml).toContain("uk-bus:PrivateLimitedCompanyLtd");
-    expect(prepared.accountsHtml).not.toContain("uk-bus:CompanyLimitedByGuarantee");
-    expect(prepared.accountsHtml).not.toContain("uk-bus:CommunityInterestCompanyCIC");
-  });
-
-  it("loads schema-v7 legal forms as ordinary rather than silently making them CICs", async () => {
-    const legacy = sampleInput();
-    (legacy as any).schemaVersion = 7;
-    legacy.company.legalForm = "guarantee";
-    legacy.company.guaranteeAmountPerMember = 100;
-    legacy.balanceSheet.current.calledUpShareCapital = 0;
-    legacy.balanceSheet.current.profitAndLossReserve += 100_00;
-    delete legacy.company.status;
-    delete legacy.eligibility;
-    delete legacy.taxPath;
-    const migrated = migrateReturnInput(legacy)!;
-    Object.assign(migrated, answeredSupportedScope());
-    const prepared = await prepare(migrated, {
-      mode: "test-in-live",
-      vendorId: "0000",
-      productName: "CTY",
-      productVersion: "0.0.1",
-    });
-    expect(prepared.accountsHtml).toContain("uk-bus:CompanyLimitedByGuarantee");
-    expect(prepared.accountsHtml).not.toContain("uk-bus:CommunityInterestCompanyCIC");
   });
 
   it("computations name the trade in the typed BusinessNameDimension", () => {

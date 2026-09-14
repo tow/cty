@@ -6,9 +6,12 @@
  * All monetary amounts are integer pence. Dates are ISO "YYYY-MM-DD" strings.
  */
 
-export const SCHEMA_VERSION = 10;
-/** Versions this build can load; absent groups get their empty defaults. */
-export const READABLE_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+/**
+ * The save format's version. Pre-release there is no compatibility
+ * obligation: the loader accepts exactly this version and rejects anything
+ * else, and a format change bumps it and regenerates the fixtures.
+ */
+export const SCHEMA_VERSION = 1;
 
 export type Pence = number;
 export type ISODate = string;
@@ -28,79 +31,47 @@ export type EligibilityLegalEntity =
   | "other";
 
 /**
- * A tax status that changes the whole Corporation Tax path (and, for charities
- * and CASCs, requires CT600E). Independent of CIC status and of mutual trading.
+ * Where the identity facts (legal entity, legal form, CIC status) came from
+ * (D14). The Companies House register is authoritative when it can be read;
+ * otherwise the same facts are answered. The facts themselves live in
+ * `eligibility.legalEntity`, `company.legalForm` and `company.status`.
  */
-export type SpecialTaxStatus = "none" | "charity" | "casc" | "other";
-/** Why the accounts are not simple micro-entity accounts; names the refusal. */
-export type AccountsExclusion =
-  | "not-entitled"
-  | "frs-102"
-  | "charity-sorp"
-  | "audited"
-  | "group-or-consolidated"
-  | "dormant"
-  | "other";
-export type ActivityPath =
-  | "one-uk-trade"
-  | "no-uk-trade"
-  | "multiple-uk-trades"
-  | "property-only"
-  | "investment-company"
-  | "commercial-property-management-company"
-  | "insurance-company"
-  | "credit-union"
-  | "other-specialist-regime";
-
-/**
- * Release-blocking scope declaration (schema 10, D12). Every property is
- * optional so an unanswered question has a distinct persisted state; the
- * validator rejects absence rather than treating it as the supported answer.
- * Legal form and CIC status live on `company`, their single authority. The
- * questions after `legalEntity` apply only to a UK private company: any other
- * entity is already refused outright.
- */
-export interface EligibilityDeclaration {
-  legalEntity?: EligibilityLegalEntity | undefined;
-  specialTaxStatus?: SpecialTaxStatus | undefined;
-  /** Income from members dealing with the company as a group (mutual trading). */
-  mutualTradingIncome?: boolean | undefined;
-  /** The company's own unaudited micro-entity (FRS 105) accounts. */
-  microEntityAccounts?: boolean | undefined;
-  /** Required only when microEntityAccounts is false. */
-  accountsExclusion?: AccountsExclusion | undefined;
-  activityPath?: ActivityPath | undefined;
-  returnType?: "original" | "amended" | undefined;
+export interface CompanyIdentity {
+  /** "unavailable": the register was asked for this number and could not answer. */
+  source: "register" | "answered" | "unavailable";
+  /** The registration number the register facts were read for. */
+  registerNumber?: string;
+  /** The register's company type and subtype strings, as evidence. */
+  registerType?: string;
+  registerSubtype?: string;
 }
 
 /**
- * Explicit nearby tax-path questions. These sit beside the relevant inputs,
- * but are still part of the versioned return and the canonical scope gate.
+ * Release-blocking scope declaration (schema 11, D14). CTY states which
+ * situations it cannot prepare a return for (src/engine/exclusions.ts) and
+ * stores the owner's confirmation that none applies; it never asks which.
+ * A confirmation is `true` or absent — absence blocks, and nothing else can
+ * satisfy it. Legal form and CIC status live on `company`, their single
+ * authority.
+ */
+export interface EligibilityDeclaration {
+  identity?: CompanyIdentity;
+  legalEntity?: EligibilityLegalEntity | undefined;
+  /** None of SITUATION_EXCLUSIONS applies to the company. */
+  confirmedNoSituations?: true;
+  /** The first return filed for the period, confirmed at the point of filing. */
+  returnType?: "original";
+}
+
+/**
+ * Beside the equipment and car figures (D14): none of EQUIPMENT_EXCLUSIONS
+ * applies. Required only while a figure has revealed the subject.
  */
 export interface TaxPathDeclaration {
-  chargeableGains?: boolean | undefined;
-  researchAndDevelopmentClaim?: boolean | undefined;
-  groupRelief?: boolean | undefined;
-  groupPaymentArrangement?: boolean | undefined;
-  /**
-   * Advisory catch-all: HMRC or an adviser says the return needs pages beyond
-   * the CT600, CT600A and CT600J. CT600E is derived from specialTaxStatus.
-   */
-  extraReturnPages?: boolean | undefined;
-  specialRatePoolAssets?: boolean | undefined;
-  /** Sole authority for the over-50g/km car refusal (D6). */
-  carOverEmissionsBoundary?: boolean | undefined;
-  /** Sole authority for the relieved zero-emission car disposal refusal. */
-  disposedCarRequiringBalancingTreatment?: boolean | undefined;
+  confirmedNoExclusions?: true;
 }
 
 export interface CommunityInterestCompanyInput {
-  /** @deprecated Schema 8's catch-all confirmation; schema 9 asks explicit questions. */
-  ordinaryTradingActivitiesConfirmed?: boolean;
-  /** @deprecated CIC regulatory fact retained only so schema-8 saves remain readable. */
-  hasExcludedActivities?: boolean;
-  /** @deprecated CIC34 regulatory fact retained only so schema-8 saves remain readable. */
-  hasPerformanceRelatedInterest?: boolean;
   /** Portion of dividends subject to the CIC aggregate dividend cap; share CICs only. */
   dividendsSubjectToCap?: Pence;
 }
@@ -108,9 +79,9 @@ export interface CommunityInterestCompanyInput {
 export interface CompanyInput {
   /** CIC status; asked on the eligibility step. Unanswered blocks a private company. */
   status?: CompanyStatus | undefined;
-  /** CIC dividend classification plus legacy schema-8 regulatory answers. */
+  /** CIC dividend classification. */
   cic?: CommunityInterestCompanyInput;
-  /** Private-company ownership form; unanswered is persisted and blocks schema 9. */
+  /** Private-company ownership form; unanswered blocks preparation. */
   legalForm?: CompanyLegalForm | undefined;
   /** Maximum amount each member guarantees on a winding-up; guarantee companies only. */
   guaranteeAmountPerMember?: Pence;
@@ -179,14 +150,8 @@ export interface PropertyInput {
   grossReceipts: Pence;
   /** Property-business expenses, excluding interest on property borrowing. */
   expenses: Pence;
-  /** Any receipt or expense relates to land or buildings outside the UK. */
-  overseasProperty?: boolean | undefined;
-  /** The company is not UK-resident for the property business. */
-  nonUKResidentLandlord?: boolean | undefined;
-  /** The figures include a furnished holiday letting for a pre-abolition period. */
-  furnishedHolidayLetting?: boolean | undefined;
-  /** Interest on borrowing used to buy or improve the let property. */
-  borrowingInterest?: boolean | undefined;
+  /** None of PROPERTY_EXCLUSIONS applies; required while there are property figures (D14). */
+  confirmedIncidental?: true;
 }
 
 export interface CapitalAllowancesInput {
@@ -301,8 +266,8 @@ export interface ParticipatorLoansInput {
   repayments: ParticipatorRepayment[];
   /** Loans from EARLIER periods still outstanding at this period end (feeds box A75) */
   outstandingFromEarlierPeriods?: Pence;
-  /** A current Part 3/s458 claim for a repayment belonging to an earlier return. */
-  laterSection458Relief?: boolean | undefined;
+  /** No CT600A Part 3 (s458) claim for a repayment from an earlier return (D14). */
+  confirmedNoPart3Claim?: true;
 }
 
 /**
@@ -358,18 +323,18 @@ export interface BalanceSheetInput {
 
 export interface ReturnInput {
   schemaVersion: typeof SCHEMA_VERSION;
-  /** Absent on schema 1-8 saves; absence blocks preparation until completed. */
+  /** Absence blocks preparation until completed. */
   eligibility?: EligibilityDeclaration;
-  /** Absent on schema 1-8 saves; unanswered fields block preparation. */
+  /** Absent means nothing revealed a tax-path question yet. */
   taxPath?: TaxPathDeclaration;
   company: CompanyInput;
   income: IncomeInput;
-  /** Absent = no property income (schema versions 1–3 predate the group). */
+  /** Absent = no property income. */
   property?: PropertyInput;
   expenses: ExpensesInput;
   capitalAllowances: CapitalAllowancesInput;
   losses: LossesInput;
-  /** Absent = no donations (schema v1 saves predate the group) */
+  /** Absent = no donations. */
   donations?: DonationsInput;
   /** Absent = no loans to participators; presence means a CT600A is filed */
   participatorLoans?: ParticipatorLoansInput;
@@ -383,7 +348,7 @@ export interface ReturnInput {
    * company, or any articles-permitted member distribution for a guarantee
    * company. The closing profit and loss reserve is DERIVED: opening reserve
    * + profit after tax − distributions; the stored profitAndLossReserve is
-   * kept in sync by the UI. The historical field name preserves saved files.
+   * kept in sync by the UI.
    */
   dividendsPaid?: Pence;
   /** Record of the Companies House accounts filing, once the user marks it done. */

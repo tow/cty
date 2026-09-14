@@ -7,7 +7,7 @@ import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "../govtalk/envelope.ts";
 import { compute } from "../engine/compute.ts";
 import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { validate } from "../engine/refusals.ts";
-import { READABLE_SCHEMA_VERSIONS, SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
+import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
 import { prepare } from "../prepare.ts";
 import { el, serializeDocument } from "../xml/builder.ts";
@@ -30,7 +30,7 @@ function oracleAvailable(): boolean {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 10,
+    schemaVersion: 1,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -124,11 +124,6 @@ function runSchematron(xml: string): string {
 }
 
 describe("CT600J — disclosure of tax avoidance schemes", () => {
-  it("keeps every earlier save version readable after the schema-9 scope gate", () => {
-    expect(SCHEMA_VERSION).toBe(10);
-    expect(READABLE_SCHEMA_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  });
-
   it("is completely absent when no references were entered", () => {
     const input = sampleInput();
     const envelope = buildIRenvelope(input, compute(input), ATTACHMENTS);

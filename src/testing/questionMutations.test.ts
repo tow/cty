@@ -22,7 +22,7 @@ import { contractDomains } from "./questionInventory.ts";
  * 4 are planted in src/ui/questions.test.ts.
  */
 
-const contexts = questionContexts().filter((c) => c.factors.form === "shares" && c.factors.accounts === "micro-entity");
+const contexts = questionContexts().filter((c) => c.factors.form === "shares" && c.factors.entity !== "partnership");
 const observe = modelObserver(QUESTION_CONTRACTS);
 const contract = (key: string) => QUESTION_CONTRACTS.find((c) => c.key === key)!;
 
@@ -50,7 +50,7 @@ function withExtraFinding(when: (input: ReturnInput) => boolean, finding: { fiel
 
 describe("planted defects in the model", () => {
   it("rule 2: detects a required question whose answer is ignored (the CIC defect)", () => {
-    const question = contract("taxPath.chargeableGains");
+    const question = contract("taxPath.confirmedNoExclusions");
     const violations = meaningViolations([question], contexts, withConstantAnswer(question));
     expect(violations.some((v: string) => v.includes("(inert)"))).toBe(true);
   });
@@ -62,20 +62,20 @@ describe("planted defects in the model", () => {
   });
 
   it("rule 3: detects a hidden answer that still changes findings", () => {
-    const question = contract("property.overseasProperty");
+    const question = contract("property.confirmedIncidental");
     const stale = withExtraFinding(
-      (input) => input.property?.overseasProperty === true,
-      { field: "property.overseasProperty", code: "scope.property.overseas" },
+      (input) => input.property?.confirmedIncidental === true,
+      { field: "property.confirmedIncidental", code: "scope.property.stale" },
     );
     expect(hiddenEffectViolations([question], contexts, stale).some((v: string) => v.includes("hidden answer still changes")))
       .toBe(true);
   });
 
   it("rule 3: detects a question required where it is not shown", () => {
-    const question = contract("eligibility.mutualTradingIncome");
+    const question = contract("taxPath.confirmedNoExclusions");
     const required = withExtraFinding(
-      (input) => input.eligibility?.mutualTradingIncome === undefined,
-      { field: "eligibility.mutualTradingIncome", code: "scope.unanswered.eligibility.mutualTradingIncome" },
+      (input) => input.taxPath?.confirmedNoExclusions === undefined,
+      { field: "taxPath.confirmedNoExclusions", code: "scope.unanswered.taxPath.confirmedNoExclusions" },
     );
     expect(hiddenEffectViolations([question], contexts, required).some((v: string) => v.includes("required although not shown")))
       .toBe(true);
@@ -84,7 +84,7 @@ describe("planted defects in the model", () => {
   it("rule 2: detects a refusal code the contract does not declare", () => {
     const question = contract("eligibility.returnType");
     const undeclared = withExtraFinding(
-      (input) => input.eligibility?.returnType === "amended",
+      (input) => input.eligibility?.returnType === "original",
       { field: "eligibility.returnType", code: "scope.return.surprise" },
     );
     expect(meaningViolations([question], contexts, undeclared))
@@ -92,10 +92,10 @@ describe("planted defects in the model", () => {
   });
 
   it("rule 2: detects an unanswered required question that is not refused", () => {
-    const question = contract("eligibility.specialTaxStatus");
+    const question = contract("eligibility.confirmedNoSituations");
     const lenient: Observer = (input) => {
       const filled = structuredClone(input);
-      if (filled.eligibility && filled.eligibility.specialTaxStatus === undefined) writePath(filled, question.key, "none");
+      if (filled.eligibility && filled.eligibility.confirmedNoSituations === undefined) writePath(filled, question.key, true);
       return observe(filled);
     };
     expect(meaningViolations([question], contexts, lenient).some((v: string) => v.includes("unanswered state is not refused")))
@@ -103,8 +103,8 @@ describe("planted defects in the model", () => {
   });
 
   it("inventory: detects a type member with no contracted answer", () => {
-    const question = contract("eligibility.activityPath");
-    const missing = { ...question, answers: question.answers.filter((a) => a.ui !== "credit-union") };
+    const question = contract("eligibility.confirmedNoSituations");
+    const missing = { ...question, answers: question.answers.filter((a) => a.ui !== true) };
     expect(domainViolations([missing], contractDomains([question.key])).some((v: string) => v.includes("do not match its type")))
       .toBe(true);
   }, 60_000);

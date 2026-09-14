@@ -6,7 +6,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 10,
+    schemaVersion: 1,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -216,15 +216,6 @@ describe("community interest companies", () => {
     expect(errors(cicCompany("guarantee"))).toEqual([]);
   });
 
-  it("treats old community-interest answers as regulatory warnings, not HMRC blockers", () => {
-    const input = cicCompany();
-    input.company.cic!.ordinaryTradingActivitiesConfirmed = false;
-    input.company.cic!.hasExcludedActivities = true;
-    expect(errors(input)).toEqual([]);
-    expect(warnings(input).some((finding) =>
-      finding.code === "regulatory.cic-community-interest" && finding.message.includes("CIC34")
-    )).toBe(true);
-  });
 
   it("warns about the separate CIC34 treatment of performance-related interest", () => {
     const input = cicCompany();
@@ -343,10 +334,7 @@ describe("CATO incidental property-income boundary", () => {
     input.property = {
       grossReceipts: 5_200_00,
       expenses: 1_200_00,
-      overseasProperty: false,
-      nonUKResidentLandlord: false,
-      furnishedHolidayLetting: false,
-      borrowingInterest: false,
+      confirmedIncidental: true,
     };
     return input;
   };
@@ -387,19 +375,14 @@ describe("CATO incidental property-income boundary", () => {
     const finding = errors(input).find(
       (f) => f.field === "expenses.bankChargesAndInterest",
     );
-    expect(finding?.message).toContain("non-trading loan-relationship debit");
+    expect(finding?.message).toContain("interest on borrowing");
     expect(finding?.message).toContain("other expenses");
   });
 
-  it.each([
-    ["overseasProperty", "outside the UK"],
-    ["nonUKResidentLandlord", "non-UK-resident landlord"],
-    ["furnishedHolidayLetting", "furnished holiday letting"],
-  ] as const)("refuses %s by name and gives another route", (flag, text) => {
+  it("requires the confirmation that none of the signposted property situations applies (D14)", () => {
     const input = withProperty();
-    input.property![flag] = true;
-    const finding = errors(input).find((f) => f.field === `property.${flag}`);
-    expect(finding?.message).toContain(text);
-    expect(finding?.message).toMatch(/software|accountant/);
+    delete input.property!.confirmedIncidental;
+    const finding = errors(input).find((f) => f.field === "property.confirmedIncidental");
+    expect(finding?.code).toBe("scope.unanswered.property.confirmedIncidental");
   });
 });

@@ -3,72 +3,43 @@
   "source": "src/engine/eligibility.ts",
   "method": "TypeScript AST: finding arguments plus transitive local initialisers and enclosing control predicates; tuple question loops statically unrolled; opaque whole-input helper calls rejected",
   "summary": {
-    "behaviourCount": 33,
-    "maximumStaticArityUpperBound": 3,
-    "meanStaticArityUpperBound": 1.5454545454545454,
-    "medianStaticArityUpperBound": 1,
+    "behaviourCount": 8,
+    "maximumStaticArityUpperBound": 7,
+    "meanStaticArityUpperBound": 2.5,
+    "medianStaticArityUpperBound": 2,
     "arityHistogram": {
-      "1": 20,
-      "2": 8,
-      "3": 5
+      "1": 2,
+      "2": 4,
+      "3": 1,
+      "7": 1
     },
-    "distinctDependencyPathCount": 35,
-    "largestConnectedDependencyComponent": 10
+    "distinctDependencyPathCount": 16,
+    "largestConnectedDependencyComponent": 7
   },
   "dependencyComponents": [
     [
-      "company.cic.hasExcludedActivities",
+      "balanceSheet.current.fixedAssets",
+      "capitalAllowances.additionsQualifyingForAIA",
+      "capitalAllowances.carAdditionsToMainPool",
+      "capitalAllowances.disposalProceeds",
+      "capitalAllowances.mainPoolBroughtForward",
+      "capitalAllowances.zeroEmissionCarAdditions",
+      "taxPath.confirmedNoExclusions"
+    ],
+    [
       "company.status",
-      "eligibility.accountsExclusion",
-      "eligibility.activityPath",
+      "eligibility.confirmedNoSituations",
       "eligibility.legalEntity",
-      "eligibility.microEntityAccounts",
-      "eligibility.mutualTradingIncome",
       "eligibility.returnType",
-      "eligibility.specialTaxStatus",
       "expenses.bankChargesAndInterest.total"
     ],
     [
-      "property.borrowingInterest",
+      "property.confirmedIncidental",
       "property.expenses",
-      "property.furnishedHolidayLetting",
-      "property.grossReceipts",
-      "property.nonUKResidentLandlord",
-      "property.overseasProperty"
+      "property.grossReceipts"
     ]
   ],
   "behaviours": [
-    {
-      "field": "capitalAllowances.boughtCarOverFiftyGrams",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "capitalAllowances.boughtCarOverFiftyGrams"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "capitalAllowances.disposedOfRelievedZeroEmissionCar",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "capitalAllowances.disposedOfRelievedZeroEmissionCar"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "company.cic",
-      "kinds": [
-        "warning"
-      ],
-      "dependencies": [
-        "company.cic.hasExcludedActivities",
-        "company.status"
-      ],
-      "staticArityUpperBound": 2
-    },
     {
       "field": "company.status",
       "kinds": [
@@ -91,69 +62,15 @@
       "staticArityUpperBound": 1
     },
     {
-      "field": "eligibility.accountsExclusion",
+      "field": "eligibility.confirmedNoSituations",
       "kinds": [
-        "error",
         "unanswered"
       ],
       "dependencies": [
-        "eligibility.accountsExclusion",
-        "eligibility.legalEntity",
-        "eligibility.microEntityAccounts"
-      ],
-      "staticArityUpperBound": 3
-    },
-    {
-      "field": "eligibility.accountsPath",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "eligibility.accountsPath"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "eligibility.accountsStandard",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "eligibility.accountsStandard"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "eligibility.activityPath",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "eligibility.activityPath",
+        "eligibility.confirmedNoSituations",
         "eligibility.legalEntity"
       ],
       "staticArityUpperBound": 2
-    },
-    {
-      "field": "eligibility.cascIncorporated",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "eligibility.cascIncorporated"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "eligibility.entitledToMicroEntityAccounts",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "eligibility.entitledToMicroEntityAccounts"
-      ],
-      "staticArityUpperBound": 1
     },
     {
       "field": "eligibility.legalEntity",
@@ -167,59 +84,13 @@
       "staticArityUpperBound": 1
     },
     {
-      "field": "eligibility.microEntityAccounts",
-      "kinds": [
-        "unanswered"
-      ],
-      "dependencies": [
-        "eligibility.legalEntity",
-        "eligibility.microEntityAccounts"
-      ],
-      "staticArityUpperBound": 2
-    },
-    {
-      "field": "eligibility.mutualTradingIncome",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "eligibility.legalEntity",
-        "eligibility.mutualTradingIncome"
-      ],
-      "staticArityUpperBound": 2
-    },
-    {
       "field": "eligibility.returnType",
       "kinds": [
-        "error",
         "unanswered"
       ],
       "dependencies": [
         "eligibility.legalEntity",
         "eligibility.returnType"
-      ],
-      "staticArityUpperBound": 2
-    },
-    {
-      "field": "eligibility.specialStatus",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "eligibility.specialStatus"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "eligibility.specialTaxStatus",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "eligibility.legalEntity",
-        "eligibility.specialTaxStatus"
       ],
       "staticArityUpperBound": 2
     },
@@ -235,170 +106,32 @@
       "staticArityUpperBound": 2
     },
     {
-      "field": "property.borrowingInterest",
+      "field": "property.confirmedIncidental",
       "kinds": [
         "unanswered"
       ],
       "dependencies": [
-        "property.borrowingInterest",
+        "property.confirmedIncidental",
         "property.expenses",
         "property.grossReceipts"
       ],
       "staticArityUpperBound": 3
     },
     {
-      "field": "property.furnishedHolidayLetting",
+      "field": "taxPath.confirmedNoExclusions",
       "kinds": [
         "unanswered"
       ],
       "dependencies": [
-        "property.expenses",
-        "property.furnishedHolidayLetting",
-        "property.grossReceipts"
+        "balanceSheet.current.fixedAssets",
+        "capitalAllowances.additionsQualifyingForAIA",
+        "capitalAllowances.carAdditionsToMainPool",
+        "capitalAllowances.disposalProceeds",
+        "capitalAllowances.mainPoolBroughtForward",
+        "capitalAllowances.zeroEmissionCarAdditions",
+        "taxPath.confirmedNoExclusions"
       ],
-      "staticArityUpperBound": 3
-    },
-    {
-      "field": "property.nonUKResidentLandlord",
-      "kinds": [
-        "unanswered"
-      ],
-      "dependencies": [
-        "property.expenses",
-        "property.grossReceipts",
-        "property.nonUKResidentLandlord"
-      ],
-      "staticArityUpperBound": 3
-    },
-    {
-      "field": "property.overseasProperty",
-      "kinds": [
-        "unanswered"
-      ],
-      "dependencies": [
-        "property.expenses",
-        "property.grossReceipts",
-        "property.overseasProperty"
-      ],
-      "staticArityUpperBound": 3
-    },
-    {
-      "field": "taxPath",
-      "kinds": [
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.carOverEmissionsBoundary",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.carOverEmissionsBoundary"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.chargeableGains",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.chargeableGains"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.disposedCarRequiringBalancingTreatment",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.disposedCarRequiringBalancingTreatment"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.extraReturnPages",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.extraReturnPages"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.groupPaymentArrangement",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.groupPaymentArrangement"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.groupRelief",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.groupRelief"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.requiresCT600E",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "taxPath.requiresCT600E"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.requiresOtherSupplementaryPages",
-      "kinds": [
-        "error"
-      ],
-      "dependencies": [
-        "taxPath.requiresOtherSupplementaryPages"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.researchAndDevelopmentClaim",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.researchAndDevelopmentClaim"
-      ],
-      "staticArityUpperBound": 1
-    },
-    {
-      "field": "taxPath.specialRatePoolAssets",
-      "kinds": [
-        "error",
-        "unanswered"
-      ],
-      "dependencies": [
-        "taxPath.specialRatePoolAssets"
-      ],
-      "staticArityUpperBound": 1
+      "staticArityUpperBound": 7
     }
   ]
 }

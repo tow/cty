@@ -11,7 +11,8 @@ import {
   readPath,
 } from "./questionChecks.ts";
 import { contractDomains } from "./questionInventory.ts";
-import { REMOVED_SCHEMA_9_FIELDS } from "../engine/eligibility.ts";
+import { ledger, SCOPE_FACTS } from "./questionPlacement.ts";
+import { placementViolations } from "./questionPlacement.ts";
 
 /**
  * Paths the eligibility validator reads that the grid deliberately does not
@@ -20,9 +21,7 @@ import { REMOVED_SCHEMA_9_FIELDS } from "../engine/eligibility.ts";
  */
 const UNVARIED_DEPENDENCIES: Readonly<Record<string, string>> = {
   eligibility: "group presence; every grid context carries the declaration (older saves are migration tests)",
-  taxPath: "group presence; as above",
   "expenses.bankChargesAndInterest.total": "a figure, not a question; drives only a CIC34 warning",
-  "company.cic.hasExcludedActivities": "deprecated schema-8 field, read only for old saves (D10)",
 };
 
 /**
@@ -51,10 +50,7 @@ describe("question contracts in the model", () => {
       behaviours: { dependencies: string[] }[];
     };
     // A question's own path is flipped by the rules, not varied by the grid.
-    const excluded = new Set([
-      ...REMOVED_SCHEMA_9_FIELDS.map(([group, key]) => `${group}.${key}`),
-      ...QUESTION_CONTRACTS.map((c) => c.key),
-    ]);
+    const excluded = new Set(QUESTION_CONTRACTS.map((c) => c.key));
     const dependencies = new Set(report.behaviours.flatMap((b) => b.dependencies).filter((p) => !excluded.has(p)));
     const unvaried = [...dependencies].filter((path) => {
       const values = new Set(contexts.map((c) => JSON.stringify(readPath(c.input, path)[0])));
@@ -64,6 +60,10 @@ describe("question contracts in the model", () => {
     for (const path of Object.keys(UNVARIED_DEPENDENCIES)) {
       expect(dependencies.has(path), `${path}: declared unvaried but not a validator dependency`).toBe(true);
     }
+  });
+
+  it("sits where the cost model places its fact (D14)", () => {
+    expect(placementViolations(QUESTION_CONTRACTS, ledger(SCOPE_FACTS))).toEqual([]);
   });
 
   it("cites a recorded decision for every question", () => {

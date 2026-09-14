@@ -402,24 +402,10 @@ function assertReturnInputPaths(report, exempt, typesPath = "src/model/types.ts"
   }
 }
 
-function removedFieldPaths(sourceText) {
-  const source = ts.createSourceFile(SOURCE_PATH, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const exempt = new Set();
-  source.forEachChild((node) => {
-    if (!ts.isVariableStatement(node)) return;
-    for (const declaration of node.declarationList.declarations) {
-      if (ts.isIdentifier(declaration.name) && declaration.name.text === "REMOVED_SCHEMA_9_FIELDS") {
-        for (const row of tupleRows(declaration.initializer, new Map()) ?? []) exempt.add(row.join("."));
-      }
-    }
-  });
-  return exempt;
-}
-
 function analyze() {
   const sourceText = fs.readFileSync(path.join(ROOT, SOURCE_PATH), "utf8");
   const report = analyzeSource(sourceText, SOURCE_PATH);
-  assertReturnInputPaths(report, removedFieldPaths(sourceText));
+  assertReturnInputPaths(report, new Set());
   return report;
 }
 

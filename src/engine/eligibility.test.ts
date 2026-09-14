@@ -22,31 +22,18 @@ const entityKinds = [
   "public-limited-company", "unlimited-company", "overseas-company", "registered-society",
   "partnership", "llp", "sole-trader", "unincorporated-organisation", "other",
 ] as const;
-const accountsExclusions = [
-  ["not-entitled", "scope.accounts.not-micro-eligible"],
-  ["frs-102", "scope.accounts.standard.frs-102"],
-  ["charity-sorp", "scope.accounts.standard.charity-sorp"],
-  ["audited", "scope.accounts.path.audited"],
-  ["group-or-consolidated", "scope.accounts.path.group-or-consolidated"],
-  ["dormant", "scope.accounts.path.dormant"],
-  ["other", "scope.accounts.other"],
-] as const;
-const activityPaths = [
-  "no-uk-trade", "multiple-uk-trades", "property-only", "investment-company",
-  "commercial-property-management-company", "insurance-company", "credit-union",
-  "other-specialist-regime",
-] as const;
 
+/**
+ * The classes CTY can detect: from the register (entity) or the figures. The
+ * situations it cannot detect are signposted and gated by a confirmation
+ * (D14); their witnesses are the completeness matrix below.
+ */
 export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
   ...entityKinds.map((kind) => ({
     id: `scope.entity.${kind}`,
-    mutate: (input: ReturnInput) => { input.eligibility!.legalEntity = kind; },
-  })),
-  ...accountsExclusions.map(([exclusion, id]) => ({
-    id,
     mutate: (input: ReturnInput) => {
-      input.eligibility!.microEntityAccounts = false;
-      input.eligibility!.accountsExclusion = exclusion;
+      input.eligibility!.identity = { source: "answered" };
+      input.eligibility!.legalEntity = kind;
     },
   })),
   {
@@ -56,39 +43,6 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       input.company.averageEmployees = 11;
     },
   },
-  ...([
-    ["scope.status.charity", "charity"],
-    ["scope.status.casc", "casc"],
-    ["scope.status.other-special-tax", "other"],
-  ] as const).map(([id, status]) => ({
-    id,
-    mutate: (input: ReturnInput) => { input.eligibility!.specialTaxStatus = status; },
-  })),
-  {
-    id: "scope.tax.mutual-trading",
-    mutate: (input) => { input.eligibility!.mutualTradingIncome = true; },
-  },
-  ...activityPaths.map((path) => ({
-    id: `scope.activity.${path}`,
-    mutate: (input: ReturnInput) => { input.eligibility!.activityPath = path; },
-  })),
-  {
-    id: "scope.return.amended",
-    mutate: (input) => { input.eligibility!.returnType = "amended"; },
-  },
-  ...([
-    ["scope.tax.chargeable-gains", "chargeableGains"],
-    ["scope.tax.r-and-d", "researchAndDevelopmentClaim"],
-    ["scope.tax.group-relief", "groupRelief"],
-    ["scope.tax.group-payment", "groupPaymentArrangement"],
-    ["scope.tax.other-supplementary-pages", "extraReturnPages"],
-    ["scope.tax.special-rate-pool", "specialRatePoolAssets"],
-    ["scope.tax.car-over-emissions-boundary", "carOverEmissionsBoundary"],
-    ["scope.tax.car-disposal-balancing-treatment", "disposedCarRequiringBalancingTreatment"],
-  ] as const).map(([id, key]) => ({
-    id,
-    mutate: (input: ReturnInput) => { input.taxPath![key] = true; },
-  })),
   {
     id: "scope.property.beyond-incidental",
     mutate: (input) => { input.property = answeredProperty(5_200_01, 0); },
@@ -111,28 +65,6 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       input.expenses.bankChargesAndInterest.total = 100_00;
     },
   },
-  ...([
-    ["scope.property.overseas", "overseasProperty"],
-    ["scope.property.non-uk-resident-landlord", "nonUKResidentLandlord"],
-    ["scope.property.furnished-holiday-letting", "furnishedHolidayLetting"],
-    ["scope.property.borrowing-interest", "borrowingInterest"],
-  ] as const).map(([id, key]) => ({
-    id,
-    mutate: (input: ReturnInput) => {
-      input.property = answeredProperty(1_000_00, 0);
-      input.property[key] = true;
-    },
-  })),
-  {
-    id: "scope.tax.ct600a-part-3",
-    mutate: (input) => {
-      input.participatorLoans = {
-        loans: [{ name: "Jane Doe", amount: 1_000_00 }],
-        repayments: [],
-        laterSection458Relief: true,
-      };
-    },
-  },
   {
     id: "scope.long-period.ct600a",
     mutate: (input) => {
@@ -140,7 +72,7 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       input.participatorLoans = {
         loans: [{ name: "Jane Doe", amount: 1_000_00 }],
         repayments: [],
-        laterSection458Relief: false,
+        confirmedNoPart3Claim: true,
       };
     },
   },
@@ -178,19 +110,19 @@ const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
     mutate: (input) => { delete input.eligibility; },
   },
   {
-    id: "scope.unanswered.taxPath",
-    mutate: (input) => { delete input.taxPath; },
+    id: "scope.unanswered.eligibility.legalEntity",
+    mutate: (input) => {
+      input.eligibility!.identity = { source: "unavailable" };
+      delete input.eligibility!.legalEntity;
+    },
   },
-  ...([
-    "legalEntity", "specialTaxStatus", "mutualTradingIncome", "microEntityAccounts",
-    "activityPath", "returnType",
-  ] as const).map((key) => ({
-    id: `scope.unanswered.eligibility.${key}`,
-    mutate: (input: ReturnInput) => { delete (input.eligibility as any)[key]; },
-  })),
   {
-    id: "scope.unanswered.eligibility.accountsExclusion",
-    mutate: (input) => { input.eligibility!.microEntityAccounts = false; },
+    id: "scope.unanswered.eligibility.confirmedNoSituations",
+    mutate: (input) => { delete input.eligibility!.confirmedNoSituations; },
+  },
+  {
+    id: "scope.unanswered.eligibility.returnType",
+    mutate: (input) => { delete input.eligibility!.returnType; },
   },
   {
     id: "scope.unanswered.company.legalForm",
@@ -200,25 +132,19 @@ const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
     id: "scope.unanswered.company.status",
     mutate: (input) => { delete input.company.status; },
   },
-  ...([
-    "chargeableGains", "researchAndDevelopmentClaim", "groupRelief",
-    "groupPaymentArrangement", "extraReturnPages",
-    "specialRatePoolAssets", "carOverEmissionsBoundary", "disposedCarRequiringBalancingTreatment",
-  ] as const).map((key) => ({
-    id: `scope.unanswered.taxPath.${key}`,
-    mutate: (input: ReturnInput) => { delete input.taxPath![key]; },
-  })),
-  ...([
-    "overseasProperty", "nonUKResidentLandlord", "furnishedHolidayLetting", "borrowingInterest",
-  ] as const).map((key) => ({
-    id: `scope.unanswered.property.${key}`,
-    mutate: (input: ReturnInput) => {
-      input.property = answeredProperty(1_000_00, 0);
-      delete input.property[key];
-    },
-  })),
   {
-    id: "scope.unanswered.participatorLoans.laterSection458Relief",
+    id: "scope.unanswered.taxPath.confirmedNoExclusions",
+    mutate: (input) => { delete input.taxPath!.confirmedNoExclusions; }, // the baseline has fixed assets
+  },
+  {
+    id: "scope.unanswered.property.confirmedIncidental",
+    mutate: (input) => {
+      input.property = answeredProperty(1_000_00, 0);
+      delete input.property.confirmedIncidental;
+    },
+  },
+  {
+    id: "scope.unanswered.participatorLoans.confirmedNoPart3Claim",
     mutate: (input) => {
       input.participatorLoans = {
         loans: [{ name: "Jane Doe", amount: 1_000_00 }],
@@ -234,21 +160,10 @@ const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       delete input.company.cic!.dividendsSubjectToCap;
     },
   },
-  {
-    id: "input.schema.removed-field",
-    mutate: (input) => { (input.eligibility as any).accountsStandard = "frs-105"; },
-  },
 ];
 
 function answeredProperty(grossReceipts: number, expenses: number): NonNullable<ReturnInput["property"]> {
-  return {
-    grossReceipts,
-    expenses,
-    overseasProperty: false,
-    nonUKResidentLandlord: false,
-    furnishedHolidayLetting: false,
-    borrowingInterest: false,
-  };
+  return { grossReceipts, expenses, confirmedIncidental: true };
 }
 
 function makeLong(input: ReturnInput): void {
@@ -289,21 +204,16 @@ describe("release-blocking eligibility and scope gate", () => {
 
   it("shows multiple independent scope failures together", () => {
     const input = supportedReturnInput();
-    input.eligibility!.microEntityAccounts = false;
-    input.eligibility!.accountsExclusion = "frs-102";
-    input.eligibility!.activityPath = "multiple-uk-trades";
-    input.taxPath!.chargeableGains = true;
+    input.income.turnover = 1_000_000_01;
+    input.company.averageEmployees = 11;
+    input.property = answeredProperty(5_200_01, 0);
     expect(validate(input).filter(({ severity }) => severity === "error").map(({ code }) => code))
-      .toEqual(expect.arrayContaining([
-        "scope.accounts.standard.frs-102",
-        "scope.activity.multiple-uk-trades",
-        "scope.tax.chargeable-gains",
-      ]));
+      .toEqual(expect.arrayContaining(["scope.accounts.micro-size-limits", "scope.property.beyond-incidental"]));
   });
 
   it("asks nothing further of an entity that is already refused", () => {
     const input = supportedReturnInput();
-    input.eligibility = { legalEntity: "partnership" };
+    input.eligibility = { identity: { source: "answered" }, legalEntity: "partnership" };
     delete (input.company as any).legalForm;
     delete input.company.status;
     const codes = validate(input).filter(({ severity }) => severity === "error").map(({ code }) => code);
@@ -312,50 +222,29 @@ describe("release-blocking eligibility and scope gate", () => {
       .toEqual([]);
   });
 
-  it("represents mutual-trading income independently of CIC status and legal form", () => {
-    for (const status of ["ordinary", "cic"] as const) {
-      for (const form of ["shares", "guarantee"] as const) {
-        const input = supportedReturnInput(status, form);
-        input.eligibility!.mutualTradingIncome = true;
-        const codes = validate(input).filter(({ severity }) => severity === "error").map(({ code }) => code);
-        expect(codes, `${status}/${form}`).toEqual(["scope.tax.mutual-trading"]);
-      }
-    }
-  });
-
-  it("derives CT600E from charity and CASC status instead of asking for the form", () => {
-    for (const status of ["charity", "casc"] as const) {
+  it("accepts a confirmation only as true; anything else leaves it unconfirmed", () => {
+    for (const value of [false, "yes", 1, "true", null]) {
       const input = supportedReturnInput();
-      input.eligibility!.specialTaxStatus = status;
-      expect(validate(input).find(({ field }) => field === "eligibility.specialTaxStatus")?.message).toContain("CT600E");
+      (input.eligibility as any).confirmedNoSituations = value;
+      expect(validate(input).some(({ code }) => code === "scope.unanswered.eligibility.confirmedNoSituations"), String(value)).toBe(true);
     }
-    expect(Object.keys(supportedReturnInput().taxPath!)).not.toContain("requiresCT600E");
+    const amended = supportedReturnInput();
+    (amended.eligibility as any).returnType = "amended";
+    expect(validate(amended).some(({ code }) => code === "scope.unanswered.eligibility.returnType")).toBe(true);
   });
 
-  it("does not ask for an accounts reason when the accounts are supported", () => {
-    const input = supportedReturnInput();
-    input.eligibility!.accountsExclusion = "audited";
-    expect(validate(input).some(({ field }) => field === "eligibility.accountsExclusion")).toBe(false);
-  });
+  it("requires each figure-revealed confirmation only while the figure is non-zero", () => {
+    const quiet = supportedReturnInput();
+    quiet.balanceSheet.current.cashAtBankAndInHand += quiet.balanceSheet.current.fixedAssets;
+    quiet.balanceSheet.current.fixedAssets = 0;
+    delete quiet.taxPath!.confirmedNoExclusions;
+    expect(validate(quiet).some(({ code }) => code === "scope.unanswered.taxPath.confirmedNoExclusions")).toBe(false);
+    quiet.capitalAllowances.carAdditionsToMainPool = 5_000_00;
+    expect(validate(quiet).some(({ code }) => code === "scope.unanswered.taxPath.confirmedNoExclusions")).toBe(true);
 
-  it("refuses a schema-10 document that still carries a removed schema-9 field", () => {
-    const cases: [string, (input: ReturnInput) => void][] = [
-      ["eligibility.specialStatus", (i) => { (i.eligibility as any).specialStatus = "ordinary"; }],
-      ["eligibility.cascIncorporated", (i) => { (i.eligibility as any).cascIncorporated = true; }],
-      ["eligibility.accountsStandard", (i) => { (i.eligibility as any).accountsStandard = "frs-105"; }],
-      ["eligibility.entitledToMicroEntityAccounts", (i) => { (i.eligibility as any).entitledToMicroEntityAccounts = true; }],
-      ["eligibility.accountsPath", (i) => { (i.eligibility as any).accountsPath = "micro-entity"; }],
-      ["taxPath.requiresCT600E", (i) => { (i.taxPath as any).requiresCT600E = false; }],
-      ["taxPath.requiresOtherSupplementaryPages", (i) => { (i.taxPath as any).requiresOtherSupplementaryPages = false; }],
-      ["capitalAllowances.boughtCarOverFiftyGrams", (i) => { (i.capitalAllowances as any).boughtCarOverFiftyGrams = true; }],
-      ["capitalAllowances.disposedOfRelievedZeroEmissionCar", (i) => { (i.capitalAllowances as any).disposedOfRelievedZeroEmissionCar = false; }],
-    ];
-    for (const [field, mutate] of cases) {
-      const input = supportedReturnInput();
-      mutate(input);
-      expect(validate(input).filter(({ code }) => code === "input.schema.removed-field").map((f) => f.field), field)
-        .toEqual([field]);
-    }
+    const noProperty = supportedReturnInput();
+    noProperty.property = { grossReceipts: 0, expenses: 0 };
+    expect(validate(noProperty).some(({ code }) => code === "scope.unanswered.property.confirmedIncidental")).toBe(false);
   });
 
   it("accepts all four supported status and legal-form compositions", () => {
@@ -384,7 +273,7 @@ describe("release-blocking eligibility and scope gate", () => {
   });
 
   it("refuses direct preparation when declarations or legal form are missing", async () => {
-    for (const missing of ["eligibility", "taxPath", "legalForm"] as const) {
+    for (const missing of ["eligibility", "legalForm"] as const) {
       const input = supportedReturnInput();
       if (missing === "legalForm") delete (input.company as any).legalForm;
       else delete input[missing];
@@ -410,7 +299,7 @@ describe("release-blocking eligibility and scope gate", () => {
     ct600a.participatorLoans = {
       loans: [{ name: "Jane Doe", amount: 1_000_00 }],
       repayments: [],
-      laterSection458Relief: false,
+      confirmedNoPart3Claim: true,
     };
     cases.push(ct600a);
     const ct600j = supportedReturnInput();

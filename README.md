@@ -146,14 +146,21 @@ not prepared by CTY. These are valid tax cases, not invalid ones; the app
 identifies them as product limits instead of implying that the tax treatment
 does not exist.
 
-CTY asks for that boundary explicitly at the start. Legal entity, legal form,
-CIC status, charity/CASC or other special tax status, mutual-trading income,
-micro-entity accounts, activity pattern and original/amended status are
-separate answers, in plain language. Detailed
-questions appear beside the relevant tax figures. Missing answers—including
-answers in older saved returns—block document preparation and submission; the
-TypeScript validator applies the same rule to JSON constructed without the UI.
-Multiple out-of-scope reasons are shown together.
+CTY settles that boundary with as little asking as it can. What kind of
+company this is — limited by shares or guarantee, a CIC or not, or something
+CTY does not serve — is read from the public Companies House register as soon
+as the registration number is typed, and stored with that provenance; only
+when the register cannot be reached is it asked. Everything the register
+cannot know, CTY states rather than asks: *CTY can't prepare the return if
+any of these apply* — a short list of plain situations (a charity, a
+members' club, audited accounts, part of a group, dormant, an R&D claim…) —
+and one confirmation that none does. The same shape sits beside the property
+and equipment figures, only once there is something to confirm, and at the
+point of filing for the first-return confirmation. CTY never asks which
+situation applies: the answer would be the same either way. Missing
+confirmations—including in older saved returns—block document preparation
+and submission; the TypeScript validator applies the same rule to JSON
+constructed without the UI. Multiple out-of-scope reasons are shown together.
 
 Scope rules were checked on **7 September 2026** against primary [HMRC return
 guidance](https://www.gov.uk/guidance/the-company-tax-return-guide), [Companies

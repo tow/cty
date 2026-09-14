@@ -191,8 +191,8 @@ export function validate(input: ReturnInput): Finding[] {
         `A period longer than 12 months is filed as TWO Corporation Tax returns: ` +
           `${ap1.start} to ${ap1.end}, and ${ap2.start} to ${ap2.end}. This tool prepares ` +
           `and submits both from these figures, with one set of accounts. Profits are ` +
-          `apportioned by days; equipment purchases are allocated to the period they ` +
-          `were bought in (see the capital allowances step).`,
+          `split between them by days. Equipment is allocated to the period it ` +
+          `was bought in (see the equipment step).`,
       );
     }
     if (start < parseISO(`${EARLIEST_SUPPORTED_FY}-04-01`)) {
@@ -317,9 +317,9 @@ export function validate(input: ReturnInput): Finding[] {
     } else {
       warn(
         "capitalAllowances.zeroEmissionCarAdditions",
-        "The 100% first-year allowance only covers a car that was new and unused when the " +
+        "The full cost can only be claimed for an electric car that was new and unused when the " +
           `company bought it, on or before ${lastDay}. A second-hand electric car, or one ` +
-          "bought after that date, belongs in the main pool instead.",
+          "bought after that date, goes in the other-cars box instead.",
       );
     }
   }
@@ -366,44 +366,11 @@ export function validate(input: ReturnInput): Finding[] {
     if (hasPropertyActivity && input.expenses.bankChargesAndInterest.total > 0) {
       err(
         "expenses.bankChargesAndInterest",
-        "Bank charges or interest payable cannot be entered with property income: interest on " +
-          "borrowing to buy or improve the let property is a non-trading loan-relationship debit, " +
-          "which this tool cannot compute. If the amount is only bank charges, put it in other " +
-          "expenses; otherwise use other Corporation Tax software or ask an accountant.",
+        "Bank charges or interest cannot go here when there is property income. If the amount " +
+          "is only bank charges, put it in other expenses. If any of it is interest on borrowing " +
+          "for the property, CTY cannot prepare this return: use other Corporation Tax software " +
+          "or ask an accountant.",
         "scope.property.borrowing-interest-ambiguous",
-      );
-    }
-    if (hasPropertyActivity && property.borrowingInterest) {
-      err(
-        "property.borrowingInterest",
-        "Interest on borrowing used to buy or improve let property is a non-trading " +
-          "loan-relationship debit, which CTY does not compute. Use other Corporation Tax " +
-          "software or ask an accountant.",
-        "scope.property.borrowing-interest",
-      );
-    }
-    if (hasPropertyActivity && property.overseasProperty) {
-      err(
-        "property.overseasProperty",
-        "Income or expenses from property outside the UK are not supported. Use other Corporation " +
-          "Tax software or ask an accountant to prepare the overseas-property computation.",
-        "scope.property.overseas",
-      );
-    }
-    if (hasPropertyActivity && property.nonUKResidentLandlord) {
-      err(
-        "property.nonUKResidentLandlord",
-        "A non-UK-resident landlord company is outside this tool's scope. Use other Corporation " +
-          "Tax software or ask an accountant to prepare the return.",
-        "scope.property.non-uk-resident-landlord",
-      );
-    }
-    if (hasPropertyActivity && property.furnishedHolidayLetting) {
-      err(
-        "property.furnishedHolidayLetting",
-        "A furnished holiday letting for a period before the company rules were abolished needs " +
-          "different tax treatment. Use other Corporation Tax software or ask an accountant.",
-        "scope.property.furnished-holiday-letting",
       );
     }
   }
@@ -443,10 +410,9 @@ export function validate(input: ReturnInput): Finding[] {
     if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err(
         "losses.carryBack",
-        "Carry-back from a period of accounts longer than 12 months is not supported: " +
-          "the accounts are filed as two Corporation Tax accounting periods and the claim " +
-          "must be allocated to the period whose loss is being carried back. Speak to an " +
-          "accountant, or file through other software.",
+        "A period longer than 12 months is filed as two Corporation Tax returns, and a " +
+          "carry-back has to be claimed on the one whose loss it is. CTY cannot prepare that. " +
+          "Speak to an accountant, or file through other software.",
         "scope.long-period.carry-back",
       );
     }
@@ -502,22 +468,12 @@ export function validate(input: ReturnInput): Finding[] {
   const longPeriod = longPeriodOrFalse(c.periodStart, c.periodEnd);
   // Part 3 is asked whenever the loans section is open, except in a long
   // period, where loans are refused outright and the question is not shown.
-  if (pl && !longPeriod) {
-    if (pl.laterSection458Relief === undefined) {
-      err(
-        "participatorLoans.laterSection458Relief",
-        "Say whether this return needs CT600A Part 3 relief under section 458 for a repayment " +
-          "from an earlier return. A missing answer is not treated as no.",
-        "scope.unanswered.participatorLoans.laterSection458Relief",
-      );
-    } else if (pl.laterSection458Relief) {
-      err(
-        "participatorLoans.laterSection458Relief",
-        "CT600A Part 3 relief under section 458 for a repayment from an earlier return is a " +
-          "valid claim, but CTY does not prepare it. Use form L2P, other software or professional advice.",
-        "scope.tax.ct600a-part-3",
-      );
-    }
+  if (pl && !longPeriod && pl.confirmedNoPart3Claim !== true) {
+    err(
+      "participatorLoans.confirmedNoPart3Claim",
+      "Tick to confirm the company is not claiming CT600A Part 3 relief.",
+      "scope.unanswered.participatorLoans.confirmedNoPart3Claim",
+    );
   }
   if (pl && (pl.loans.length > 0 || (pl.outstandingFromEarlierPeriods ?? 0) !== 0 || pl.repayments.length > 0)) {
     if (longPeriod) {
@@ -691,7 +647,7 @@ export function validate(input: ReturnInput): Finding[] {
     if (isGuarantee && (np !== 0 || col.calledUpShareCapital !== 0)) {
       err(
         "balanceSheet",
-        `A company limited by guarantee has no share capital${suffix}; called-up and unpaid share-capital amounts must both be zero. The member guarantee is not part of the balance sheet.`,
+        `A company limited by guarantee has no share capital${suffix}. Called-up and unpaid share capital must both be zero. The member guarantee is not part of the balance sheet.`,
       );
     } else if (np > col.calledUpShareCapital) {
       err(
@@ -751,12 +707,11 @@ export function validate(input: ReturnInput): Finding[] {
   if (input.balanceSheet.ownsResidentialProperty) {
     warn(
       "balanceSheet.ownsResidentialProperty",
-      "The company owns residential property, so it may be within the Annual Tax on " +
-        "Enveloped Dwellings — a separate return, due every year by 30 April, for any UK " +
-        "dwelling worth over £500,000. Letting it commercially can relieve the charge, but " +
-        "the relief has to be claimed on the ATED return; a dwelling a director or a " +
-        "connected person lives in gets no relief and real tax is due. This tool files " +
-        "neither the ATED return nor the claim.",
+      "The company owns residential property. If any UK dwelling it owns is worth over " +
+        "£500,000, it may owe the Annual Tax on Enveloped Dwellings (ATED). That is a separate " +
+        "return, due every year by 30 April. If the dwelling is let commercially, relief can be " +
+        "claimed — but only on the ATED return. If a director or someone connected to them " +
+        "lives there, there is no relief and the tax is due. CTY does not prepare the ATED return.",
     );
   }
 
@@ -787,9 +742,8 @@ export function validate(input: ReturnInput): Finding[] {
   if (input.income.otherIncome > 0) {
     warn(
       "income.otherIncome",
-      "Other income is treated as bank interest or similar (a non-trading " +
-        "loan-relationship credit). Enter rent in the property section below; if this is a grant, " +
-        "capital gain or anything else, this tool cannot file the return correctly.",
+      "Other income is taxed as bank interest. Rent goes in the property section below. " +
+        "If this is a grant, a capital gain or anything else, CTY cannot prepare this return.",
     );
   }
 

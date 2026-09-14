@@ -1,0 +1,120 @@
+// @vitest-environment happy-dom
+import { beforeAll, describe, expect, it } from "vitest";
+import type { ReturnInput } from "../model/types.ts";
+import { validate } from "../engine/refusals.ts";
+import { QUESTION_CONTRACTS } from "../testing/questionContracts.ts";
+import { questionContexts, type QuestionContext } from "../testing/questionContexts.ts";
+import { fileableFor, modelObserver, shown } from "../testing/questionChecks.ts";
+import { copyViolations, signpostShapeViolations } from "../testing/copyRules.ts";
+import { FACT_QUESTIONS } from "../testing/questionPlacement.ts";
+
+/**
+ * Rule 5: what the owner reads (D14 wording standard). Every label, note and
+ * list line the return-input steps render, in every context where a control
+ * can appear, and every finding the validator can raise across the grid, is
+ * held to the copy rules; and a confirmation that covers one fact is a single
+ * sentence, never a one-item list with a separate tick.
+ */
+
+interface TestApi {
+  load: (text: string) => boolean;
+  state: () => ReturnInput;
+  showStep: (index: number) => void;
+}
+
+let api: TestApi;
+const contexts = questionContexts();
+const observe = modelObserver(QUESTION_CONTRACTS);
+
+beforeAll(async () => {
+  document.body.innerHTML = '<div id="app"></div>';
+  localStorage.setItem("cty-notice-accepted", "1");
+  await import("./main.ts");
+  api = (globalThis as { __ctyTest?: TestApi }).__ctyTest!;
+});
+
+/** One context per contract where it is shown and fileable, plus the corners. */
+function sampleContexts(): QuestionContext[] {
+  const picked = new Map<string, QuestionContext>();
+  for (const contract of QUESTION_CONTRACTS) {
+    const found = contexts.find((c) => shown(contract, c.input) && fileableFor(contract, observe(c.input)));
+    if (found) picked.set(found.id, found);
+  }
+  for (const corner of ["partnership", "unavailable"]) {
+    const found = contexts.find((c) => c.factors.entity === corner);
+    if (found) picked.set(found.id, found);
+  }
+  const long = contexts.find((c) => c.factors.period === "long" && c.factors.loans === "with-repayment");
+  if (long) picked.set(long.id, long);
+  return [...picked.values()];
+}
+
+function renderedText(step: number): { where: string; text: string }[] {
+  api.showStep(step);
+  const app = document.getElementById("app")!;
+  const out: { where: string; text: string }[] = [];
+  for (const el of app.querySelectorAll<HTMLElement>("label, p, li, h2, h3, .field-finding, option")) {
+    const text = (el.childNodes.length ? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ") : el.textContent) ?? "";
+    if (text.trim()) out.push({ where: `step ${step} <${el.tagName.toLowerCase()}>`, text });
+  }
+  return out;
+}
+
+function renderedLists(step: number): { lead: string; items: number }[] {
+  api.showStep(step);
+  return [...document.getElementById("app")!.querySelectorAll("ul")].map((ul) => ({
+    lead: ul.previousElementSibling?.textContent ?? "",
+    items: ul.querySelectorAll("li").length,
+  }));
+}
+
+describe("rule 5: what the owner reads", () => {
+  it("every label, note and list line on the return-input steps is in the owner's words", () => {
+    const violations = new Set<string>();
+    for (const context of sampleContexts()) {
+      expect(api.load(JSON.stringify({ input: context.input }))).toBe(true);
+      for (const step of [0, 1, 2, 3, 4]) {
+        for (const { where, text } of renderedText(step)) for (const v of copyViolations(where, text)) violations.add(v);
+        for (const v of signpostShapeViolations(`step ${step}`, renderedLists(step))) violations.add(v);
+      }
+    }
+    expect([...violations].sort()).toEqual([]);
+  }, 300_000);
+
+  it("every finding the validator can raise is in the owner's words", () => {
+    const violations = new Set<string>();
+    for (const context of contexts) {
+      for (const finding of validate(context.input)) {
+        for (const v of copyViolations(`finding ${finding.code ?? finding.field}`, finding.message)) violations.add(v);
+      }
+      // Each contract's answers, so refusal and unanswered messages are seen too.
+      for (const contract of QUESTION_CONTRACTS) {
+        for (const answer of contract.answers) {
+          const input = structuredClone(context.input);
+          answer.write(input);
+          for (const finding of validate(input)) {
+            for (const v of copyViolations(`finding ${finding.code ?? finding.field}`, finding.message)) violations.add(v);
+          }
+        }
+      }
+    }
+    expect([...violations].sort()).toEqual([]);
+  }, 300_000);
+
+  it("a confirmation covering one fact is one sentence, not a one-item list", () => {
+    const perKey = new Map<string, number>();
+    for (const keys of Object.values(FACT_QUESTIONS)) for (const key of keys) perKey.set(key, (perKey.get(key) ?? 0) + 1);
+    for (const [key, facts] of perKey) {
+      const contract = QUESTION_CONTRACTS.find((c) => c.key === key)!;
+      if (contract.control !== "checkbox" || !contract.required) continue;
+      const context = contexts.find((c) => shown(contract, c.input) && fileableFor(contract, observe(c.input)))!;
+      expect(api.load(JSON.stringify({ input: context.input }))).toBe(true);
+      api.showStep(contract.step);
+      const box = document.querySelector(`[data-field-control="${key}"]`)!;
+      const card = box.closest(".card") ?? document.getElementById("app")!;
+      const list = [...card.querySelectorAll("ul")].find((ul) => ul.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (facts === 1) expect(list, `${key}: one fact, so no list`).toBeUndefined();
+      else expect(list?.querySelectorAll("li").length, `${key}: the list names every fact`).toBe(facts);
+    }
+  }, 120_000);
+});

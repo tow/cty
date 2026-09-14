@@ -45,6 +45,8 @@ export type Predicate =
 export type Effect =
   | "accepted"
   | "output"
+  /** Leaves the question unanswered: its scope.unanswered code is raised. */
+  | "unanswered"
   | { refuses: string }
   | { warns: true }
   /** Named follow-up questions come on screen. */
@@ -57,7 +59,7 @@ export type Effect =
 export interface AnswerContract {
   /** The select option value, or the checkbox's checked state. */
   ui: string | boolean;
-  /** The stored answer: a value at the key, or presence of a section object. */
+  /** The stored answer: a value at the key (undefined = unanswered), or presence of a section object. */
   stored: { value: unknown } | { present: boolean };
   /** Writes the stored answer (and any object it structurally requires). */
   write: (input: ReturnInput) => void;
@@ -78,6 +80,8 @@ export interface QuestionContract {
   /** Removes a compound answer; defaults to deleting the key. */
   clear?: (input: ReturnInput) => void;
   answers: AnswerContract[];
+  /** Members of the field's type no control offers, with the reason (e.g. register-derived only). */
+  notOffered?: { values: readonly (string | boolean)[]; reason: string };
   /** decisions.md entries (e.g. "D12") or sources quoted in decisions.md. */
   policy: string[];
 }
@@ -290,6 +294,8 @@ export function meaningViolations(
             if (!observations.some((other, i) => i !== index && other.output() !== seen.output())) {
               violations.push(`${where}: declared to change the filed documents, but they do not change`);
             }
+          } else if (effect === "unanswered") {
+            if (!seen.errors.some((e) => e.code === `scope.unanswered.${contract.key}`)) violations.push(`${where}: declared unanswered, but not refused as such`);
           } else if (effect === "opens") {
             if (!seen.onScreen.includes(`section:${contract.key}`)) violations.push(`${where}: declared to open its section, but it is not open`);
           } else if ("refuses" in effect) {
@@ -404,8 +410,11 @@ export function domainViolations(
       }
       continue;
     }
-    const stored = contract.answers.map((a) => ("value" in a.stored ? a.stored.value : Symbol("presence")));
-    const expected = [...domain.literals].map(String).sort().join("|");
+    const stored = contract.answers
+      .map((a) => ("value" in a.stored ? a.stored.value : Symbol("presence")))
+      .filter((value) => value !== undefined);
+    const offered = domain.literals.filter((literal) => !contract.notOffered?.values.includes(literal));
+    const expected = [...offered].map(String).sort().join("|");
     const actual = stored.map(String).sort().join("|");
     if (expected !== actual) violations.push(`${contract.key}: answers [${actual}] do not match its type [${expected}]`);
   }

@@ -20,7 +20,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 10,
+    schemaVersion: 1,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -160,22 +160,23 @@ describe("cars that belong in the main pool", () => {
 });
 
 describe("cars this tool cannot handle", () => {
-  it("refuses a car emitting more than 50g/km — that is the special rate pool", () => {
-    const i = base();
-    i.taxPath!.carOverEmissionsBoundary = true;
-    const e = errors(i).filter((f) => f.field === "taxPath.carOverEmissionsBoundary");
-    expect(e).toHaveLength(1);
-    expect(e[0]!.message).toContain("special rate pool");
-  });
-
-  it("refuses a disposal of a zero-emission car previously relieved in full", () => {
-    const i = base();
-    i.taxPath!.disposedCarRequiringBalancingTreatment = true;
-    const e = errors(i).filter(
-      (f) => f.field === "taxPath.disposedCarRequiringBalancingTreatment",
-    );
-    expect(e).toHaveLength(1);
-    expect(e[0]!.message).toContain("balancing charge");
+  // The over-50g/km car and the disposal of a relieved zero-emission car are
+  // signposted beside the car figures and gated by one confirmation (D14).
+  it("requires the equipment confirmation once a car or disposal figure is entered", () => {
+    for (const reveal of [
+      (i: ReturnInput) => { i.capitalAllowances.carAdditionsToMainPool = 5_000_00; },
+      (i: ReturnInput) => { i.capitalAllowances.disposalProceeds = 100_00; },
+    ]) {
+      const i = base();
+      i.balanceSheet.current.cashAtBankAndInHand += i.balanceSheet.current.fixedAssets;
+      i.balanceSheet.current.fixedAssets = 0;
+      delete i.taxPath!.confirmedNoExclusions;
+      expect(errors(i).some((f) => f.field === "taxPath.confirmedNoExclusions")).toBe(false);
+      reveal(i);
+      const e = errors(i).filter((f) => f.field === "taxPath.confirmedNoExclusions");
+      expect(e).toHaveLength(1);
+      expect(e[0]!.code).toBe("scope.unanswered.taxPath.confirmedNoExclusions");
+    }
   });
 
   it("says nothing when no such car was bought", () => {

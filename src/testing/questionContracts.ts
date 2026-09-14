@@ -9,15 +9,24 @@ import {
 
 /**
  * The reviewed product oracle for every question on the return-input steps
- * (testing.md). One contract per question: where it
- * applies, whether it is required, and what each answer must do. Changing a
- * question, an answer, an applicability rule or a refusal code means changing
- * its contract in the same commit — the question-contract tests fail
- * otherwise.
+ * (testing.md). One contract per question: where it applies, whether it is
+ * required, and what each answer must do. Changing a question, an answer, an
+ * applicability rule or a refusal code means changing its contract in the
+ * same commit — the question-contract tests fail otherwise. Where each
+ * question sits is the cost model's output (questionPlacement.ts, D14); a
+ * test holds the two together.
  */
 
 const always: Predicate = { always: true };
 const privateCompany: Predicate = { eq: ["eligibility.legalEntity", "uk-private-company"] };
+/**
+ * The identity facts are asked only once the register has been asked and
+ * could not answer, or the user has already answered them (D14). Before a
+ * number is entered nothing is asked: the register will answer.
+ */
+const notRegister: Predicate = {
+  or: [{ eq: ["eligibility.identity.source", "unavailable"] }, { eq: ["eligibility.identity.source", "answered"] }],
+};
 const notLong: Predicate = { not: { longPeriod: true } };
 const loansInThisReturn: Predicate = { and: [{ present: "participatorLoans" }, notLong] };
 
@@ -25,15 +34,22 @@ function stored(key: string, ui: string | boolean, value: unknown, effects: Effe
   return { ui, stored: { value }, write: (input) => writePath(input, key, value), effects, ...extra };
 }
 
-/** A required Yes/No whose "yes" names one refusal. */
-function refusingYesNo(key: string, step: number, code: string, policy: string[], shownWhen: Predicate = always): QuestionContract {
+/**
+ * A confirmation (D14): CTY names the situations it cannot prepare a return
+ * for; the one stored answer is that none applies. Ticked stores `true`;
+ * unticked leaves it unanswered, which the validator refuses.
+ */
+function confirmation(key: string, step: number, shownWhen: Predicate, policy: string[], reveals: string[] = []): QuestionContract {
   return {
     key,
     step,
-    control: "select",
+    control: "checkbox",
     shownWhen,
     required: true,
-    answers: [stored(key, "no", false, ["accepted"]), stored(key, "yes", true, [{ refuses: code }])],
+    answers: [
+      stored(key, false, undefined, ["unanswered"]),
+      stored(key, true, true, ["accepted", ...(reveals.length > 0 ? [{ reveals } as Effect] : [])]),
+    ],
     policy,
   };
 }
@@ -62,25 +78,19 @@ function sectionToggle(
   };
 }
 
+/** Answering an identity question makes the facts user-sourced. */
+function answeredIdentity(input: ReturnInput): void {
+  (input.eligibility ??= {}).identity = { source: "answered" };
+}
+
+/** An unanswered identity fact means the register could not supply it either. */
+function clearIdentity(input: ReturnInput): void {
+  (input.eligibility ??= {}).identity = { source: "unavailable" };
+}
+
 const ENTITY_REFUSALS = [
   "public-limited-company", "unlimited-company", "overseas-company", "registered-society",
   "partnership", "llp", "sole-trader", "unincorporated-organisation", "other",
-] as const;
-
-const ACTIVITY_REFUSALS = [
-  "no-uk-trade", "multiple-uk-trades", "property-only", "investment-company",
-  "commercial-property-management-company", "insurance-company", "credit-union",
-  "other-specialist-regime",
-] as const;
-
-const ACCOUNTS_EXCLUSIONS = [
-  ["not-entitled", "scope.accounts.not-micro-eligible"],
-  ["frs-102", "scope.accounts.standard.frs-102"],
-  ["charity-sorp", "scope.accounts.standard.charity-sorp"],
-  ["audited", "scope.accounts.path.audited"],
-  ["group-or-consolidated", "scope.accounts.path.group-or-consolidated"],
-  ["dormant", "scope.accounts.path.dormant"],
-  ["other", "scope.accounts.other"],
 ] as const;
 
 function previousDay(iso: string): string {
@@ -89,31 +99,39 @@ function previousDay(iso: string): string {
 }
 
 export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
-  // ---- Step 0: eligibility and scope (D11, D12) ----
+  // ---- Step 0: identity, asked only when the register could not answer (D14) ----
   {
     key: "eligibility.legalEntity",
     step: 0,
-    control: "select",
-    shownWhen: always,
+    control: "checkbox",
+    shownWhen: notRegister,
     required: true,
+    clear: (input) => {
+      delete input.eligibility?.legalEntity;
+      clearIdentity(input);
+    },
     answers: [
-      stored("eligibility.legalEntity", "uk-private-company", "uk-private-company", [
+      { ui: false, stored: { value: undefined }, write: (input) => { delete input.eligibility?.legalEntity; }, uiAlso: answeredIdentity, effects: ["unanswered"] },
+      stored("eligibility.legalEntity", true, "uk-private-company", [
         "accepted",
-        { reveals: ["company.legalForm", "company.status", "eligibility.specialTaxStatus", "eligibility.mutualTradingIncome", "eligibility.microEntityAccounts", "eligibility.activityPath", "eligibility.returnType"] },
-      ]),
-      ...ENTITY_REFUSALS.map((entity) => stored("eligibility.legalEntity", entity, entity, [{ refuses: `scope.entity.${entity}` }])),
+        { reveals: ["company.legalForm", "company.status", "eligibility.confirmedNoSituations"] },
+      ], { uiAlso: answeredIdentity }),
     ],
-    policy: ["D11", "D12"],
+    // Every other entity is refused from the register's type string; the
+    // fallback asks only for the one CTY serves.
+    notOffered: { values: ENTITY_REFUSALS, reason: "register-derived refusals (identityFromProfile)" },
+    policy: ["D11", "D14"],
   },
   {
     key: "company.legalForm",
     step: 0,
     control: "select",
-    shownWhen: privateCompany,
+    shownWhen: { and: [notRegister, privateCompany] },
     required: true,
     clear: (input) => {
       delete input.company.legalForm;
       delete input.company.guaranteeAmountPerMember;
+      clearIdentity(input);
     },
     answers: [
       {
@@ -123,6 +141,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
           input.company.legalForm = "shares";
           delete input.company.guaranteeAmountPerMember;
         },
+        uiAlso: answeredIdentity,
         effects: ["accepted", "output"],
       },
       {
@@ -130,6 +149,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
         stored: { value: "guarantee" },
         write: (input) => { input.company.legalForm = "guarantee"; },
         uiAlso: (input) => {
+          answeredIdentity(input);
           input.company.guaranteeAmountPerMember ??= 0;
           for (const column of [input.balanceSheet.current, input.balanceSheet.prior]) {
             if (!column) continue;
@@ -140,17 +160,18 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
         effects: ["accepted", "output"],
       },
     ],
-    policy: ["D9"],
+    policy: ["D9", "D14"],
   },
   {
     key: "company.status",
     step: 0,
     control: "select",
-    shownWhen: privateCompany,
+    shownWhen: { and: [notRegister, privateCompany] },
     required: true,
     clear: (input) => {
       delete input.company.status;
       delete input.company.cic;
+      clearIdentity(input);
     },
     answers: [
       {
@@ -160,6 +181,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
           input.company.status = "ordinary";
           delete input.company.cic;
         },
+        uiAlso: answeredIdentity,
         effects: ["accepted", "output"],
       },
       {
@@ -169,99 +191,30 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
           input.company.status = "cic";
           input.company.cic ??= {};
         },
+        uiAlso: answeredIdentity,
         effects: ["accepted", "output"],
       },
     ],
-    policy: ["D10", "D12"],
-  },
-  {
-    key: "eligibility.specialTaxStatus",
-    step: 0,
-    control: "select",
-    shownWhen: privateCompany,
-    required: true,
-    answers: [
-      stored("eligibility.specialTaxStatus", "none", "none", ["accepted"]),
-      stored("eligibility.specialTaxStatus", "charity", "charity", [{ refuses: "scope.status.charity" }]),
-      stored("eligibility.specialTaxStatus", "casc", "casc", [{ refuses: "scope.status.casc" }]),
-      stored("eligibility.specialTaxStatus", "other", "other", [{ refuses: "scope.status.other-special-tax" }]),
-    ],
-    policy: ["D12"],
-  },
-  refusingYesNo("eligibility.mutualTradingIncome", 0, "scope.tax.mutual-trading", ["D12"], privateCompany),
-  {
-    key: "eligibility.microEntityAccounts",
-    step: 0,
-    control: "select",
-    shownWhen: privateCompany,
-    required: true,
-    answers: [
-      {
-        ui: "yes",
-        stored: { value: true },
-        write: (input) => {
-          input.eligibility!.microEntityAccounts = true;
-          delete input.eligibility!.accountsExclusion;
-        },
-        effects: ["accepted"],
-      },
-      stored("eligibility.microEntityAccounts", "no", false, [{ reveals: ["eligibility.accountsExclusion"] }]),
-    ],
-    policy: ["D12"],
-  },
-  {
-    key: "eligibility.accountsExclusion",
-    step: 0,
-    control: "select",
-    shownWhen: { and: [privateCompany, { eq: ["eligibility.microEntityAccounts", false] }] },
-    required: true,
-    answers: ACCOUNTS_EXCLUSIONS.map(([exclusion, code]) =>
-      stored("eligibility.accountsExclusion", exclusion, exclusion, [{ refuses: code }])),
-    policy: ["D12"],
-  },
-  {
-    key: "eligibility.activityPath",
-    step: 0,
-    control: "select",
-    shownWhen: privateCompany,
-    required: true,
-    answers: [
-      stored("eligibility.activityPath", "one-uk-trade", "one-uk-trade", ["accepted"]),
-      ...ACTIVITY_REFUSALS.map((path) => stored("eligibility.activityPath", path, path, [{ refuses: `scope.activity.${path}` }])),
-    ],
-    policy: ["D11"],
-  },
-  {
-    key: "eligibility.returnType",
-    step: 0,
-    control: "select",
-    shownWhen: privateCompany,
-    required: true,
-    answers: [
-      stored("eligibility.returnType", "original", "original", ["accepted"]),
-      stored("eligibility.returnType", "amended", "amended", [{ refuses: "scope.return.amended" }]),
-    ],
-    policy: ["D11"],
+    policy: ["D10", "D14"],
   },
 
-  // ---- Step 2: incidental property follow-ups (D5) ----
-  ...([
-    ["property.overseasProperty", "scope.property.overseas"],
-    ["property.nonUKResidentLandlord", "scope.property.non-uk-resident-landlord"],
-    ["property.furnishedHolidayLetting", "scope.property.furnished-holiday-letting"],
-    ["property.borrowingInterest", "scope.property.borrowing-interest"],
-  ] as const).map(([key, code]) =>
-    refusingYesNo(key, 2, code, ["D5"], { or: [{ nonzero: "property.grossReceipts" }, { nonzero: "property.expenses" }] })),
+  // ---- Step 0: the one scope screen (D14) ----
+  confirmation("eligibility.confirmedNoSituations", 0, privateCompany, ["D14"]),
 
-  // ---- Step 3: other tax features, cars and capital allowances (D6, D11) ----
-  refusingYesNo("taxPath.chargeableGains", 3, "scope.tax.chargeable-gains", ["D11"]),
-  refusingYesNo("taxPath.researchAndDevelopmentClaim", 3, "scope.tax.r-and-d", ["D11"]),
-  refusingYesNo("taxPath.groupRelief", 3, "scope.tax.group-relief", ["D11"]),
-  refusingYesNo("taxPath.groupPaymentArrangement", 3, "scope.tax.group-payment", ["D11"]),
-  refusingYesNo("taxPath.extraReturnPages", 3, "scope.tax.other-supplementary-pages", ["D12"]),
-  refusingYesNo("taxPath.carOverEmissionsBoundary", 3, "scope.tax.car-over-emissions-boundary", ["D6", "D12"]),
-  refusingYesNo("taxPath.disposedCarRequiringBalancingTreatment", 3, "scope.tax.car-disposal-balancing-treatment", ["D6", "D12"]),
-  refusingYesNo("taxPath.specialRatePoolAssets", 3, "scope.tax.special-rate-pool", ["D6", "D11"]),
+  // ---- Step 2: the property exclusions, beside the property figures (D5, D14) ----
+  confirmation("property.confirmedIncidental", 2, { or: [{ nonzero: "property.grossReceipts" }, { nonzero: "property.expenses" }] }, ["D5", "D14"]),
+
+  // ---- Step 3: the equipment and car exclusions, beside the figures that reveal them (D6, D14) ----
+  confirmation("taxPath.confirmedNoExclusions", 3, {
+    or: [
+      { nonzero: "capitalAllowances.additionsQualifyingForAIA" },
+      { nonzero: "capitalAllowances.mainPoolBroughtForward" },
+      { nonzero: "capitalAllowances.disposalProceeds" },
+      { nonzero: "capitalAllowances.zeroEmissionCarAdditions" },
+      { nonzero: "capitalAllowances.carAdditionsToMainPool" },
+      { nonzero: "balanceSheet.current.fixedAssets" },
+    ],
+  }, ["D6", "D14"]),
 
   // ---- Step 3: losses (D3) ----
   {
@@ -333,12 +286,12 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     (input) => { input.participatorLoans ??= { loans: [], repayments: [] }; },
     (input) => { delete input.participatorLoans; },
     [
-      { when: notLong, then: [{ reveals: ["participatorLoans.laterSection458Relief", "participatorLoans.repaidBeforePeriodEnd"] }] },
+      { when: notLong, then: [{ reveals: ["participatorLoans.confirmedNoPart3Claim", "participatorLoans.repaidBeforePeriodEnd"] }] },
       { when: { and: [{ longPeriod: true }, { present: "participatorLoans.loans" }] }, then: [{ refuses: "scope.long-period.ct600a" }] },
     ],
     ["D3"],
   ),
-  refusingYesNo("participatorLoans.laterSection458Relief", 3, "scope.tax.ct600a-part-3", ["D3"], loansInThisReturn),
+  confirmation("participatorLoans.confirmedNoPart3Claim", 3, loansInThisReturn, ["D3", "D14"]),
   {
     key: "participatorLoans.repaidBeforePeriodEnd",
     step: 3,
@@ -387,5 +340,19 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       stored("balanceSheet.ownsResidentialProperty", true, true, [{ warns: true }]),
     ],
     policy: ["D7"],
+  },
+
+  // ---- Step 5: the first return for the period, confirmed at filing (D11, D14) ----
+  {
+    key: "eligibility.returnType",
+    step: 5,
+    control: "checkbox",
+    shownWhen: privateCompany,
+    required: true,
+    answers: [
+      stored("eligibility.returnType", false, undefined, ["unanswered"]),
+      stored("eligibility.returnType", true, "original", ["accepted"]),
+    ],
+    policy: ["D11", "D14"],
   },
 ];

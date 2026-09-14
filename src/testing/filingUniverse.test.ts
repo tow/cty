@@ -4,9 +4,11 @@ import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
 import { buildAccounts } from "../docs/accounts.ts";
 import { serializeDocument } from "../xml/builder.ts";
+import { readFileSync } from "node:fs";
 import {
   PENCE_PROFILES,
   FILING_AUDIT_OBLIGATIONS,
+  filingAuditCertificate,
   enumerateFilingStructuralUniverse,
   filingUniverseCountProof,
   filingUniverseReport,
@@ -63,8 +65,9 @@ describe("filing structural universe", () => {
   it("has a unique, fully classified obligation for every audited gap", () => {
     expect(new Set(FILING_AUDIT_OBLIGATIONS.map(({ id }) => id)).size)
       .toBe(FILING_AUDIT_OBLIGATIONS.length);
-    const certificate = filingUniverseReport(universe).auditCertificate;
+    const certificate = filingAuditCertificate();
     expect(certificate.unknown).toBe(0);
+    expect(JSON.parse(readFileSync("src/testing/filing-audit-certificate.json", "utf8"))).toEqual(JSON.parse(JSON.stringify(certificate)));
     expect(Object.values(certificate.byLayer).reduce((sum, count) => sum + count, 0))
       .toBe(certificate.obligations);
     expect(Object.values(certificate.byDisposition).reduce((sum, count) => sum + count, 0))

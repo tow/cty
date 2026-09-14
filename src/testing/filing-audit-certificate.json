@@ -1,0 +1,208 @@
+{
+  "obligations": 32,
+  "byLayer": {
+    "accepted-structure": 14,
+    "accepted-value": 15,
+    "refusal": 3
+  },
+  "byDisposition": {
+    "covered": 29,
+    "valid-v1-product-refusal": 0,
+    "invalid-input-refusal": 3
+  },
+  "unknown": 0,
+  "entries": [
+    {
+      "id": "ct600a.sub-pound-loan",
+      "layer": "refusal",
+      "disposition": "invalid-input-refusal",
+      "witness": "participatorLoans.test.ts: sub-pound rows"
+    },
+    {
+      "id": "ct600a.sub-pound-relief",
+      "layer": "refusal",
+      "disposition": "invalid-input-refusal",
+      "witness": "participatorLoans.test.ts: sub-pound rows"
+    },
+    {
+      "id": "capital.main-pool-car",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "pool wda/wda-second states plus observational source equivalence"
+    },
+    {
+      "id": "capital.aia-below-cap",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "capital.aia-at-cap",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "capital.aia-above-cap-spill",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "capital.disposal-below-pool",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "capital.disposal-equals-pool",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "capital.disposal-exceeds-pool",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "repayment-bank.independent",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "repaymentBank factor"
+    },
+    {
+      "id": "carry-back.outcome-relations",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "loss-carry-back-* factors"
+    },
+    {
+      "id": "donations.charitable",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "donation-category observational equivalence plus audited value branches"
+    },
+    {
+      "id": "donations.grassroots-body",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "donation-category observational equivalence plus audited value branches"
+    },
+    {
+      "id": "donations.direct-below-cap",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "donations.direct-at-cap",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "donations.direct-above-cap",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts: audited value branches"
+    },
+    {
+      "id": "ct600a.full-release",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "released-within-window-full factor"
+    },
+    {
+      "id": "ct600a.mixed-full-relief",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "mixed-relief-full factor"
+    },
+    {
+      "id": "ct600a.multiple-releases",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "released-within-window-many factor"
+    },
+    {
+      "id": "ct600a.repeated-same-name-loans",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "current-many-same-name factor"
+    },
+    {
+      "id": "ct600a.unbounded-row-quotient",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "CT600A_ROW_MULTIPLICITY_EQUIVALENCE"
+    },
+    {
+      "id": "ct600j.srn-and-prn-semantics",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "ct600j.test.ts plus current HMRC CT600J guidance"
+    },
+    {
+      "id": "ct600j.box-65-140-schedule-chain",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "avoidanceSchemes factor and ct600j.test.ts Schematron controls"
+    },
+    {
+      "id": "ct600j.bounded-row-quotient",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "CT600J_ROW_MULTIPLICITY_EQUIVALENCE"
+    },
+    {
+      "id": "ct600j.invalid-row-count-and-values",
+      "layer": "refusal",
+      "disposition": "invalid-input-refusal",
+      "witness": "ct600j.test.ts"
+    },
+    {
+      "id": "accounts.guarantee-legal-form",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "iXBRL qualification legal-form contexts"
+    },
+    {
+      "id": "accounts.guarantee-equity-note",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "ixbrl.test.ts and ATTACHMENT_COMPOSITION_EQUIVALENCES"
+    },
+    {
+      "id": "companies-house.guarantee-type",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "lookup.test.ts and webfiling.test.ts"
+    },
+    {
+      "id": "cic.tax-and-ct600-invariant",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "filingUniverse.test.ts CIC composition invariant"
+    },
+    {
+      "id": "accounts.cic-status-and-form-cross",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "iXBRL qualification corpus and Arelle"
+    },
+    {
+      "id": "cic.dividend-cap",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "refusals.test.ts: capped and exempt dividends"
+    },
+    {
+      "id": "companies-house.cic-subtype-and-filing-route",
+      "layer": "accepted-value",
+      "disposition": "covered",
+      "witness": "lookup.test.ts and webfiling.test.ts"
+    }
+  ]
+}

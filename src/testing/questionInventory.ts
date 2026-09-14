@@ -15,24 +15,11 @@ const ROOT = process.cwd();
 /** Finite-answer model fields that are deliberately not questions, with the reason. */
 export const NON_QUESTIONS: NonQuestions = {
   modelLeaves: {
-    "company.cic.ordinaryTradingActivitiesConfirmed": "Deprecated schema-8 answer, readable only for old saves; not asked (D10).",
-    "company.cic.hasExcludedActivities": "Deprecated schema-8 answer, read only to warn about CIC34 regulatory matters (D10).",
-    "company.cic.hasPerformanceRelatedInterest": "Deprecated schema-8 answer, readable only for old saves; not asked (D10).",
+    "eligibility.identity.source": "Provenance of the identity facts: register, answered, or unavailable — set by the lookup or by answering a fallback question (D14).",
   },
   findingFields: {
-    eligibility: "The whole declaration is missing (older save); not a question.",
-    taxPath: "The whole tax-path declaration is missing (older save); not a question.",
-    "company.cic": "A CIC regulatory warning from a deprecated schema-8 answer (D10).",
+    eligibility: "The whole declaration is missing (a raw document); not a question.",
     "expenses.bankChargesAndInterest": "A CIC34 performance-interest warning on an entered figure (D10).",
-    "eligibility.specialStatus": "Refusal of a field schema 10 removed (D12).",
-    "eligibility.cascIncorporated": "Refusal of a field schema 10 removed (D12).",
-    "eligibility.accountsStandard": "Refusal of a field schema 10 removed (D12).",
-    "eligibility.entitledToMicroEntityAccounts": "Refusal of a field schema 10 removed (D12).",
-    "eligibility.accountsPath": "Refusal of a field schema 10 removed (D12).",
-    "taxPath.requiresCT600E": "Refusal of a field schema 10 removed (D12).",
-    "taxPath.requiresOtherSupplementaryPages": "Refusal of a field schema 10 removed (D12).",
-    "capitalAllowances.boughtCarOverFiftyGrams": "Refusal of a field schema 10 removed (D12).",
-    "capitalAllowances.disposedOfRelievedZeroEmissionCar": "Refusal of a field schema 10 removed (D12).",
   },
 };
 
@@ -174,7 +161,9 @@ export function scanControlCreation(sourceText = readFileSync(join(ROOT, "src/ui
       const inside = enclosingFunctionName(node);
       if (callee === "checkbox" && inside !== "checkbox") {
         const key = literal(node.arguments[4]);
+        const templated = key ? undefined : templateKeys(node.arguments[4]);
         if (key) keys.add(key);
+        else if (templated) for (const each of templated) keys.add(each);
         else violations.push(`${where(node)}: checkbox("${literal(node.arguments[0]) ?? "?"}") has no literal field key`);
       }
       if ((callee === "choiceSelect" || callee === "yesNoSelect") && inside !== "yesNoSelect") {
@@ -192,6 +181,52 @@ export function scanControlCreation(sourceText = readFileSync(join(ROOT, "src/ui
     }
     ts.forEachChild(node, visit);
   };
+
+  /**
+   * A key built as `prefix${name}` inside `TABLE.map(([name, ...]) => ...)`,
+   * where TABLE is a module-level array of tuples whose first element is a
+   * string literal: one key per row, all of them literal in the source.
+   */
+  function templateKeys(node: ts.Node | undefined): string[] | undefined {
+    if (!node || !ts.isTemplateExpression(node) || node.templateSpans.length !== 1) return undefined;
+    const span = node.templateSpans[0]!;
+    if (!ts.isIdentifier(span.expression) || span.literal.text !== "") return undefined;
+    const name = span.expression.text;
+    let arrow: ts.Node | undefined = node.parent;
+    while (arrow && !ts.isArrowFunction(arrow)) arrow = arrow.parent;
+    if (!arrow || !ts.isArrowFunction(arrow)) return undefined;
+    const pattern = arrow.parameters[0]?.name;
+    if (!pattern || !ts.isArrayBindingPattern(pattern)) return undefined;
+    const first = pattern.elements[0];
+    if (!first || !ts.isBindingElement(first) || !ts.isIdentifier(first.name) || first.name.text !== name) return undefined;
+    const call = arrow.parent;
+    if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression) || call.expression.name.text !== "map") return undefined;
+    const table = call.expression.expression;
+    if (!ts.isIdentifier(table)) return undefined;
+    let rows: ts.ArrayLiteralExpression | undefined;
+    source.forEachChild((statement) => {
+      if (!ts.isVariableStatement(statement)) return;
+      for (const declaration of statement.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name) && declaration.name.text === table.text && declaration.initializer) {
+          const initializer = unwrapAs(declaration.initializer);
+          if (ts.isArrayLiteralExpression(initializer)) rows = initializer;
+        }
+      }
+    });
+    if (!rows) return undefined;
+    const keys: string[] = [];
+    for (const row of rows.elements) {
+      const value = ts.isArrayLiteralExpression(row) ? literal(row.elements[0]) : undefined;
+      if (value === undefined) return undefined;
+      keys.push(`${node.head.text}${value}`);
+    }
+    return keys;
+  }
+
+  function unwrapAs(node: ts.Expression): ts.Expression {
+    while (ts.isAsExpression(node) || ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node)) node = node.expression;
+    return node;
+  }
 
   function selectKey(call: ts.CallExpression): string | undefined {
     const labelledKey = (use: ts.Node): string | undefined => {

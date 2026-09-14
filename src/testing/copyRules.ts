@@ -1,0 +1,107 @@
+/**
+ * The copy rules (decisions.md D14, wording standard): what the owner reads
+ * must be in the owner's words, one idea per sentence, telling them what to
+ * do — never the implementer explaining the software. These run over every
+ * sentence the form renders across the grid and every finding the validator
+ * can raise, so a lapse is caught where it is written, not in review.
+ *
+ * They catch the class, not the judgment: a banned term, an overlong or
+ * over-chained sentence, validator commentary, a vague pointer. Reading well
+ * is still a person's job; these stop the known failures coming back.
+ */
+
+/** Terms the owner should never have to know to fill a control in. */
+export const INPUT_JARGON: readonly string[] = [
+  "AIA",
+  "written-down value",
+  "main pool",
+  "special rate pool",
+  "loan-relationship",
+  "loan relationship",
+  "s455",
+  "s458",
+  "s37",
+  "CTA 2010",
+  "CAA 2001",
+  "first-year allowance",
+  "FYA",
+  "relieved in full",
+  "qualifying for",
+  "IRenvelope",
+  "iXBRL",
+  "GovTalk",
+];
+
+/** Phrases that are the software talking about itself, not to the owner. */
+export const IMPLEMENTER_VOICE: readonly string[] = [
+  "is not treated as",
+  "does not treat a missing",
+  "refuses rather than",
+  "this tool cannot compute",
+  "the validator",
+  "schema",
+  "so they belong here",
+  "appear here",
+  "will appear",
+  "CTY reads",
+  "CTY will use",
+  "CTY checks",
+  "CTY records",
+];
+
+/** A pointer to a place that has a precise name on the form. */
+export const VAGUE_POINTERS: readonly string[] = [
+  "put it under expenses",
+  "put that under expenses",
+  "under expenses.",
+];
+
+export const MAX_SENTENCE_WORDS = 32;
+export const MAX_DASH_CLAUSES = 1;
+
+function sentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+(?=[A-Z£“"(])/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+/** Violations in one piece of owner-facing text; `where` names its home. */
+export function copyViolations(where: string, text: string, options: { jargonAllowed?: boolean } = {}): string[] {
+  const violations: string[] = [];
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (!flat) return violations;
+  if (!options.jargonAllowed) {
+    for (const term of INPUT_JARGON) {
+      if (new RegExp(`(^|[^A-Za-z])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z]|$)`, "i").test(flat)) {
+        violations.push(`${where}: jargon "${term}" in: ${flat.slice(0, 90)}`);
+      }
+    }
+  }
+  for (const phrase of IMPLEMENTER_VOICE) {
+    if (flat.toLowerCase().includes(phrase.toLowerCase())) violations.push(`${where}: implementer voice "${phrase}" in: ${flat.slice(0, 90)}`);
+  }
+  for (const pointer of VAGUE_POINTERS) {
+    if (flat.toLowerCase().includes(pointer.toLowerCase())) violations.push(`${where}: vague pointer "${pointer}" in: ${flat.slice(0, 90)}`);
+  }
+  for (const sentence of sentences(flat)) {
+    const words = sentence.split(" ").length;
+    if (words > MAX_SENTENCE_WORDS) violations.push(`${where}: ${words}-word sentence: ${sentence.slice(0, 90)}…`);
+    const dashes = (sentence.match(/ — /g) ?? []).length;
+    if (dashes > MAX_DASH_CLAUSES * 2) violations.push(`${where}: sentence chains ${dashes} dashes: ${sentence.slice(0, 90)}…`);
+    if (sentence.includes(";")) violations.push(`${where}: semicolon: ${sentence.slice(0, 90)}…`);
+  }
+  return violations;
+}
+
+/**
+ * A one-item signpost list is two controls doing one sentence's job: the
+ * item must be folded into its confirmation. Detected as a list of one under
+ * a "can't … if" lead-in.
+ */
+export function signpostShapeViolations(where: string, lists: readonly { lead: string; items: number }[]): string[] {
+  return lists
+    .filter((list) => list.items === 1 && /can't|cannot/i.test(list.lead))
+    .map((list) => `${where}: a one-item signpost ("${list.lead.slice(0, 60)}…") must be a single confirmation sentence`);
+}

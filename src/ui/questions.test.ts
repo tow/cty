@@ -21,6 +21,13 @@ import {
   NON_QUESTIONS,
   scanControlCreation,
 } from "../testing/questionInventory.ts";
+import {
+  EQUIPMENT_EXCLUSIONS,
+  LOAN_CONFIRMATION,
+  PROPERTY_EXCLUSIONS,
+  RETURN_CONFIRMATION,
+  SITUATION_EXCLUSIONS,
+} from "../engine/exclusions.ts";
 
 /**
  * The question rules that need the real form (testing.md):
@@ -37,7 +44,8 @@ interface TestApi {
   showStep: (index: number) => void;
 }
 
-const RETURN_STEPS = [0, 1, 2, 3, 4];
+/** The return-input steps plus the review step, which asks original-or-amended (D14). */
+const RETURN_STEPS = [0, 1, 2, 3, 4, 5];
 let api: TestApi;
 
 beforeAll(async () => {
@@ -58,7 +66,8 @@ interface Rendered extends RenderedControl {
 function renderedControls(step: number): Rendered[] {
   api.showStep(step);
   const app = document.getElementById("app")!;
-  return [...app.querySelectorAll<HTMLElement>("select, input[type=checkbox]")].map((element) => ({
+  // Declared non-return controls (submission declarations, the mode toggle) carry data-non-return.
+  return [...app.querySelectorAll<HTMLElement>("select:not([data-non-return]), input[type=checkbox]:not([data-non-return])")].map((element) => ({
     key: element.getAttribute("data-field-control"),
     step,
     control: element.tagName === "SELECT" ? "select" : "checkbox",
@@ -114,6 +123,16 @@ function setterViolations(where: string, expected: ReturnInput, actual: ReturnIn
 const contexts = questionContexts();
 const observe = modelObserver(QUESTION_CONTRACTS);
 
+/**
+ * happy-dom holds nodes through WeakRefs, and V8 keeps every dereferenced
+ * WeakRef target alive until the current job ends. A loop that renders
+ * thousands of contexts without yielding therefore retains every DOM tree
+ * it built; a periodic turn of the event loop lets them go.
+ */
+async function breathe(index: number): Promise<void> {
+  if (index % 16 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 /** The first grid context where a question is shown and the return could otherwise be filed. */
 function fileableContext(contract: QuestionContract, extra: (context: QuestionContext) => boolean = () => true): QuestionContext {
   const found = contexts.find((context) =>
@@ -125,10 +144,11 @@ function fileableContext(contract: QuestionContract, extra: (context: QuestionCo
 const sectionToggles = QUESTION_CONTRACTS.filter((c) => c.answers.some((a) => "present" in a.stored));
 
 describe("question rules in the rendered form", () => {
-  it("rule 1 and rule 4: every grid context shows exactly the contracted questions, and each stored state behaves like what its control displays", () => {
+  it("rule 1 and rule 4: every grid context shows exactly the contracted questions, and each stored state behaves like what its control displays", async () => {
     const violations: string[] = [];
     const rendered = new Set<string>();
-    for (const context of contexts) {
+    for (const [index, context] of contexts.entries()) {
+      await breathe(index);
       loadContext(context.input);
       const controls = RETURN_STEPS.flatMap(renderedControls);
       for (const control of controls) if (control.key) rendered.add(control.key);
@@ -171,11 +191,13 @@ describe("question rules in the rendered form", () => {
     }
   }, 120_000);
 
-  it("rule 4: every real control stores exactly its contracted answer and keeps it through save and load", () => {
+  it("rule 4: every real control stores exactly its contracted answer and keeps it through save and load", async () => {
     const violations: string[] = [];
+    let loads = 0;
     for (const contract of QUESTION_CONTRACTS) {
       const context = fileableContext(contract);
       for (const answer of contract.answers) {
+        await breathe(loads++);
         loadContext(context.input);
         const control = controlFor(contract); // rendering the step may fill empty groups
         const before = structuredClone(api.state());
@@ -197,24 +219,47 @@ describe("question rules in the rendered form", () => {
   }, 300_000);
 });
 
+describe("the signposts", () => {
+  it("names every situation CTY cannot prepare a return for, on the screen its confirmation sits on", () => {
+    const cases: [string, number, readonly string[]][] = [
+      ["eligibility.confirmedNoSituations", 0, SITUATION_EXCLUSIONS.map((e) => e.text)],
+      ["property.confirmedIncidental", 2, PROPERTY_EXCLUSIONS.map((e) => e.text)],
+      ["taxPath.confirmedNoExclusions", 3, EQUIPMENT_EXCLUSIONS.map((e) => e.text)],
+      // Single-item signposts are the confirmation sentence itself.
+      ["participatorLoans.confirmedNoPart3Claim", 3, [LOAN_CONFIRMATION]],
+      ["eligibility.returnType", 5, [RETURN_CONFIRMATION]],
+    ];
+    for (const [key, step, lines] of cases) {
+      const contract = QUESTION_CONTRACTS.find((c) => c.key === key)!;
+      loadContext(fileableContext(contract).input);
+      api.showStep(step);
+      const text = document.getElementById("app")!.textContent!;
+      for (const line of lines) expect(text, `${key}: ${line}`).toContain(line);
+    }
+  });
+});
+
 describe("planted defects in the rendered form", () => {
   it("rule 1: detects a question rendered where it should not be shown", () => {
     const context = contexts.find((c) => c.factors.entity === "partnership")!;
     loadContext(context.input);
     const controls = RETURN_STEPS.flatMap(renderedControls);
-    controls.push({ key: "eligibility.mutualTradingIncome", step: 0, control: "select", options: ["no", "yes"], displayed: "" });
+    controls.push({ key: "eligibility.confirmedNoSituations", step: 0, control: "checkbox", options: ["false", "true"], displayed: "false" });
     expect(renderedViolations(QUESTION_CONTRACTS, context.id, api.state(), controls))
-      .toContain(`eligibility.mutualTradingIncome in ${context.id}: rendered although it should not be shown`);
+      .toContain(`eligibility.confirmedNoSituations in ${context.id}: rendered although it should not be shown`);
   });
 
   it("rule 4: detects a control whose setter is disconnected", () => {
-    const contract = QUESTION_CONTRACTS.find((c) => c.key === "taxPath.chargeableGains")!;
-    loadContext(fileableContext(contract).input);
+    const contract = QUESTION_CONTRACTS.find((c) => c.key === "taxPath.confirmedNoExclusions")!;
+    const context = fileableContext(contract);
+    const untouched = structuredClone(context.input);
+    delete untouched.taxPath!.confirmedNoExclusions;
+    loadContext(untouched);
     const live = controlFor(contract)!;
     const before = structuredClone(api.state());
-    const disconnected = live.cloneNode(true) as HTMLSelectElement; // a clone carries no listeners
+    const disconnected = live.cloneNode(true) as HTMLInputElement; // a clone carries no listeners
     live.replaceWith(disconnected);
-    const answer = contract.answers.find((a) => a.ui === "yes")!;
+    const answer = contract.answers.find((a) => a.ui === true)!;
     answerThroughControl(disconnected, answer);
     const expected = structuredClone(before);
     answer.write(expected);
