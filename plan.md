@@ -12,7 +12,6 @@ test-system debts that make the next filing safe, then growth.
 
 | # | Item | Blocked on |
 |---|---|---|
-| 1.1 | **Complete the 595,642-structure oracle pass.** `npm run filing:oracles:local` over the current universe; on `595642/595642`, rewrite `src/testing/filing-universe-validation.json`, and correct the `159178/159178` job name in `filing-universe.yml`. Running as of 2026-09-14. | machine time |
 | 1.2 | **SDST recognition scenarios** and the UTF-8 test passwords through TPVS (the eleven feature fixtures already pass). | — |
 | 1.3 | **Test-in-Live** with the pilot company's real figures. | 1.2 |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |

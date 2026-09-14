@@ -110,8 +110,8 @@ What runs where:
   manifest (one deterministic representative per structure), runs 64
   resumable batches through XSD, independent IRmark and Schematron, accepts
   only `595642/595642`. `src/testing/filing-universe-validation.json` records
-  the last complete pass — currently the pre-CT600J 159,178 universe at
-  `183c8ee`; it is rewritten only by a complete passing run.
+  the last complete pass — `595642/595642` at `08d5599`, completed
+  2026-09-14; it is rewritten only by a complete passing run.
 - CI (`ci.yml`, every push): the vitest suite excluding iXBRL, then a
   2,000-case randomised corpus with a rotating seed through XSD, IRmark and
   Schematron. The rotating run explores; it is not a regression suite and its

@@ -79,7 +79,7 @@ jobs:
           retention-days: 7
 
   coverage-certificate:
-    name: Certify 159178/159178 structural coverage
+    name: Certify 595642/595642 structural coverage
     needs: oracle-shard
     runs-on: ubuntu-latest
     steps:

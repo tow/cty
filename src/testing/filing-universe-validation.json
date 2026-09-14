@@ -1,8 +1,8 @@
 {
   "version": 1,
   "result": "pass",
-  "structuralCoverage": "159178/159178",
-  "individualSubmissionShapes": 159178,
+  "structuralCoverage": "595642/595642",
+  "individualSubmissionShapes": 595642,
   "shardCount": 64,
   "failures": 0,
   "oracles": [
@@ -10,7 +10,7 @@
     "independent IRmark recomputation",
     "HMRC CT v1.994 Schematron"
   ],
-  "validatedCommit": "183c8eeca3c82dc3ffef240e45b79ef8e78b2edf",
-  "completedAt": "2026-09-05T17:28:38.092Z",
-  "batchElapsedSeconds": 19382.313
+  "validatedCommit": "08d55998376719826f986a8cebd1257b9f086303",
+  "completedAt": "2026-09-14T11:13:35.192Z",
+  "batchElapsedSeconds": 48012.947
 }
