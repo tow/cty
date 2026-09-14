@@ -2032,7 +2032,7 @@ function renderAbout(): HTMLElement {
         "with this program and in the source repository."),
     h("p", {},
       "Built on the protocol work of cybermaggedon/ct600, © 2020–2026 Cyberapocalypse " +
-        "Limited (GPL-3.0), which filed a real company's return through this route and had HMRC accept it. CT600 " +
+        "Limited (GPL-3.0), the open-source GovTalk and IRmark implementation CTY's protocol code was adapted from, and which checks CTY's output as an independent oracle in CI. CT600 " +
         "schemas and business rules © Crown copyright, from HMRC's published technical pack."),
     h("p", { class: "muted" }, "Download CTY only from the official repository's releases — a credential-handling tax tool is a phishing template. Verify you have the real one."),
   );

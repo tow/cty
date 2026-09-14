@@ -187,9 +187,8 @@ check you're getting the real one.
 ## Prior art
 
 This project builds on [`cybermaggedon/ct600`](https://github.com/cybermaggedon/ct600)
-(Copyright © 2020-2026 Cyberapocalypse Limited, GPL-3.0), which proved this
-filing route works for a real company. Its source was the primary protocol
-reference for our GovTalk and IRmark modules (which carry attribution
+(Copyright © 2020-2026 Cyberapocalypse Limited, GPL-3.0): its source was the
+protocol reference for our GovTalk and IRmark modules (which carry attribution
 notices), and it runs as an independent test oracle in CI. This project
 shares its licence so their work and ours stay part of the same commons.
 

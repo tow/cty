@@ -181,4 +181,4 @@ Publishing open-source software is a well-trodden, low-liability activity, unlik
 
 ## 7. Prior art
 
-`cybermaggedon/ct600` (Copyright © 2020–2026 Cyberapocalypse Limited, GPL-3.0) proved this filing route works for a real company. Its source was the primary protocol reference for the GovTalk and IRmark modules, which carry attribution notices, and it runs as an independent test oracle in CI. Roughly 3–4 weeks of evenings for one competent developer leaning on it; from scratch, the iXBRL templates and tax edge cases push the estimate to 6–8.
+`cybermaggedon/ct600` (Copyright © 2020–2026 Cyberapocalypse Limited, GPL-3.0) is the open-source implementation of the same gateway protocol that the GovTalk and IRmark modules were adapted from (they carry attribution notices), and it runs as an independent test oracle in CI. Roughly 3–4 weeks of evenings for one competent developer leaning on it; from scratch, the iXBRL templates and tax edge cases push the estimate to 6–8.
