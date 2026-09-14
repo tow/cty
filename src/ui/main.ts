@@ -1974,43 +1974,50 @@ function renderNotice(): HTMLElement {
 }
 
 function renderHelp(): HTMLElement {
-  const s = (title: string, ...body: (HTMLElement | string)[]) =>
-    h("div", {}, h("h2", {}, title), ...body);
-  return h("div", { class: "card" },
-    s("What you need before you start",
+  const section = (title: string, ...paragraphs: (string | HTMLElement)[]) =>
+    h("section", {}, h("h2", {}, title), ...paragraphs.map((p) => (typeof p === "string" ? h("p", {}, p) : p)));
+  return h("div", { class: "card help" },
+    h("h1", {}, "Help"),
+
+    section("What to have ready",
       h("ul", {},
-        h("li", {}, "Your company's UTR (10 digits, on letters from HMRC) and registration number."),
-        h("li", {}, "A Government Gateway account enrolled for Corporation Tax for this company — the same sign-in you'd use on HMRC's website."),
-        h("li", {}, "Your accounts figures for the period: income, expenses by category, and the balance sheet."))),
-    s("How it works",
-      h("p", {}, "Start with your company number, then work through the figures step by step. CTY computes the tax and shows every figure and every CT600 box before anything is sent. If your company's situation is one CTY can't handle, it says so on the screen where it matters and tells you where to go instead.")),
-    s("Checks it runs for you",
-      h("p", {}, "When you enter your company number, CTY reads the company's public Companies House page. It fills in the registered name, what kind of company it is, its nature of business and its accounting period. It checks the company is active and that the approving director is on the officers list. It also cross-checks your figures against each other: the balance sheet must balance, the tax due should appear in creditors, and reserves can't grow by more than the year's profit. Errors block filing. “Check” findings ask you to look again but don't stop you.")),
-    s("Test in Live",
-      h("p", {}, "Runs your actual return through HMRC's full validation without filing it. Leave it ticked for a rehearsal. Untick it only when you mean to file, and use it before every real submission.")),
-    s("Your files",
-      h("p", {}, "“Save return & submission files” writes everything worth keeping. That is your inputs and computed figures (return.json — you'll want the carried-forward balances next year), the exact submission sent to HMRC, and the accounts and computations documents. Keep them with your company records, along with HMRC's response.")),
-    s("If HMRC rejects the return",
-      h("p", {}, "Nothing was filed — a rejected return was never received. Each error is shown with the CT600 boxes it concerns and a link to the step to fix. Correct the inputs and submit again.")),
-    s("A period longer than 12 months",
-      h("p", {}, "A long first period is filed as two returns from the same figures — the app prepares and submits both. This is normal for a company's first year.")),
-    s("If the company made a loss",
-      h("p", {}, "An unclaimed trading loss carries forward automatically against future profits — you need do nothing. On the Allowances & losses step you can instead set it against this period's other income. What's left can be carried back against the previous period's profits, which produces a repayment of tax already paid. Add the company's bank details there and HMRC pays it directly.")),
-    s("Money lent to a director or shareholder",
-      h("p", {}, "If a director or shareholder owed the company money at the end of the period — including an overdrawn loan account — the company pays tax on it at 33.75%. That tax comes back when the loan is repaid. A repayment made within nine months and a day of the period end cancels it in this return. A later repayment is claimed separately, and CTY does not prepare that claim. Enter the loans on the Allowances & losses step."),
-      h("p", {}, "In the accounts, this charge is treated like any other tax the company owes at the year end. It is included in the tax line and should appear in creditors alongside the corporation tax. The loan itself is money owed to the company, so it belongs in debtors.")),
-    s("Companies limited by guarantee",
-      h("p", {}, "CTY reads this from Companies House. On the Company details step, enter the amount each member agreed to contribute if the company is wound up — usually £1. It is not share capital and does not appear on the balance sheet. The accounts show reserves as members’ funds."),
-      h("p", {}, "A registered charity needs charity accounts, which CTY does not prepare. Most guarantee companies keep their profits. Enter a distribution to members only if the company’s articles allow one.")),
-    s("Community interest companies",
-      h("p", {}, "CTY reads CIC status from Companies House. A CIC pays Corporation Tax like any other company, and its accounts say that it is a CIC."),
-      h("p", {}, "Every CIC must also file form CIC34 with its Companies House accounts. CTY does not prepare it. A CIC limited by shares says on the Balance sheet step how much of its dividends counts against the 35% cap. A CIC limited by guarantee cannot pay its members a distribution.")),
-    s("Tax avoidance arrangements (CT600J)",
-      h("p", {}, "Only if HMRC or a promoter has given the company an eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN). Enter each one on the Allowances & losses step, with the last day of the earliest accounting period in which an advantage is expected. CTY does not decide whether an arrangement is reportable. Check HMRC's CT600J guidance or ask an accountant if unsure.")),
-    s("Charitable and sport donations",
-      h("p", {}, "Gift Aid donations to charities and CASCs reduce the profits the company pays tax on, but only down to zero. Donations cannot create or increase a loss. Any excess is simply lost. Relief on grassroots sport payments made directly, rather than through a governing body, is capped at £2,500 a year.")),
-    s("Problems and questions",
-      h("p", {}, "CTY is open source. Report problems at the project's repository. For tax questions, as opposed to software problems, see GOV.UK or speak to an accountant.")),
+        h("li", {}, "The company's registration number and its 10-digit UTR (on letters from HMRC)."),
+        h("li", {}, "The Government Gateway sign-in enrolled for Corporation Tax for this company."),
+        h("li", {}, "The year's figures: income, expenses by category, and the balance sheet."),
+        h("li", {}, "If the company has filed before: last year's tax computation, for any losses and equipment value carried forward."),
+      ),
+    ),
+
+    section("Your company",
+      "Type the registration number and CTY reads the public Companies House page. It fills in the name, what kind of company it is, its nature of business and its accounting period. You can change anything it fills in.",
+      "Then read the list of situations CTY can't prepare a return for and tick to confirm none applies. If one does, CTY isn't the right tool for this return — use other software or an accountant."),
+
+    section("Company details",
+      "Check the accounting period. The UTR is on any Corporation Tax letter from HMRC. The director named here signs off the accounts and the return."),
+
+    section("Income & expenses",
+      "Enter each expense category's total from the accounts, and the part of it that is not allowed against tax — client entertaining, fines, personal costs. Everything else is allowed.",
+      "Rent from property goes in its own section, up to £5,200 a year. Donations to charity have their own section too: they reduce the profit taxed, but not below zero."),
+
+    section("Allowances & losses",
+      "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's computation. Cars have their own boxes. CTY works out the allowances and shows the working at review.",
+      "If the year made a loss, CTY carries it forward against future profits. You can instead use it now: against this year's other income, or against last year's profits for a repayment.",
+      "If a director or shareholder owed the company money at the year end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
+
+    section("Balance sheet",
+      "Enter the year-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this year's profit after tax and any dividends. If the company has filed accounts before, last year's column is entered alongside."),
+
+    section("Review & file",
+      "Every CT600 box is shown by number, with the accounts and computations CTY has produced. Check them. Nothing is sent until you tick the declarations and press submit.",
+      "Leave Test in Live ticked the first time: HMRC checks the whole return without filing it. When it passes, untick it and file for real. If HMRC rejects the return, nothing was filed — each error names the box and the step to fix, then submit again.",
+      "Save the files: your figures, the exact submission, the documents and HMRC's response. Keep them with the company records. Next year's return starts from this year's saved figures."),
+
+    section("Companies House",
+      "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare."),
+
+    section("If CTY stops",
+      "Where a situation CTY can't handle applies, it says so on the screen where it matters and tells you where to go instead. Take that seriously: it means the return would be wrong, not that you did something wrong.",
+      "CTY is open source. Report problems at the project's repository. For tax questions, see GOV.UK or speak to an accountant."),
   );
 }
 
@@ -2025,7 +2032,7 @@ function renderAbout(): HTMLElement {
         "with this program and in the source repository."),
     h("p", {},
       "Built on the protocol work of cybermaggedon/ct600, © 2020–2026 Cyberapocalypse " +
-        "Limited (GPL-3.0), whose implementation first proved this filing route. CT600 " +
+        "Limited (GPL-3.0), which filed a real company's return through this route and had HMRC accept it. CT600 " +
         "schemas and business rules © Crown copyright, from HMRC's published technical pack."),
     h("p", { class: "muted" }, "Download CTY only from the official repository's releases — a credential-handling tax tool is a phishing template. Verify you have the real one."),
   );
