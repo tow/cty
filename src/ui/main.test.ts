@@ -80,18 +80,18 @@ describe("inline validation", () => {
     choose("limited by shares or by guarantee", "shares");
     choose("community interest company (CIC)?", "no");
     expect(bodyText()).toContain("Can CTY prepare this return?");
-    expect(bodyText()).toContain("Its accounts are audited");
+    expect(bodyText()).toContain("Audited accounts");
     expect(document.querySelectorAll("select").length).toBe(2); // only the two identity facts are asked
-    tick("None of these apply to the company", true);
+    tick("None of these describes the company", true);
     expect(findings().some((finding) => finding.includes("outside CTY's current scope"))).toBe(false);
     expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
   });
 
   it("refuses to proceed while the scope confirmation is unticked, and never asks which situation applies", () => {
-    tick("None of these apply to the company", false);
-    expect(findings().some((finding) => finding.includes("Tick to confirm that none of these applies to the company"))).toBe(true);
+    tick("None of these describes the company", false);
+    expect(findings().some((finding) => finding.includes("Tick to confirm that none of these describes the company"))).toBe(true);
     expect(document.querySelectorAll('input[id^="situation-"]').length).toBe(0);
-    tick("None of these apply to the company", true);
+    tick("None of these describes the company", true);
     expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
   });
 

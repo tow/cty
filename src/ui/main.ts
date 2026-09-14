@@ -735,8 +735,8 @@ function scopeContent(): Node[] {
   if (e.legalEntity !== "uk-private-company") return [];
   const nodes: Node[] = [
     h("h2", {}, "Can CTY prepare this return?"),
-    ...signpost("CTY can't prepare the return if any of these apply to the company — use other Corporation Tax software or an accountant instead:", SITUATION_EXCLUSIONS),
-    checkbox("situations-none", "None of these apply to the company",
+    ...signpost("CTY can't prepare the return if any of these describes the company — use other Corporation Tax software or an accountant instead:", SITUATION_EXCLUSIONS),
+    checkbox("situations-none", "None of these describes the company",
       () => e.confirmedNoSituations === true,
       (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
       "eligibility.confirmedNoSituations"),
@@ -2111,7 +2111,7 @@ function renderAbout(): HTMLElement {
     h("h3", {}, "Who it is not for"),
     h("p", {}, "CTY prepares returns for private limited companies only. It cannot prepare a return for:"),
     h("ul", {}, ...Object.entries(REFUSED_ENTITY_LABELS).filter(([id]) => id !== "other").map(([, label]) => h("li", {}, capital(label)))),
-    h("p", {}, "And it cannot prepare the return if any of these applies to the company:"),
+    h("p", {}, "And it cannot prepare the return if any of these describes the company:"),
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
     h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
     h("h3", {}, "Licence and credits"),
