@@ -514,7 +514,22 @@ function adoptRegisterDefaults(profile: RegisterProfile): void {
   fill("principalActivity", defaults.principalActivity);
   fill("periodStart", defaults.periodStart);
   fill("periodEnd", defaults.periodEnd);
+  // The accounts need a prior-year column unless this is the first period —
+  // a fact the register settles, not a choice.
+  const prior = state.balanceSheet.prior;
+  const priorUntyped = prior !== undefined && Object.values(prior).every((v) => v === 0);
+  if (defaults.firstPeriod === true && (prior === undefined || priorUntyped)) delete state.balanceSheet.prior;
+  if (defaults.firstPeriod === false) state.balanceSheet.prior ??= emptyPriorColumn();
   refreshFindings();
+}
+
+function emptyPriorColumn(): NonNullable<ReturnInput["balanceSheet"]["prior"]> {
+  return {
+    calledUpShareCapitalNotPaid: 0,
+    fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+    creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
+    calledUpShareCapital: 0, profitAndLossReserve: 0,
+  };
 }
 
 /** Take the registered name from Companies House into the name field. */
@@ -1355,18 +1370,17 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
   );
-  const toggle = h("button", { class: "secondary" }, hasPrior ? "This is a first year (remove comparatives)" : "Add prior-year comparatives");
-  toggle.addEventListener("click", () => {
-    if (hasPrior) delete state.balanceSheet.prior;
-    else
-      state.balanceSheet.prior = {
-        calledUpShareCapitalNotPaid: 0,
-        fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
-        creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
-        calledUpShareCapital: 0, profitAndLossReserve: 0,
-      };
-    render();
-  });
+  // Whether there is a prior-year column is a fact the register settles
+  // (first period or not); it is asked only when the register could not answer.
+  const toggle = state.eligibility?.identity?.source === "register"
+    ? h("span", {})
+    : checkbox("has-prior-year", "The company has filed accounts before — enter last year's balance sheet alongside",
+        () => hasPrior,
+        (v) => {
+          if (v) state.balanceSheet.prior ??= emptyPriorColumn();
+          else delete state.balanceSheet.prior;
+        },
+        "balanceSheet.prior");
   const dividendInput = moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v));
   if (isCic && !isGuarantee) dividendInput.addEventListener("change", render);
   const distributions = isCic && isGuarantee
@@ -1439,6 +1453,15 @@ function renderReview(): HTMLElement {
     if (target < 5) {
       const go = h("button", { class: "secondary" }, `Go to ${STEPS[target]}`);
       go.addEventListener("click", () => { step = target; render(); });
+      item.append(go);
+    } else if (target === 5) {
+      const go = h("button", { class: "secondary" }, "Show me");
+      go.addEventListener("click", () => {
+        const control = document.querySelector(`[data-field-control="${CSS.escape(f.field)}"]`) as HTMLElement | null;
+        control?.scrollIntoView({ block: "center" });
+        control?.focus();
+        markTouched(f.field);
+      });
       item.append(go);
     }
     container.append(item);

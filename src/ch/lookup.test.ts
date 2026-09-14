@@ -252,11 +252,12 @@ describe("register defaults (D14)", () => {
       principalActivity: "other business support service activities not elsewhere classified",
       periodStart: "2025-04-01",
       periodEnd: "2026-03-31",
+      firstPeriod: false,
     });
   });
 
   it("starts a first period at incorporation when no accounts have been filed", () => {
     expect(registerDefaults({ name: "X", incorporated: "2025-06-10", nextAccountsMadeUpTo: "2026-06-30" }))
-      .toEqual({ periodStart: "2025-06-10", periodEnd: "2026-06-30" });
+      .toEqual({ periodStart: "2025-06-10", periodEnd: "2026-06-30", firstPeriod: true });
   });
 });

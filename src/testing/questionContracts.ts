@@ -342,6 +342,37 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     policy: ["D7"],
   },
 
+  // ---- Step 4: prior-year column — a fact the register settles; asked only when it could not (D14) ----
+  {
+    key: "balanceSheet.prior",
+    step: 4,
+    control: "checkbox",
+    shownWhen: notRegister,
+    required: false,
+    // Unknown whether there is a prior year is unknown provenance too.
+    clear: (input) => {
+      delete input.balanceSheet.prior;
+      clearIdentity(input);
+    },
+    answers: [
+      { ui: false, stored: { present: false }, write: (input) => { delete input.balanceSheet.prior; }, effects: ["accepted"] },
+      {
+        ui: true,
+        stored: { present: true },
+        write: (input) => {
+          input.balanceSheet.prior ??= {
+            calledUpShareCapitalNotPaid: 0,
+            fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+            creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
+            calledUpShareCapital: 0, profitAndLossReserve: 0,
+          };
+        },
+        effects: ["opens", "output"],
+      },
+    ],
+    policy: ["D14"],
+  },
+
   // ---- Step 5: the first return for the period, confirmed at filing (D11, D14) ----
   {
     key: "eligibility.returnType",
