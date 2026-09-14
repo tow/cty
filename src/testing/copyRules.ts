@@ -68,7 +68,7 @@ function sentences(text: string): string[] {
 }
 
 /** Violations in one piece of owner-facing text; `where` names its home. */
-export function copyViolations(where: string, text: string, options: { jargonAllowed?: boolean } = {}): string[] {
+export function copyViolations(where: string, text: string, options: { jargonAllowed?: boolean; voiceAllowed?: boolean } = {}): string[] {
   const violations: string[] = [];
   const flat = text.replace(/\s+/g, " ").trim();
   if (!flat) return violations;
@@ -79,8 +79,11 @@ export function copyViolations(where: string, text: string, options: { jargonAll
       }
     }
   }
-  for (const phrase of IMPLEMENTER_VOICE) {
-    if (flat.toLowerCase().includes(phrase.toLowerCase())) violations.push(`${where}: implementer voice "${phrase}" in: ${flat.slice(0, 90)}`);
+  // Help is where saying what the software does belongs; the form is not.
+  if (!options.voiceAllowed) {
+    for (const phrase of IMPLEMENTER_VOICE) {
+      if (flat.toLowerCase().includes(phrase.toLowerCase())) violations.push(`${where}: implementer voice "${phrase}" in: ${flat.slice(0, 90)}`);
+    }
   }
   for (const pointer of VAGUE_POINTERS) {
     if (flat.toLowerCase().includes(pointer.toLowerCase())) violations.push(`${where}: vague pointer "${pointer}" in: ${flat.slice(0, 90)}`);

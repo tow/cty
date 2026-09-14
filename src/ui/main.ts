@@ -1649,8 +1649,8 @@ function renderCompaniesHouse(): HTMLElement {
     h("h2", {}, "File your accounts at Companies House"),
     h("p", { class: "muted" },
       isCic
-        ? "A CIC must file its accounts and form CIC34 together using the Companies House CIC accounts service or a supported package route; WebFiling cannot accept CIC accounts. This page keeps CTY’s figures and the separate CIC34 obligation together. Nothing is sent from here."
-        : "Your accounts also need filing at Companies House — sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Nothing is sent from here."),
+        ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service. Your figures are laid out below to copy from. Nothing is sent from here."
+        : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Nothing is sent from here."),
     chIntel());
   const mini = h("button", { class: "secondary" },
     miniMode ? "Restore full window" : "Keep on top beside your browser");
@@ -1718,7 +1718,7 @@ function renderCompaniesHouse(): HTMLElement {
   container.append(h("p", { class: "muted" },
     isCic
       ? "Check the live Companies House CIC guidance before filing; CTY does not prepare CIC34."
-      : "WebFiling's wording may differ slightly; the figures map one to one."));
+      : "WebFiling's wording may differ slightly. The figures map one to one."));
   return container;
 }
 
@@ -1928,7 +1928,7 @@ function renderNotice(): HTMLElement {
     h("p", {},
       "CTY is free software that helps you prepare and file your own company's " +
         "Corporation Tax return directly with HMRC. Everything runs on this computer. " +
-        "your figures and credentials are never sent to anyone except HMRC."),
+        "Your figures and credentials are never sent to anyone except HMRC."),
     h("p", {},
       "It is not tax advice, and it is not HMRC. You are responsible for the accuracy " +
         "of everything you file, exactly as if you had filled in the forms yourself. " +
@@ -1960,34 +1960,34 @@ function renderHelp(): HTMLElement {
         h("li", {}, "A Government Gateway account enrolled for Corporation Tax for this company — the same sign-in you'd use on HMRC's website."),
         h("li", {}, "Your accounts figures for the period: income, expenses by category, and the balance sheet."))),
     s("How it works",
-      h("p", {}, "Start with Eligibility and scope, then work through the figures. Every scope answer is saved and checked again before documents or submission; an older save must complete the new declaration. The app computes the tax, shows every figure and every CT600 box before anything is sent, and names every condition outside what it can do correctly.")),
+      h("p", {}, "Start with your company number, then work through the figures step by step. CTY computes the tax and shows every figure and every CT600 box before anything is sent. If your company's situation is one CTY can't handle, it says so on the screen where it matters and tells you where to go instead.")),
     s("Checks it runs for you",
-      h("p", {}, "When you enter your company number, the app reads the company's public Companies House page: it confirms the number, fills in the registered name, and checks the company's status, your period dates against the register (including the incorporation date), and the approving director against the live officers list. It also cross-checks your figures against each other — the balance sheet must balance, the tax due should appear in creditors, reserves can't grow by more than the year's profit. Errors block filing; “Check” findings ask you to look again but don't stop you.")),
+      h("p", {}, "When you enter your company number, CTY reads the company's public Companies House page. It fills in the registered name, what kind of company it is, its nature of business and its accounting period. It checks the company is active and that the approving director is on the officers list. It also cross-checks your figures against each other: the balance sheet must balance, the tax due should appear in creditors, and reserves can't grow by more than the year's profit. Errors block filing. “Check” findings ask you to look again but don't stop you.")),
     s("Test in Live",
-      h("p", {}, "Runs your actual return through HMRC's full validation without filing it. Leave it ticked for a rehearsal; untick it only when you mean to file. Use it before every real submission.")),
+      h("p", {}, "Runs your actual return through HMRC's full validation without filing it. Leave it ticked for a rehearsal. Untick it only when you mean to file, and use it before every real submission.")),
     s("Your files",
-      h("p", {}, "“Save return & submission files” writes everything worth keeping: your inputs and computed figures (return.json — you'll want the carried-forward balances next year), the exact submission sent to HMRC, and the accounts and computations documents. Keep them with your company records, along with HMRC's response.")),
+      h("p", {}, "“Save return & submission files” writes everything worth keeping. That is your inputs and computed figures (return.json — you'll want the carried-forward balances next year), the exact submission sent to HMRC, and the accounts and computations documents. Keep them with your company records, along with HMRC's response.")),
     s("If HMRC rejects the return",
-      h("p", {}, "Nothing was filed — a rejected return was never received. Each error is shown with the CT600 boxes it concerns and a link to the step to fix; correct the inputs and submit again.")),
+      h("p", {}, "Nothing was filed — a rejected return was never received. Each error is shown with the CT600 boxes it concerns and a link to the step to fix. Correct the inputs and submit again.")),
     s("A period longer than 12 months",
       h("p", {}, "A long first period is filed as two returns from the same figures — the app prepares and submits both. This is normal for a company's first year.")),
     s("If the company made a loss",
-      h("p", {}, "An unclaimed trading loss carries forward automatically against future profits — you need do nothing. On the Allowances & losses step you can instead set it against this period's other income, and carry what's left back against the previous period's profits, which produces a repayment of tax already paid. Add the company's bank details there and HMRC pays it directly.")),
+      h("p", {}, "An unclaimed trading loss carries forward automatically against future profits — you need do nothing. On the Allowances & losses step you can instead set it against this period's other income. What's left can be carried back against the previous period's profits, which produces a repayment of tax already paid. Add the company's bank details there and HMRC pays it directly.")),
     s("Money lent to a director or shareholder",
-      h("p", {}, "If a director or shareholder owed the company money at the end of the period — including an overdrawn loan account — the company owes tax on it at 33.75% (the CT600A charge). It is refunded when the loan is repaid: repayments made within nine months and a day of the period end cancel the charge in this return, and later ones are claimed separately once the relief falls due. Enter the loans on the Allowances & losses step."),
-      h("p", {}, "In the accounts, this charge is treated like any other tax the company owes at the year end: it is included in the tax line, and it should appear in creditors alongside the corporation tax. The loan itself is money owed to the company, so it belongs in debtors.")),
+      h("p", {}, "If a director or shareholder owed the company money at the end of the period — including an overdrawn loan account — the company pays tax on it at 33.75%. That tax comes back when the loan is repaid. A repayment made within nine months and a day of the period end cancels it in this return. A later repayment is claimed separately, and CTY does not prepare that claim. Enter the loans on the Allowances & losses step."),
+      h("p", {}, "In the accounts, this charge is treated like any other tax the company owes at the year end. It is included in the tax line and should appear in creditors alongside the corporation tax. The loan itself is money owed to the company, so it belongs in debtors.")),
     s("Companies limited by guarantee",
-      h("p", {}, "Choose ‘Limited by guarantee’ on the Eligibility step and enter the maximum each member agreed to contribute if the company is wound up. CTY treats that amount as a contingent guarantee, not share capital or balance-sheet equity, and presents reserves as members’ funds."),
-      h("p", {}, "This route is for a private non-charitable company using FRS 105, including a supported CIC. A registered charity needs charity/SORP accounts, which CTY does not prepare. Most guarantee companies retain their profits; enter a distribution to members only if the company’s articles permit it.")),
+      h("p", {}, "CTY reads this from Companies House. On the Company details step, enter the amount each member agreed to contribute if the company is wound up — usually £1. It is not share capital and does not appear on the balance sheet. The accounts show reserves as members’ funds."),
+      h("p", {}, "A registered charity needs charity accounts, which CTY does not prepare. Most guarantee companies keep their profits. Enter a distribution to members only if the company’s articles allow one.")),
     s("Community interest companies",
-      h("p", {}, "CTY supports a registered private Community Interest Company limited by shares or by guarantee when its tax and accounts otherwise fit the ordinary-company scope. CIC status does not itself change the Corporation Tax calculation; the accounts identify the CIC and the Companies House check verifies the public CIC subtype."),
-      h("p", {}, "Every CIC has a permanent asset lock and must file form CIC34 with its accounts. CTY does not prepare or validate CIC34 or decide community-interest compliance. Share CICs must classify the actual part of dividends subject to the 35% aggregate cap; guarantee CIC owner distributions are derived from the amount entered and refused. Political-activity and performance-interest compliance belongs to the separate CIC34, not to CTY's HMRC eligibility gate.")),
+      h("p", {}, "CTY reads CIC status from Companies House. A CIC pays Corporation Tax like any other company, and its accounts say that it is a CIC."),
+      h("p", {}, "Every CIC must also file form CIC34 with its Companies House accounts. CTY does not prepare it. A CIC limited by shares says on the Balance sheet step how much of its dividends counts against the 35% cap. A CIC limited by guarantee cannot pay its members a distribution.")),
     s("Tax avoidance arrangements (CT600J)",
-      h("p", {}, "CTY does not decide whether an arrangement is reportable. If the company has an eight-digit Scheme Reference Number (SRN), or a Promoter Reference Number (PRN) from a monitored promoter, use the gated CT600J section on the Allowances & losses step. Enter the last day of the earliest accounting period in which an advantage is expected for each reference. Check HMRC's current CT600J guidance or speak to an accountant if you are unsure.")),
+      h("p", {}, "Only if HMRC or a promoter has given the company an eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN). Enter each one on the Allowances & losses step, with the last day of the earliest accounting period in which an advantage is expected. CTY does not decide whether an arrangement is reportable. Check HMRC's CT600J guidance or ask an accountant if unsure.")),
     s("Charitable and sport donations",
-      h("p", {}, "Gift Aid donations to charities and CASCs reduce the profits the company pays tax on, but only down to zero — donations cannot create or increase a loss, and any excess is simply lost. Relief on grassroots sport payments made directly (rather than through a governing body) is capped at £2,500 a year.")),
+      h("p", {}, "Gift Aid donations to charities and CASCs reduce the profits the company pays tax on, but only down to zero. Donations cannot create or increase a loss. Any excess is simply lost. Relief on grassroots sport payments made directly, rather than through a governing body, is capped at £2,500 a year.")),
     s("Problems and questions",
-      h("p", {}, "CTY is open source; report problems at the project's repository. For tax questions (as opposed to software problems), see GOV.UK or speak to an accountant.")),
+      h("p", {}, "CTY is open source. Report problems at the project's repository. For tax questions, as opposed to software problems, see GOV.UK or speak to an accountant.")),
   );
 }
 
@@ -2110,6 +2110,9 @@ if (import.meta.env.MODE === "test") {
       step = index;
       render();
     },
+    /** The help, about and first-run notice, rendered for the copy rules. */
+    view: (name: "help" | "about" | "notice") =>
+      name === "help" ? renderHelp() : name === "about" ? renderAbout() : renderNotice(),
   };
 }
 

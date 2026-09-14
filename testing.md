@@ -189,7 +189,8 @@ screen, the documents that would be filed):
    value, survives save/load, and a stored state behaves like what its control
    displays.
 5. **What the owner reads** (`src/ui/copy.test.ts`, `src/testing/copyRules.ts`)
-   — every label, note and list line the return-input steps render, and every
+   — every label, note and list line the return-input steps render, the review
+   and Companies House steps, the help and the first-run notice, and every
    finding the validator can raise across the grid, is in the owner's words:
    no input jargon (AIA, written-down value, main pool, loan relationship,
    section numbers…), no implementer voice ("is not treated as", "CTY reads"),

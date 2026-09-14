@@ -20,6 +20,7 @@ interface TestApi {
   load: (text: string) => boolean;
   state: () => ReturnInput;
   showStep: (index: number) => void;
+  view: (name: "help" | "about" | "notice") => HTMLElement;
 }
 
 let api: TestApi;
@@ -47,6 +48,15 @@ function sampleContexts(): QuestionContext[] {
   const long = contexts.find((c) => c.factors.period === "long" && c.factors.loans === "with-repayment");
   if (long) picked.set(long.id, long);
   return [...picked.values()];
+}
+
+function textOf(root: HTMLElement, where: string): { where: string; text: string }[] {
+  const out: { where: string; text: string }[] = [];
+  for (const el of root.querySelectorAll<HTMLElement>("label, p, li, h2, h3, .field-finding, option, button")) {
+    const text = (el.childNodes.length ? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ") : el.textContent) ?? "";
+    if (text.trim()) out.push({ where: `${where} <${el.tagName.toLowerCase()}>`, text });
+  }
+  return out;
 }
 
 function renderedText(step: number): { where: string; text: string }[] {
@@ -80,6 +90,18 @@ describe("rule 5: what the owner reads", () => {
     }
     expect([...violations].sort()).toEqual([]);
   }, 300_000);
+
+  it("the review and Companies House steps, the help and the first-run notice are in the owner's words", () => {
+    const violations = new Set<string>();
+    const context = sampleContexts()[0]!;
+    expect(api.load(JSON.stringify({ input: context.input }))).toBe(true);
+    // The review shows the tax working, where the statutory names are the point.
+    for (const { where, text } of renderedText(5)) for (const v of copyViolations(where, text, { jargonAllowed: true })) violations.add(v);
+    for (const { where, text } of renderedText(6)) for (const v of copyViolations(where, text)) violations.add(v);
+    for (const { where, text } of textOf(api.view("help"), "help")) for (const v of copyViolations(where, text, { voiceAllowed: true })) violations.add(v);
+    for (const { where, text } of textOf(api.view("notice"), "notice")) for (const v of copyViolations(where, text)) violations.add(v);
+    expect([...violations].sort()).toEqual([]);
+  }, 120_000);
 
   it("every finding the validator can raise is in the owner's words", () => {
     const violations = new Set<string>();
