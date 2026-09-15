@@ -48,7 +48,8 @@ const ENABLED = SIZE > 0 && oracleAvailable();
 
 describe.skipIf(!ENABLED)("deterministic document corpus", () => {
   const dir = OUT ? (mkdirSync(OUT, { recursive: true }), OUT) : mkdtempSync(join(tmpdir(), "deterministic-corpus-"));
-  // Enumerating the universe is tens of seconds; a skipped run must not pay it.
+  // Enumerating the universe (1.9M signatures) is tens of seconds; materialising it
+  // is the twenty-minute job the report does. A skipped run must pay neither.
   const universe = ENABLED ? enumerateFilingStructuralUniverse() : [];
   const permutation = ENABLED ? seededStructuralPermutation(SEED, universe) : [];
   const structures: FilingStructuralCase[] = permutation.slice(0, SIZE);
