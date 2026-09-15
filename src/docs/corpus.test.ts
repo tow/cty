@@ -20,7 +20,7 @@
 
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare, RefusalError } from "../prepare.ts";
@@ -55,7 +55,8 @@ interface Prepared {
 }
 
 describe.skipIf(!ENABLED || !oracleAvailable())("generated document corpus", () => {
-  const dir = mkdtempSync(join(tmpdir(), "corpus-"));
+  // CORPUS_OUT: a known directory, so a CI run can keep a failure's documents.
+  const dir = process.env["CORPUS_OUT"] ? (mkdirSync(process.env["CORPUS_OUT"], { recursive: true }), process.env["CORPUS_OUT"]) : mkdtempSync(join(tmpdir(), "corpus-"));
   const prepared: Prepared[] = [];
   const refused: string[] = [];
 

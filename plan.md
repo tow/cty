@@ -39,28 +39,24 @@ These are the parts of the testing design (`testing.md`) that are described
 but not built. None blocks a filing; each closes a way the suite could
 quietly decay.
 
-- 2.1 **Drift check in CI.** `filing:universe:check` runs only by hand, so a
-  PR that changes refusal reachability and forgets to regenerate passes
-  green. Add it as a required job, path-filtered to the engine, emitters,
-  refusals and `src/testing/filingUniverse.ts`; it needs ~15 minutes.
-- 2.2 **Permanent regressions.** A `src/testing/corpus/regressions/` directory
-  discovered by the suite, one exact `ReturnInput` per defect with its
-  oracle and failure signature; a replay command taking only the case file;
-  a bounded minimiser. Seed it with the five 2026-08-24 defects even where a
-  unit test exists, so the complete prepared document stays protected by the
-  external oracle. Gate: deleting a fix makes the suite fail.
-- 2.3 **Deterministic PR corpus.** Replace the rotating-seed 2,000-case step
-  with a fixed structure subset plus every regression, reporting its exact
-  `tested / 595,650`; rerunning a commit runs byte-identical inputs.
-- 2.4 **Exploration moves to nightly/manual.** Walk structures in a seeded
-  permutation without replacement, vary values within each, bounded by a
-  time budget; upload a failure bundle (case, metadata, coverage, oracle
-  output, documents); open a deduplicated `corpus-regression/<id>` PR that
-  starts red and cannot pass until the captured case passes its oracle.
-- 2.5 **Schematron fired-rule coverage.** `store_report=True` in
-  `schematron-batch.py`, difference `svrl:fired-rule` contexts against the
-  620 rule contexts, and commit the reviewed list of contexts unreachable
-  within scope. Today: 60 of 620 fired by a 150-case run, unmeasured since.
+- 2.1 done 2026-09-15: `filing-universe-drift.yml`, path-filtered. **Still
+  to do by hand:** make it a required check in the branch protection.
+- 2.2 done 2026-09-15 bar the minimiser: `src/testing/regressions/`, five
+  cases, each with a liveness check and the oracle that found it; `npm run
+  regression -- <case>`. A bounded minimiser for a failing corpus input is
+  still wanted (with 2.4).
+- 2.3 done 2026-09-15: `deterministicCorpus.test.ts` in CI, 2,000
+  assignments topped up to every factor value, plus the regressions; the log
+  line states the structures covered against the denominator.
+- 2.4 **Exploration: the second half.** `explore.yml` now runs the rotating
+  corpus weekly and on demand and keeps a failure's documents and inputs as
+  an artifact. Still wanted: a bounded minimiser, and the deduplicated
+  `corpus-regression/<id>` PR that starts red with the captured case and
+  cannot pass until it passes its oracle.
+- 2.5 done 2026-09-15: every HMRC rule context is a plain element path, so
+  reachability is decided by element presence over the universe; the report
+  carries it (65 of 620 reachable) and `schematronReachability.ts` holds a
+  reviewed reason for each of the 555 others. It found 2.11.
 - 2.6 **Valued layer over structures.** The 3,573,900 six-profile witnesses
   as a reported, non-exhaustive layer; named money/date boundaries (s455
   window, AIA and donation caps, apportionment at a pound, exact donation
@@ -86,6 +82,15 @@ quietly decay.
   label and help text to the contract so the ledger prints them, and review
   the wording once against the D14 standard.
 
+- 2.11 **Property income is not a filing-universe factor.** Incidental UK
+  property income (D5) is accepted and fills box 190, yet the universe has
+  no property state and the random corpus never generates one, so the CT600
+  path for it has only ever met HMRC's rules through hand fixtures. This
+  breaks the repo's own rule (a field that changes the CT600 is a factor).
+  Add `property: none | incidental` — coupled with the profit path and rate
+  band only, so under 2.10 it need not multiply everything — recount, and
+  the reachability GAP reason goes. Do this before the pilot filing if the
+  pilot company has any rent.
 - 2.10 **Multiply only the coupled factors.** The filing universe multiplies
   every declared CT600 factor through every other, whether or not any HMRC
   rule couples them. Repayment bank details (×2) interact only with a

@@ -22,7 +22,8 @@
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "build": "vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "regression": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/replay-regression.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.4",

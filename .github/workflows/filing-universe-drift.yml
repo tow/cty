@@ -1,0 +1,42 @@
+name: Filing-universe drift
+
+# Plan 2.1: the committed filing-universe report must match the model. A
+# change to the engine, the emitters, the validator or the universe model
+# without `npm run filing:universe -- --write` used to pass CI green; now it
+# fails here. Path-filtered so the ~20-minute recount runs only when it can
+# have changed. Make this a required check in the branch protection.
+
+on:
+  push:
+    paths:
+      - "src/engine/**"
+      - "src/docs/**"
+      - "src/model/**"
+      - "src/testing/filingUniverse.ts"
+      - "src/testing/filing-universe-report.json"
+      - "scripts/report-filing-universe.mjs"
+      - "vendor/hmrc/**"
+      - ".github/workflows/filing-universe-drift.yml"
+  pull_request:
+    paths:
+      - "src/engine/**"
+      - "src/docs/**"
+      - "src/model/**"
+      - "src/testing/filingUniverse.ts"
+      - "src/testing/filing-universe-report.json"
+      - "scripts/report-filing-universe.mjs"
+      - "vendor/hmrc/**"
+      - ".github/workflows/filing-universe-drift.yml"
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Recount the filing universe and compare with the committed report
+        run: npm run filing:universe:check

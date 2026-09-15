@@ -21,14 +21,20 @@ jobs:
       - run: npx tsc --noEmit
       - name: Tests (incl. IRmark and CT600 XSD; iXBRL has its own mandatory job)
         run: IRMARK_ORACLE=python npx vitest run --exclude src/docs/ixbrl.test.ts
-      # A far larger randomised document corpus than the default 300 the
-      # normal test run uses. Every defect found on 2026-08-24 lived between
-      # the computed pence and the whole-pound boxes, where only a generated
-      # document meeting a real validator can see it. The seed rotates with
-      # the run number so successive runs explore different inputs; a failure
-      # names the seed and case index to reproduce.
-      - name: Document corpus against HMRC's schema and business rules
-        run: CORPUS_SIZE=2000 CORPUS_SEED=${{ github.run_number }} IRMARK_ORACLE=python npx vitest run src/docs/corpus.test.ts
+      # The deterministic corpus (plan 2.3): a fixed subset of the filing
+      # universe covering every factor value, plus every permanent regression,
+      # through HMRC's schema and business rules. Byte-identical on rerun; the
+      # log line states the structures covered against the committed
+      # denominator. Exploration with a rotating seed is explore.yml.
+      - name: Deterministic document corpus against HMRC's schema and business rules
+        run: DETERMINISTIC_CORPUS_SIZE=2000 CORPUS_OUT=${{ runner.temp }}/corpus IRMARK_ORACLE=python npx vitest run src/docs/deterministicCorpus.test.ts
+      - name: Keep the failing documents and their inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deterministic-corpus-${{ github.run_number }}
+          path: ${{ runner.temp }}/corpus
+          if-no-files-found: ignore
       - name: Rust core tests
         run: cargo test --lib
         working-directory: src-tauri

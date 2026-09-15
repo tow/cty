@@ -27,6 +27,19 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    Schematron itself runs in CI (rung 6), not in the app.
 6. **The filing document corpus.** The 595,650 CT600 submission structures
    through XSD, independent IRmark and Schematron (below).
+   Three surfaces run documents through HMRC's schema and business rules:
+   `regressions.test.ts` (every `npm test`: one exact input per defect an
+   oracle has found, with a liveness check, replayable by `npm run
+   regression -- <case>`); `deterministicCorpus.test.ts` (CI: 2,000
+   assignments of one seeded permutation topped up to every factor value,
+   plus the regressions — byte-identical on rerun, its log line stating the
+   distinct structures covered against the 595,650); and `corpus.test.ts`
+   (`explore.yml`, weekly: the randomised generator with a rotating seed,
+   keeping a failure's documents and inputs). HMRC's 620 business-rule
+   contexts are each one element path, so which rules the product can ever
+   fire is decided by element presence over the universe: 65 reachable, and
+   `schematronReachability.ts` holds a reviewed reason for each of the 555
+   others (one of them a GAP, plan 2.11).
 7. **TPVS.** Eleven feature fixtures accepted by HMRC's test service on
    2026-09-13 (`scripts/gen-tpvs-fixture.ts`).
 8. **Test-in-Live.** 9. **A real filing.**
@@ -260,6 +273,8 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
 | accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
 | the reviewed filing obligations (`FILING_AUDIT_OBLIGATIONS`) | `npm run filing:certificate` |
+| which elements the CT600 emitter can produce (a new box, a dropped one) | `npm run filing:universe -- --write` recomputes `schematronRuleCoverage`; then give every newly unreachable HMRC rule context a reason in `src/testing/schematronReachability.ts`, or remove the reason for one now reached — `schematronReachability.test.ts` fails otherwise |
+| a defect found by an oracle (corpus, explore, a real HMRC rejection) | add its exact input to `src/testing/regressions/` with a liveness check in `regressions.test.ts`; it then runs in every `npm test` and in the deterministic corpus |
 | a scope refusal class or a confirmation | `scopeRefusalClasses.ts` and its witness in `eligibility.test.ts`; the filing report is untouched |
 | an iXBRL emitter, concept, context, branch or topology | `npm run ixbrl:certificate`; `uncovered: []` and `unknown: []` must hold; a validity failure means the model was incomplete — add the obligation, do not grow a second pile of Arelle documents |
 | the product scope | `README.md` "Who it's for", `architecture.md` §1, `cato-comparison.md`, `src/testing/scopeRefusalClasses.ts` (and a refusal witness) |

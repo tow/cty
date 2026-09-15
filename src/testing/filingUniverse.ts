@@ -284,6 +284,14 @@ export interface ObservedSubmissionStructure {
   mappedBoxStructureKey: string;
   /** Complete CT600 IRenvelope topology with values reduced to reviewed classes. */
   submissionStructureKey: string;
+  /**
+   * Every element path this submission emits, relative to the IRenvelope
+   * and without namespace prefixes. Every HMRC business rule is written
+   * against an element path, so the union of these over the universe is
+   * exactly the set of rules the product can ever fire (testing.md, rule
+   * coverage).
+   */
+  elementPaths: string[];
 }
 
 export interface FilingObservation {
@@ -834,6 +842,22 @@ export function materializeFilingCase(
   return input;
 }
 
+/** Element paths under the IRenvelope, prefixes stripped, deduplicated. */
+export function emittedElementPaths(envelope: XmlElement): string[] {
+  const paths = new Set<string>();
+  const strip = (name: string) => name.replace(/^[a-z]+:/, "");
+  const walk = (element: XmlElement, prefix: string) => {
+    for (const child of element.children) {
+      if (typeof child === "string") continue;
+      const path = prefix ? `${prefix}/${strip(child.name)}` : strip(child.name);
+      paths.add(path);
+      walk(child, path);
+    }
+  };
+  walk(envelope, "");
+  return [...paths].sort();
+}
+
 function valueClass(value: string): string {
   const n = Number(value);
   if (!Number.isFinite(n) || value.trim() === "") {
@@ -892,6 +916,7 @@ export function observeFiling(input: ReturnInput): FilingObservation {
         tree: normalizedSubmissionTree(envelope),
         rateBands: observedPart.rateBands,
       }),
+      elementPaths: emittedElementPaths(envelope),
     });
     return observedPart;
   });

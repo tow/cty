@@ -257,6 +257,21 @@ A value profile may cross into another observed structure. The test must record
 the resulting key; it must not force the result back into the source structure
 or silently call the transition stable.
 
+## HMRC business-rule reachability
+
+Every one of the 620 `sch:rule` contexts in `CT-2014-v1-994.sch` is a plain
+element path under the IRenvelope (the report script refuses to run if a
+release ever adds a predicated one). A rule fires exactly when its element is
+present, so the rules the product can ever fire are those whose context is an
+element some universe submission emits. The observer records each
+submission's element paths; the report unions them (125 distinct) and
+differences the rule contexts: 65 reachable, 555 not. The reachable set is
+exact for the declared model — it is not a sample — and
+`src/testing/schematronReachability.ts` gives each unreachable context one
+reviewed reason, held by `schematronReachability.test.ts` in both directions.
+A reason marked GAP is an accepted input the universe does not model (plan
+2.11, property income), which is how this measurement earns its place.
+
 ## Recalculation algorithm
 
 `npm run filing:universe -- --write` performs the complete analysis:

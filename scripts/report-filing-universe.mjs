@@ -9,6 +9,22 @@ import {
 } from "../src/testing/filingUniverse.ts";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
+
+// HMRC's business rules are each written against one element path under the
+// IRenvelope. A rule fires exactly when its element is present, so the rules
+// the product can ever fire are the rules whose context is an element the
+// universe emits. The script refuses to run if HMRC ever publishes a context
+// that is not a plain path, because that reasoning would no longer hold.
+const IRENVELOPE = "/hd:GovTalkMessage/hd:Body/ct:IRenvelope/";
+const schematron = readFileSync(new URL("../vendor/hmrc/CT-2014-v1-994.sch", import.meta.url), "utf8");
+const ruleContexts = [...schematron.matchAll(/<sch:rule context="([^"]+)"/g)].map((m) => m[1]);
+const ruleContextPaths = ruleContexts.map((context) => {
+  if (!context.startsWith(IRENVELOPE) || /[\[\]|]|\/\//.test(context)) {
+    throw new Error(`Schematron rule context is not a plain element path under the IRenvelope: ${context}`);
+  }
+  return context.slice(IRENVELOPE.length).split("/").map((step) => step.replace(/^[a-z]+:/, "")).join("/");
+});
+const emittedPaths = new Set();
 const overlapSize = (left, right) => {
   let count = 0;
   for (const key of left) if (right.has(key)) count++;
@@ -31,6 +47,7 @@ for (const record of iterateFilingStructuralUniverse()) {
   const packageKey = digest(JSON.stringify(observation.packageStructure));
   packageShapes.set(packageKey, (packageShapes.get(packageKey) ?? 0) + 1);
   for (const submission of observation.submissions) {
+    for (const path of submission.elementPaths) emittedPaths.add(path);
     const mappedBoxKey = digest(submission.mappedBoxStructureKey);
     const submissionKey = digest(submission.submissionStructureKey);
     mappedBoxSubmissionShapes.add(mappedBoxKey);
@@ -60,8 +77,11 @@ if (modelReport.countProof.documents !== documentCount) {
   );
 }
 
+const reachableContexts = ruleContextPaths.filter((path) => emittedPaths.has(path));
+const unreachableContexts = ruleContextPaths.filter((path) => !emittedPaths.has(path));
+
 const report = {
-  version: 7,
+  version: 8,
   scope: "CT600 IRenvelope submission structure; attached iXBRL has its own exhaustive universe",
   modelStatus: modelReport.modelStatus,
   sourceStateModel: {
@@ -118,6 +138,15 @@ const report = {
   rowMultiplicityEquivalences: modelReport.rowMultiplicityEquivalences,
   attachmentCompositionEquivalences: modelReport.attachmentCompositionEquivalences,
   observationalEquivalences: modelReport.observationalEquivalences,
+  schematronRuleCoverage: {
+    meaning: "HMRC business-rule contexts (each one element path) the universe can fire, by element presence; the unreachable list is reviewed in src/testing/schematronReachability.ts",
+    source: "vendor/hmrc/CT-2014-v1-994.sch",
+    ruleContexts: ruleContextPaths.length,
+    reachable: reachableContexts.length,
+    unreachable: unreachableContexts.length,
+    emittedElementPaths: emittedPaths.size,
+    unreachableContexts: [...new Set(unreachableContexts)].sort(),
+  },
   generatedBy: "npm run filing:universe",
 };
 
