@@ -44,13 +44,15 @@ wrapper does not add another distinction; if it acquires conditional structure,
 the observer must be extended to include it.
 
 The companion audit certificate (`src/testing/filing-audit-certificate.json`,
-`npm run filing:certificate`) contains **32 obligations**: 14 accepted
-structural, 15 accepted value, and 3 refusal obligations that belong to the
-filing model itself (sub-pound CT600A rows, invalid CT600J row counts). By
-disposition that is 29 accepted/covered and 3 invalid input, with zero unknown.
-It is a pure function of the reviewed obligation list and is regenerated in a
-second; it lives apart from the counts above so that neither changes when the
-other does. The scope refusal and completeness classes — which change with the
+`npm run filing:certificate`) contains **169 obligations**, derived where a
+source states them: one per HMRC business-rule context the universe reaches
+(65, from the Schematron index against the report's reachability — each
+tripped by `ruleEnforcement.test.ts`, which moves the box and confirms HMRC's
+rules object), one per declared factor value (80, from the report's dimension
+counts), and 24 reviewed by hand for what neither source states: value
+boundaries over concrete amounts, the two row quotients, refusals of invalid
+input, and the attachment-side compositions. It is a pure function of the
+committed report, index and reviewed list, regenerated in a second. The scope refusal and completeness classes — which change with the
 question surface, not the filing model — are the validator's inventory
 (`scopeRefusalClasses.ts`) and are not in this certificate.
 

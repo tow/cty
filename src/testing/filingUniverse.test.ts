@@ -7,7 +7,7 @@ import { serializeDocument } from "../xml/builder.ts";
 import { readFileSync } from "node:fs";
 import {
   PENCE_PROFILES,
-  FILING_AUDIT_OBLIGATIONS,
+  certificateSources,
   filingAuditCertificate,
   enumerateFilingStructuralUniverse,
   filingUniverseCountProof,
@@ -63,9 +63,9 @@ describe("filing structural universe", () => {
   });
 
   it("has a unique, fully classified obligation for every audited gap", () => {
-    expect(new Set(FILING_AUDIT_OBLIGATIONS.map(({ id }) => id)).size)
-      .toBe(FILING_AUDIT_OBLIGATIONS.length);
-    const certificate = filingAuditCertificate();
+    const certificate = filingAuditCertificate(certificateSources((name) => readFileSync(`src/testing/${name}`, "utf8")));
+    expect(new Set(certificate.entries.map(({ id }) => id)).size).toBe(certificate.entries.length);
+    expect(certificate.derived.ruleContexts + certificate.derived.factorValues + certificate.reviewed).toBe(certificate.obligations);
     expect(certificate.unknown).toBe(0);
     expect(JSON.parse(readFileSync("src/testing/filing-audit-certificate.json", "utf8"))).toEqual(JSON.parse(JSON.stringify(certificate)));
     expect(Object.values(certificate.byLayer).reduce((sum, count) => sum + count, 0))

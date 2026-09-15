@@ -39,7 +39,14 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    contexts are each one element path, so which rules the product can ever
    fire is decided by element presence over the universe: 65 reachable, and
    `schematronReachability.ts` holds a reviewed reason for each of the 555
-   others (one of them a GAP, plan 2.11).
+   others (one of them a GAP, plan 2.11). `ruleEnforcement.test.ts` is the
+   derived negative control: for every reachable rule whose asserts relate
+   the box's value to others, it moves that box in one of our documents and
+   confirms HMRC's rules reject it, so "the oracle passes" also means "the
+   oracle demonstrably enforces every relation we can trip". All of this
+   reads `src/testing/schematron-rules.json`, built from the vendored
+   Schematron by `npm run schematron:index` with lxml and an XPath parser —
+   the rejection map the app shows is built from the same index.
 7. **TPVS.** Eleven feature fixtures accepted by HMRC's test service on
    2026-09-13 (`scripts/gen-tpvs-fixture.ts`).
 8. **Test-in-Live.** 9. **A real filing.**
@@ -274,7 +281,8 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | the meaning of a question (the product boundary) | add or amend a `decisions.md` entry; never add an exception to the four rules — a case that does not fit is a decision to raise |
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
 | accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
-| the reviewed filing obligations (`FILING_AUDIT_OBLIGATIONS`) | `npm run filing:certificate` |
+| the reviewed obligations (`REVIEWED_OBLIGATIONS`), the report, or the rule index | `npm run filing:certificate` — the certificate is derived from all three |
+| `src/docs/boxes.ts` | `boxes.index.test.ts` holds every mapped path that has HMRC rules to the box those rules name |
 | the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
 | a side-section builder (`buildCT600A`, `buildCT600J`, `buildRepayment`) reading anything beyond its slice | its factor is a core factor again: move it into the multiplied loops and the count proof, and say so in the methodology |
 | which elements the CT600 emitter can produce (a new box, a dropped one) | `npm run filing:universe -- --write` recomputes `schematronRuleCoverage`; then give every newly unreachable HMRC rule context a reason in `src/testing/schematronReachability.ts`, or remove the reason for one now reached — `schematronReachability.test.ts` fails otherwise |

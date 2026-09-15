@@ -159,6 +159,7 @@
  },
  "8015": {
   "boxes": [
+   "P330",
    "885"
   ],
   "contexts": [
@@ -178,6 +179,7 @@
  },
  "8017": {
   "boxes": [
+   "P330",
    "885"
   ],
   "contexts": [
@@ -187,6 +189,7 @@
  },
  "8018": {
   "boxes": [
+   "P330",
    "885"
   ],
   "contexts": [
@@ -196,6 +199,7 @@
  },
  "8019": {
   "boxes": [
+   "P190",
    "886"
   ],
   "contexts": [
@@ -215,6 +219,7 @@
  },
  "8021": {
   "boxes": [
+   "P190",
    "886"
   ],
   "contexts": [
@@ -224,6 +229,7 @@
  },
  "8022": {
   "boxes": [
+   "P190",
    "886"
   ],
   "contexts": [
@@ -232,28 +238,40 @@
   "text": "Box 886 must equal Box P190 if Box P190 is greater than 0 (zero)"
  },
  "8023": {
-  "boxes": [],
+  "boxes": [
+   "E88",
+   "E200"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Income/LegacyIncome"
   ],
   "text": "Box E88 can only be completed if Box E200 is completed"
  },
  "8024": {
-  "boxes": [],
+  "boxes": [
+   "E88",
+   "E200"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Income/LegacyIncome"
   ],
   "text": "Box E88 must equal Box E200"
  },
  "8026": {
-  "boxes": [],
+  "boxes": [
+   "E195D",
+   "E195E"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment"
   ],
   "text": "The postcode in Box E195E must be completed if the overseas indicator in Box E195D is not completed"
  },
  "8027": {
-  "boxes": [],
+  "boxes": [
+   "E195D",
+   "E195E"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Overseas"
   ],
@@ -261,7 +279,8 @@
  },
  "8028": {
   "boxes": [
-   "35"
+   "35",
+   "E195F"
   ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Date"
@@ -269,21 +288,30 @@
   "text": "The date in Box E195F must be on or before the period end date in Box 35"
  },
  "8029": {
-  "boxes": [],
+  "boxes": [
+   "E195G",
+   "E200"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Total"
   ],
   "text": "Box E200 must equal the sum of all legacy amount entries in Box E195G"
  },
  "8030": {
-  "boxes": [],
+  "boxes": [
+   "E88",
+   "E200"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Total"
   ],
   "text": "Box E88 must be completed if Box E200 is completed"
  },
  "8031": {
-  "boxes": [],
+  "boxes": [
+   "L71",
+   "L71A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/ExceptionS1112E"
   ],
@@ -291,7 +319,8 @@
  },
  "8032": {
   "boxes": [
-   "30"
+   "30",
+   "L71A"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/TotalExpenditureOnEPWsFromAndSubcontractingToConnectedPersons"
@@ -299,42 +328,60 @@
   "text": "Box L71A can only be completed if the period start date in Box 30 is on or after 1 April 2024"
  },
  "8033": {
-  "boxes": [],
+  "boxes": [
+   "SL042",
+   "L71A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/TotalExpenditureOnEPWsFromAndSubcontractingToConnectedPersons"
   ],
   "text": "Box L71A can only be completed if the SME section is not completed"
  },
  "8034": {
-  "boxes": [],
+  "boxes": [
+   "L71",
+   "L71A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/TotalExpenditureOnEPWsFromAndSubcontractingToConnectedPersons"
   ],
   "text": "Box L71A must not be completed if Box L71 is not completed"
  },
  "8035": {
-  "boxes": [],
+  "boxes": [
+   "L10",
+   "L71A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/TotalExpenditureOnEPWsFromAndSubcontractingToConnectedPersons"
   ],
   "text": "Box L71A must not be greater than Box L10 multiplied by 0.15"
  },
  "8036": {
-  "boxes": [],
+  "boxes": [
+   "L71",
+   "L72"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/PAYENICsForWhichTheCompanyIsLiableInThisAP"
   ],
   "text": "Box L72 must not be completed if Box L71 is completed"
  },
  "8037": {
-  "boxes": [],
+  "boxes": [
+   "L72",
+   "L72A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/PAYENICsForWhichTheCompanyIsLiableInThisAP"
   ],
   "text": "Box L72A must be completed if Box L72 is completed"
  },
  "8038": {
-  "boxes": [],
+  "boxes": [
+   "L73",
+   "L73A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/RelevantPAYENICsLiabilityOfConnectedCompanies"
   ],
@@ -342,7 +389,13 @@
  },
  "8039": {
   "boxes": [
-   "30"
+   "30",
+   "SL042",
+   "L75",
+   "L167",
+   "L168",
+   "L169",
+   "L170"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/TotalRelevantExpenditureOnRandDWorkersPAYEandNationalInsuranceContributions"
@@ -351,7 +404,12 @@
  },
  "8040": {
   "boxes": [
-   "30"
+   "30",
+   "SL042",
+   "L71",
+   "L72",
+   "L73",
+   "L75"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/TotalRelevantExpenditureOnRandDWorkersPAYEandNationalInsuranceContributions"
@@ -360,7 +418,10 @@
  },
  "8041": {
   "boxes": [
-   "30"
+   "L10",
+   "30",
+   "L166",
+   "L167A"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/TotalExpenditureOnExternallyProvidedWorkersFromAndSubcontractingToConnectedPersons"
@@ -368,126 +429,185 @@
   "text": "If the period start date in Box 30 is on or after 1 April 2024 then Box L167A must not be greater than the sum of Boxes L166 + L10 multiplied by 0.15"
  },
  "8042": {
-  "boxes": [],
+  "boxes": [
+   "P5A",
+   "P5B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/Film/UKrelevantGlobalExpenditure"
   ],
   "text": "Box P5B must not be greater than Box P5A"
  },
  "8043": {
-  "boxes": [],
+  "boxes": [
+   "P5C",
+   "P5D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/Film/ExpenditureCreditClaimed"
   ],
   "text": "Box P5D must be less than Box P5C"
  },
  "8044": {
-  "boxes": [],
+  "boxes": [
+   "P10A",
+   "P10B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/HighEndTV/UKrelevantGlobalExpenditure"
   ],
   "text": "Box P10B must not be greater than Box P10A"
  },
  "8045": {
-  "boxes": [],
+  "boxes": [
+   "P10C",
+   "P10D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/HighEndTV/ExpenditureCreditClaimed"
   ],
   "text": "Box P10D must be less than Box P10C"
  },
  "8046": {
-  "boxes": [],
+  "boxes": [
+   "P15A",
+   "P15B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/ChildrensTV/UKrelevantGlobalExpenditure"
   ],
   "text": "Box P15B must not be greater than Box P15A"
  },
  "8047": {
-  "boxes": [],
+  "boxes": [
+   "P15C",
+   "P15D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/ChildrensTV/ExpenditureCreditClaimed"
   ],
   "text": "Box P15D must be less than Box P15C"
  },
  "8048": {
-  "boxes": [],
+  "boxes": [
+   "P20A",
+   "P20B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/Animation/UKrelevantGlobalExpenditure"
   ],
   "text": "Box P20B must not be greater than Box P20A"
  },
  "8049": {
-  "boxes": [],
+  "boxes": [
+   "P20C",
+   "P20D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/Animation/ExpenditureCreditClaimed"
   ],
   "text": "Box P20D must be less than Box P20C"
  },
  "8050": {
-  "boxes": [],
+  "boxes": [
+   "P25A",
+   "P25B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/IndependentFilm/UKrelevantGlobalExpenditure"
   ],
   "text": "Box P25B must not be greater than Box P25A"
  },
  "8051": {
-  "boxes": [],
+  "boxes": [
+   "P25C",
+   "P25D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/IndependentFilm/ExpenditureCreditClaimed"
   ],
   "text": "Box P25D must be less than Box P25C"
  },
  "8052": {
-  "boxes": [],
+  "boxes": [
+   "P5B",
+   "P10B",
+   "P15B",
+   "P20B",
+   "P25B",
+   "P30B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalUKrelevantGlobalExpenditure"
   ],
   "text": "Box P30B must equal the sum of Boxes P5B, P10B, P15B, P20B and P25B"
  },
  "8053": {
-  "boxes": [],
+  "boxes": [
+   "P5E",
+   "P10E",
+   "P30E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalAdditionalCreditForVisualEffects"
   ],
   "text": "Box P30E must equal the sum of Boxes P5E and P10E"
  },
  "8054": {
-  "boxes": [],
+  "boxes": [
+   "P30E",
+   "P81"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalAdditionalCreditForVisualEffects"
   ],
   "text": "Box P81 must be completed if Box P30E is completed"
  },
  "8055": {
-  "boxes": [],
+  "boxes": [
+   "P35A",
+   "P35B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/VideoGames/UKrelevantGlobalExpenditure"
   ],
   "text": "Box P35B must not be greater than Box P35A"
  },
  "8056": {
-  "boxes": [],
+  "boxes": [
+   "P35C",
+   "P35D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/VideoGames/ExpenditureCreditClaimed"
   ],
   "text": "Box P35D must be less than Box P35C"
  },
  "8057": {
-  "boxes": [],
+  "boxes": [
+   "P35B",
+   "P45B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/TotalVideoGames/TotalUKrelevantGlobalExpenditure"
   ],
   "text": "Box P45B must equal Box P35B"
  },
  "8058": {
-  "boxes": [],
+  "boxes": [
+   "P30E",
+   "P81"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/AdditionalAVECcredit"
   ],
   "text": "Box P81 can only be completed if Box P30E is completed"
  },
  "8059": {
-  "boxes": [],
+  "boxes": [
+   "P30E",
+   "P81"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/AdditionalAVECcredit"
   ],
@@ -495,6 +615,7 @@
  },
  "8060": {
   "boxes": [
+   "P190",
    "886"
   ],
   "contexts": [
@@ -504,7 +625,8 @@
  },
  "8061": {
   "boxes": [
-   "30"
+   "30",
+   "SP092"
   ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief"
@@ -512,126 +634,186 @@
   "text": "The 'Film, high-end TV, children's TV, animation and video games tax relief' section must not be completed if Box 30 is on or after 1 April 2027"
  },
  "8062": {
-  "boxes": [],
+  "boxes": [
+   "P260A",
+   "P260B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/Film/UKcoreExpenditure"
   ],
   "text": "Box P260B must not be greater than Box P260A"
  },
  "8063": {
-  "boxes": [],
+  "boxes": [
+   "P260D",
+   "P260E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/Film/TaxCreditClaimed"
   ],
   "text": "Box P260E must be less than Box P260D"
  },
  "8064": {
-  "boxes": [],
+  "boxes": [
+   "P265A",
+   "P265B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/HighEndTV/UKcoreExpenditure"
   ],
   "text": "Box P265B must not be greater than Box P265A"
  },
  "8065": {
-  "boxes": [],
+  "boxes": [
+   "P265D",
+   "P265E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/HighEndTV/TaxCreditClaimed"
   ],
   "text": "Box P265E must be less than Box P265D"
  },
  "8066": {
-  "boxes": [],
+  "boxes": [
+   "P270A",
+   "P270B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/ChildrensTV/UKcoreExpenditure"
   ],
   "text": "Box P270B must not be greater than Box P270A"
  },
  "8067": {
-  "boxes": [],
+  "boxes": [
+   "P270D",
+   "P270E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/ChildrensTV/TaxCreditClaimed"
   ],
   "text": "Box P270E must be less than Box P270D"
  },
  "8068": {
-  "boxes": [],
+  "boxes": [
+   "P275A",
+   "P275B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/Animation/UKcoreExpenditure"
   ],
   "text": "Box P275B must not be greater than Box P275A"
  },
  "8069": {
-  "boxes": [],
+  "boxes": [
+   "P275D",
+   "P275E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/Animation/TaxCreditClaimed"
   ],
   "text": "Box P275E must be less than Box P275D"
  },
  "8070": {
-  "boxes": [],
+  "boxes": [
+   "P280A",
+   "P280B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/VideoGames/UKcoreExpenditure"
   ],
   "text": "Box P280B must not be greater than Box P280A"
  },
  "8071": {
-  "boxes": [],
+  "boxes": [
+   "P280D",
+   "P280E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/VideoGames/TaxCreditClaimed"
   ],
   "text": "Box P280E must be less than Box P280D"
  },
  "8072": {
-  "boxes": [],
+  "boxes": [
+   "P260B",
+   "P265B",
+   "P270B",
+   "P275B",
+   "P280B",
+   "P285B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/TotalAudioVisualAndVideoGames/TotalUKcoreExpenditure"
   ],
   "text": "Box P285B must equal the sum of Boxes P260B, P265B, P270B, P275B, and P280B"
  },
  "8073": {
-  "boxes": [],
+  "boxes": [
+   "P290A",
+   "P290B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/Theatre/UKcoreExpenditure"
   ],
   "text": "Box P290B must not be greater than P290A"
  },
  "8074": {
-  "boxes": [],
+  "boxes": [
+   "P290D",
+   "P290E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/Theatre/TaxCreditClaimed"
   ],
   "text": "Box P290E must be less than Box P290D"
  },
  "8075": {
-  "boxes": [],
+  "boxes": [
+   "P295A",
+   "P295B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/Orchestra/UKcoreExpenditure"
   ],
   "text": "Box P295B must not be greater than Box P295A"
  },
  "8076": {
-  "boxes": [],
+  "boxes": [
+   "P295D",
+   "P295E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/Orchestra/TaxCreditClaimed"
   ],
   "text": "Box P295E must be less than Box P295D"
  },
  "8077": {
-  "boxes": [],
+  "boxes": [
+   "P300A",
+   "P300B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/MuseumGalleryExhibition/UKcoreExpenditure"
   ],
   "text": "Box P300B must not be greater than Box P300A"
  },
  "8078": {
-  "boxes": [],
+  "boxes": [
+   "P300D",
+   "P300E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/MuseumGalleryExhibition/TaxCreditClaimed"
   ],
   "text": "Box P300E must be less than Box P300D"
  },
  "8079": {
-  "boxes": [],
+  "boxes": [
+   "P290B",
+   "P295B",
+   "P300B",
+   "P305B"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/TotalCulturalReliefs/TotalUKcoreExpenditure"
   ],
@@ -639,6 +821,7 @@
  },
  "8080": {
   "boxes": [
+   "P330",
    "885"
   ],
   "contexts": [
@@ -647,7 +830,11 @@
   "text": "Box 885 must be completed if Box P330 does not equal 0 (zero)"
  },
  "9001": {
-  "boxes": [],
+  "boxes": [
+   "SP035",
+   "SP041",
+   "SP144"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries"
   ],
@@ -655,6 +842,7 @@
  },
  "9002": {
   "boxes": [
+   "P190",
    "886"
   ],
   "contexts": [
@@ -664,6 +852,7 @@
  },
  "9003": {
   "boxes": [
+   "P310",
    "663"
   ],
   "contexts": [
@@ -672,35 +861,55 @@
   "text": "Box P310 must be completed if Box 663 is completed"
  },
  "9004": {
-  "boxes": [],
+  "boxes": [
+   "SP051",
+   "P95",
+   "P115"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries"
   ],
   "text": "The Step 2 section on supplementary page CT600P must be completed if Box P95 minus Box P115 is greater than 0 (zero)"
  },
  "9005": {
-  "boxes": [],
+  "boxes": [
+   "SP057",
+   "P120",
+   "P140"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries"
   ],
   "text": "The Step 3 section on supplementary page CT600P must be completed if Box P120 minus Box P140 is greater than 0 (zero)"
  },
  "9006": {
-  "boxes": [],
+  "boxes": [
+   "SP060",
+   "P145",
+   "P150"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries"
   ],
   "text": "The Step 4 section on supplementary page CT600P must be completed if Box P145 minus Box P150 is greater than 0 (zero)"
  },
  "9007": {
-  "boxes": [],
+  "boxes": [
+   "SP063",
+   "P155",
+   "P160"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries"
   ],
   "text": "The Step 5 section on supplementary page CT600P must be completed if Box P155 minus Box P160 is greater than 0 (zero)"
  },
  "9008": {
-  "boxes": [],
+  "boxes": [
+   "SP068",
+   "P165",
+   "P180"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries"
   ],
@@ -708,6 +917,7 @@
  },
  "9009": {
   "boxes": [
+   "P315",
    "665"
   ],
   "contexts": [
@@ -717,6 +927,7 @@
  },
  "9010": {
   "boxes": [
+   "P325",
    "540"
   ],
   "contexts": [
@@ -726,6 +937,7 @@
  },
  "9011": {
   "boxes": [
+   "P330",
    "885"
   ],
   "contexts": [
@@ -735,6 +947,7 @@
  },
  "9012": {
   "boxes": [
+   "P245",
    "541"
   ],
   "contexts": [
@@ -765,84 +978,136 @@
   "text": "Box 125 must be completed if Box 5 is completed and Boxes 6, 7 and 8 are not completed"
  },
  "9015": {
-  "boxes": [],
+  "boxes": [
+   "SP001",
+   "P5",
+   "P10",
+   "P15",
+   "P20",
+   "P25"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit"
   ],
-  "text": "If the 'Audio-Visual Expenditure Credit' section on supplementary page CT600P is present then Boxes P5,  P10, P15, P20 or P25 must be completed"
+  "text": "If the 'Audio-Visual Expenditure Credit' section on supplementary page CT600P is present then Boxes P5, P10, P15, P20 or P25 must be completed"
  },
  "9016": {
-  "boxes": [],
+  "boxes": [
+   "P5A",
+   "P10A",
+   "P15A",
+   "P20A",
+   "P25A",
+   "P30A"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalRelevantGlobalExpenditure"
   ],
   "text": "Box P30A must equal the sum of Boxes P5A, P10A, P15A, P20A and P25A"
  },
  "9017": {
-  "boxes": [],
+  "boxes": [
+   "P5C",
+   "P10C",
+   "P15C",
+   "P20C",
+   "P25C",
+   "P30C"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalQualifyingExpenditure"
   ],
   "text": "Box P30C must equal the sum of Boxes P5C, P10C, P15C, P20C and P25C"
  },
  "9018": {
-  "boxes": [],
+  "boxes": [
+   "P30C",
+   "P75"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalQualifyingExpenditure"
   ],
   "text": "Box P75 must be completed if Box P30C is completed"
  },
  "9019": {
-  "boxes": [],
+  "boxes": [
+   "P5D",
+   "P10D",
+   "P15D",
+   "P20D",
+   "P25D",
+   "P30D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalExpenditureCreditClaimed"
   ],
   "text": "Box P30D must equal the sum of Boxes P5D, P10D, P15D, P20D and P25D"
  },
  "9020": {
-  "boxes": [],
+  "boxes": [
+   "P30D",
+   "P80"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AudioVisualExpenditureCredit/TotalAudioVisual/TotalExpenditureCreditClaimed"
   ],
   "text": "Box P80 must be completed if Box P30D is completed"
  },
  "9021": {
-  "boxes": [],
+  "boxes": [
+   "P35A",
+   "P45A"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/TotalVideoGames/TotalRelevantGlobalExpenditure"
   ],
   "text": "Box P45A must equal Box P35A"
  },
  "9022": {
-  "boxes": [],
+  "boxes": [
+   "P35C",
+   "P45C"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/TotalVideoGames/TotalQualifyingExpenditure"
   ],
   "text": "Box P45C must equal Box P35C"
  },
  "9023": {
-  "boxes": [],
+  "boxes": [
+   "P45C",
+   "P85"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/TotalVideoGames/TotalQualifyingExpenditure"
   ],
   "text": "Box P85 must be completed if Box P45C has been completed"
  },
  "9024": {
-  "boxes": [],
+  "boxes": [
+   "P35D",
+   "P45D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/TotalVideoGames/TotalExpenditureCreditClaimed"
   ],
   "text": "Box P45D must equal Box P35D"
  },
  "9025": {
-  "boxes": [],
+  "boxes": [
+   "P45D",
+   "P90"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/VideoGamesExpenditureCredit/TotalVideoGames/TotalExpenditureCreditClaimed"
   ],
   "text": "Box P90 must be completed if Box P45D has been completed"
  },
  "9026": {
-  "boxes": [],
+  "boxes": [
+   "SP035",
+   "SP071"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction"
   ],
@@ -850,6 +1115,7 @@
  },
  "9027": {
   "boxes": [
+   "P55",
    "475",
    "530"
   ],
@@ -859,49 +1125,72 @@
   "text": "If Box 530 is less than Box 475 then Box P55 must equal Box 475 minus Box 530 otherwise Box P55 must equal 0 (zero)"
  },
  "9028": {
-  "boxes": [],
+  "boxes": [
+   "P50",
+   "P60"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction/AmountOfStep2BroughtForwardAndSurrenderedAVECVGEC"
   ],
   "text": "Box P60 must not be greater than Box P50"
  },
  "9029": {
-  "boxes": [],
+  "boxes": [
+   "P55",
+   "P60"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction/AmountOfStep2BroughtForwardAndSurrenderedAVECVGEC"
   ],
   "text": "Box P60 must not be greater than Box P55"
  },
  "9030": {
-  "boxes": [],
+  "boxes": [
+   "P60",
+   "P230"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction/AmountOfStep2BroughtForwardAndSurrenderedAVECVGEC"
   ],
   "text": "Box P230 must be completed if Box P60 is completed"
  },
  "9031": {
-  "boxes": [],
+  "boxes": [
+   "P50",
+   "P60",
+   "P65"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction/AmountOfStep2BroughtForwardAVECVGECcarriedForward"
   ],
   "text": "Box P65 must equal Box P50 minus Box P60"
  },
  "9032": {
-  "boxes": [],
+  "boxes": [
+   "P65",
+   "P195"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction/AmountOfStep2BroughtForwardAVECVGECcarriedForward"
   ],
   "text": "Box P65 must equal Box P195"
  },
  "9033": {
-  "boxes": [],
+  "boxes": [
+   "P55",
+   "P60",
+   "P70"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction/RemainingCorporationTaxLiabilityCarriedForwardToStep1"
   ],
   "text": "Box P70 must equal Box P55 minus Box P60"
  },
  "9034": {
-  "boxes": [],
+  "boxes": [
+   "P70",
+   "P100"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/PreStep1Restriction/RemainingCorporationTaxLiabilityCarriedForwardToStep1"
   ],
@@ -909,6 +1198,9 @@
  },
  "9035": {
   "boxes": [
+   "SP041",
+   "P70",
+   "P100",
    "475",
    "530"
   ],
@@ -918,63 +1210,92 @@
   "text": "Box P100 must be completed if Box P70 is completed or if Box 475 is greater than Box 530 and the Step 1 section on supplementary page CT600P is present"
  },
  "9036": {
-  "boxes": [],
+  "boxes": [
+   "P30C",
+   "P75"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/QualifyingExpenditureOnWhichAVECisClaimedInThisAccountingPeriod"
   ],
   "text": "Box P75 can only be completed if Box P30C is completed"
  },
  "9037": {
-  "boxes": [],
+  "boxes": [
+   "P30C",
+   "P75"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/QualifyingExpenditureOnWhichAVECisClaimedInThisAccountingPeriod"
   ],
   "text": "Box P75 must equal Box P30C"
  },
  "9038": {
-  "boxes": [],
+  "boxes": [
+   "P30D",
+   "P80"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/AVECclaim"
   ],
   "text": "Box P80 can only be completed if Box P30D is completed"
  },
  "9039": {
-  "boxes": [],
+  "boxes": [
+   "P30D",
+   "P80"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/AVECclaim"
   ],
   "text": "Box P80 must equal Box P30D"
  },
  "9040": {
-  "boxes": [],
+  "boxes": [
+   "P45C",
+   "P85"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/QualifyingExpenditureOnWhichVGECisClaimedInThisAccountingPeriod"
   ],
   "text": "Box P85 can only be completed if Box P45C is completed"
  },
  "9041": {
-  "boxes": [],
+  "boxes": [
+   "P45C",
+   "P85"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/QualifyingExpenditureOnWhichVGECisClaimedInThisAccountingPeriod"
   ],
   "text": "Box P85 must equal Box P45C"
  },
  "9042": {
-  "boxes": [],
+  "boxes": [
+   "P45D",
+   "P90"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/VGECclaim"
   ],
   "text": "Box P90 can only be completed if Box P45D is completed"
  },
  "9044": {
-  "boxes": [],
+  "boxes": [
+   "P45D",
+   "P90"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/VGECclaim"
   ],
   "text": "Box P90 must equal Box P45D"
  },
  "9045": {
-  "boxes": [],
+  "boxes": [
+   "P80",
+   "P81",
+   "P90",
+   "P95"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/TotalAVECandVGECforTheAccountingPeriod"
   ],
@@ -982,6 +1303,8 @@
  },
  "9046": {
   "boxes": [
+   "P70",
+   "P100",
    "475",
    "530"
   ],
@@ -991,14 +1314,20 @@
   "text": "If Box P70 is not completed and Box 475 is greater than or equal to Box 530, then Box P100 must equal Box 475 minus Box 530. If Box P70 is not completed and Box 475 is less than Box 530, then Box P100 must equal 0 (zero)"
  },
  "9047": {
-  "boxes": [],
+  "boxes": [
+   "P100",
+   "P110"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/RemainingCorporationTaxLiability"
   ],
   "text": "Box P110 must be completed if Box P100 is completed"
  },
  "9048": {
-  "boxes": [],
+  "boxes": [
+   "P100",
+   "P105"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/IncomeTaxDeductedFromProfits"
   ],
@@ -1006,6 +1335,7 @@
  },
  "9049": {
   "boxes": [
+   "P105",
    "515"
   ],
   "contexts": [
@@ -1014,56 +1344,83 @@
   "text": "Box P105 must not be greater than Box 515"
  },
  "9050": {
-  "boxes": [],
+  "boxes": [
+   "P100",
+   "P105"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/IncomeTaxDeductedFromProfits"
   ],
   "text": "Box P105 must not be greater than Box P100"
  },
  "9051": {
-  "boxes": [],
+  "boxes": [
+   "P100",
+   "P110"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/MaximumAmountAvailableForStep1SetOff"
   ],
   "text": "Box P110 can only be completed if Box P100 is completed"
  },
  "9052": {
-  "boxes": [],
+  "boxes": [
+   "P100",
+   "P105",
+   "P110"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/MaximumAmountAvailableForStep1SetOff"
   ],
   "text": "Box P110 must equal Box P100 minus Box P105"
  },
  "9053": {
-  "boxes": [],
+  "boxes": [
+   "P95",
+   "P110",
+   "P115"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/AmountOfAVECVGECusedToDischargeCorporationTaxAtStep1"
   ],
   "text": "Box P115 must equal the lesser of Boxes P95 and P110. If Box P110 is not completed then Box P115 must equal 0 (zero)"
  },
  "9054": {
-  "boxes": [],
+  "boxes": [
+   "P115",
+   "P235"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step1/AmountOfAVECVGECusedToDischargeCorporationTaxAtStep1"
   ],
   "text": "Box P235 must be completed if Box P115 is completed"
  },
  "9055": {
-  "boxes": [],
+  "boxes": [
+   "SP041",
+   "SP051"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2"
   ],
   "text": "The Step 2 section on supplementary page CT600P can only be completed if the Step 1 section on the same page is completed"
  },
  "9056": {
-  "boxes": [],
+  "boxes": [
+   "SP051",
+   "SP071"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2"
   ],
   "text": "The 'AVEC and VGEC carried forward' section on supplementary page CT600P must be completed if the Step 2 section on the same supplementary is completed"
  },
  "9057": {
-  "boxes": [],
+  "boxes": [
+   "P95",
+   "P115",
+   "P120"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2/Step1BalanceCarriedForwardToStep2"
   ],
@@ -1072,7 +1429,9 @@
  "9058": {
   "boxes": [
    "30",
-   "35"
+   "35",
+   "P95",
+   "P125"
   ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2/CorporationTaxChargeOnAVECandVGECforThisAP"
@@ -1080,203 +1439,303 @@
   "text": "Box P125 must not be less than Box P95 multiplied by [FULL RATE OF CT] at either the return period start date in Box 30 or the return period end date in Box 35"
  },
  "9059": {
-  "boxes": [],
+  "boxes": [
+   "P95",
+   "P125",
+   "P130"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2/TotalAVECandVGECarisingInThisAPlessCorporationTaxChargeOnTheAVECandVGECforThisAP"
   ],
   "text": "Box P130 must equal Box P95 minus Box P125"
  },
  "9060": {
-  "boxes": [],
+  "boxes": [
+   "P95",
+   "P110",
+   "P135"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2/AVECandVGECarisingInThisAPlessRemainingCorporationTaxLiabilityAtStep1"
   ],
   "text": "If Box P110 is less than P95 then Box P135 must equal Box P95 minus Box P110 otherwise Box P135 must equal 0 (zero)"
  },
  "9061": {
-  "boxes": [],
+  "boxes": [
+   "P120",
+   "P140"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2/Step2RestrictionCarriedForwardToNextAP"
   ],
   "text": "Box P140 must not be greater than Box P120"
  },
  "9062": {
-  "boxes": [],
+  "boxes": [
+   "P140",
+   "P200"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2/Step2RestrictionCarriedForwardToNextAP"
   ],
   "text": "Box P140 must equal Box P200"
  },
  "9063": {
-  "boxes": [],
+  "boxes": [
+   "P130",
+   "P135",
+   "P140"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step2/Step2RestrictionCarriedForwardToNextAP"
   ],
   "text": "If Box P130 is less than P135 then Box P140 must equal Box P135 minus Box P130 otherwise Box P140 must equal 0 (zero)"
  },
  "9064": {
-  "boxes": [],
+  "boxes": [
+   "SP051",
+   "SP057"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step3"
   ],
   "text": "The Step 3 section on supplementary page CT600P can only be completed if the Step 2 section on the same supplementary is completed"
  },
  "9065": {
-  "boxes": [],
+  "boxes": [
+   "P120",
+   "P140",
+   "P145"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step3/Step2BalanceCarriedForwardToStep3"
   ],
   "text": "Box P145 must equal Box P120 minus Box P140"
  },
  "9066": {
-  "boxes": [],
+  "boxes": [
+   "P145",
+   "P150"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step3/AmountUsedToDischargeCorporationTaxLiabilityOnAnotherAP"
   ],
   "text": "Box P150 must not be greater than Box P145"
  },
  "9067": {
-  "boxes": [],
+  "boxes": [
+   "SP057",
+   "SP060"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step4"
   ],
   "text": "The Step 4 section on supplementary page CT600P can only be completed if the Step 3 section on the same supplementary is completed"
  },
  "9068": {
-  "boxes": [],
+  "boxes": [
+   "P145",
+   "P150",
+   "P155"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step4/Step3BalanceCarriedForwardToStep4"
   ],
   "text": "Box P155 must equal Box P145 minus Box P150"
  },
  "9069": {
-  "boxes": [],
+  "boxes": [
+   "P155",
+   "P160"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step4/CreditSurrenderedToGroupMember"
   ],
   "text": "Box P160 must not be greater than Box P155"
  },
  "9070": {
-  "boxes": [],
+  "boxes": [
+   "P160",
+   "P220"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step4/CreditSurrenderedToGroupMember"
   ],
   "text": "Box P220 must be completed if Box P160 is completed"
  },
  "9071": {
-  "boxes": [],
+  "boxes": [
+   "SP085",
+   "P160"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step4/CreditSurrenderedToGroupMember"
   ],
   "text": "The 'Details of AVEC and VGEC surrendered' section on supplementary page CT600P must be completed if Box P160 is completed"
  },
  "9072": {
-  "boxes": [],
+  "boxes": [
+   "SP060",
+   "SP063"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5"
   ],
   "text": "The Step 5 section on supplementary page CT600P can only be completed if the Step 4 section on the same supplementary is completed"
  },
  "9073": {
-  "boxes": [],
+  "boxes": [
+   "P155",
+   "P160",
+   "P165"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5/Step4BalanceCarriedForwardToStep5"
   ],
   "text": "Box P165 must equal Box P155 minus Box P160"
  },
  "9074": {
-  "boxes": [],
+  "boxes": [
+   "P165",
+   "P170"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5/AmountUsedToDischargeOtherCompanyLiabilityOnThisCorporationTaxSelfAssessment"
   ],
   "text": "Box P170 must not be greater than Box P165"
  },
  "9075": {
-  "boxes": [],
+  "boxes": [
+   "P170",
+   "P240"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5/AmountUsedToDischargeOtherCompanyLiabilityOnThisCorporationTaxSelfAssessment"
   ],
   "text": "Box P240 must be completed if Box P170 is completed"
  },
  "9076": {
-  "boxes": [],
+  "boxes": [
+   "P170",
+   "P180"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5/AmountUsedToDischargeOtherCompanyLiabilityOnThisCorporationTaxSelfAssessment"
   ],
   "text": "Box P180 must be completed if Box P170 is completed"
  },
  "9077": {
-  "boxes": [],
+  "boxes": [
+   "P165",
+   "P170",
+   "P175"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5/AmountUsedToDischargeAnyOtherCompanyLiability"
   ],
   "text": "Box P175 must not be greater than Box P165 minus Box P170"
  },
  "9078": {
-  "boxes": [],
+  "boxes": [
+   "P175",
+   "P180"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5/AmountUsedToDischargeAnyOtherCompanyLiability"
   ],
   "text": "Box P180 must be completed if Box P175 is completed"
  },
  "9079": {
-  "boxes": [],
+  "boxes": [
+   "P170",
+   "P175",
+   "P180"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step5/TotalUsedToDischargeOtherCompanyLiability"
   ],
   "text": "Box P180 must equal the sum of Boxes P170 and P175"
  },
  "9080": {
-  "boxes": [],
+  "boxes": [
+   "SP063",
+   "SP068"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step6"
   ],
   "text": "The Step 6 section on supplementary page CT600P can only be completed if the Step 5 section on the same supplementary is completed"
  },
  "9081": {
-  "boxes": [],
+  "boxes": [
+   "P165",
+   "P180",
+   "P185"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step6/AmountsNotPayable"
   ],
   "text": "Box P185 must not be greater than Box P165 minus Box P180"
  },
  "9083": {
-  "boxes": [],
+  "boxes": [
+   "P165",
+   "P180",
+   "P185",
+   "P190"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/Step6/PayableAVECandVGEC"
   ],
   "text": "Box P190 must equal Box P165 minus the sum of Boxes P180 and P185"
  },
  "9085": {
-  "boxes": [],
+  "boxes": [
+   "SP035",
+   "SP051",
+   "SP071"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward"
   ],
   "text": "If the 'AVEC and VGEC carried forward' section is present on supplementary page CT600P then the 'Pre-step 1 restriction' section or the Step 2 section must be completed on the same supplementary page"
  },
  "9086": {
-  "boxes": [],
+  "boxes": [
+   "P65",
+   "P195"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward/PreStep1Restriction"
   ],
   "text": "Box P195 must equal Box P65"
  },
  "9087": {
-  "boxes": [],
+  "boxes": [
+   "P140",
+   "P200"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward/Step2Restriction"
   ],
   "text": "Box P200 must equal Box P140"
  },
  "9088": {
-  "boxes": [],
+  "boxes": [
+   "P205",
+   "P215"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward/SurrenderedToOtherGroupCompany"
   ],
   "text": "If Box P205 is completed then Box P215 must be completed"
  },
  "9089": {
-  "boxes": [],
+  "boxes": [
+   "P195",
+   "P200",
+   "P205"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward/SurrenderedToOtherGroupCompany"
   ],
@@ -1284,6 +1743,7 @@
  },
  "9090": {
   "boxes": [
+   "G35C",
    "225"
   ],
   "contexts": [
@@ -1293,6 +1753,7 @@
  },
  "9091": {
   "boxes": [
+   "G40C",
    "230"
   ],
   "contexts": [
@@ -1301,7 +1762,10 @@
   "text": "Box G40C can only be completed if Box 230 is completed"
  },
  "9092": {
-  "boxes": [],
+  "boxes": [
+   "G40B",
+   "G40C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/ProfitsBeforeDeductions/DeficitsBroughtForward/Total"
   ],
@@ -1309,6 +1773,7 @@
  },
  "9093": {
   "boxes": [
+   "G40C",
    "230"
   ],
   "contexts": [
@@ -1317,14 +1782,22 @@
   "text": "Box G40C must equal Box 230"
  },
  "9095": {
-  "boxes": [],
+  "boxes": [
+   "G30A",
+   "G45A"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/ProfitsBeforeDeductions/ProfitsBeforeOtherDeductionsAndReliefs/NorthernIreland"
   ],
   "text": "Box G45A must equal Box G30A"
  },
  "9096": {
-  "boxes": [],
+  "boxes": [
+   "G30B",
+   "G35B",
+   "G40B",
+   "G45B"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/ProfitsBeforeDeductions/ProfitsBeforeOtherDeductionsAndReliefs/RestOfUK"
   ],
@@ -1332,6 +1805,7 @@
  },
  "9097": {
   "boxes": [
+   "G45C",
    "235"
   ],
   "contexts": [
@@ -1340,7 +1814,11 @@
   "text": "Box G45C can only be completed if Box 235 is completed"
  },
  "9098": {
-  "boxes": [],
+  "boxes": [
+   "G45A",
+   "G45B",
+   "G45C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/ProfitsBeforeDeductions/ProfitsBeforeOtherDeductionsAndReliefs/Total"
   ],
@@ -1398,7 +1876,10 @@
   "text": "The return period To date in Box 35 must be on or after the return period From date in Box 30"
  },
  "9106": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "35"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyInformation/PeriodCovered/To"
   ],
@@ -1445,56 +1926,76 @@
   "text": "Boxes 70 and 75 cannot both be completed"
  },
  "9112": {
-  "boxes": [],
+  "boxes": [
+   "90A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Accounts"
   ],
   "text": "You can only provide a set of PDF accounts if you also complete the 'No accounts reason' with the value of 'PDF accounts attached with explanation'"
  },
  "9113": {
-  "boxes": [],
+  "boxes": [
+   "90A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Accounts"
   ],
   "text": "You must provide a set of iXBRL accounts if the 'No accounts reason' is absent"
  },
  "9114": {
-  "boxes": [],
+  "boxes": [
+   "80A",
+   "85A",
+   "90A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Accounts"
   ],
   "text": "If 'No accounts reason' is absent or has been completed with 'PDF accounts attached with explanation' you must complete either 'This period accounts' or 'Different period accounts'"
  },
  "9115": {
-  "boxes": [],
+  "boxes": [
+   "90A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
   ],
   "text": "Amendment - accounts already submitted' cannot be used if the return type is New"
  },
  "9116": {
-  "boxes": [],
+  "boxes": [
+   "80A",
+   "85A",
+   "90A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Accounts"
   ],
   "text": "If 'No accounts reason' is present and has not been completed with 'PDF accounts attached with Explanation' you must not complete either 'This period accounts' or 'Different period accounts'"
  },
  "9117": {
-  "boxes": [],
+  "boxes": [
+   "90B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
   ],
   "text": "Computations in PDF format are attached so a reason for no Computations must not be completed"
  },
  "9118": {
-  "boxes": [],
+  "boxes": [
+   "90B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
   ],
   "text": "Computations in iXBRL format are attached so a reason for no Computations must not be provided"
  },
  "9119": {
-  "boxes": [],
+  "boxes": [
+   "90B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
   ],
@@ -1645,6 +2146,7 @@
  },
  "9135": {
   "boxes": [
+   "G90",
    "125",
    "280"
   ],
@@ -1693,6 +2195,7 @@
  },
  "9140": {
   "boxes": [
+   "F45",
    "450"
   ],
   "contexts": [
@@ -1721,7 +2224,8 @@
  },
  "9143": {
   "boxes": [
-   "4"
+   "4",
+   "340"
   ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
@@ -1739,7 +2243,10 @@
   "text": "Box 330 must be completed if Box 315 is greater than 0 (zero)"
  },
  "9145": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "340"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
   ],
@@ -1758,6 +2265,8 @@
  },
  "9147": {
   "boxes": [
+   "4",
+   "340",
    "586"
   ],
   "contexts": [
@@ -1808,7 +2317,8 @@
  },
  "9152": {
   "boxes": [
-   "4"
+   "4",
+   "390"
   ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
@@ -1816,7 +2326,10 @@
   "text": "If the type of company in Box 4 is 3 (Company in liquidation) or 9 (Real Estate Investment Trust C — residual company) or 10 (Real Estate Investment Trust C – tax-exempt company) or 11 (Non-UK resident company) then an applicable tax rate from one of [FULL RATE OF CT] or [CT RATE FOR NI TRADING PROFITS] must be used for the second financial year"
  },
  "9153": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "390"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
   ],
@@ -1834,6 +2347,7 @@
  },
  "9155": {
   "boxes": [
+   "F70",
    "200"
   ],
   "contexts": [
@@ -1843,12 +2357,14 @@
  },
  "9156": {
   "boxes": [
+   "4",
+   "390",
    "586"
   ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
   ],
-  "text": "If the type of company is 0 (UK trading or Professional Services or CASC), 3 (Company in liquidation), 4 (Asset holding company),  6 (Members' club or voluntary association), 7 (Property management company), 8 (Charity or owed by a charity) or 9 (Real Estate Investment Trust C - residual company) and the [CT RATE FOR NI TRADING PROFITS] of tax is different to all other CT rates and has been used for the second financial year, then Box 586 must be completed"
+  "text": "If the type of company is 0 (UK trading or Professional Services or CASC), 3 (Company in liquidation), 4 (Asset holding company), 6 (Members' club or voluntary association), 7 (Property management company), 8 (Charity or owed by a charity) or 9 (Real Estate Investment Trust C - residual company) and the [CT RATE FOR NI TRADING PROFITS] of tax is different to all other CT rates and has been used for the second financial year, then Box 586 must be completed"
  },
  "9157": {
   "boxes": [
@@ -1983,7 +2499,8 @@
  },
  "9168": {
   "boxes": [
-   "5"
+   "5",
+   "C46"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/NItradingLosses"
@@ -2084,7 +2601,10 @@
   "text": "Box 275 must not be greater than Box 235 minus (the sum of Boxes 240, 245, 250, 255, 260, 263 and 265)"
  },
  "9177": {
-  "boxes": [],
+  "boxes": [
+   "C45",
+   "C46"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/NItradingLosses"
   ],
@@ -2140,7 +2660,8 @@
  },
  "9181": {
   "boxes": [
-   "5"
+   "5",
+   "C161"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/NItradingLosses"
@@ -2148,7 +2669,10 @@
   "text": "Box C161 can only be completed if Box 5 is completed"
  },
  "9182": {
-  "boxes": [],
+  "boxes": [
+   "C160",
+   "C161"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/NItradingLosses"
   ],
@@ -2164,7 +2688,12 @@
   "text": "Supplementary form CT600G is present so Box 125 must be completed"
  },
  "9184": {
-  "boxes": [],
+  "boxes": [
+   "G5",
+   "G5C",
+   "G20",
+   "G20C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading"
   ],
@@ -2197,6 +2726,7 @@
  },
  "9187": {
   "boxes": [
+   "G5C",
    "155"
   ],
   "contexts": [
@@ -2216,7 +2746,11 @@
   "text": "Financial year two information must be provided if Box 315 is greater than 0 (zero) and the return period To date in Box 35 falls in the financial year following that of the return period From date in Box 30"
  },
  "9189": {
-  "boxes": [],
+  "boxes": [
+   "G5A",
+   "G5B",
+   "G5C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/Profits/Total"
   ],
@@ -2233,7 +2767,11 @@
   "text": "Box 320 must not be greater than Box 315"
  },
  "9191": {
-  "boxes": [],
+  "boxes": [
+   "G5A",
+   "G5B",
+   "G5C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/Profits/Total"
   ],
@@ -2241,6 +2779,7 @@
  },
  "9192": {
   "boxes": [
+   "G5C",
    "155"
   ],
   "contexts": [
@@ -2250,6 +2789,7 @@
  },
  "9194": {
   "boxes": [
+   "G10C",
    "160"
   ],
   "contexts": [
@@ -2268,7 +2808,11 @@
   "text": "Box 330 must equal the equivalent financial year of the return period From date in Box 30"
  },
  "9196": {
-  "boxes": [],
+  "boxes": [
+   "G10A",
+   "G10B",
+   "G10C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/LossesBroughtForward/Total"
   ],
@@ -2293,6 +2837,7 @@
    "30",
    "35",
    "315",
+   "330",
    "335",
    "350",
    "365"
@@ -2303,35 +2848,50 @@
   "text": "Where the return period From date in Box 30 and the return period To date in Box 35 are in different financial years then the sum of Boxes 335, 350 and 365 must equal Box 315 apportioned to the first financial year"
  },
  "9199": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "340"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
   ],
-  "text": "If the type of company is 5 (Insurance) than an applicable tax rate from one of  [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LOW CT RATE], [FULL RF RATE OF CT] or [RF SMALL CO RATE OF CT] must be used"
+  "text": "If the type of company is 5 (Insurance) than an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LOW CT RATE], [FULL RF RATE OF CT] or [RF SMALL CO RATE OF CT] must be used"
  },
  "9200": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "340"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
   ],
   "text": "If the type of company is 0 then an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LOW CT RATE], [FULL RF RATE OF CT], [RF SMALL CO RATE OF CT] or [CT RATE FOR NI TRADING PROFITS] must be used"
  },
  "9201": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "340"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
   ],
   "text": "If the type of company is 4 (Qualifying asset holding company) then an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT] or [CT RATE FOR NI TRADING PROFITS] must be used"
  },
  "9202": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "340"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
   ],
   "text": "If the company type is 1 (Unit trust or open-ended investment company) than the [EQUIV. LOW CT RATE] of tax must be used"
  },
  "9203": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "340"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
   ],
@@ -2349,14 +2909,21 @@
   "text": "The amount of Tax must equal the Amount of profit multiplied by the Rate of tax e.g. Box 345 must equal Box 335 multiplied by Box 340"
  },
  "9205": {
-  "boxes": [],
+  "boxes": [
+   "G10A",
+   "G10B",
+   "G10C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/LossesBroughtForward/Total"
   ],
   "text": "Box G10C must equal the sum of Boxes G10A and G10B"
  },
  "9206": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo"
   ],
@@ -2373,35 +2940,50 @@
   "text": "Box 380 must equal Box 330 plus one."
  },
  "9208": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "390"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
   ],
-  "text": "If the type of company is 5 (Insurance) than an applicable tax rate from one of  [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LOW CT RATE], [FULL RF RATE OF CT] or [RF SMALL CO RATE OF CT] must be used for the second financial year"
+  "text": "If the type of company is 5 (Insurance) than an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LOW CT RATE], [FULL RF RATE OF CT] or [RF SMALL CO RATE OF CT] must be used for the second financial year"
  },
  "9209": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "390"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
   ],
   "text": "If the type of company is 0 then an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LOW CT RATE], [FULL RF RATE OF CT], [RF SMALL CO RATE OF CT] or [CT RATE FOR NI TRADING PROFITS] must be used for the second financial year"
  },
  "9210": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "390"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
   ],
   "text": "If the type of company is 4 (Qualifying asset holding company) then an applicable tax rate from one of [FULL RATE OF CT] or [SMALL CO RATE OF CT] or [CT RATE FOR NI TRADING PROFITS] must be used for the second financial year"
  },
  "9211": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "390"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
   ],
   "text": "If the company type is 1 (Unit trust or open-ended investment company) than the [EQUIV. LOW CT RATE] of tax must be used for the second financial year"
  },
  "9212": {
-  "boxes": [],
+  "boxes": [
+   "4",
+   "390"
+  ],
   "contexts": [
    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
   ],
@@ -2435,6 +3017,7 @@
  },
  "9215": {
   "boxes": [
+   "G10C",
    "160"
   ],
   "contexts": [
@@ -2453,7 +3036,10 @@
   "text": "Box 435 must be less than Box 430"
  },
  "9217": {
-  "boxes": [],
+  "boxes": [
+   "G5C",
+   "G10C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/LossesBroughtForward/Total"
   ],
@@ -2469,7 +3055,10 @@
   "text": "Supplementary form CT600N must be present if Box 144 is completed"
  },
  "9219": {
-  "boxes": [],
+  "boxes": [
+   "G15B",
+   "G15C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/LossesBroughtForwardUsed/Total"
   ],
@@ -2477,6 +3066,7 @@
  },
  "9220": {
   "boxes": [
+   "K15",
    "30",
    "35"
   ],
@@ -2487,6 +3077,7 @@
  },
  "9221": {
   "boxes": [
+   "K15",
    "30"
   ],
   "contexts": [
@@ -2495,84 +3086,118 @@
   "text": "Box K15.1A must equal the equivalent financial year of the return period From date in Box 30"
  },
  "9222": {
-  "boxes": [],
+  "boxes": [
+   "K10",
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearOne/AmountOfInterest"
   ],
   "text": "If Box K15.2 is not completed then Box K15.1B must equal Box K10"
  },
  "9223": {
-  "boxes": [],
+  "boxes": [
+   "K10",
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearOne/AmountOfInterest"
   ],
   "text": "If Box K15.2 is completed then Box K15.1B must be less than or equal to Box K10."
  },
  "9224": {
-  "boxes": [],
+  "boxes": [
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearOne/TaxRate"
   ],
   "text": "Box K15.1C must equal the Restitution interest tax rate"
  },
  "9225": {
-  "boxes": [],
+  "boxes": [
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearOne/Tax"
   ],
   "text": "Box K15.1D must equal Box K15.1B multiplied by (Box K15.1C divided by 100) rounded to two decimal places (round up if third decimal is greater than or equal to 5, otherwise round down)."
  },
  "9226": {
-  "boxes": [],
+  "boxes": [
+   "K15",
+   "30",
+   "35"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearTwo"
   ],
   "text": "Box K15.2 must not be completed if the return period date 'From' and 'To' both fall within the same financial year."
  },
  "9227": {
-  "boxes": [],
+  "boxes": [
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearTwo/Year"
   ],
   "text": "Box K15.2A must equal Box K15.1A plus one"
  },
  "9228": {
-  "boxes": [],
+  "boxes": [
+   "K10",
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearTwo/AmountOfInterest"
   ],
   "text": "Box K15.2B must equal Box K10 minus Box K15.1B."
  },
  "9229": {
-  "boxes": [],
+  "boxes": [
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearTwo/TaxRate"
   ],
   "text": "Box K15.2C must equal the Restitution interest tax rate"
  },
  "9230": {
-  "boxes": [],
+  "boxes": [
+   "K15"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearTwo/Tax"
   ],
   "text": "Box K15.2D must equal Box K15.2B multiplied by Box K15.2C divided by 100) rounded to two decimal places (round up if third decimal is greater than or equal to 5, otherwise round down)."
  },
  "9231": {
-  "boxes": [],
+  "boxes": [
+   "K15",
+   "K20"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TotalRestitutionTax"
   ],
   "text": "Box K20 must equal Box K15.1D plus Box K15.2D"
  },
  "9232": {
-  "boxes": [],
+  "boxes": [
+   "K20",
+   "K25"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxAlreadyWithheld"
   ],
   "text": "Box K25 must not be greater than Box K20."
  },
  "9233": {
-  "boxes": [],
+  "boxes": [
+   "K5",
+   "K20",
+   "K25",
+   "K30"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/SAafterRestitutionTax"
   ],
@@ -2590,7 +3215,11 @@
   "text": "Box 440 must equal Box 430 minus Box 435"
  },
  "9235": {
-  "boxes": [],
+  "boxes": [
+   "K20",
+   "K25",
+   "K35"
+  ],
   "contexts": [
    "CompanyTaxReturn/RestitutionTax/TaxCalculation/RestitutionTaxNowPayable"
   ],
@@ -2628,6 +3257,7 @@
  },
  "9239": {
   "boxes": [
+   "K35",
    "527"
   ],
   "contexts": [
@@ -2669,6 +3299,7 @@
  },
  "9243": {
   "boxes": [
+   "G20C",
    "165"
   ],
   "contexts": [
@@ -2743,6 +3374,8 @@
  },
  "9250": {
   "boxes": [
+   "A70",
+   "95",
    "485"
   ],
   "contexts": [
@@ -2771,7 +3404,11 @@
   "text": "If return type is New then Box 480 can only be completed if Box 95 is completed"
  },
  "9253": {
-  "boxes": [],
+  "boxes": [
+   "G20A",
+   "G20B",
+   "G20C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/NetProfits/Total"
   ],
@@ -2788,7 +3425,11 @@
   "text": "If return type is New then Box 505 can only be completed if Box 135 is completed"
  },
  "9255": {
-  "boxes": [],
+  "boxes": [
+   "G5C",
+   "G10C",
+   "G20C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Trading/NetProfits/Total"
   ],
@@ -2796,6 +3437,7 @@
  },
  "9256": {
   "boxes": [
+   "G20C",
    "165"
   ],
   "contexts": [
@@ -2824,7 +3466,10 @@
   "text": "Box 580 can only be completed if the date in box 30 is on or before 31 March 2020"
  },
  "9259": {
-  "boxes": [],
+  "boxes": [
+   "G25B",
+   "G25C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TotalProfits/NonTradeProfitsAndGains/Total"
   ],
@@ -2852,7 +3497,11 @@
   "text": "Box 570 must equal Box 545 minus Box 525. If the result is negative please enter 0 (zero)."
  },
  "9262": {
-  "boxes": [],
+  "boxes": [
+   "G30A",
+   "G30B",
+   "G30C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TotalProfits/TotalProfitsAndGains/Total"
   ],
@@ -2882,14 +3531,21 @@
   "text": "Box 575 must not be greater than Box 560"
  },
  "9265": {
-  "boxes": [],
+  "boxes": [
+   "G30A",
+   "G30B",
+   "G30C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TotalProfits/TotalProfitsAndGains/Total"
   ],
   "text": "Box G30C must equal the sum of Boxes G30A and G30B"
  },
  "9266": {
-  "boxes": [],
+  "boxes": [
+   "G30C",
+   "G45C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TotalProfits/TotalProfitsAndGains/Total"
   ],
@@ -2942,6 +3598,7 @@
  },
  "9271": {
   "boxes": [
+   "I80",
    "585"
   ],
   "contexts": [
@@ -2971,6 +3628,7 @@
  },
  "9274": {
   "boxes": [
+   "I85",
    "590"
   ],
   "contexts": [
@@ -3028,7 +3686,12 @@
   "text": "Boxes 713 and 714 can only be completed if the return period end date in Box 35 is on or after 23 November 2016"
  },
  "9280": {
-  "boxes": [],
+  "boxes": [
+   "G30C",
+   "G35C",
+   "G40C",
+   "G45C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/ProfitsBeforeDeductions/ProfitsBeforeOtherDeductionsAndReliefs/Total"
   ],
@@ -3129,6 +3792,7 @@
  },
  "9292": {
   "boxes": [
+   "G35C",
    "225"
   ],
   "contexts": [
@@ -3137,7 +3801,10 @@
   "text": "Box G35C can only be completed if Box 225 is completed"
  },
  "9293": {
-  "boxes": [],
+  "boxes": [
+   "G35B",
+   "G35C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/ProfitsBeforeDeductions/LossesBroughtForward/Total"
   ],
@@ -3145,6 +3812,7 @@
  },
  "9294": {
   "boxes": [
+   "G45C",
    "235"
   ],
   "contexts": [
@@ -3153,7 +3821,10 @@
   "text": "Box G45C must equal Box 235"
  },
  "9295": {
-  "boxes": [],
+  "boxes": [
+   "G45C",
+   "G105C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/ProfitsBeforeDeductions/ProfitsBeforeOtherDeductionsAndReliefs/Total"
   ],
@@ -3170,14 +3841,29 @@
   "text": "Box 870 must equal Box 520"
  },
  "9297": {
-  "boxes": [],
+  "boxes": [
+   "G50C",
+   "G55C",
+   "G60C",
+   "G65C",
+   "G70C",
+   "G73C",
+   "G75C",
+   "G80C",
+   "G92C",
+   "G95C",
+   "G100C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs"
   ],
   "text": "Box G100C must be completed if the sum of Boxes G50C, G55C, G60C, G65C, G70C, G73C, G75C, G80C, G92C, and G95C is greater than zero"
  },
  "9298": {
-  "boxes": [],
+  "boxes": [
+   "G105C",
+   "G120C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs"
   ],
@@ -3185,6 +3871,7 @@
  },
  "9299": {
   "boxes": [
+   "G50C",
    "240"
   ],
   "contexts": [
@@ -3286,7 +3973,11 @@
   "text": "Supplementary form CT600F is present so Box 120 must be completed"
  },
  "9311": {
-  "boxes": [],
+  "boxes": [
+   "G50A",
+   "G50B",
+   "G50C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/LossesUnquotedShares/Total"
   ],
@@ -3321,7 +4012,8 @@
  },
  "9315": {
   "boxes": [
-   "90"
+   "90",
+   "90A"
   ],
   "contexts": [
    "CompanyTaxReturn/AttachedFiles/XBRLsubmission"
@@ -3330,7 +4022,8 @@
  },
  "9316": {
   "boxes": [
-   "90"
+   "90",
+   "90B"
   ],
   "contexts": [
    "CompanyTaxReturn/AttachedFiles/XBRLsubmission"
@@ -3338,7 +4031,11 @@
   "text": "If Box 90 'No computations reason' is absent then computations must be attached"
  },
  "9317": {
-  "boxes": [],
+  "boxes": [
+   "G50A",
+   "G50B",
+   "G50C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/LossesUnquotedShares/Total"
   ],
@@ -3456,21 +4153,30 @@
   "text": "Box 235 must be completed if (the sum of Boxes 195, 200 and 205) is greater than 0 (zero)"
  },
  "9328": {
-  "boxes": [],
+  "boxes": [
+   "I90"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory"
   ],
   "text": "[ASSETINFORMATION] must be completed if Box I90 is completed."
  },
  "9329": {
-  "boxes": [],
+  "boxes": [
+   "I100"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory"
   ],
   "text": "[ASSETINFORMATION] must be completed if Box I100 is completed."
  },
  "9330": {
-  "boxes": [],
+  "boxes": [
+   "I90",
+   "I95",
+   "I100",
+   "I105"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/ElectionToTransfer"
   ],
@@ -3743,7 +4449,9 @@
   "text": "If Box 510 is completed then Box 525 must equal (the sum of Boxes 440, 480, 500 and 505) minus (the sum of Boxes 515 and Box 470 ). If the result is negative please enter 0 (zero)."
  },
  "9349": {
-  "boxes": [],
+  "boxes": [
+   "90A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
   ],
@@ -3855,6 +4563,8 @@
  },
  "9361": {
   "boxes": [
+   "550",
+   "555",
    "560"
   ],
   "contexts": [
@@ -3936,6 +4646,7 @@
  },
  "9369": {
   "boxes": [
+   "K35",
    "141",
    "527"
   ],
@@ -4007,6 +4718,7 @@
    "250",
    "255",
    "260",
+   "263",
    "265",
    "275",
    "285",
@@ -4022,6 +4734,7 @@
  },
  "9375": {
   "boxes": [
+   "C130",
    "312"
   ],
   "contexts": [
@@ -4031,6 +4744,8 @@
  },
  "9376": {
   "boxes": [
+   "AUTHORISATION2",
+   "SC172",
    "312"
   ],
   "contexts": [
@@ -4123,6 +4838,7 @@
  },
  "9386": {
   "boxes": [
+   "L210",
    "530"
   ],
   "contexts": [
@@ -4182,6 +4898,7 @@
  },
  "9394": {
   "boxes": [
+   "L180",
    "875"
   ],
   "contexts": [
@@ -4201,6 +4918,7 @@
  },
  "9396": {
   "boxes": [
+   "L125",
    "880"
   ],
   "contexts": [
@@ -4221,6 +4939,7 @@
  },
  "9398": {
   "boxes": [
+   "4",
    "329"
   ],
   "contexts": [
@@ -4230,6 +4949,7 @@
  },
  "9399": {
   "boxes": [
+   "4",
    "329"
   ],
   "contexts": [
@@ -4245,7 +4965,10 @@
   "text": "The maximum number of loans has been exceeded in Part 1"
  },
  "9401": {
-  "boxes": [],
+  "boxes": [
+   "A10B",
+   "A15"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
   ],
@@ -4253,6 +4976,7 @@
  },
  "9402": {
   "boxes": [
+   "G50C",
    "240"
   ],
   "contexts": [
@@ -4261,21 +4985,29 @@
   "text": "Box G50C must equal Box 240"
  },
  "9403": {
-  "boxes": [],
+  "boxes": [
+   "A25"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan"
   ],
   "text": "The maximum number of loans has been exceeded in Part 2"
  },
  "9404": {
-  "boxes": [],
+  "boxes": [
+   "A25",
+   "A25B",
+   "A25C"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan"
   ],
   "text": "At least one of 'Amount repaid/return repayments made' in Box A25B or 'Amount released or written off' in Box A25C must be greater than 0 (zero)."
  },
  "9405": {
-  "boxes": [],
+  "boxes": [
+   "A25"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan"
   ],
@@ -4283,6 +5015,7 @@
  },
  "9406": {
   "boxes": [
+   "A25D",
    "35"
   ],
   "contexts": [
@@ -4291,21 +5024,31 @@
   "text": "The 'Date of repayment, release or write-off' in Box A25D must be less than nine months and one day after the period To date in Box 35."
  },
  "9407": {
-  "boxes": [],
+  "boxes": [
+   "A25B",
+   "A30"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountRepaid"
   ],
   "text": "Box A30 must equal the sum of all 'Amounts repaid/return repayments made' in Boxes A25B"
  },
  "9408": {
-  "boxes": [],
+  "boxes": [
+   "A25C",
+   "A35"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountReleasedOrWritten"
   ],
   "text": "Box A35 must equal the sum of all 'Amounts released or written off' made in Boxes A25C"
  },
  "9409": {
-  "boxes": [],
+  "boxes": [
+   "A30",
+   "A35",
+   "A40"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
   ],
@@ -4313,6 +5056,7 @@
  },
  "9410": {
   "boxes": [
+   "G55C",
    "245"
   ],
   "contexts": [
@@ -4321,7 +5065,10 @@
   "text": "Box G55C can only be completed if Box 245 is completed"
  },
  "9411": {
-  "boxes": [],
+  "boxes": [
+   "A20",
+   "A45"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue"
   ],
@@ -4349,7 +5096,8 @@
  },
  "9414": {
   "boxes": [
-   "30"
+   "30",
+   "G155"
   ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/CapitalAllowancesFirstYearCredit"
@@ -4358,6 +5106,7 @@
  },
  "9415": {
   "boxes": [
+   "4",
    "329"
   ],
   "contexts": [
@@ -4367,6 +5116,7 @@
  },
  "9416": {
   "boxes": [
+   "4",
    "329"
   ],
   "contexts": [
@@ -4386,14 +5136,20 @@
   "text": "Box 435 can only be completed if Box 329 is completed or the return period end date in Box 35 is on or before 31/03/2023"
  },
  "9418": {
-  "boxes": [],
+  "boxes": [
+   "A50"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow"
   ],
   "text": "The maximum number of loans has been exceeded in Part 3"
  },
  "9419": {
-  "boxes": [],
+  "boxes": [
+   "A50",
+   "A50B",
+   "A50C"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/Loan"
   ],
@@ -4410,21 +5166,31 @@
   "text": "Box 501 must be completed if Box 986 is completed"
  },
  "9421": {
-  "boxes": [],
+  "boxes": [
+   "A50B",
+   "A55"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/TotalAmountRepaid"
   ],
   "text": "Box A55 must equal the sum of all 'Amounts repaid/return repayments made' in Boxes A50B"
  },
  "9422": {
-  "boxes": [],
+  "boxes": [
+   "A50C",
+   "A60"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/TotalAmountReleasedOrWritten"
   ],
   "text": "Box A60 must equal the sum of all 'Amounts released or written off' made in Boxes A50C"
  },
  "9423": {
-  "boxes": [],
+  "boxes": [
+   "A55",
+   "A60",
+   "A65"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/TotalLoans"
   ],
@@ -4441,7 +5207,10 @@
   "text": "Box 500 must be completed if Box 497 is greater than 0 (zero)"
  },
  "9425": {
-  "boxes": [],
+  "boxes": [
+   "A20",
+   "A70"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/ReliefDue"
   ],
@@ -4449,6 +5218,7 @@
  },
  "9426": {
   "boxes": [
+   "A70",
    "485"
   ],
   "contexts": [
@@ -4457,7 +5227,12 @@
   "text": "If Box A70 is completed then Box 485 must be completed"
  },
  "9427": {
-  "boxes": [],
+  "boxes": [
+   "A20",
+   "A45",
+   "A70",
+   "A80"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/TaxPayable"
   ],
@@ -4465,6 +5240,7 @@
  },
  "9428": {
   "boxes": [
+   "A80",
    "480"
   ],
   "contexts": [
@@ -4474,6 +5250,7 @@
  },
  "9429": {
   "boxes": [
+   "A25D",
    "35"
   ],
   "contexts": [
@@ -4483,7 +5260,8 @@
  },
  "9430": {
   "boxes": [
-   "35"
+   "35",
+   "A50D"
   ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/Loan/Date"
@@ -4491,7 +5269,9 @@
   "text": "The 'Date of repayment, release or write-off' in Box A50D must be at least nine months after the period To date in Box 35."
  },
  "9431": {
-  "boxes": [],
+  "boxes": [
+   "A50D"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/Loan/Date"
   ],
@@ -4509,6 +5289,7 @@
  },
  "9433": {
   "boxes": [
+   "N285",
    "497"
   ],
   "contexts": [
@@ -4573,6 +5354,7 @@
  "9439": {
   "boxes": [
    "30",
+   "L166",
    "659"
   ],
   "contexts": [
@@ -4592,14 +5374,22 @@
   "text": "Box 660 must not be completed if Box 659 is not completed and the return period start date in Box 30 is on or after 01/04/2023"
  },
  "9441": {
-  "boxes": [],
+  "boxes": [
+   "G55A",
+   "G55B",
+   "G55C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ManagementExpenses/Total"
   ],
   "text": "Box G55C can only be completed if Box G55A or Box G55B are completed"
  },
  "9442": {
-  "boxes": [],
+  "boxes": [
+   "G55A",
+   "G55B",
+   "G55C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ManagementExpenses/Total"
   ],
@@ -4607,6 +5397,7 @@
  },
  "9443": {
   "boxes": [
+   "G55C",
    "245"
   ],
   "contexts": [
@@ -4616,6 +5407,7 @@
  },
  "9444": {
   "boxes": [
+   "G60C",
    "250"
   ],
   "contexts": [
@@ -4624,14 +5416,22 @@
   "text": "Box G60C can only be completed if Box 250 is completed"
  },
  "9445": {
-  "boxes": [],
+  "boxes": [
+   "G60A",
+   "G60B",
+   "G60C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/UKpropertyBusinessLosses/Total"
   ],
   "text": "Box G60C can only be completed if Box G60A or Box G60B are completed"
  },
  "9446": {
-  "boxes": [],
+  "boxes": [
+   "G60A",
+   "G60B",
+   "G60C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/UKpropertyBusinessLosses/Total"
   ],
@@ -4639,6 +5439,7 @@
  },
  "9447": {
   "boxes": [
+   "G60C",
    "250"
   ],
   "contexts": [
@@ -4648,6 +5449,7 @@
  },
  "9448": {
   "boxes": [
+   "G65C",
    "255"
   ],
   "contexts": [
@@ -4656,84 +5458,129 @@
   "text": "Box G65C can only be completed if Box 255 is completed"
  },
  "9449": {
-  "boxes": [],
+  "boxes": [
+   "G65A",
+   "G65B",
+   "G65C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/CapitalAllowancesManagement/Total"
   ],
   "text": "Box G65C can only be completed if Box G65A or Box G65B are completed"
  },
  "9450": {
-  "boxes": [],
+  "boxes": [
+   "B5F",
+   "B10"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies"
   ],
   "text": "Box B10 must be completed if the sum of 'Tax on chargeable profits' in Boxes B5F is greater than 0 (zero)"
  },
  "9451": {
-  "boxes": [],
+  "boxes": [
+   "B5G",
+   "B15"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies"
   ],
   "text": "Box B15 must be completed if 'Creditable tax' in Box B5G is completed"
  },
  "9452": {
-  "boxes": [],
+  "boxes": [
+   "B5H",
+   "B20"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies"
   ],
   "text": "Box B20 must be completed if 'Reliefs in terms of tax' in Box B5H is completed"
  },
  "9453": {
-  "boxes": [],
+  "boxes": [
+   "B5I",
+   "B25"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies"
   ],
   "text": "Box B25 must be completed if 'ACT as restricted' in Box B5I is completed"
  },
  "9454": {
-  "boxes": [],
+  "boxes": [
+   "B5F",
+   "B5G",
+   "B5H",
+   "B5I",
+   "B5J",
+   "SB010b",
+   "B30"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies"
   ],
   "text": "Box B30 must be completed if any of 'Tax on chargeable profits' in Box B5F, 'Creditable tax' in Box B5G, 'Reliefs in terms of tax' in Box B5H, 'ACT as restricted' in Box B5I or 'CFC charge due' in Box B5J are completed"
  },
  "9455": {
-  "boxes": [],
+  "boxes": [
+   "B5F",
+   "B5G",
+   "B5H",
+   "B5I",
+   "B5J"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/CompanyInformation/CFCTaxCalculation/CFCchargeDue"
   ],
   "text": "CFC charge due' in Box B5J must equal 'Tax on chargeable profits' in Box B5F minus (the sum of 'Creditable tax' in Box B5G, 'Reliefs in terms of tax' in Box B5H and 'ACT as restricted' in Box B5I)"
  },
  "9456": {
-  "boxes": [],
+  "boxes": [
+   "B5F",
+   "B10"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/TotalTaxChargeable"
   ],
   "text": "Box B10 must equal the sum of 'Tax on chargeable profits' in Boxes B5F"
  },
  "9457": {
-  "boxes": [],
+  "boxes": [
+   "B5G",
+   "B15"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/TotalCreditableTax"
   ],
   "text": "Box B15 must equal the sum of 'Creditable tax' in Boxes B5G"
  },
  "9458": {
-  "boxes": [],
+  "boxes": [
+   "B5H",
+   "B20"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/TotalReliefInTaxTerms"
   ],
   "text": "Box B20 must equal the sum of 'Reliefs in terms of tax' in Boxes B5H"
  },
  "9459": {
-  "boxes": [],
+  "boxes": [
+   "B5I",
+   "B25"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/TotalACTrestricted"
   ],
   "text": "Box B25 must equal the sum of 'ACT as restricted' in Boxes B5I"
  },
  "9460": {
-  "boxes": [],
+  "boxes": [
+   "B5",
+   "B35"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies"
   ],
@@ -4750,6 +5597,7 @@
  },
  "9462": {
   "boxes": [
+   "K5",
    "525"
   ],
   "contexts": [
@@ -4758,7 +5606,10 @@
   "text": "Box K5 must equal Box 525."
  },
  "9463": {
-  "boxes": [],
+  "boxes": [
+   "B5J",
+   "B30"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/TotalCFCtaxChargeble"
   ],
@@ -4766,7 +5617,9 @@
  },
  "9464": {
   "boxes": [
-   "30"
+   "30",
+   "F30A",
+   "F30B"
   ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/NotRegistered"
@@ -4775,6 +5628,7 @@
  },
  "9465": {
   "boxes": [
+   "B30",
    "490"
   ],
   "contexts": [
@@ -4783,210 +5637,339 @@
   "text": "If Box B30 is completed then Box 490 must be completed and equal to Box B30"
  },
  "9466": {
-  "boxes": [],
+  "boxes": [
+   "A15",
+   "A20",
+   "30",
+   "35"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable"
   ],
   "text": "If the loans to participator rate does not change in the accounting period of the return then Box A20 must equal Box A15 multiplied by the loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9467": {
-  "boxes": [],
+  "boxes": [
+   "A15",
+   "A20",
+   "30",
+   "35"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable"
   ],
   "text": "If the loans to participator rate changes in the accounting period of the return then Box A20 must be equal to or greater than Box A15 multiplied by the lowest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9468": {
-  "boxes": [],
+  "boxes": [
+   "A15",
+   "A20",
+   "30",
+   "35"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable"
   ],
   "text": "If the loans to participator rate changes in the accounting period of the return then Box A20 must be equal to or less than Box A15 multiplied by the highest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9469": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35",
+   "A40",
+   "A45"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue"
   ],
   "text": "If the loans to participator rate does not change in the accounting period of the return then Box A45 must equal Box A40 multiplied by the loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9470": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35",
+   "A40",
+   "A45"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue"
   ],
   "text": "If the loans to participator rate changes in the accounting period of the return then Box A45 must be equal to or greater than Box A40 multiplied by the lowest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9471": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35",
+   "A40",
+   "A45"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue"
   ],
   "text": "If the loans to participator rate changes in the accounting period of the return then Box A45 must be equal to or less than Box A40 multiplied by the highest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9472": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35",
+   "A65",
+   "A70"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/ReliefDue"
   ],
   "text": "If the loans to participator rate does not change in the accounting period of the return then Box A65 must equal Box A70 multiplied by the loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9473": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35",
+   "A65",
+   "A70"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/ReliefDue"
   ],
   "text": "If the loans to participator rate changes in the accounting period of the return then Box A65 must be equal to or greater than Box A70 multiplied by the lowest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9474": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35",
+   "A65",
+   "A70"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/ReliefDue"
   ],
   "text": "If the loans to participator rate changes in the accounting period of the return then Box A65 must be equal to or less than Box A70 multiplied by the highest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
  },
  "9475": {
-  "boxes": [],
+  "boxes": [
+   "I115"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/AssetReference"
   ],
   "text": "Asset Reference (Box I115) must be unique within the submission."
  },
  "9476": {
-  "boxes": [],
+  "boxes": [
+   "I135A",
+   "I135B",
+   "I135C",
+   "I135D"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/RingFenceCorporationTax/AmountCarriedForward"
   ],
   "text": "The PROFITS in Box I135D should equal the PROFITS of Box I135A minus the PROFITS of Boxes I135B and Box I135C."
  },
  "9477": {
-  "boxes": [],
+  "boxes": [
+   "I135A",
+   "I135B",
+   "I135C",
+   "I135D"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/RingFenceCorporationTax/AmountCarriedForward"
   ],
   "text": "The TAX in box I135D should equal the TAX of Box I135A minus the TAX in Boxes I135B and I135C."
  },
  "9478": {
-  "boxes": [],
+  "boxes": [
+   "I135B",
+   "I140B"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/SupplementaryCharge/AmountTransferred"
   ],
   "text": "If Box I140B is completed then Box I135B must be completed."
  },
  "9479": {
-  "boxes": [],
+  "boxes": [
+   "I135C",
+   "I140C"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/SupplementaryCharge/AmountUsed"
   ],
   "text": "If Box I140C is completed then Box I135C must be completed."
  },
  "9480": {
-  "boxes": [],
+  "boxes": [
+   "I140A",
+   "I140B",
+   "I140C",
+   "I140D"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/SupplementaryCharge/AmountCarriedForward"
   ],
   "text": "The PROFITS in Box I140D should equal the PROFITS of Box I140A minus the PROFITS of boxes I140B and I140C."
  },
  "9481": {
-  "boxes": [],
+  "boxes": [
+   "I140A",
+   "I140B",
+   "I140C",
+   "I140D"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/SupplementaryCharge/AmountCarriedForward"
   ],
   "text": "The TAX in Box I140D should equal the TAX of Box I140A minus the TAX of Boxes I140B and I140C."
  },
  "9482": {
-  "boxes": [],
+  "boxes": [
+   "I145A",
+   "I145B",
+   "I145D",
+   "I145C1",
+   "I145C2"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/TrackedProfitsOrLosses/AmountCarriedForward"
   ],
   "text": "Where the profits figure is positive and losses negative, Box I145D should equal the sum of Boxes I145A + I145B + 145C1 minus I145C2."
  },
  "9483": {
-  "boxes": [],
+  "boxes": [
+   "I150",
+   "I150A",
+   "I150B"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/DecommissioningExpenditure"
   ],
   "text": "If Box I150 is completed then at least one of Box I150A or I150B should be completed."
  },
  "9484": {
-  "boxes": [],
+  "boxes": [
+   "I150A",
+   "I150B",
+   "I150C",
+   "I150D",
+   "I150C1",
+   "I150C2"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/DecommissioningExpenditure/AmountCarriedForward"
   ],
   "text": "Box I150D must equal the sum of Boxes I150A, I150B, and I150C1 minus Box I150C2."
  },
  "9485": {
-  "boxes": [],
+  "boxes": [
+   "I155",
+   "I155A",
+   "I155B"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedRingFenceCorporationTax"
   ],
   "text": "If Box I155 is completed at least one of the following Boxes must be completed: I155A, I155B."
  },
  "9486": {
-  "boxes": [],
+  "boxes": [
+   "I155A",
+   "I155B",
+   "I155C"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedRingFenceCorporationTax/TotalActivated"
   ],
   "text": "The PROFITS in Box I155C should equal the PROFITS in Box I155A plus the PROFITS in Box I155B."
  },
  "9487": {
-  "boxes": [],
+  "boxes": [
+   "I155A",
+   "I155B",
+   "I155C"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedRingFenceCorporationTax/TotalActivated"
   ],
   "text": "The TAX in Box I155C should equal the TAX in Box I155A plus the Tax in Box I155B."
  },
  "9488": {
-  "boxes": [],
+  "boxes": [
+   "I155C",
+   "I155D"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedRingFenceCorporationTax/TotalUsed"
   ],
   "text": "The profits in Box I155D should not exceed the profits in Box I155C."
  },
  "9489": {
-  "boxes": [],
+  "boxes": [
+   "I155C",
+   "I155D"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedRingFenceCorporationTax/TotalUsed"
   ],
   "text": "The tax in Box I155D should not exceed the tax in Box I155C."
  },
  "9490": {
-  "boxes": [],
+  "boxes": [
+   "I155A",
+   "I160A"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedSupplementaryCharge/PreviouslyActivated"
   ],
   "text": "Box I155A must be completed if Box I160A is completed."
  },
  "9491": {
-  "boxes": [],
+  "boxes": [
+   "I155B",
+   "I160B"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedSupplementaryCharge/ActivatedThisPeriod"
   ],
   "text": "Box I155B must be completed if Box I160B is completed."
  },
  "9492": {
-  "boxes": [],
+  "boxes": [
+   "I155C",
+   "I160C"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedSupplementaryCharge/TotalActivated"
   ],
   "text": "Box I155C must be completed if Box I160C is completed."
  },
  "9493": {
-  "boxes": [],
+  "boxes": [
+   "I155D",
+   "I160D"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/ActivatedSupplementaryCharge/TotalUsed"
   ],
   "text": "Box I155D must be completed if Box I160D is completed."
  },
  "9494": {
-  "boxes": [],
+  "boxes": [
+   "SL010",
+   "SL032",
+   "SL053"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward"
   ],
   "text": "If the 'RDEC carried forward' section on supplementary form CT600L is completed then either the 'Pre-Step 1 restriction' section or the 'Step 2' section on the same form must be completed."
  },
  "9495": {
-  "boxes": [],
+  "boxes": [
+   "SN001",
+   "SN018",
+   "SN029",
+   "SN095"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax"
   ],
@@ -5002,35 +5985,52 @@
   "text": "Supplementary page CT600N is present so Box 144 must be completed"
  },
  "9497": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N15",
+   "N20"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
   "text": "The accounting period in Boxes N15 and N20 must be completed if Box N10 is not completed"
  },
  "9498": {
-  "boxes": [],
+  "boxes": [
+   "N25",
+   "N30"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
   "text": "Box N25 must be completed if Box N30 is completed"
  },
  "9499": {
-  "boxes": [],
+  "boxes": [
+   "N25",
+   "N30"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
   "text": "Box N30 must be completed if Box N25 is completed"
  },
  "9500": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N35",
+   "N40"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
   "text": "Box N40 must be completed if Box N10 and N35 aren't completed"
  },
  "9501": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N45"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
@@ -5038,6 +6038,7 @@
  },
  "9502": {
   "boxes": [
+   "C5B",
    "35"
   ],
   "contexts": [
@@ -5046,14 +6047,18 @@
   "text": "The 'Accounting period From date of surrendering company' in Box C5B must be on or before the return period To date in Box 35"
  },
  "9503": {
-  "boxes": [],
+  "boxes": [
+   "C5B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/CompanyInformation/Company/AccountingPeriod"
   ],
   "text": "The 'Accounting period of surrendering company' in Box C5B must not be longer than 12 months."
  },
  "9504": {
-  "boxes": [],
+  "boxes": [
+   "C5B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/CompanyInformation/Company/AccountingPeriod"
   ],
@@ -5061,6 +6066,7 @@
  },
  "9505": {
   "boxes": [
+   "C5B",
    "30"
   ],
   "contexts": [
@@ -5070,6 +6076,7 @@
  },
  "9506": {
   "boxes": [
+   "C10",
    "310"
   ],
   "contexts": [
@@ -5078,42 +6085,65 @@
   "text": "If Box C10 is completed then Box 310 must be completed and equal to Box C10"
  },
  "9507": {
-  "boxes": [],
+  "boxes": [
+   "C5D",
+   "C10"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/CompanyInformation/TotalAmountClaimed"
   ],
   "text": "Box C10 must equal the sum of 'Claims to group relief Amount Claimed' in Boxes C5D"
  },
  "9508": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N50"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
   "text": "Box N50 must be completed if Box N10 is not completed"
  },
  "9509": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N55"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
   "text": "Box N55 must be completed if Box N10 is not completed"
  },
  "9510": {
-  "boxes": [],
+  "boxes": [
+   "SC161"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/ClaimAuthorisation/CopyOfNoticesOfConsentAttached"
   ],
   "text": "If 'Copy of notices of consent' is completed then a PDF attachment of type 'Other' must be included"
  },
  "9511": {
-  "boxes": [],
+  "boxes": [
+   "C45",
+   "C50",
+   "C55",
+   "C60",
+   "C65",
+   "C70",
+   "C75",
+   "C80"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/TotalSurrender"
   ],
   "text": "Box C80 must equal the sum of Boxes C45, C50, C55, C60, C65, C70 and C75"
  },
  "9512": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N60"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
@@ -5121,7 +6151,8 @@
  },
  "9513": {
   "boxes": [
-   "35"
+   "35",
+   "C85B"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/AccountingPeriod"
@@ -5129,14 +6160,18 @@
   "text": "The 'Accounting period of claimant company' From date in Box C85B must be on or before the return period To date in Box 35"
  },
  "9514": {
-  "boxes": [],
+  "boxes": [
+   "C85B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/AccountingPeriod"
   ],
   "text": "The 'Accounting period of claimant company' in Box C85B must not be longer than 12 months."
  },
  "9515": {
-  "boxes": [],
+  "boxes": [
+   "C85B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/AccountingPeriod"
   ],
@@ -5144,7 +6179,8 @@
  },
  "9516": {
   "boxes": [
-   "30"
+   "30",
+   "C85B"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/AccountingPeriod"
@@ -5152,7 +6188,10 @@
   "text": "The 'Accounting period of claimant company' To date in Box C85B must be on or after the return period From date in Box 30"
  },
  "9517": {
-  "boxes": [],
+  "boxes": [
+   "C85D",
+   "C90"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/AmountSurrenderedTotal"
   ],
@@ -5166,28 +6205,37 @@
   "text": "The Claim authorisation section must be completed if the return type is New and there is a claim to group relief"
  },
  "9519": {
-  "boxes": [],
+  "boxes": [
+   "SC151"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "Amounts surrendered as group relief Declaration must be completed if Notice of consent is completed"
  },
  "9520": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N65"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1"
   ],
   "text": "Box N65 must be completed if Box N10 is not completed"
  },
  "9521": {
-  "boxes": [],
+  "boxes": [
+   "SC152"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "Copies of notices of consent' must not be completed if 'Amounts surrendered as group relief Declaration' is completed."
  },
  "9522": {
-  "boxes": [],
+  "boxes": [
+   "SC152"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
@@ -5195,7 +6243,8 @@
  },
  "9523": {
   "boxes": [
-   "1"
+   "1",
+   "C95"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/CompanyName"
@@ -5205,7 +6254,9 @@
  "9524": {
   "boxes": [
    "30",
-   "35"
+   "35",
+   "C105",
+   "C110"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/AccountingPeriod"
@@ -5213,7 +6264,11 @@
   "text": "Details of company surrendering relief Accounting period in Boxes C105 and C110 must match the Accounting period of the return in Boxes 30 and 35"
  },
  "9525": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N15",
+   "N20"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/AllocationPeriod"
   ],
@@ -5221,6 +6276,7 @@
  },
  "9526": {
   "boxes": [
+   "N15",
    "35"
   ],
   "contexts": [
@@ -5229,14 +6285,20 @@
   "text": "The period From date in Box N15 must be on or before the period end date in Box 35"
  },
  "9527": {
-  "boxes": [],
+  "boxes": [
+   "N15",
+   "N20"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/AllocationPeriod"
   ],
   "text": "The period covered in Boxes N15 and N20 must not be longer than 12 months"
  },
  "9528": {
-  "boxes": [],
+  "boxes": [
+   "N15",
+   "N20"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/AllocationPeriod"
   ],
@@ -5265,7 +6327,11 @@
   "text": "TAX should not exceed PROFITS."
  },
  "9530": {
-  "boxes": [],
+  "boxes": [
+   "G65A",
+   "G65B",
+   "G65C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/CapitalAllowancesManagement/Total"
   ],
@@ -5273,6 +6339,7 @@
  },
  "9531": {
   "boxes": [
+   "G65C",
    "255"
   ],
   "contexts": [
@@ -5282,6 +6349,7 @@
  },
  "9532": {
   "boxes": [
+   "G70C",
    "260"
   ],
   "contexts": [
@@ -5290,14 +6358,22 @@
   "text": "Box G70C can only be completed if Box 260 is completed"
  },
  "9533": {
-  "boxes": [],
+  "boxes": [
+   "G70A",
+   "G70B",
+   "G70C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/NonTradeDeficits/Total"
   ],
   "text": "Box G70C can only be completed if Box G70A or Box G70B are completed"
  },
  "9534": {
-  "boxes": [],
+  "boxes": [
+   "G70A",
+   "G70B",
+   "G70C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/NonTradeDeficits/Total"
   ],
@@ -5305,6 +6381,7 @@
  },
  "9535": {
   "boxes": [
+   "G70C",
    "260"
   ],
   "contexts": [
@@ -5314,6 +6391,7 @@
  },
  "9536": {
   "boxes": [
+   "G73C",
    "263"
   ],
   "contexts": [
@@ -5322,14 +6400,22 @@
   "text": "Box G73C can only be completed if Box 263 is completed"
  },
  "9537": {
-  "boxes": [],
+  "boxes": [
+   "G73A",
+   "G73B",
+   "G73C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/CarriedForwardNonTradeDeficits/Total"
   ],
   "text": "Box G73C can only be completed if Box G73A or Box G73B are completed"
  },
  "9538": {
-  "boxes": [],
+  "boxes": [
+   "G73A",
+   "G73B",
+   "G73C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/CarriedForwardNonTradeDeficits/Total"
   ],
@@ -5337,6 +6423,7 @@
  },
  "9539": {
   "boxes": [
+   "G73C",
    "263"
   ],
   "contexts": [
@@ -5346,6 +6433,7 @@
  },
  "9540": {
   "boxes": [
+   "G75C",
    "265"
   ],
   "contexts": [
@@ -5354,14 +6442,22 @@
   "text": "Box G75C can only be completed if Box 265 is completed"
  },
  "9541": {
-  "boxes": [],
+  "boxes": [
+   "G75A",
+   "G75B",
+   "G75C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/NonTradingLossIntangibles/Total"
   ],
   "text": "Box G75C can only be completed if Box G75A or Box G75B are completed"
  },
  "9542": {
-  "boxes": [],
+  "boxes": [
+   "G75A",
+   "G75B",
+   "G75C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/NonTradingLossIntangibles/Total"
   ],
@@ -5369,7 +6465,8 @@
  },
  "9543": {
   "boxes": [
-   "3"
+   "3",
+   "C100"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/TaxReference"
@@ -5384,7 +6481,9 @@
   "text": "At least one of 'Part 1: Claims to group relief', 'Part 2: Amounts surrendered as group relief' must be completed, 'Part 3: Claims to group relief for carried forward losses' and 'Part 4: Amounts surrendered as group relief for carried forward losses' must be completed"
  },
  "9545": {
-  "boxes": [],
+  "boxes": [
+   "CLAIMAUTHORISATION2"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses"
   ],
@@ -5392,7 +6491,8 @@
  },
  "9546": {
   "boxes": [
-   "35"
+   "35",
+   "C125B"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/AccountingPeriod"
@@ -5400,14 +6500,18 @@
   "text": "The 'Accounting period From date of surrendering company' in Box C125B must be on or before the return period To date in Box 35"
  },
  "9547": {
-  "boxes": [],
+  "boxes": [
+   "C125B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/AccountingPeriod"
   ],
   "text": "The 'Accounting period of surrendering company' in Box C125B must not be longer than 12 months."
  },
  "9548": {
-  "boxes": [],
+  "boxes": [
+   "C125B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/AccountingPeriod"
   ],
@@ -5415,7 +6519,8 @@
  },
  "9549": {
   "boxes": [
-   "30"
+   "30",
+   "C125B"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/AccountingPeriod"
@@ -5424,6 +6529,7 @@
  },
  "9550": {
   "boxes": [
+   "C130",
    "312"
   ],
   "contexts": [
@@ -5432,14 +6538,19 @@
   "text": "If Box C130 is completed then Box 312 must be completed and equal to Box C130"
  },
  "9551": {
-  "boxes": [],
+  "boxes": [
+   "C125D",
+   "C130"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/TotalAmountClaimed"
   ],
   "text": "Box C130 must equal the sum of 'Claims to group relief for carried forward losses Amount Claimed' in Boxes C125D"
  },
  "9552": {
-  "boxes": [],
+  "boxes": [
+   "SC172"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/ClaimAuthorisation/CopyOfNoticesOfConsentAttached"
   ],
@@ -5447,6 +6558,7 @@
  },
  "9553": {
   "boxes": [
+   "SC172",
    "312"
   ],
   "contexts": [
@@ -5455,7 +6567,14 @@
   "text": "If 'Copy of notices of consent' is completed then Box 312 must be greater than 0 (zero)"
  },
  "9554": {
-  "boxes": [],
+  "boxes": [
+   "C160",
+   "C165",
+   "C170",
+   "C175",
+   "C180",
+   "C185"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/TotalSurrender"
   ],
@@ -5463,7 +6582,8 @@
  },
  "9555": {
   "boxes": [
-   "35"
+   "35",
+   "C190B"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/AccountingPeriod"
@@ -5471,14 +6591,18 @@
   "text": "The 'Accounting period of claimant company' From date in Box C190B must be on or before the return period To date in Box 35"
  },
  "9556": {
-  "boxes": [],
+  "boxes": [
+   "C190B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/AccountingPeriod"
   ],
   "text": "The 'Accounting period of claimant company' in Box C190B must not be longer than 12 months."
  },
  "9557": {
-  "boxes": [],
+  "boxes": [
+   "C190B"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/AccountingPeriod"
   ],
@@ -5486,7 +6610,8 @@
  },
  "9558": {
   "boxes": [
-   "30"
+   "30",
+   "C190B"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/AccountingPeriod"
@@ -5494,56 +6619,79 @@
   "text": "The 'Accounting period of claimant company' To date in Box C190B must be on or after the return period From date in Box 30"
  },
  "9559": {
-  "boxes": [],
+  "boxes": [
+   "C190D",
+   "C195"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/AmountSurrenderedTotal"
   ],
   "text": "Box C195 must equal the sum of all 'Amount surrendered' in Boxes C190D"
  },
  "9560": {
-  "boxes": [],
+  "boxes": [
+   "SC188",
+   "C195"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/SimplifiedArrangementInForce"
   ],
   "text": "If 'Simplified arrangement in force' is completed then Box C195 must be greater than 0 (zero)"
  },
  "9561": {
-  "boxes": [],
+  "boxes": [
+   "DECLARATION2",
+   "SC189"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "Amounts surrendered as group relief for carried forward losses Declaration must be completed if Notice of consent is completed"
  },
  "9562": {
-  "boxes": [],
+  "boxes": [
+   "SC189",
+   "C195"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "If 'Simplified arrangement in force' is completed then Box C195 must be greater than 0 (zero)"
  },
  "9563": {
-  "boxes": [],
+  "boxes": [
+   "SC189",
+   "SC190"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "Notice of consent completed' must not be Yes if 'Copy of notices of consent attached' is Yes"
  },
  "9564": {
-  "boxes": [],
+  "boxes": [
+   "DECLARATION2",
+   "SC190"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "Copies of notices of consent' must not be completed if 'Amounts surrendered as group relief for carried forward losses Declaration' is completed"
  },
  "9565": {
-  "boxes": [],
+  "boxes": [
+   "SC190"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "If Amounts surrendered as group relief for carried forward losses 'Copies of notices of consent' is Yes then a PDF attachment of type 'Other' must be included"
  },
  "9566": {
-  "boxes": [],
+  "boxes": [
+   "SC190",
+   "C195"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
@@ -5551,7 +6699,8 @@
  },
  "9567": {
   "boxes": [
-   "1"
+   "1",
+   "C200"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/CompanyName"
@@ -5560,7 +6709,8 @@
  },
  "9568": {
   "boxes": [
-   "3"
+   "3",
+   "C205"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/TaxReference"
@@ -5570,7 +6720,9 @@
  "9569": {
   "boxes": [
    "30",
-   "35"
+   "35",
+   "C210",
+   "C215"
   ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/AccountingPeriod"
@@ -5579,6 +6731,7 @@
  },
  "9570": {
   "boxes": [
+   "G75C",
    "265"
   ],
   "contexts": [
@@ -5588,6 +6741,7 @@
  },
  "9571": {
   "boxes": [
+   "G80C",
    "275"
   ],
   "contexts": [
@@ -5596,14 +6750,22 @@
   "text": "Box G80C can only be completed if Box 275 is completed"
  },
  "9572": {
-  "boxes": [],
+  "boxes": [
+   "G80A",
+   "G80B",
+   "G80C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TradingLosses/Total"
   ],
   "text": "Box G80C can only be completed if Box G80A or Box G80B are completed"
  },
  "9573": {
-  "boxes": [],
+  "boxes": [
+   "G80A",
+   "G80B",
+   "G80C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TradingLosses/Total"
   ],
@@ -5611,6 +6773,7 @@
  },
  "9574": {
   "boxes": [
+   "G80C",
    "275"
   ],
   "contexts": [
@@ -5619,7 +6782,10 @@
   "text": "Box G80C must equal Box 275"
  },
  "9575": {
-  "boxes": [],
+  "boxes": [
+   "G85B",
+   "G85C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TradingLossesUsed/Total"
   ],
@@ -5627,6 +6793,7 @@
  },
  "9576": {
   "boxes": [
+   "G90",
    "280"
   ],
   "contexts": [
@@ -5636,6 +6803,7 @@
  },
  "9577": {
   "boxes": [
+   "G92C",
    "285"
   ],
   "contexts": [
@@ -5644,14 +6812,22 @@
   "text": "Box G92C can only be completed if Box 285 is completed"
  },
  "9578": {
-  "boxes": [],
+  "boxes": [
+   "G92A",
+   "G92B",
+   "G92C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TradingLossesCarriedForward/Total"
   ],
   "text": "Box G92C can only be completed if Box G92A or Box G92B are completed"
  },
  "9579": {
-  "boxes": [],
+  "boxes": [
+   "G92A",
+   "G92B",
+   "G92C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TradingLossesCarriedForward/Total"
   ],
@@ -5659,6 +6835,7 @@
  },
  "9580": {
   "boxes": [
+   "G92C",
    "285"
   ],
   "contexts": [
@@ -5667,7 +6844,10 @@
   "text": "Box G92C must equal Box 285"
  },
  "9581": {
-  "boxes": [],
+  "boxes": [
+   "G93B",
+   "G93C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TradingLossesCarriedForwardUsed/Total"
   ],
@@ -5675,6 +6855,7 @@
  },
  "9582": {
   "boxes": [
+   "G95C",
    "290"
   ],
   "contexts": [
@@ -5683,14 +6864,22 @@
   "text": "Box G95C can only be completed if Box 290 is completed"
  },
  "9583": {
-  "boxes": [],
+  "boxes": [
+   "G95A",
+   "G95B",
+   "G95C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/NonTradeCapitalAllowances/Total"
   ],
   "text": "Box G95C can only be completed if Box G95A or Box G95B are completed"
  },
  "9584": {
-  "boxes": [],
+  "boxes": [
+   "G95A",
+   "G95B",
+   "G95C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/NonTradeCapitalAllowances/Total"
   ],
@@ -5698,6 +6887,7 @@
  },
  "9585": {
   "boxes": [
+   "G95C",
    "290"
   ],
   "contexts": [
@@ -5707,6 +6897,7 @@
  },
  "9586": {
   "boxes": [
+   "G100C",
    "295"
   ],
   "contexts": [
@@ -5715,14 +6906,30 @@
   "text": "Box G100C can only be completed if Box 295 is completed"
  },
  "9587": {
-  "boxes": [],
+  "boxes": [
+   "G100A",
+   "G100B",
+   "G100C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TotalOfDeductionsAndReliefs/Total"
   ],
   "text": "Box G100C can only be completed if Box G100A or Box G100B are completed"
  },
  "9588": {
-  "boxes": [],
+  "boxes": [
+   "G50C",
+   "G55C",
+   "G60C",
+   "G65C",
+   "G70C",
+   "G73C",
+   "G75C",
+   "G80C",
+   "G92C",
+   "G95C",
+   "G100C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TotalOfDeductionsAndReliefs/Total"
   ],
@@ -5730,6 +6937,7 @@
  },
  "9589": {
   "boxes": [
+   "G100C",
    "295"
   ],
   "contexts": [
@@ -5738,7 +6946,11 @@
   "text": "Box G100C must equal Box 295"
  },
  "9590": {
-  "boxes": [],
+  "boxes": [
+   "G100A",
+   "G100B",
+   "G100C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TotalOfDeductionsAndReliefs/Total"
   ],
@@ -5746,6 +6958,7 @@
  },
  "9591": {
   "boxes": [
+   "G105C",
    "300"
   ],
   "contexts": [
@@ -5754,14 +6967,22 @@
   "text": "Box G105C can only be completed if Box 300 is completed"
  },
  "9592": {
-  "boxes": [],
+  "boxes": [
+   "G105A",
+   "G105B",
+   "G105C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ProfitsBeforeDonationsAndGroupRelief/Total"
   ],
   "text": "Box G105C can only be completed if Box G105A or Box G105B are completed"
  },
  "9593": {
-  "boxes": [],
+  "boxes": [
+   "G45C",
+   "G100C",
+   "G105C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ProfitsBeforeDonationsAndGroupRelief/Total"
   ],
@@ -5769,6 +6990,7 @@
  },
  "9594": {
   "boxes": [
+   "G105C",
    "300"
   ],
   "contexts": [
@@ -5777,7 +6999,11 @@
   "text": "Box G105C must equal Box 300"
  },
  "9595": {
-  "boxes": [],
+  "boxes": [
+   "G105A",
+   "G105B",
+   "G105C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ProfitsBeforeDonationsAndGroupRelief/Total"
   ],
@@ -5785,6 +7011,7 @@
  },
  "9596": {
   "boxes": [
+   "G110C",
    "305"
   ],
   "contexts": [
@@ -5793,14 +7020,22 @@
   "text": "Box G110C can only be completed if Box 305 is completed"
  },
  "9597": {
-  "boxes": [],
+  "boxes": [
+   "G110A",
+   "G110B",
+   "G110C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/QualifyingDonations/Total"
   ],
   "text": "Box G110C can only be completed if Box G110A or Box G110B are completed"
  },
  "9598": {
-  "boxes": [],
+  "boxes": [
+   "G110A",
+   "G110B",
+   "G110C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/QualifyingDonations/Total"
   ],
@@ -5808,6 +7043,7 @@
  },
  "9599": {
   "boxes": [
+   "G110C",
    "305"
   ],
   "contexts": [
@@ -5857,6 +7093,7 @@
  },
  "9604": {
   "boxes": [
+   "N20",
    "30"
   ],
   "contexts": [
@@ -5865,7 +7102,10 @@
   "text": "The period To date in Box N20 must be on or after the return period From date in Box 30"
  },
  "9605": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N25"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/PreviousAllocatingMemberName"
   ],
@@ -5925,35 +7165,63 @@
   "text": "Boxes 741 and 742 must not be completed if the return period end date in Box 35 is on or before 31 March 2021"
  },
  "9611": {
-  "boxes": [],
+  "boxes": [
+   "E50",
+   "E95"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Expenditure/TradingCosts"
   ],
   "text": "Box E50 must be greater than 0 (zero) if Box E95 is completed"
  },
  "9612": {
-  "boxes": [],
+  "boxes": [
+   "E60",
+   "E100"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Expenditure/UKlandBuildings"
   ],
   "text": "Box E60 must be greater than 0 (zero) if Box E100 is completed"
  },
  "9613": {
-  "boxes": [],
+  "boxes": [
+   "E180",
+   "E185"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Assets/InvestmentsOrLoans/Qualifying"
   ],
   "text": "Box E180 must not be completed if Box E185 is completed."
  },
  "9614": {
-  "boxes": [],
+  "boxes": [
+   "E50",
+   "E55",
+   "E60",
+   "E65",
+   "E70",
+   "E75",
+   "E80",
+   "E85",
+   "E88",
+   "E90"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Income/Total"
   ],
   "text": "Box E90 must equal the sum of Boxes E50, E55, E60, E65, E70, E75, E80, E85 and E88"
  },
  "9615": {
-  "boxes": [],
+  "boxes": [
+   "E95",
+   "E100",
+   "E105",
+   "E110",
+   "E115",
+   "E120",
+   "E125"
+  ],
   "contexts": [
    "CompanyTaxReturn/Charity/InformationRequired/Expenditure/Total"
   ],
@@ -6011,14 +7279,20 @@
   "text": "Box 773 must not be completed if the return period end date in Box 35 is on or before 31 March 2021"
  },
  "9621": {
-  "boxes": [],
+  "boxes": [
+   "B65",
+   "B70"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches"
   ],
   "text": "Box B70 must be completed if Box B65 is completed"
  },
  "9622": {
-  "boxes": [],
+  "boxes": [
+   "B40",
+   "B85"
+  ],
   "contexts": [
    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches"
   ],
@@ -6026,6 +7300,7 @@
  },
  "9623": {
   "boxes": [
+   "L6",
    "475"
   ],
   "contexts": [
@@ -6034,42 +7309,64 @@
   "text": "Box L6 must equal Box 475"
  },
  "9624": {
-  "boxes": [],
+  "boxes": [
+   "L7",
+   "L194"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/PreStep1Restriction/AmountOfStep2BroughtForwardRDEC"
   ],
   "text": "Box L7 must equal Box L194"
  },
  "9625": {
-  "boxes": [],
+  "boxes": [
+   "L5",
+   "L6",
+   "L7"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/PreStep1Restriction/AmountOfStep2BroughtForwardRDEC"
   ],
   "text": "Box L7 must equal the lesser of Box L5 and L6"
  },
  "9626": {
-  "boxes": [],
+  "boxes": [
+   "L5",
+   "L7",
+   "L8"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/PreStep1Restriction/AmountCarriedForward"
   ],
   "text": "Box L8 must equal Box L5 minus Box L7"
  },
  "9627": {
-  "boxes": [],
+  "boxes": [
+   "L8",
+   "L129"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/PreStep1Restriction/AmountCarriedForward"
   ],
   "text": "Box L8 must equal Box L129"
  },
  "9628": {
-  "boxes": [],
+  "boxes": [
+   "L6",
+   "L7",
+   "L9"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/PreStep1Restriction/RemainingCorporationTaxLiability"
   ],
   "text": "Box L9 must equal Box L6 minus Box L7"
  },
  "9630": {
-  "boxes": [],
+  "boxes": [
+   "L15",
+   "L40",
+   "L62"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/RDECarisingInThisAPlessRemainingCorporationTaxLiabilityAtStep1"
   ],
@@ -6077,7 +7374,11 @@
  },
  "9631": {
   "boxes": [
-   "30"
+   "L9",
+   "30",
+   "L60",
+   "L62",
+   "L65"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/Step2RestrictionCarriedForwardToNextAccountingPeriod"
@@ -6085,7 +7386,10 @@
   "text": "If box L9 is completed or the return period start date in Box 30 is on or after 1 April 2022 and Box L60 is less than Box L62, then Box L65 must equal Box L62 minus Box L60"
  },
  "9632": {
-  "boxes": [],
+  "boxes": [
+   "L8",
+   "L129"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/PreStep1Restriction"
   ],
@@ -6093,7 +7397,12 @@
  },
  "9633": {
   "boxes": [
-   "30"
+   "L8",
+   "30",
+   "L129",
+   "L130",
+   "L135",
+   "L140"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/BalanceCarriedForwardToNextAccountingPeriod"
@@ -6101,42 +7410,60 @@
   "text": "If Box L8 is completed or the return period start date in Box 30 is on or after 1 April 2022 then Box L140 must equal the sum of Boxes L129 and L130 minus Box L135"
  },
  "9634": {
-  "boxes": [],
+  "boxes": [
+   "L167",
+   "L167A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME"
   ],
   "text": "Box L167A must be completed if Box L167 is completed"
  },
  "9635": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N30"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/PreviousAllocatingMemberTaxReference"
   ],
   "text": "Box N30 must not be completed if Box N10 is completed"
  },
  "9636": {
-  "boxes": [],
+  "boxes": [
+   "L168",
+   "L168A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME"
   ],
   "text": "Box L168A must be completed if Box L168 is completed"
  },
  "9637": {
-  "boxes": [],
+  "boxes": [
+   "L169",
+   "L169A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME"
   ],
   "text": "Box L169A must be completed if Box L169 is completed"
  },
  "9638": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N35"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/IsUltimateParentCompany"
   ],
   "text": "Box N35 must not be completed if Box N10 is completed"
  },
  "9639": {
-  "boxes": [],
+  "boxes": [
+   "L167",
+   "L167A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/TotalExpenditureOnExternallyProvidedWorkersFromAndSubcontractingToConnectedPersons"
   ],
@@ -6144,7 +7471,9 @@
  },
  "9640": {
   "boxes": [
-   "30"
+   "30",
+   "L166",
+   "L167A"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/TotalExpenditureOnExternallyProvidedWorkersFromAndSubcontractingToConnectedPersons"
@@ -6152,7 +7481,10 @@
   "text": "If the period start date in Box 30 is before 1 April 2024 then the entry in Box L167A must not be greater than Box L166 multiplied by 0.15"
  },
  "9641": {
-  "boxes": [],
+  "boxes": [
+   "L167",
+   "L168"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/PAYENICforWhichTheCompanyIsLiableInThisAccountingPeriod"
   ],
@@ -6160,50 +7492,72 @@
  },
  "9642": {
   "boxes": [
-   "30"
+   "30",
+   "L167",
+   "L168",
+   "L169",
+   "L170"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RandDPayableTaxCreditClaim"
   ],
-  "text": "If Box L167 is not completed and  the return period start date in Box 30 is on or after 1 April 2021 then Box L170 must not exceed the sum of Boxes L168 and L169 multiplied by 3 plus 20,000"
+  "text": "If Box L167 is not completed and the return period start date in Box 30 is on or after 1 April 2021 then Box L170 must not exceed the sum of Boxes L168 and L169 multiplied by 3 plus 20,000"
  },
  "9643": {
-  "boxes": [],
+  "boxes": [
+   "L7",
+   "L194"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/TotalRandDSetOffAgainstLiabilities/RDECpreStep1DischargeAmount"
   ],
   "text": "Box L194 must equal Box L7"
  },
  "9644": {
-  "boxes": [],
+  "boxes": [
+   "M5",
+   "M20"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports"
   ],
   "text": "Supplementary form CT600M can only be present if section M5 or M20 is completed"
  },
  "9645": {
-  "boxes": [],
+  "boxes": [
+   "M5",
+   "M10"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports"
   ],
   "text": "Box M10 must be completed if section M5 is present"
  },
  "9646": {
-  "boxes": [],
+  "boxes": [
+   "M5",
+   "M15"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports"
   ],
   "text": "Box M15 must be completed if section M5 is present"
  },
  "9647": {
-  "boxes": [],
+  "boxes": [
+   "M20D",
+   "M25"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports"
   ],
   "text": "Box M25 must be completed if Box M20D is completed"
  },
  "9648": {
-  "boxes": [],
+  "boxes": [
+   "M20E",
+   "M30"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports"
   ],
@@ -6226,28 +7580,41 @@
   "text": "Supplementary form CT600F can only be present if at least one of 'Part 3 Relevant shipping profits' or 'Part 4: Computation of tonnage tax profits' is completed"
  },
  "9651": {
-  "boxes": [],
+  "boxes": [
+   "F5A",
+   "F10"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/TonnageGroup/GroupElection"
   ],
   "text": "Box F10 must be completed if Box F5A is Yes"
  },
  "9652": {
-  "boxes": [],
+  "boxes": [
+   "F5A",
+   "F25A",
+   "F25B"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/TonnageGroup/GroupElection"
   ],
   "text": "Box F25A, F25B of F25C must be completed if Box F5A is Yes"
  },
  "9653": {
-  "boxes": [],
+  "boxes": [
+   "F5B",
+   "F10"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/TonnageGroup/Name"
   ],
   "text": "Box F10 must not be completed if Box F5B is No"
  },
  "9654": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N40"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/UltimateParentCompanyName"
   ],
@@ -6255,6 +7622,7 @@
  },
  "9655": {
   "boxes": [
+   "M10",
    "771"
   ],
   "contexts": [
@@ -6263,14 +7631,20 @@
   "text": "Box M10 must be less than or equal to Box 771"
  },
  "9656": {
-  "boxes": [],
+  "boxes": [
+   "F5A",
+   "F20C"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/CompanyMetCharteredInLimit"
   ],
   "text": "If Box F5A is Yes then Box F20C must be Not applicable"
  },
  "9657": {
-  "boxes": [],
+  "boxes": [
+   "M5E",
+   "M10"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports/QualifyingExpenditureTotal"
   ],
@@ -6278,6 +7652,7 @@
  },
  "9658": {
   "boxes": [
+   "M15",
    "711",
    "736"
   ],
@@ -6287,28 +7662,43 @@
   "text": "Box M15 must be less than or equal to the sum of Boxes 711 and 736"
  },
  "9659": {
-  "boxes": [],
+  "boxes": [
+   "F5B",
+   "F25A",
+   "F25B",
+   "F25C"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/GroupMetCharteredInLimit"
   ],
   "text": "Boxes F25A, F25B or F25C must not be completed if Box F5B is No"
  },
  "9660": {
-  "boxes": [],
+  "boxes": [
+   "F40A"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/OffshoreActivities"
   ],
   "text": "Part 2 Offshore training allowance must be completed if Box F40A is Yes"
  },
  "9661": {
-  "boxes": [],
+  "boxes": [
+   "M5F",
+   "M15"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports/SBAclaimTotal"
   ],
   "text": "Box M15 must equal the sum of all 'Total SBA claim amount' entries in Box M5F"
  },
  "9662": {
-  "boxes": [],
+  "boxes": [
+   "M20",
+   "M20C",
+   "M20D",
+   "M20E"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports/ECAforPlantAndMachineryInFreeports"
   ],
@@ -6316,7 +7706,9 @@
  },
  "9663": {
   "boxes": [
-   "70G"
+   "70G",
+   "F70",
+   "F70G"
   ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Total"
@@ -6324,21 +7716,30 @@
   "text": "Box F70 must equal the sum of 'Tonnage Tax profits' in boxes 70G rounded down to the nearest whole pound."
  },
  "9664": {
-  "boxes": [],
+  "boxes": [
+   "F30A",
+   "F35A",
+   "F35B"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information"
   ],
   "text": "Box F35A or F35B must be completed if Box F30A is Yes"
  },
  "9665": {
-  "boxes": [],
+  "boxes": [
+   "F35A",
+   "F35B"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/Flagging"
   ],
   "text": "Boxes F35A or F35B must not be completed unless F30A is Yes."
  },
  "9666": {
-  "boxes": [],
+  "boxes": [
+   "F40B"
+  ],
   "contexts": [
    "CompanyTaxReturn/TonnageTax/TonnageTax/OffshoreTrainingAllowance"
   ],
@@ -6346,6 +7747,7 @@
  },
  "9667": {
   "boxes": [
+   "M25",
    "760"
   ],
   "contexts": [
@@ -6354,14 +7756,20 @@
   "text": "Box 760 must be completed if Box M25 is completed"
  },
  "9668": {
-  "boxes": [],
+  "boxes": [
+   "M20D",
+   "M25"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports/AmountOfECAclaimedWithinTheAccountingPeriodTotal"
   ],
   "text": "Box M25 must equal the sum of all 'Total amount of ECA claimed within the accounting period' entries in Box M20D"
  },
  "9669": {
-  "boxes": [],
+  "boxes": [
+   "M20E",
+   "M30"
+  ],
   "contexts": [
    "CompanyTaxReturn/Freeports/DisposalValueTotal"
   ],
@@ -6388,112 +7796,161 @@
   "text": "The first character of your PAYE reference must not be a space"
  },
  "9672": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N35",
+   "N40"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/UltimateParentCompanyName"
   ],
   "text": "Box N40 must not be completed if Box N35 has been completed and Box N10 has not been completed"
  },
  "9673": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N45"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/GroupCompanyReceivingAllocationAllowance"
   ],
   "text": "Box N45 must not be completed if Box N10 is completed"
  },
  "9674": {
-  "boxes": [],
+  "boxes": [
+   "N45B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/GroupCompanyReceivingAllocationAllowance/AccountingPeriod"
   ],
   "text": "The accounting period in Box N45B must not be longer than 12 months"
  },
  "9675": {
-  "boxes": [],
+  "boxes": [
+   "N45B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/GroupCompanyReceivingAllocationAllowance/AccountingPeriod"
   ],
   "text": "The accounting period To date must not be before the From date in Box N45B"
  },
  "9676": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N50"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/TotalAllocated"
   ],
   "text": "Box N50 must not be completed if Box N10 is completed"
  },
  "9677": {
-  "boxes": [],
+  "boxes": [
+   "N45D",
+   "N50"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/TotalAllocated"
   ],
   "text": "Box N50 must equal the sum of all Amount allocated entries in Boxes N45D"
  },
  "9678": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N55"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/StatementAuthorised"
   ],
   "text": "Box N55 must not be completed if Box N10 is completed"
  },
  "9679": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N60"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/FullNameOfPersonAuthorising"
   ],
   "text": "Box N60 must not be completed if Box N10 is completed"
  },
  "9680": {
-  "boxes": [],
+  "boxes": [
+   "N10",
+   "N65"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/StatusOfThePersonAuthorising"
   ],
   "text": "Box N65 must not be completed if Box N10 is completed"
  },
  "9681": {
-  "boxes": [],
+  "boxes": [
+   "N75",
+   "N80"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2"
   ],
   "text": "Box N80 must be completed if Box N75 is completed"
  },
  "9682": {
-  "boxes": [],
+  "boxes": [
+   "N85"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2"
   ],
   "text": "Box N85 must be completed if the table at N80 is completed"
  },
  "9683": {
-  "boxes": [],
+  "boxes": [
+   "N75",
+   "N80"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2/CompanyProvidingAllocationOfNotionalAllowanceForExcludedBody"
   ],
   "text": "Box N80 must not be completed if Box N75 is not completed"
  },
  "9684": {
-  "boxes": [],
+  "boxes": [
+   "N80C",
+   "N85"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2/Total"
   ],
   "text": "Box N85 must equal the sum of all 'Amount' in Boxes N80C"
  },
  "9685": {
-  "boxes": [],
+  "boxes": [
+   "SN029",
+   "SN030",
+   "SN043",
+   "SN062",
+   "SN076"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3"
   ],
   "text": "If Section 3 is present on supplementary page CT600N then one of Section 3 Parts 1, 2, 3 or 4 must be completed"
  },
  "9686": {
-  "boxes": [],
+  "boxes": [
+   "SN030",
+   "SN095"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1"
   ],
   "text": "Section 4 on supplementary page CT600N must be completed if Section 3 Part 1 is completed"
  },
  "9687": {
-  "boxes": [],
+  "boxes": [
+   "SN030",
+   "SN037"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1"
   ],
@@ -6501,7 +7958,8 @@
  },
  "9688": {
   "boxes": [
-   "35"
+   "35",
+   "N95B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/AccountingPeriod"
@@ -6509,14 +7967,18 @@
   "text": "The 'Accounting period of surrendering company' From date in Box N95B must be on or before the return period To date in Box 35"
  },
  "9689": {
-  "boxes": [],
+  "boxes": [
+   "N95B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/AccountingPeriod"
   ],
   "text": "The 'Accounting period of the surrendering company' in Box N95B must not be longer than 12 months"
  },
  "9690": {
-  "boxes": [],
+  "boxes": [
+   "N95B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/AccountingPeriod"
   ],
@@ -6524,7 +7986,8 @@
  },
  "9691": {
   "boxes": [
-   "30"
+   "30",
+   "N95B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/AccountingPeriod"
@@ -6532,35 +7995,49 @@
   "text": "The 'Accounting period of surrendering company' To date in Box N95B must be on or after the return period From date in Box 30"
  },
  "9692": {
-  "boxes": [],
+  "boxes": [
+   "N95D",
+   "N100"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/Total"
   ],
   "text": "Box N100 must equal the sum of all 'Amount claimed' entries in Boxes N95D"
  },
  "9693": {
-  "boxes": [],
+  "boxes": [
+   "N100",
+   "N260"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/Total"
   ],
   "text": "Box N260 must be completed if Box N100 is completed"
  },
  "9694": {
-  "boxes": [],
+  "boxes": [
+   "SN038",
+   "SN039"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/ClaimAuthorisation"
   ],
   "text": "Either 'Copy of notices of consent attached' or 'Authorisation of claim to group relief for simplified arrangements' must be Yes in Section 3 Part 1 on supplementary page CT600N"
  },
  "9695": {
-  "boxes": [],
+  "boxes": [
+   "SN038"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/ClaimAuthorisation/CopyOfNoticesOfConsentAttached"
   ],
   "text": "If 'Copy of notices of consent attached' is Yes in Section 3 Part 1 on supplementary page CT600N then a PDF attachment of type 'Other' must be included"
  },
  "9696": {
-  "boxes": [],
+  "boxes": [
+   "SN043",
+   "SN050"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2"
   ],
@@ -6568,7 +8045,8 @@
  },
  "9697": {
   "boxes": [
-   "35"
+   "35",
+   "N120B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/AccountingPeriod"
@@ -6576,14 +8054,18 @@
   "text": "The 'Accounting period of claimant company' From date in Box N120B must be on or before the return period To date in Box 35"
  },
  "9698": {
-  "boxes": [],
+  "boxes": [
+   "N120B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/AccountingPeriod"
   ],
   "text": "The 'Accounting period of the claimant company' in Box N120B must not be longer than 12 months"
  },
  "9699": {
-  "boxes": [],
+  "boxes": [
+   "N120B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/AccountingPeriod"
   ],
@@ -6591,7 +8073,8 @@
  },
  "9700": {
   "boxes": [
-   "30"
+   "30",
+   "N120B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/AccountingPeriod"
@@ -6600,6 +8083,7 @@
  },
  "9701": {
   "boxes": [
+   "G115C",
    "310"
   ],
   "contexts": [
@@ -6608,14 +8092,22 @@
   "text": "Box G115C can only be completed if Box 310 is completed"
  },
  "9702": {
-  "boxes": [],
+  "boxes": [
+   "G115A",
+   "G115B",
+   "G115C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/GroupRelief/Total"
   ],
   "text": "Box G115C can only be completed if Box G115A or Box G115B are completed"
  },
  "9703": {
-  "boxes": [],
+  "boxes": [
+   "G115A",
+   "G115B",
+   "G115C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/GroupRelief/Total"
   ],
@@ -6623,6 +8115,7 @@
  },
  "9704": {
   "boxes": [
+   "G115C",
    "310"
   ],
   "contexts": [
@@ -6632,6 +8125,7 @@
  },
  "9705": {
   "boxes": [
+   "G117C",
    "312"
   ],
   "contexts": [
@@ -6640,14 +8134,22 @@
   "text": "Box G117C can only be completed if Box 312 is completed"
  },
  "9706": {
-  "boxes": [],
+  "boxes": [
+   "G117A",
+   "G117B",
+   "G117C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/GroupReliefForCarriedForwardLosses/Total"
   ],
   "text": "Box G117C can only be completed if Box G117A or Box G117B are completed"
  },
  "9707": {
-  "boxes": [],
+  "boxes": [
+   "G117A",
+   "G117B",
+   "G117C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/GroupReliefForCarriedForwardLosses/Total"
   ],
@@ -6655,6 +8157,7 @@
  },
  "9708": {
   "boxes": [
+   "G117C",
    "312"
   ],
   "contexts": [
@@ -6663,56 +8166,88 @@
   "text": "Box G117C must equal Box 312"
  },
  "9709": {
-  "boxes": [],
+  "boxes": [
+   "G120A",
+   "G120B",
+   "G120C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ChargeableProfits/Total"
   ],
   "text": "Box G120C can only be completed if Box G120A or Box G120B are completed"
  },
  "9710": {
-  "boxes": [],
+  "boxes": [
+   "SL001",
+   "SL042",
+   "SL053"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment"
   ],
   "text": "Supplementary form CT600L is present so Pre-Step 1 restriction section, Step 1 section or SME section must be completed"
  },
  "9711": {
-  "boxes": [],
+  "boxes": [
+   "SL010",
+   "L25",
+   "L45"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment"
   ],
   "text": "Step 2 section on supplementary form CT600L must be completed if Box L25 minus Box L45 is greater than 0"
  },
  "9712": {
-  "boxes": [],
+  "boxes": [
+   "SL015",
+   "L50",
+   "L65"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment"
   ],
   "text": "Step 3 section on supplementary form CT600L must be completed if Box L50 minus Box L65 is greater than 0"
  },
  "9713": {
-  "boxes": [],
+  "boxes": [
+   "SL019",
+   "L70",
+   "L80"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment"
   ],
   "text": "Step 4 section on supplementary form CT600L must be completed if Box L70 minus Box L80 is greater than 0"
  },
  "9714": {
-  "boxes": [],
+  "boxes": [
+   "SL022",
+   "L85",
+   "L90"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment"
   ],
   "text": "Step 5 section on supplementary form CT600L must be completed if Box L85 minus Box L90 is greater than 0"
  },
  "9715": {
-  "boxes": [],
+  "boxes": [
+   "SL025",
+   "L95",
+   "L100"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment"
   ],
   "text": "Step 6 section on supplementary form CT600L must be completed if Box L95 minus Box L100 is greater than 0"
  },
  "9716": {
-  "boxes": [],
+  "boxes": [
+   "SL030",
+   "L105",
+   "L120"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment"
   ],
@@ -6728,7 +8263,11 @@
   "text": "Supplementary form CT600L is present so Box 142 must be completed"
  },
  "9718": {
-  "boxes": [],
+  "boxes": [
+   "SL001",
+   "L15",
+   "L20"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1"
   ],
@@ -6736,6 +8275,9 @@
  },
  "9719": {
   "boxes": [
+   "SL001",
+   "L9",
+   "L30",
    "475"
   ],
   "contexts": [
@@ -6744,35 +8286,52 @@
   "text": "Box L30 must be completed if the Step 1 section on supplementary form CT600L is present and Box 475 or Box L9 is completed"
  },
  "9720": {
-  "boxes": [],
+  "boxes": [
+   "L10",
+   "L15"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/RandDExpenditureOnWhichRDECisClaimedInThisAccountingPeriod"
   ],
   "text": "Box L15 must be completed if Box L10 is completed"
  },
  "9721": {
-  "boxes": [],
+  "boxes": [
+   "L10",
+   "L15"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/RDECclaimForThisAccountingPeriod"
   ],
   "text": "Box L15 must be less than Box L10"
  },
  "9722": {
-  "boxes": [],
+  "boxes": [
+   "L15",
+   "L185",
+   "L190"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/RDECclaimForThisAccountingPeriod"
   ],
   "text": "If Box L185 or Box L190 are completed then Box L15 must equal the sum of Boxes L185 and L190"
  },
  "9723": {
-  "boxes": [],
+  "boxes": [
+   "L10",
+   "L15"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/RDECclaimForThisAccountingPeriod"
   ],
   "text": "Box L10 must be completed if Box L15 is completed"
  },
  "9724": {
-  "boxes": [],
+  "boxes": [
+   "L15",
+   "L20",
+   "L25"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/TotalRDECforTheAccountingPeriod"
   ],
@@ -6780,6 +8339,8 @@
  },
  "9725": {
   "boxes": [
+   "L9",
+   "L30",
    "475"
   ],
   "contexts": [
@@ -6788,14 +8349,20 @@
   "text": "If Box L9 is completed then Box L30 must equal Box L9. If Box L9 is not completed then Box L30 must equal Box 475"
  },
  "9726": {
-  "boxes": [],
+  "boxes": [
+   "L30",
+   "L40"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/CorporationTaxLiability"
   ],
   "text": "Box L40 must be completed if Box L30 is completed"
  },
  "9727": {
-  "boxes": [],
+  "boxes": [
+   "L30",
+   "L35"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/IncomeTaxDeductedFromProfitsApplicableToCorporationTaxLiability"
   ],
@@ -6803,6 +8370,7 @@
  },
  "9728": {
   "boxes": [
+   "L35",
    "515"
   ],
   "contexts": [
@@ -6811,63 +8379,94 @@
   "text": "Box L35 must be less than or equal to Box 515"
  },
  "9729": {
-  "boxes": [],
+  "boxes": [
+   "L30",
+   "L35"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/IncomeTaxDeductedFromProfitsApplicableToCorporationTaxLiability"
   ],
   "text": "Box L35 must be less than or equal to Box L30"
  },
  "9730": {
-  "boxes": [],
+  "boxes": [
+   "L30",
+   "L35",
+   "L40"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/MaximumAmountAvailableForStep1SetOff"
   ],
   "text": "Box L40 must equal Box L30 minus Box L35"
  },
  "9731": {
-  "boxes": [],
+  "boxes": [
+   "L45",
+   "L195"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/AmountOfRDECusedToDischargeCorporationTaxAtStep1"
   ],
   "text": "Box L45 must equal L195"
  },
  "9732": {
-  "boxes": [],
+  "boxes": [
+   "L25",
+   "L40",
+   "L45"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/AmountOfRDECusedToDischargeCorporationTaxAtStep1"
   ],
   "text": "Box L45 must equal the lesser of Boxes L25 and L40. If Box L40 is not completed then Box L45 must equal 0."
  },
  "9733": {
-  "boxes": [],
+  "boxes": [
+   "L45",
+   "L195"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step1/AmountOfRDECusedToDischargeCorporationTaxAtStep1"
   ],
   "text": "Box L195 must be completed if Box L45 is completed"
  },
  "9734": {
-  "boxes": [],
+  "boxes": [
+   "SL001",
+   "SL010"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2"
   ],
   "text": "Step 2 section on supplementary form CT600L can only be completed if Step 1 section on the same form is completed"
  },
  "9735": {
-  "boxes": [],
+  "boxes": [
+   "SL010",
+   "L15",
+   "L55"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2"
   ],
   "text": "Box L55 must be completed if L15 and Step 2 on supplementary form CT600L are both completed"
  },
  "9736": {
-  "boxes": [],
+  "boxes": [
+   "SL010",
+   "SL032"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2"
   ],
   "text": "RDEC carried forward section on supplementary form CT600L must be completed if Step 2 section on the same form is completed"
  },
  "9737": {
-  "boxes": [],
+  "boxes": [
+   "L25",
+   "L45",
+   "L50"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/Step1BalanceCarriedForwardToStep2"
   ],
@@ -6875,8 +8474,10 @@
  },
  "9738": {
   "boxes": [
+   "L15",
    "30",
-   "35"
+   "35",
+   "L55"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/CorporationTaxChargeOnRDECforThisAccountingPeriod"
@@ -6884,189 +8485,283 @@
   "text": "Box L55 must not be less than Box L15 multiplied by the lowest tax rate of [FULL RATE OF CT], [FULL RF RATE OF CT], [SMALL CO RATE OF CT], [RF SMALL CO RATE OF CT], [EQUIV. LOW CT RATE] or [CT RATE FOR NI TRADING PROFITS] at either the return period start date in Box 30 or the return period end date in Box 35"
  },
  "9739": {
-  "boxes": [],
+  "boxes": [
+   "L55",
+   "L60"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/CorporationTaxChargeOnRDECforThisAccountingPeriod"
   ],
   "text": "Box L60 must be completed if Box L55 is completed"
  },
  "9740": {
-  "boxes": [],
+  "boxes": [
+   "L15",
+   "L55",
+   "L60"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/TotalRDECarisingInThisAPlessCorporationTaxChargeOnTheRDECforThisAP"
   ],
   "text": "Box L60 must equal Box L15 minus Box L55"
  },
  "9741": {
-  "boxes": [],
+  "boxes": [
+   "L65",
+   "L130"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/Step2RestrictionCarriedForwardToNextAccountingPeriod"
   ],
   "text": "Box L65 must equal Box L130"
  },
  "9743": {
-  "boxes": [],
+  "boxes": [
+   "SL010",
+   "SL015"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3"
   ],
   "text": "Step 3 section on supplementary form CT600L can only be completed if Step 2 section on the same form is completed"
  },
  "9744": {
-  "boxes": [],
+  "boxes": [
+   "L50",
+   "L65",
+   "L70"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/Step2BalanceCarriedForwardToStep3"
   ],
   "text": "Box L70 must equal Box L50 minus Box L65"
  },
  "9745": {
-  "boxes": [],
+  "boxes": [
+   "L80",
+   "L145"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/Step3RestrictionCarriedForwardToNextAP"
   ],
   "text": "Box L80 must equal Box L145"
  },
  "9746": {
-  "boxes": [],
+  "boxes": [
+   "L70",
+   "L71",
+   "L75",
+   "L80",
+   "L167"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/Step3RestrictionCarriedForwardToNextAP"
   ],
   "text": "If Box L71 or Box L167 is not completed and Box L75 is less than Box L70 then Box L80 must equal Box L70 minus L75 otherwise Box L80 must equal 0 (zero)"
  },
  "9747": {
-  "boxes": [],
+  "boxes": [
+   "L80",
+   "L145"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step3/Step3RestrictionCarriedForwardToNextAP"
   ],
   "text": "Box L80 must be completed if Step 3 section on supplementary form CT600L is completed"
  },
  "9748": {
-  "boxes": [],
+  "boxes": [
+   "SL015",
+   "SL019"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step4"
   ],
   "text": "Step 4 section on supplementary form CT600L can only be completed if Step 3 section on the same form is completed"
  },
  "9749": {
-  "boxes": [],
+  "boxes": [
+   "L70",
+   "L80",
+   "L85"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step4/Step3BalanceCarriedForwardToStep4"
   ],
   "text": "Box L85 must equal Box L70 minus Box L80"
  },
  "9750": {
-  "boxes": [],
+  "boxes": [
+   "H5D",
+   "H5F",
+   "H5G"
+  ],
   "contexts": [
    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/DeductionAmount"
   ],
   "text": "All 'Amount of tax deducted from payment' amounts in Boxes H5G must equal 'Gross Amount of Royalty paid' in Boxes H5D multiplied by 'Rate of tax deducted from payment' in Boxes H5F divided by 100 and rounded to the nearest penny (round down for fractions less than half a penny and round up for fractions of half a penny or greater)."
  },
  "9751": {
-  "boxes": [],
+  "boxes": [
+   "L85",
+   "L90"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step4/AmountUsedToDischargeCorporationTaxLiabilityOfAnotherAccountingPeriod"
   ],
   "text": "Box L90 must be less than or equal to Box L85"
  },
  "9752": {
-  "boxes": [],
+  "boxes": [
+   "SL019",
+   "SL022"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step5"
   ],
   "text": "Step 5 section on supplementary form CT600L can only be completed if Step 4 section on the same form is completed"
  },
  "9753": {
-  "boxes": [],
+  "boxes": [
+   "SL022",
+   "SL038"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step5"
   ],
   "text": "RDEC surrendered section on supplementary form CT600L must be completed if Step 5 section on the same form is completed"
  },
  "9754": {
-  "boxes": [],
+  "boxes": [
+   "L85",
+   "L90",
+   "L95"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step5/Step4BalanceCarriedForwardToStep5"
   ],
   "text": "Box L95 must equal Box L85 minus Box L90"
  },
  "9755": {
-  "boxes": [],
+  "boxes": [
+   "L95",
+   "L100"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step5/CreditSurrenderedToGroupMember"
   ],
   "text": "Box L100 must be less than or equal to Box L95"
  },
  "9756": {
-  "boxes": [],
+  "boxes": [
+   "L100",
+   "L160"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step5/CreditSurrenderedToGroupMember"
   ],
   "text": "Box L100 must equal Box L160"
  },
  "9757": {
-  "boxes": [],
+  "boxes": [
+   "L100",
+   "L160"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step5/CreditSurrenderedToGroupMember"
   ],
   "text": "Box L160 must be completed if L100 completed"
  },
  "9758": {
-  "boxes": [],
+  "boxes": [
+   "SL022",
+   "SL025"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step6"
   ],
   "text": "Step 6 section on supplementary form CT600L can only be completed if Step 5 section on the same form is completed"
  },
  "9759": {
-  "boxes": [],
+  "boxes": [
+   "L95",
+   "L100",
+   "L105"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step6/Step5BalanceCarriedForwardToStep6"
   ],
   "text": "Box L105 must equal Box L95 minus Box L100"
  },
  "9760": {
-  "boxes": [],
+  "boxes": [
+   "L105",
+   "L110"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step6/AmountUsedToDischargeOtherCompanyLiabilityOnThisCTSA"
   ],
-  "text": "Box L110 must be less than or equal to Box  L105"
+  "text": "Box L110 must be less than or equal to Box L105"
  },
  "9761": {
-  "boxes": [],
+  "boxes": [
+   "L110",
+   "L200"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step6/AmountUsedToDischargeOtherCompanyLiabilityOnThisCTSA"
   ],
   "text": "Box L110 must equal L200"
  },
  "9762": {
-  "boxes": [],
+  "boxes": [
+   "L110",
+   "L200"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step6/AmountUsedToDischargeOtherCompanyLiabilityOnThisCTSA"
   ],
   "text": "Box L200 must be completed if Box L110 is completed"
  },
  "9763": {
-  "boxes": [],
+  "boxes": [
+   "L105",
+   "L110",
+   "L115"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step6/AmountUsedToDischargeAnyOtherCompanyLiability"
   ],
   "text": "Box L115 must be less than or equal to Box L105 minus Box L110"
  },
  "9764": {
-  "boxes": [],
+  "boxes": [
+   "L110",
+   "L115",
+   "L120"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step6/TotalUsedToDischargeOtherCompanyLiability"
   ],
   "text": "Box L120 must equal the sum of Boxes L110 and L115"
  },
  "9765": {
-  "boxes": [],
+  "boxes": [
+   "SL025",
+   "SL030"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step7"
   ],
   "text": "Step 7 section on supplementary form CT600L can only be completed if Step 6 section on the same form is completed"
  },
  "9766": {
-  "boxes": [],
+  "boxes": [
+   "L105",
+   "L120",
+   "L123",
+   "L125"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step7/PayableRDEC"
   ],
@@ -7074,6 +8769,7 @@
  },
  "9767": {
   "boxes": [
+   "L125",
    "880"
   ],
   "contexts": [
@@ -7082,154 +8778,229 @@
   "text": "Box L125 must equal Box 880"
  },
  "9769": {
-  "boxes": [],
+  "boxes": [
+   "L65",
+   "L130"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/Step2Restriction"
   ],
   "text": "Box L130 must equal Box L65"
  },
  "9770": {
-  "boxes": [],
+  "boxes": [
+   "L135",
+   "L155"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/SurrenderedToOtherGroupCompany"
   ],
   "text": "Box L135 must equal Box L155"
  },
  "9771": {
-  "boxes": [],
+  "boxes": [
+   "SL038",
+   "L135"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/SurrenderedToOtherGroupCompany"
   ],
   "text": "RDEC surrendered section on supplementary form CT600L must be completed if Box L135 is completed"
  },
  "9772": {
-  "boxes": [],
+  "boxes": [
+   "L135",
+   "L155"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/SurrenderedToOtherGroupCompany"
   ],
   "text": "Box L155 must be completed if Box L135 is completed"
  },
  "9773": {
-  "boxes": [],
+  "boxes": [
+   "N120D",
+   "N125"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/Total"
   ],
   "text": "Box N125 must equal the sum of all 'Amount surrendered' entries in Boxes N120D"
  },
  "9774": {
-  "boxes": [],
+  "boxes": [
+   "L80",
+   "L145"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/Step3Restriction"
   ],
   "text": "Box L145 must equal Box L80"
  },
  "9775": {
-  "boxes": [],
+  "boxes": [
+   "L140",
+   "L145",
+   "L150"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECcarriedForward/TotalCarriedForwardToNextAP"
   ],
   "text": "Box L150 must equal the sum of Boxes L140 and L145"
  },
  "9776": {
-  "boxes": [],
+  "boxes": [
+   "SL022",
+   "SL038",
+   "L135"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECsurrendered"
   ],
   "text": "RDEC surrendered section on supplementary form CT600L can only be completed if Step 5 section or Box L135 are completed"
  },
  "9777": {
-  "boxes": [],
+  "boxes": [
+   "L135",
+   "L155"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECsurrendered/Step2RestrictionSurrendered"
   ],
   "text": "Box L155 must equal Box L135"
  },
  "9778": {
-  "boxes": [],
+  "boxes": [
+   "L100",
+   "L160"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECsurrendered/Step5CreditSurrenderedToGroupMember"
   ],
   "text": "Box L160 must equal Box L100"
  },
  "9779": {
-  "boxes": [],
+  "boxes": [
+   "L155",
+   "L160",
+   "L165"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/RDECsurrendered/TotalSurrendered"
   ],
   "text": "Box L165 must equal the sum of Boxes L155 and L160"
  },
  "9780": {
-  "boxes": [],
+  "boxes": [
+   "SL042",
+   "L170",
+   "L185",
+   "L190"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME"
   ],
   "text": "SME section on supplementary form CT600L can only be completed if Box L170, L185 or L190 are completed"
  },
  "9781": {
-  "boxes": [],
+  "boxes": [
+   "L170",
+   "L175"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RandDPayableTaxCreditSetOffAgainstOtherLiabilitiesOnThisReturn"
   ],
   "text": "Box L175 can only be completed if Box L170 is completed"
  },
  "9782": {
-  "boxes": [],
+  "boxes": [
+   "L170",
+   "L175"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RandDPayableTaxCreditSetOffAgainstOtherLiabilitiesOnThisReturn"
   ],
   "text": "Box L175 must be less than or equal to Box L170"
  },
  "9783": {
-  "boxes": [],
+  "boxes": [
+   "L175",
+   "L205"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RandDPayableTaxCreditSetOffAgainstOtherLiabilitiesOnThisReturn"
   ],
   "text": "Box L175 must equal Box L205"
  },
  "9784": {
-  "boxes": [],
+  "boxes": [
+   "L175",
+   "L205"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RandDPayableTaxCreditSetOffAgainstOtherLiabilitiesOnThisReturn"
   ],
   "text": "Box L205 must be completed if Box L175 is completed"
  },
  "9785": {
-  "boxes": [],
+  "boxes": [
+   "L170",
+   "L180"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RandDBalancePayableTaxCredit"
   ],
   "text": "Box L180 can only be completed if Box L170 is completed"
  },
  "9786": {
-  "boxes": [],
+  "boxes": [
+   "L170",
+   "L175",
+   "L180"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RandDBalancePayableTaxCredit"
   ],
   "text": "Box L180 must equal Box L170 minus Box L175"
  },
  "9787": {
-  "boxes": [],
+  "boxes": [
+   "L45",
+   "L195"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/TotalRandDSetOffAgainstLiabilities/RDECstep1DischargeAmount"
   ],
   "text": "Box L195 must equal Box L45"
  },
  "9788": {
-  "boxes": [],
+  "boxes": [
+   "L110",
+   "L200"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/TotalRandDSetOffAgainstLiabilities/RDECstep6DischargeAmountForThisAccountingPeriod"
   ],
   "text": "Box L200 must equal Box L110"
  },
  "9789": {
-  "boxes": [],
+  "boxes": [
+   "L175",
+   "L205"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/TotalRandDSetOffAgainstLiabilities/SMERandDBalancePayableTaxCreditUsedToDischargeOtherLiabilitiesOnThisReturn"
   ],
   "text": "Box L205 must equal Box L175"
  },
  "9790": {
-  "boxes": [],
+  "boxes": [
+   "L194",
+   "L195",
+   "L200",
+   "L205",
+   "L210"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/TotalRandDSetOffAgainstLiabilities/Total"
   ],
@@ -7237,6 +9008,7 @@
  },
  "9791": {
   "boxes": [
+   "L210",
    "530"
   ],
   "contexts": [
@@ -7245,98 +9017,148 @@
   "text": "Box L210 must equal Box 530"
  },
  "9792": {
-  "boxes": [],
+  "boxes": [
+   "SN051",
+   "SN052",
+   "SN053",
+   "SN054"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/ConsentOptions"
   ],
   "text": "If the 'Type of Consent' section is present in Section 3 Part 2 on supplementary page CT600N, then at least one of 'Simplified arrangement is in force', 'Notice of consent completed' or 'Copy of notices of consent attached' must be Yes"
  },
  "9793": {
-  "boxes": [],
+  "boxes": [
+   "SN053",
+   "SN054"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "Notice of consent completed' must not be Yes if 'Copy of notices of consent attached' is Yes in Section 3 Part 2 on supplementary page CT600N"
  },
  "9794": {
-  "boxes": [],
+  "boxes": [
+   "SN054",
+   "SN055"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "Copy of notices of consent attached' must not be Yes if the 'Declaration of consent' section is completed in Section 3 Part 2 on supplementary page CT600N"
  },
  "9795": {
-  "boxes": [],
+  "boxes": [
+   "SN054"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "If 'Copy of notices of consent attached' is Yes in Section 3 Part 2 on supplementary page CT600N then a PDF attachment of type 'Other' must be included"
  },
  "9796": {
-  "boxes": [],
+  "boxes": [
+   "N140",
+   "N145"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/AccountingPeriod"
   ],
   "text": "The accounting period covered in Boxes N140 and N145 must not be longer than 12 months"
  },
  "9797": {
-  "boxes": [],
+  "boxes": [
+   "N140",
+   "N145"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/AccountingPeriod"
   ],
   "text": "The accounting period end date in Box N145 should not before the From date in Box N140"
  },
  "9798": {
-  "boxes": [],
+  "boxes": [
+   "SN062",
+   "SN095"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3"
   ],
   "text": "Section 4 on supplementary page CT600N must be completed if Section 3 Part 3 is completed"
  },
  "9799": {
-  "boxes": [],
+  "boxes": [
+   "SN062",
+   "SN069"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3"
   ],
   "text": "Authorisation of claim to group relief for simplified arrangements must be present if the type of return is 'new' and Section 3 Part 3 on supplementary page CT600N is present"
  },
  "9800": {
-  "boxes": [],
+  "boxes": [
+   "I65",
+   "I70"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade"
   ],
   "text": "Box I70 must be completed if Box I65 is greater than 0 (zero)"
  },
  "9801": {
-  "boxes": [],
+  "boxes": [
+   "I5",
+   "I15",
+   "I20",
+   "I75"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade"
   ],
   "text": "Box I75 must be completed if Box I15 is completed and Box I5 minus Box I20 is greater than 0 (zero)."
  },
  "9802": {
-  "boxes": [],
+  "boxes": [
+   "I20",
+   "I25",
+   "I30"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/DisallowedFinancingCosts/Total"
   ],
   "text": "Box I30 must equal the sum of Boxes I20 and I25"
  },
  "9803": {
-  "boxes": [],
+  "boxes": [
+   "I5",
+   "I10",
+   "I30",
+   "I35"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/Profits"
   ],
   "text": "If Box I10 is completed then Box I35 must equal the sum of Boxes I5 and I30"
  },
  "9804": {
-  "boxes": [],
+  "boxes": [
+   "I5",
+   "I15",
+   "I30",
+   "I35"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/Profits"
   ],
   "text": "If Box I5 is completed then Box I35 must equal Box I30 minus Box I5. If the result is negative please enter 0 (zero)."
  },
  "9805": {
-  "boxes": [],
+  "boxes": [
+   "I35",
+   "I50"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/MinusLosses"
   ],
@@ -7344,7 +9166,8 @@
  },
  "9806": {
   "boxes": [
-   "35"
+   "35",
+   "N160B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/AccountingPeriod"
@@ -7353,6 +9176,7 @@
  },
  "9807": {
   "boxes": [
+   "I70",
    "505"
   ],
   "contexts": [
@@ -7361,7 +9185,13 @@
   "text": "If Box I70 is completed then Box 505 must be completed and equal to Box I70"
  },
  "9808": {
-  "boxes": [],
+  "boxes": [
+   "G105C",
+   "G110C",
+   "G115C",
+   "G117C",
+   "G120C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ChargeableProfits/Total"
   ],
@@ -7369,6 +9199,7 @@
  },
  "9809": {
   "boxes": [
+   "G120C",
    "315"
   ],
   "contexts": [
@@ -7377,21 +9208,33 @@
   "text": "Box G120C must equal Box 315"
  },
  "9810": {
-  "boxes": [],
+  "boxes": [
+   "G120A",
+   "G120B",
+   "G120C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/ChargeableProfits/Total"
   ],
   "text": "Box G120C must equal the sum of Boxes G120A and G120B"
  },
  "9811": {
-  "boxes": [],
+  "boxes": [
+   "G125C",
+   "G130C",
+   "G135C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation"
   ],
   "text": "Box G135C must be completed if the sum of Boxes G125C and G130C is greater than zero"
  },
  "9812": {
-  "boxes": [],
+  "boxes": [
+   "G140C",
+   "G145C",
+   "G150C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation"
   ],
@@ -7399,6 +9242,7 @@
  },
  "9813": {
   "boxes": [
+   "I80",
    "585"
   ],
   "contexts": [
@@ -7408,6 +9252,7 @@
  },
  "9814": {
   "boxes": [
+   "I85",
    "590"
   ],
   "contexts": [
@@ -7416,28 +9261,45 @@
   "text": "If Box I85 is completed then Box 590 must be completed and equal to Box I85"
  },
  "9815": {
-  "boxes": [],
+  "boxes": [
+   "N160B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/AccountingPeriod"
   ],
   "text": "The 'Accounting period of surrendering company' in Box N160B must not be longer than 12 months"
  },
  "9816": {
-  "boxes": [],
+  "boxes": [
+   "I35",
+   "I50",
+   "I60"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/FieldAllowance"
   ],
   "text": "Box I60 must not be greater than Box I35 minus Box I50"
  },
  "9817": {
-  "boxes": [],
+  "boxes": [
+   "I45",
+   "I50",
+   "I55",
+   "I60",
+   "I65"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/NetProfits"
   ],
   "text": "Box I65 must equal Box I45 minus the sum of Boxes I50, I55 and I60"
  },
  "9818": {
-  "boxes": [],
+  "boxes": [
+   "30",
+   "35",
+   "I65",
+   "I70"
+  ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/Tax"
   ],
@@ -7445,7 +9307,10 @@
  },
  "9819": {
   "boxes": [
-   "30"
+   "30",
+   "35",
+   "I65",
+   "I70"
   ],
   "contexts": [
    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/Tax"
@@ -7454,6 +9319,7 @@
  },
  "9820": {
   "boxes": [
+   "G125C",
    "530"
   ],
   "contexts": [
@@ -7462,14 +9328,22 @@
   "text": "Box G125C can only be completed if Box 530 is completed"
  },
  "9821": {
-  "boxes": [],
+  "boxes": [
+   "G125A",
+   "G125B",
+   "G125C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/ResearchAndDevelopmentCredit/Total"
   ],
   "text": "Box G125C can only be completed if Box G125A or Box G125B are completed"
  },
  "9822": {
-  "boxes": [],
+  "boxes": [
+   "G125A",
+   "G125B",
+   "G125C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/ResearchAndDevelopmentCredit/Total"
   ],
@@ -7477,6 +9351,7 @@
  },
  "9823": {
   "boxes": [
+   "G125C",
    "530"
   ],
   "contexts": [
@@ -7486,6 +9361,7 @@
  },
  "9824": {
   "boxes": [
+   "G130C",
    "540"
   ],
   "contexts": [
@@ -7494,14 +9370,22 @@
   "text": "Box G130C can only be completed if Box 540 is completed"
  },
  "9825": {
-  "boxes": [],
+  "boxes": [
+   "G130A",
+   "G130B",
+   "G130C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/CreativeCredit/Total"
   ],
   "text": "Box G130C can only be completed if Box G130A or Box G130B are completed"
  },
  "9826": {
-  "boxes": [],
+  "boxes": [
+   "G130A",
+   "G130B",
+   "G130C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/CreativeCredit/Total"
   ],
@@ -7509,6 +9393,7 @@
  },
  "9827": {
   "boxes": [
+   "G130C",
    "540"
   ],
   "contexts": [
@@ -7518,6 +9403,7 @@
  },
  "9828": {
   "boxes": [
+   "G135C",
    "545"
   ],
   "contexts": [
@@ -7526,14 +9412,22 @@
   "text": "Box G135C can only be completed if Box 545 is completed"
  },
  "9829": {
-  "boxes": [],
+  "boxes": [
+   "G135A",
+   "G135B",
+   "G135C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/ResearchAndDevelopmentOrCreativeTaxCredit/Total"
   ],
   "text": "Box G135C can only be completed if Box G135A or Box G135B are completed"
  },
  "9830": {
-  "boxes": [],
+  "boxes": [
+   "G125C",
+   "G130C",
+   "G135C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/ResearchAndDevelopmentOrCreativeTaxCredit/Total"
   ],
@@ -7541,6 +9435,7 @@
  },
  "9831": {
   "boxes": [
+   "G135C",
    "545"
   ],
   "contexts": [
@@ -7549,7 +9444,11 @@
   "text": "Box G135C must equal Box 545"
  },
  "9832": {
-  "boxes": [],
+  "boxes": [
+   "G135A",
+   "G135B",
+   "G135C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/ResearchAndDevelopmentOrCreativeTaxCredit/Total"
   ],
@@ -7557,6 +9456,7 @@
  },
  "9833": {
   "boxes": [
+   "G140C",
    "550"
   ],
   "contexts": [
@@ -7565,21 +9465,31 @@
   "text": "Box G140C can only be completed if Box 550 is completed"
  },
  "9834": {
-  "boxes": [],
+  "boxes": [
+   "G140A",
+   "G140B",
+   "G140C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/LandRemediationCredit/Total"
   ],
   "text": "Box G140C can only be completed if Box G140A or Box G140B are completed"
  },
  "9835": {
-  "boxes": [],
+  "boxes": [
+   "G140A",
+   "G140B",
+   "G140C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/LandRemediationCredit/Total"
   ],
   "text": "Box G140C must equal the sum of Boxes G140A and G140B"
  },
  "9836": {
-  "boxes": [],
+  "boxes": [
+   "N160B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/AccountingPeriod"
   ],
@@ -7587,7 +9497,8 @@
  },
  "9837": {
   "boxes": [
-   "30"
+   "30",
+   "N160B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/AccountingPeriod"
@@ -7595,7 +9506,10 @@
   "text": "The 'Accounting period of surrendering company' To date in Box N160B must be on or after the return period From date in Box 30"
  },
  "9838": {
-  "boxes": [],
+  "boxes": [
+   "N160D",
+   "N165"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/Total"
   ],
@@ -7613,28 +9527,39 @@
   "text": "Boxes 726 and 727 must not be completed if the return period end date in Box 35 is on or before 31 March 2021"
  },
  "9840": {
-  "boxes": [],
+  "boxes": [
+   "N165",
+   "N265"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/Total"
   ],
   "text": "Box N265 must be completed if Box N165 is completed"
  },
  "9841": {
-  "boxes": [],
+  "boxes": [
+   "SN070",
+   "SN071"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/ClaimAuthorisation"
   ],
   "text": "Either 'Copy of notices of consent attached' or 'Authorisation of claim to group relief for simplified arrangements' must be Yes in Section 3 Part 3 on supplementary page CT600N"
  },
  "9842": {
-  "boxes": [],
+  "boxes": [
+   "SN070"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/ClaimAuthorisation/CopyOfNoticesOfConsentAttached"
   ],
   "text": "If 'Copy of notices of consent attached' is Yes in Section 3 Part 3 on supplementary page CT600N then a PDF attachment of type 'Other' must be included"
  },
  "9843": {
-  "boxes": [],
+  "boxes": [
+   "SN076",
+   "SN083"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4"
   ],
@@ -7642,22 +9567,27 @@
  },
  "9844": {
   "boxes": [
-   "35"
+   "35",
+   "N190B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/AccountingPeriod"
   ],
-  "text": "The  'Accounting period of claimant company' From date in Box N190B must be on or before the return period To date in Box 35"
+  "text": "The 'Accounting period of claimant company' From date in Box N190B must be on or before the return period To date in Box 35"
  },
  "9845": {
-  "boxes": [],
+  "boxes": [
+   "N190B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/AccountingPeriod"
   ],
   "text": "The 'Accounting period of claimant company' in Box N190B must not be no longer than 12 months"
  },
  "9846": {
-  "boxes": [],
+  "boxes": [
+   "N190B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/AccountingPeriod"
   ],
@@ -7665,127 +9595,188 @@
  },
  "9847": {
   "boxes": [
-   "30"
+   "30",
+   "N190B"
   ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/AccountingPeriod"
   ],
-  "text": "The 'Accounting period of claimant company' To date in Box N190B must be  on or after the return period From date in Box 30"
+  "text": "The 'Accounting period of claimant company' To date in Box N190B must be on or after the return period From date in Box 30"
  },
  "9848": {
-  "boxes": [],
+  "boxes": [
+   "N190D",
+   "N195"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/Total"
   ],
   "text": "Box N195 must equal the sum of all 'Amount surrendered' entries in Boxes N190D"
  },
  "9849": {
-  "boxes": [],
+  "boxes": [
+   "SN084",
+   "SN085",
+   "SN086",
+   "SN087"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/ConsentOptions"
   ],
   "text": "If the 'Type of Consent' section is present in Section 3 Part 4 on supplementary page CT600N, then at least one of 'Simplified arrangement is in force', 'Notice of consent completed' or 'Copy of notices of consent attached' must be Yes"
  },
  "9850": {
-  "boxes": [],
+  "boxes": [
+   "SN086",
+   "SN087"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "If 'Copy of notices of consent attached' is Yes in Section 3 Part 4 on supplementary page CT600N then 'Notice of consent completed' must not be present"
  },
  "9851": {
-  "boxes": [],
+  "boxes": [
+   "SN087",
+   "SN088"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "Copy of notices of consent attached' must not be Yes if the 'Declaration of consent' section is completed in Section 3 Part 4 on supplementary form CT600N"
  },
  "9852": {
-  "boxes": [],
+  "boxes": [
+   "SN087"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "If 'Copy of notices of consent attached' is Yes in Section 3 Part 4 on supplementary page CT600N then a PDF attachment of type 'Other' must be included"
  },
  "9853": {
-  "boxes": [],
+  "boxes": [
+   "N210",
+   "N215"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/AccountingPeriod"
   ],
   "text": "The accounting period covered in Boxes N210 and N215 should not be longer than 12 months"
  },
  "9854": {
-  "boxes": [],
+  "boxes": [
+   "N210",
+   "N215"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/AccountingPeriod"
   ],
   "text": "The Accounting period end date in Box N215 must not be before the Accounting period start date in Box N210"
  },
  "9855": {
-  "boxes": [],
+  "boxes": [
+   "SN095",
+   "N230",
+   "N240"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4"
   ],
   "text": "Section 4 on supplementary page CT600N can only be completed if Box N230 or N240 is completed"
  },
  "9856": {
-  "boxes": [],
+  "boxes": [
+   "N230",
+   "N235"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/AdjustedProfit"
   ],
   "text": "Box N230 must not be completed if Box N235 is completed"
  },
  "9857": {
-  "boxes": [],
+  "boxes": [
+   "N230",
+   "N235"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/AdjustedLoss"
   ],
   "text": "Box N235 must not be completed if Box N230 is completed"
  },
  "9858": {
-  "boxes": [],
+  "boxes": [
+   "N240",
+   "N245"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/JointVentureProfit"
   ],
   "text": "Box N240 must not be completed if Box N245 is completed"
  },
  "9859": {
-  "boxes": [],
+  "boxes": [
+   "N240",
+   "N245"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/JointVentureLoss"
   ],
   "text": "Box N245 must not be completed if Box N240 is completed"
  },
  "9860": {
-  "boxes": [],
+  "boxes": [
+   "N230",
+   "N235",
+   "N240",
+   "N245",
+   "N250"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/TotalOfProfit"
   ],
   "text": "If the sum of Boxes N230 and Box N240 is greater than the sum of Boxes N235 and N245, then Box N250 must equal the sum of Boxes N230 and Box N240 minus the sum of Boxes N235 and N245. Otherwise Box N250 must equal 0 (zero)"
  },
  "9861": {
-  "boxes": [],
+  "boxes": [
+   "N100",
+   "N260"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/AllowableRPDTgroupReliefClaimed"
   ],
   "text": "Box N260 must equal Box N100 if completed"
  },
  "9862": {
-  "boxes": [],
+  "boxes": [
+   "N165",
+   "N265"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/AllowableRPDTgroupReliefForCarriedForwardLossesClaimed"
   ],
   "text": "Box N265 must equal Box N165 if completed"
  },
  "9863": {
-  "boxes": [],
+  "boxes": [
+   "N250",
+   "N255",
+   "N260",
+   "N265",
+   "N270"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/RPDprofitsForAccountingPeriod"
   ],
   "text": "If Box N250 is greater than the sum of Boxes N255, N260 and N265, then Box N270 must equal Box N250 minus the sum of Boxes N255, N260 and N265 otherwise Box N270 must equal 0 (zero)"
  },
  "9864": {
-  "boxes": [],
+  "boxes": [
+   "N270",
+   "N275",
+   "N280"
+  ],
   "contexts": [
    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section4/ProfitsChargeableToRPDT"
   ],
@@ -7793,6 +9784,7 @@
  },
  "9865": {
   "boxes": [
+   "N285",
    "497"
   ],
   "contexts": [
@@ -7802,6 +9794,7 @@
  },
  "9866": {
   "boxes": [
+   "F092",
    "986",
    "987"
   ],
@@ -7978,7 +9971,9 @@
   "text": "If either of Boxes 875 or 880 are completed and the return period start date in Box 30 is on or after 01/04/2024 then the section 'Payments to a person other than the company' can only be completed if Box 943 completed."
  },
  "9884": {
-  "boxes": [],
+  "boxes": [
+   "A25D"
+  ],
   "contexts": [
    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date"
   ],
@@ -7987,16 +9982,18 @@
  "9885": {
   "boxes": [
    "30",
+   "SL042",
    "653"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME"
   ],
-  "text": "The section 'Small and medium-sized enterprise (SME) R&D and enhanced support for R&D intensive SMEs' must not be completed if Box 653 is not completed and  the period start date in Box 30 is on or after '01/04/2024"
+  "text": "The section 'Small and medium-sized enterprise (SME) R&D and enhanced support for R&D intensive SMEs' must not be completed if Box 653 is not completed and the period start date in Box 30 is on or after '01/04/2024"
  },
  "9886": {
   "boxes": [
-   "30"
+   "30",
+   "L185"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RDECclaimFromWorkSubcontractedToItByALargeCompany"
@@ -8005,7 +10002,8 @@
  },
  "9887": {
   "boxes": [
-   "30"
+   "30",
+   "L190"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/SME/RDECclaimFromSubsidisedAndCappedWork"
@@ -8013,84 +10011,124 @@
   "text": "Box L190 must not be completed if the period start date in Box 30 is on or after 01/04/2024"
  },
  "9888": {
-  "boxes": [],
+  "boxes": [
+   "P205",
+   "P215"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward/SurrenderedToOtherGroupCompany"
   ],
   "text": "Box P205 must equal Box P215"
  },
  "9889": {
-  "boxes": [],
+  "boxes": [
+   "SP085",
+   "P205"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward/SurrenderedToOtherGroupCompany"
   ],
   "text": "The 'Details of AVEG and VGEC surrendered' section on supplementary page CT600P must be completed if Box P205 is completed"
  },
  "9890": {
-  "boxes": [],
+  "boxes": [
+   "P195",
+   "P200",
+   "P205",
+   "P210"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECcarriedForward/TotalCarriedForwardToNextAP"
   ],
   "text": "Box P210 must equal the sum of Boxes P195 and P200 minus Box P205"
  },
  "9891": {
-  "boxes": [],
+  "boxes": [
+   "SP076",
+   "P160",
+   "P205"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECsurrendered"
   ],
   "text": "Box P160 or Box P205 must be completed if the 'AVEC and VGEC surrendered' section on supplementary page CT600P is completed"
  },
  "9892": {
-  "boxes": [],
+  "boxes": [
+   "P205",
+   "P215"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECsurrendered/Step2RestrictionSurrendered"
   ],
   "text": "Box P205 must be completed if Box P215 is completed"
  },
  "9893": {
-  "boxes": [],
+  "boxes": [
+   "P160",
+   "P220"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECsurrendered/Step4CreditSurrenderedToGroupMember"
   ],
   "text": "Box P160 must be completed if Box P220 is completed"
  },
  "9894": {
-  "boxes": [],
+  "boxes": [
+   "P160",
+   "P220"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECsurrendered/Step4CreditSurrenderedToGroupMember"
   ],
   "text": "Box P220 must equal Box P160"
  },
  "9895": {
-  "boxes": [],
+  "boxes": [
+   "P215",
+   "P220",
+   "P225"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/AVECVGECsurrendered/TotalSurrendered"
   ],
   "text": "Box P225 must equal the sum of Boxes P215 and P220"
  },
  "9896": {
-  "boxes": [],
+  "boxes": [
+   "P60",
+   "P230"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/TotalCreditsToDischargeAgainstLiabilitiesInThisCompanyTaxReturn/AVECVGECpreStep1DischargeAmount"
   ],
   "text": "Box P60 must be completed if Box P230 is completed"
  },
  "9897": {
-  "boxes": [],
+  "boxes": [
+   "P60",
+   "P230"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/TotalCreditsToDischargeAgainstLiabilitiesInThisCompanyTaxReturn/AVECVGECpreStep1DischargeAmount"
   ],
   "text": "Box P230 must equal Box P60"
  },
  "9898": {
-  "boxes": [],
+  "boxes": [
+   "P115",
+   "P235"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/TotalCreditsToDischargeAgainstLiabilitiesInThisCompanyTaxReturn/AVECVGECstep1DischargeAmount"
   ],
   "text": "Box P115 must be completed if Box P235 is completed"
  },
  "9899": {
-  "boxes": [],
+  "boxes": [
+   "P115",
+   "P235"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/TotalCreditsToDischargeAgainstLiabilitiesInThisCompanyTaxReturn/AVECVGECstep1DischargeAmount"
   ],
@@ -8121,7 +10159,9 @@
   "text": "An extension taxonomy must not be provided if raw XBRL is submitted. Please contact your software supplier."
  },
  "9903": {
-  "boxes": [],
+  "boxes": [
+   "TYPE2"
+  ],
   "contexts": [
    "CompanyTaxReturn/AttachedFiles/Attachment/@Format"
   ],
@@ -8129,6 +10169,7 @@
  },
  "9904": {
   "boxes": [
+   "P245",
    "541"
   ],
   "contexts": [
@@ -8137,7 +10178,11 @@
   "text": "Box P245 must equal Box 541"
  },
  "9905": {
-  "boxes": [],
+  "boxes": [
+   "SP085",
+   "P160",
+   "P205"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered"
   ],
@@ -8145,7 +10190,8 @@
  },
  "9906": {
   "boxes": [
-   "35"
+   "35",
+   "P250C"
   ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/AccountingPeriod"
@@ -8153,37 +10199,48 @@
   "text": "The claimant company 'Accounting period' start date in Box P250C must be on or before the return period end date in Box 35"
  },
  "9907": {
-  "boxes": [],
+  "boxes": [
+   "P250C"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/AccountingPeriod"
   ],
   "text": "The claimant company 'Accounting period' in Box P250C must not be longer than 12 months"
  },
  "9908": {
-  "boxes": [],
+  "boxes": [
+   "P250C"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/AccountingPeriod"
   ],
-  "text": "The  claimant company 'Accounting period' end date must not be before the start date in Box P250C"
+  "text": "The claimant company 'Accounting period' end date must not be before the start date in Box P250C"
  },
  "9909": {
   "boxes": [
-   "30"
+   "30",
+   "P250C"
   ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/AccountingPeriod"
   ],
-  "text": "The  claimant company 'Accounting period' end date in Box P250C must be on or after the return period start date in Box 30"
+  "text": "The claimant company 'Accounting period' end date in Box P250C must be on or after the return period start date in Box 30"
  },
  "9910": {
-  "boxes": [],
+  "boxes": [
+   "P225",
+   "P255"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/Total"
   ],
   "text": "Box P255 must equal Box P225"
  },
  "9911": {
-  "boxes": [],
+  "boxes": [
+   "P250D",
+   "P255"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/Total"
   ],
@@ -8191,7 +10248,13 @@
  },
  "9912": {
   "boxes": [
-   "280"
+   "SP092",
+   "P260",
+   "P265",
+   "P270",
+   "P275",
+   "280",
+   "P280"
   ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief"
@@ -8199,49 +10262,88 @@
   "text": "If the 'Film, high-end TV, children's TV, animation and video games tax relief' section is present on supplementary page CT600P then Box P260, Box P265, Box P270, Box P275 or Box 280 must be completed"
  },
  "9913": {
-  "boxes": [],
+  "boxes": [
+   "SP092",
+   "SP144"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief"
   ],
   "text": "The 'Cultural reliefs and film, high-end TV, children's TV, animation and video game tax relief' section on supplementary page CT600P must be completed if the 'Film, high-end TV, children's TV, animation and video games tax relief' section is completed"
  },
  "9914": {
-  "boxes": [],
+  "boxes": [
+   "P260A",
+   "P265A",
+   "P270A",
+   "P275A",
+   "P280A",
+   "P285A"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/TotalAudioVisualAndVideoGames/TotalCoreExpenditure"
   ],
   "text": "Box P285A must equal the sum of Boxes P260A, P265A, P270A, P275A, and P280A"
  },
  "9915": {
-  "boxes": [],
+  "boxes": [
+   "P260C",
+   "P265C",
+   "P270C",
+   "P275C",
+   "P280C",
+   "P285C"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/TotalAudioVisualAndVideoGames/TotalAdditionalDeduction"
   ],
   "text": "Box P285C must equal the sum of Boxes P260C, P265C, P270C, P275C and P280C"
  },
  "9916": {
-  "boxes": [],
+  "boxes": [
+   "P260D",
+   "P265D",
+   "P270D",
+   "P275D",
+   "P280D",
+   "P285D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/TotalAudioVisualAndVideoGames/TotalLossesSurrenderedForTaxCredit"
   ],
   "text": "Box P285D must equal the sum of Boxes P260D, P265D, P270D, P275D, and P280D"
  },
  "9917": {
-  "boxes": [],
+  "boxes": [
+   "P260E",
+   "P265E",
+   "P270E",
+   "P275E",
+   "P280E",
+   "P285E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/FilmHighEndTVchildrensTVanimationAndVideoGamesTaxRelief/TotalAudioVisualAndVideoGames/TotalTaxCreditClaimed"
   ],
   "text": "Box P285E must equal the sum of Boxes P260E, P265E, P270E, P275E, and P280E"
  },
  "9918": {
-  "boxes": [],
+  "boxes": [
+   "SP123",
+   "P290",
+   "P295",
+   "P300"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs"
   ],
   "text": "If the 'Cultural reliefs' section on supplementary page CT600P is present then at least one of Boxes P290, P295 or P300 must be completed"
  },
  "9919": {
-  "boxes": [],
+  "boxes": [
+   "SP123",
+   "SP144"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs"
   ],
@@ -8249,7 +10351,11 @@
  },
  "9920": {
   "boxes": [
-   "305A"
+   "P290A",
+   "P295A",
+   "P300A",
+   "305A",
+   "P305A"
   ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/TotalCulturalReliefs/TotalCoreExpenditure"
@@ -8257,28 +10363,47 @@
   "text": "Box 305A must equal the sum of Boxes P290A, P295A and P300A"
  },
  "9921": {
-  "boxes": [],
+  "boxes": [
+   "P290C",
+   "P295C",
+   "P300C",
+   "P305C"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/TotalCulturalReliefs/TotalAdditionalDeduction"
   ],
-  "text": "Box P305C  must equal  the sum of Boxes P290C, P295C and P300C"
+  "text": "Box P305C must equal the sum of Boxes P290C, P295C and P300C"
  },
  "9922": {
-  "boxes": [],
+  "boxes": [
+   "P290D",
+   "P295D",
+   "P300D",
+   "P305D"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/TotalCulturalReliefs/TotalLossesSurrenderedForTaxCredit"
   ],
   "text": "Box P305D must equal the sum of Boxes P290D, P295D and P300D"
  },
  "9923": {
-  "boxes": [],
+  "boxes": [
+   "P290E",
+   "P295E",
+   "P300E",
+   "P305E"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefs/TotalCulturalReliefs/TotalTaxCreditClaimed"
   ],
   "text": "Box P305E must equal the sum of Boxes P290E, P295E and P300E"
  },
  "9924": {
-  "boxes": [],
+  "boxes": [
+   "SP092",
+   "SP123",
+   "SP144"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefsAndFilmHighEndTVchildrensTVanimationAndVideoGameTaxRelief"
   ],
@@ -8286,6 +10411,7 @@
  },
  "9925": {
   "boxes": [
+   "P310",
    "663"
   ],
   "contexts": [
@@ -8294,7 +10420,11 @@
   "text": "Box 663 must be completed if Box P310 is completed"
  },
  "9926": {
-  "boxes": [],
+  "boxes": [
+   "P285A",
+   "P305A",
+   "P310"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefsAndFilmHighEndTVchildrensTVanimationAndVideoGameTaxRelief/TotalCoreExpenditureForThisAP"
   ],
@@ -8302,6 +10432,7 @@
  },
  "9927": {
   "boxes": [
+   "P310",
    "663"
   ],
   "contexts": [
@@ -8311,6 +10442,7 @@
  },
  "9928": {
   "boxes": [
+   "P315",
    "665"
   ],
   "contexts": [
@@ -8319,7 +10451,11 @@
   "text": "Box 665 must be completed if Box P315 is completed"
  },
  "9929": {
-  "boxes": [],
+  "boxes": [
+   "P285C",
+   "P305C",
+   "P315"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefsAndFilmHighEndTVchildrensTVanimationAndVideoGameTaxRelief/TotalAdditionalDeductionForThisAP"
   ],
@@ -8327,6 +10463,7 @@
  },
  "9930": {
   "boxes": [
+   "P315",
    "665"
   ],
   "contexts": [
@@ -8335,7 +10472,11 @@
   "text": "Box P315 must equal Box 665"
  },
  "9931": {
-  "boxes": [],
+  "boxes": [
+   "P285E",
+   "P305E",
+   "P320"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefsAndFilmHighEndTVchildrensTVanimationAndVideoGameTaxRelief/TotalTaxCreditClaimForThisAP"
   ],
@@ -8343,6 +10484,7 @@
  },
  "9932": {
   "boxes": [
+   "P325",
    "540"
   ],
   "contexts": [
@@ -8351,7 +10493,10 @@
   "text": "Box 540 must be completed if Box P325 is completed"
  },
  "9933": {
-  "boxes": [],
+  "boxes": [
+   "P320",
+   "P325"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefsAndFilmHighEndTVchildrensTVanimationAndVideoGameTaxRelief/PayableTaxCreditSetOffAgainstOtherLiabilitiesOnThisReturn"
   ],
@@ -8359,6 +10504,7 @@
  },
  "9934": {
   "boxes": [
+   "P325",
    "540"
   ],
   "contexts": [
@@ -8367,21 +10513,31 @@
   "text": "Box P325 must equal Box 540"
  },
  "9936": {
-  "boxes": [],
+  "boxes": [
+   "P320",
+   "P325",
+   "P330"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/CulturalReliefsAndFilmHighEndTVchildrensTVanimationAndVideoGameTaxRelief/BalancePayableTaxCredit"
   ],
   "text": "Box P330 must equal Box P320 minus Box P325"
  },
  "9938": {
-  "boxes": [],
+  "boxes": [
+   "P170",
+   "P240"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/TotalCreditsToDischargeAgainstLiabilitiesInThisCompanyTaxReturn/AVECVGECstep5DischargeAmountForThisAP"
   ],
   "text": "Box P170 must be completed if Box P240 is completed"
  },
  "9939": {
-  "boxes": [],
+  "boxes": [
+   "P170",
+   "P240"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/TotalCreditsToDischargeAgainstLiabilitiesInThisCompanyTaxReturn/AVECVGECstep5DischargeAmountForThisAP"
   ],
@@ -8389,6 +10545,7 @@
  },
  "9940": {
   "boxes": [
+   "P245",
    "541"
   ],
   "contexts": [
@@ -8397,7 +10554,12 @@
   "text": "Box 541 must be completed if P245 is completed"
  },
  "9941": {
-  "boxes": [],
+  "boxes": [
+   "P230",
+   "P235",
+   "P240",
+   "P245"
+  ],
   "contexts": [
    "CompanyTaxReturn/CreativeIndustries/TotalCreditsToDischargeAgainstLiabilitiesInThisCompanyTaxReturn/Total"
   ],
@@ -8427,6 +10589,7 @@
  },
  "9954": {
   "boxes": [
+   "C10",
    "310"
   ],
   "contexts": [
@@ -8436,6 +10599,7 @@
  },
  "9955": {
   "boxes": [
+   "SC161",
    "310"
   ],
   "contexts": [
@@ -8455,6 +10619,7 @@
  },
  "9957": {
   "boxes": [
+   "G140C",
    "550"
   ],
   "contexts": [
@@ -8464,6 +10629,7 @@
  },
  "9958": {
   "boxes": [
+   "G145C",
    "555"
   ],
   "contexts": [
@@ -8472,7 +10638,10 @@
   "text": "Box G145C can only be completed if Box 555 is completed"
  },
  "9959": {
-  "boxes": [],
+  "boxes": [
+   "G145B",
+   "G145C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/LifeAssuranceCompanyCredit/Total"
   ],
@@ -8480,6 +10649,7 @@
  },
  "9960": {
   "boxes": [
+   "G145C",
    "555"
   ],
   "contexts": [
@@ -8488,14 +10658,20 @@
   "text": "Box G145C must equal Box 555"
  },
  "9961": {
-  "boxes": [],
+  "boxes": [
+   "SC151",
+   "SC152"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "Notice of consent completed' must not be Yes if 'Copy of notices of consent attached' is Yes"
  },
  "9962": {
-  "boxes": [],
+  "boxes": [
+   "G140A",
+   "G150A"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/TotalLandAndLifeCredit/NorthernIreland"
   ],
@@ -8503,6 +10679,7 @@
  },
  "9963": {
   "boxes": [
+   "G150C",
    "560"
   ],
   "contexts": [
@@ -8511,35 +10688,51 @@
   "text": "Box G150C can only be completed if Box 560 is completed"
  },
  "9964": {
-  "boxes": [],
+  "boxes": [
+   "G150A",
+   "G150B",
+   "G150C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/TotalLandAndLifeCredit/Total"
   ],
   "text": "Box G150C must equal the sum of Boxes G150A and G150B"
  },
  "9965": {
-  "boxes": [],
+  "boxes": [
+   "90B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Computations"
   ],
   "text": "You must provide a Tax Computation with the return unless you provide a valid reason not to supply it"
  },
  "9966": {
-  "boxes": [],
+  "boxes": [
+   "90B"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Computations"
   ],
   "text": "You cannot provide both iXBRL and PDF Tax Computations with the return"
  },
  "9967": {
-  "boxes": [],
+  "boxes": [
+   "G150A",
+   "G150B",
+   "G150C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/TotalLandAndLifeCredit/Total"
   ],
   "text": "Box G150C can only be completed if Box G150A or Box G150B are completed"
  },
  "9968": {
-  "boxes": [],
+  "boxes": [
+   "G140C",
+   "G145C",
+   "G150C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/TotalLandAndLifeCredit/Total"
   ],
@@ -8547,6 +10740,7 @@
  },
  "9969": {
   "boxes": [
+   "G150C",
    "560"
   ],
   "contexts": [
@@ -8565,7 +10759,9 @@
   "text": "You have tried to submit multi page accounts or computations but have not provided file name attributes for each of the pages"
  },
  "9971": {
-  "boxes": [],
+  "boxes": [
+   "90A"
+  ],
   "contexts": [
    "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
   ],
@@ -8573,6 +10769,7 @@
  },
  "9972": {
   "boxes": [
+   "G155C",
    "565"
   ],
   "contexts": [
@@ -8582,6 +10779,7 @@
  },
  "9973": {
   "boxes": [
+   "SC161",
    "310"
   ],
   "contexts": [
@@ -8590,35 +10788,52 @@
   "text": "If 'Copy of notices of consent' is completed then Box 310 must be greater than 0 (zero)"
  },
  "9974": {
-  "boxes": [],
+  "boxes": [
+   "C90",
+   "SC150"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/SimplifiedArrangementInForce"
   ],
   "text": "If 'Simplified arrangement in force' is completed then Box C90 must be greater than 0 (zero)"
  },
  "9975": {
-  "boxes": [],
+  "boxes": [
+   "C90",
+   "SC151"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted"
   ],
   "text": "If 'Notice of consent completed' is Yes then Box C90 must be greater than 0 (zero)"
  },
  "9976": {
-  "boxes": [],
+  "boxes": [
+   "C90",
+   "SC152"
+  ],
   "contexts": [
    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached"
   ],
   "text": "If 'Copy of notices of consent' is Yes then Box C90 must be greater than 0 (zero)"
  },
  "9977": {
-  "boxes": [],
+  "boxes": [
+   "G155A",
+   "G155B",
+   "G155C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/CapitalAllowancesFirstYearCredit/Total"
   ],
   "text": "Box G155C can only be completed if Box G155A or Box G155B are completed"
  },
  "9978": {
-  "boxes": [],
+  "boxes": [
+   "G155A",
+   "G155B",
+   "G155C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/TaxReconciliation/CapitalAllowancesFirstYearCredit/Total"
   ],
@@ -8626,6 +10841,7 @@
  },
  "9979": {
   "boxes": [
+   "G155C",
    "565"
   ],
   "contexts": [
@@ -8635,6 +10851,7 @@
  },
  "9980": {
   "boxes": [
+   "G165C",
    "780"
   ],
   "contexts": [
@@ -8643,14 +10860,22 @@
   "text": "Box G165C can only be completed if Box 780 is completed"
  },
  "9981": {
-  "boxes": [],
+  "boxes": [
+   "G165A",
+   "G165B",
+   "G165C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/LossesDeficitsAndExcess/LossesOfTradesUK/Total"
   ],
   "text": "Box G165C can only be completed if Box G165A or Box G165B are completed"
  },
  "9982": {
-  "boxes": [],
+  "boxes": [
+   "G165A",
+   "G165B",
+   "G165C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/LossesDeficitsAndExcess/LossesOfTradesUK/Total"
   ],
@@ -8658,6 +10883,7 @@
  },
  "9983": {
   "boxes": [
+   "G165C",
    "780"
   ],
   "contexts": [
@@ -8667,6 +10893,7 @@
  },
  "9984": {
   "boxes": [
+   "G170C",
    "790"
   ],
   "contexts": [
@@ -8675,7 +10902,10 @@
   "text": "Box G170C can only be completed if Box 790 is completed"
  },
  "9985": {
-  "boxes": [],
+  "boxes": [
+   "G170B",
+   "G170C"
+  ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/LossesDeficitsAndExcess/LossesOfTradesOutsideUK/Total"
   ],
@@ -8683,6 +10913,7 @@
  },
  "9986": {
   "boxes": [
+   "G170C",
    "790"
   ],
   "contexts": [
@@ -8692,7 +10923,8 @@
  },
  "9987": {
   "boxes": [
-   "8"
+   "8",
+   "G175"
   ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Indicators/BackOfficeActivities"
@@ -8701,7 +10933,8 @@
  },
  "9988": {
   "boxes": [
-   "8"
+   "8",
+   "G185"
   ],
   "contexts": [
    "CompanyTaxReturn/NorthernIreland/Indicators/SMEelectionIntoLargeCompanyRegime"
@@ -8710,7 +10943,11 @@
  },
  "9989": {
   "boxes": [
-   "30"
+   "L9",
+   "30",
+   "L60",
+   "L62",
+   "L65"
   ],
   "contexts": [
    "CompanyTaxReturn/ResearchAndDevelopment/Step2/Step2RestrictionCarriedForwardToNextAccountingPeriod"

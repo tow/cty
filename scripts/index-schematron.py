@@ -49,6 +49,22 @@ VALUE_FUNCTIONS = {"sum", "round", "floor", "ceiling", "abs", "count", "number"}
 COMPARISONS = {"=", "!=", "<", "<=", ">", ">=", "eq", "ne", "lt", "le", "gt", "ge"}
 
 
+def box_order(box: str):
+    return ("".join(c for c in box if c.isalpha()), int("".join(c for c in box if c.isdigit()) or 0))
+
+
+def boxes_in(assert_text: str) -> list:
+    """The box references in an assert's own text, which HMRC writes in a
+    bracket notation — "[480] should be present and equal to [A80]". Element
+    identifiers ([N003], [LOANS-PARTICIPATOR-RATE]) are not boxes."""
+    found = set()
+    for chunk in assert_text.split("[")[1:]:
+        token = chunk.split("]", 1)[0]
+        if token and any(c.isdigit() for c in token) and all(c.isalnum() for c in token) and not token.startswith("N"):
+            found.add(token)
+    return sorted(found, key=box_order)
+
+
 def local(name: str) -> str:
     return name.split(":")[-1]
 
@@ -162,10 +178,18 @@ def main() -> None:
             refs: set = set()
             flags = {"value": False}
             walk(parser.parse(test), context, refs, flags)
-            diag = next((diagnostics[r] for r in (a.get("diagnostics") or "").split() if r.startswith("transactional.en.")), None)
+            refs_ids = (a.get("diagnostics") or "").split()
+            diag = next((diagnostics[r] for r in refs_ids if r.startswith("transactional.en.")), None) \
+                or next((diagnostics[r] for r in refs_ids if r.startswith("transactional.")), None)
+            code = next((diagnostics[r] for r in refs_ids if r.startswith("errorCode.")), None)
+            message = diag or " ".join((a.text or "").split())
             asserts.append({
                 "id": a.get("id"),
-                "message": diag or " ".join((a.text or "").split()),
+                # HMRC's numeric error code, as a live rejection reports it.
+                "code": code,
+                "message": message,
+                # Box references from the assert's own bracket notation, not the prose.
+                "boxes": boxes_in(" ".join((a.text or "").split())),
                 "references": sorted(refs),
                 "valueRelation": flags["value"],
             })

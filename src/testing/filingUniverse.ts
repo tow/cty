@@ -273,36 +273,29 @@ export interface FilingAuditObligation {
 }
 
 /**
- * Review ledger for the 2026-09-01 model audit plus the schema-v9 scope audit
- * completed on 2026-09-07. Items in
- * the valued layer are comparison/boundary branches over concrete amounts;
- * they do not create another cross-product dimension when their resulting
- * CT600 path/signature is already represented by a structural witness.
+ * The reviewed obligations HMRC does not state as a business rule and the
+ * universe does not state as a factor value: value boundaries over concrete
+ * amounts, refusals of invalid input, row quotients, and the attachment-side
+ * compositions. Everything HMRC does state, and every factor value, enters
+ * the certificate derived — from the Schematron index and the universe
+ * report — in filingAuditCertificate().
  */
-export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
+export const REVIEWED_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "ct600a.sub-pound-loan", layer: "refusal", disposition: "invalid-input-refusal", witness: "participatorLoans.test.ts: sub-pound rows" },
   { id: "ct600a.sub-pound-relief", layer: "refusal", disposition: "invalid-input-refusal", witness: "participatorLoans.test.ts: sub-pound rows" },
-  { id: "capital.main-pool-car", layer: "accepted-structure", disposition: "covered", witness: "pool wda/wda-second states plus observational source equivalence" },
   { id: "capital.aia-below-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
   { id: "capital.aia-at-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
   { id: "capital.aia-above-cap-spill", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
   { id: "capital.disposal-below-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
   { id: "capital.disposal-equals-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
   { id: "capital.disposal-exceeds-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "repayment-bank.independent", layer: "accepted-structure", disposition: "covered", witness: "repaymentBank factor" },
-  { id: "carry-back.outcome-relations", layer: "accepted-structure", disposition: "covered", witness: "loss-carry-back-* factors" },
   { id: "donations.charitable", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence plus audited value branches" },
   { id: "donations.grassroots-body", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence plus audited value branches" },
   { id: "donations.direct-below-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
   { id: "donations.direct-at-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
   { id: "donations.direct-above-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "ct600a.full-release", layer: "accepted-structure", disposition: "covered", witness: "released-within-window-full factor" },
-  { id: "ct600a.mixed-full-relief", layer: "accepted-structure", disposition: "covered", witness: "mixed-relief-full factor" },
-  { id: "ct600a.multiple-releases", layer: "accepted-structure", disposition: "covered", witness: "released-within-window-many factor" },
-  { id: "ct600a.repeated-same-name-loans", layer: "accepted-structure", disposition: "covered", witness: "current-many-same-name factor" },
   { id: "ct600a.unbounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600A_ROW_MULTIPLICITY_EQUIVALENCE" },
   { id: "ct600j.srn-and-prn-semantics", layer: "accepted-value", disposition: "covered", witness: "ct600j.test.ts plus current HMRC CT600J guidance" },
-  { id: "ct600j.box-65-140-schedule-chain", layer: "accepted-structure", disposition: "covered", witness: "avoidanceSchemes factor and ct600j.test.ts Schematron controls" },
   { id: "ct600j.bounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600J_ROW_MULTIPLICITY_EQUIVALENCE" },
   { id: "ct600j.invalid-row-count-and-values", layer: "refusal", disposition: "invalid-input-refusal", witness: "ct600j.test.ts" },
   { id: "accounts.guarantee-legal-form", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification legal-form contexts" },
@@ -312,7 +305,6 @@ export const FILING_AUDIT_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "accounts.cic-status-and-form-cross", layer: "accepted-structure", disposition: "covered", witness: "iXBRL qualification corpus and Arelle" },
   { id: "cic.dividend-cap", layer: "accepted-value", disposition: "covered", witness: "refusals.test.ts: capped and exempt dividends" },
   { id: "companies-house.cic-subtype-and-filing-route", layer: "accepted-value", disposition: "covered", witness: "lookup.test.ts and webfiling.test.ts" },
-  { id: "dormant.no-attachments-with-reasons", layer: "accepted-structure", disposition: "covered", witness: "trade factor; ct600.test.ts, envelope.test.ts and prepare.dormant.test.ts" },
   // The scope refusal and completeness classes are the validator's inventory
   // (scopeRefusalClasses.ts, set-equal to eligibility.test.ts' witnesses) and
   // deliberately not listed here: they change with the question surface, not
@@ -912,7 +904,7 @@ export function materializeFilingCase(
 /** Element paths under the IRenvelope, prefixes stripped, deduplicated. */
 export function emittedElementPaths(envelope: XmlElement): string[] {
   const paths = new Set<string>();
-  const strip = (name: string) => name.replace(/^[a-z]+:/, "");
+  const strip = (name: string) => name.split(":").pop()!;
   const walk = (element: XmlElement, prefix: string) => {
     for (const child of element.children) {
       if (typeof child === "string") continue;
@@ -1219,38 +1211,73 @@ export function filingUniverseReport(
 
 export interface FilingAuditCertificate {
   obligations: number;
+  /** Derived from HMRC's rules (one per reachable context) and the universe (one per factor value); the rest reviewed by hand. */
+  derived: { ruleContexts: number; factorValues: number };
+  reviewed: number;
   byLayer: Record<FilingAuditLayer, number>;
   byDisposition: Record<FilingAuditDisposition, number>;
   unknown: number;
   entries: readonly FilingAuditObligation[];
 }
 
+/** What the certificate is derived from: the committed report and rule index. */
+export interface CertificateSources {
+  report: {
+    sourceStateModel: { dimensionCounts: Record<string, Record<string, number>> };
+    schematronRuleCoverage: { unreachableContexts: string[] };
+  };
+  index: { rules: { context: string }[] };
+}
+
 /**
- * The audit certificate: every reviewed filing obligation with its layer,
- * disposition and witness. A pure function of the static list, so it is
- * committed as its own file (filing-audit-certificate.json) and regenerated
+ * The audit certificate: every filing obligation with its layer, disposition
+ * and witness. Derived where a source states it — one obligation per HMRC
+ * rule context the universe reaches (the Schematron index against the
+ * report's reachability), one per declared factor value (the report's
+ * dimension counts) — and reviewed by hand only for what neither states. A
+ * pure function of the committed report, index and list, so it regenerates
  * in a second, never by re-enumerating the universe.
  */
-export function filingAuditCertificate(): FilingAuditCertificate {
-  const byLayer: Record<FilingAuditLayer, number> = {
-    "accepted-structure": 0,
-    "accepted-value": 0,
-    refusal: 0,
-  };
-  const byDisposition: Record<FilingAuditDisposition, number> = {
-    covered: 0,
-    "valid-v1-product-refusal": 0,
-    "invalid-input-refusal": 0,
-  };
-  for (const obligation of FILING_AUDIT_OBLIGATIONS) {
+export function filingAuditCertificate(sources: CertificateSources): FilingAuditCertificate {
+  const unreachable = new Set(sources.report.schematronRuleCoverage.unreachableContexts);
+  const ruleObligations: FilingAuditObligation[] = sources.index.rules
+    .map((rule) => rule.context)
+    .filter((context) => !unreachable.has(context))
+    .map((context) => ({
+      id: `rule.${context}`,
+      layer: "accepted-structure" as const,
+      disposition: "covered" as const,
+      witness: "HMRC rule context emitted by the universe (schematronRuleCoverage); every reachable value relation is tripped by ruleEnforcement.test.ts",
+    }));
+  const factorObligations: FilingAuditObligation[] = Object.entries(sources.report.sourceStateModel.dimensionCounts)
+    .flatMap(([dimension, values]) => Object.entries(values).map(([value, count]) => ({
+      id: `factor.${dimension}.${value}`,
+      layer: "accepted-structure" as const,
+      disposition: "covered" as const,
+      witness: `${count} assignments in the universe`,
+    })));
+  const entries = [...ruleObligations, ...factorObligations, ...REVIEWED_OBLIGATIONS];
+  const byLayer: Record<FilingAuditLayer, number> = { "accepted-structure": 0, "accepted-value": 0, refusal: 0 };
+  const byDisposition: Record<FilingAuditDisposition, number> = { covered: 0, "valid-v1-product-refusal": 0, "invalid-input-refusal": 0 };
+  for (const obligation of entries) {
     byLayer[obligation.layer]++;
     byDisposition[obligation.disposition]++;
   }
   return {
-    obligations: FILING_AUDIT_OBLIGATIONS.length,
+    obligations: entries.length,
+    derived: { ruleContexts: ruleObligations.length, factorValues: factorObligations.length },
+    reviewed: REVIEWED_OBLIGATIONS.length,
     byLayer,
     byDisposition,
     unknown: 0,
-    entries: FILING_AUDIT_OBLIGATIONS,
+    entries,
+  };
+}
+
+/** The committed report and rule index the certificate is derived from. */
+export function certificateSources(read: (relativeToSrcTesting: string) => string): CertificateSources {
+  return {
+    report: JSON.parse(read("filing-universe-report.json")),
+    index: JSON.parse(read("schematron-rules.json")),
   };
 }
