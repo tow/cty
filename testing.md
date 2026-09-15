@@ -25,7 +25,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    technical pack's business rules into `src/govtalk/rejection-map.json`,
    resolve to the field or box each concerns (`src/govtalk/rejections.test.ts`).
    Schematron itself runs in CI (rung 6), not in the app.
-6. **The filing document corpus.** The 10,365 CT600 submission structures
+6. **The filing document corpus.** The 17,941 CT600 submission structures
    through XSD, independent IRmark and Schematron (below).
    Three surfaces run documents through HMRC's schema and business rules:
    `regressions.test.ts` (every `npm test`: one exact input per defect an
@@ -33,13 +33,13 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    regression -- <case>`); `deterministicCorpus.test.ts` (CI: 2,000
    assignments of one seeded permutation topped up to every factor value,
    plus the regressions — byte-identical on rerun, its log line stating the
-   distinct structures covered against the 10,365); and `corpus.test.ts`
+   distinct structures covered against the 17,941); and `corpus.test.ts`
    (`explore.yml`, weekly: the randomised generator with a rotating seed,
    keeping a failure's documents and inputs). HMRC's 620 business-rule
    contexts are each one element path, so which rules the product can ever
-   fire is decided by element presence over the universe: 65 reachable, and
-   `schematronReachability.ts` holds a reviewed reason for each of the 555
-   others (one of them a GAP, plan 2.11). `ruleEnforcement.test.ts` is the
+   fire is decided by element presence over the universe: 66 reachable, and
+   `schematronReachability.ts` holds a reviewed reason for each of the 554
+   others. `ruleEnforcement.test.ts` is the
    derived negative control: for every reachable rule whose asserts relate
    the box's value to others, it moves that box in one of our documents and
    confirms HMRC's rules reject it, so "the oracle passes" also means "the
@@ -77,7 +77,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 10,365 distinct IRenvelope shapes, from 108,982 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~30 s, whenever the filing model changes); certificate: `npm run filing:certificate` (a second) |
+| CT600 submission structures | 17,941 distinct IRenvelope shapes, from 191,446 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~30 s, whenever the filing model changes); certificate: `npm run filing:certificate` (a second) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
 | Eligibility questions | 17 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 1,920-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
@@ -92,9 +92,9 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
   attachment.** Both are *attachment-composition equivalences*: the iXBRL
   universe covers each state, and a composition test proves the computation
   and CT600 are byte-identical across them. If either ever touches a CT600
-  field, it becomes a CT600 factor and the 10,365 must be recounted.
+  field, it becomes a CT600 factor and the 17,941 must be recounted.
 - **Value and structure are separate claims.** Six pence profiles over the
-  structures give 62,190 valued witnesses — broad deterministic boundary
+  structures give 107,646 valued witnesses — broad deterministic boundary
   coverage, never an exhaustive value universe.
 
 ### CT600 submission structures — the filing corpus
@@ -104,11 +104,11 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
 capital-allowance outcome and timing, CT600A state, CT600J cardinality,
 repayment bank, associated companies) with legality constraints; an
 independent product/sum proof (`filingUniverseCountProof()`) reproduces the
-108,982 without calling the enumerator. Every assignment is materialised,
+191,446 without calling the enumerator. Every assignment is materialised,
 the real IRenvelope built, normalised (element tree, cardinality, sign classes,
 yes/no, rate branches; not values, dates, text or attribute values) and
-deduplicated to 10,365 structures: 3,516 ordinary, 3,647 long first returns,
-3,206 long second returns, 4 of them shared between the two long sets (the
+deduplicated to 17,941 structures: 6,060 ordinary, 6,452 long first returns,
+5,433 long second returns, 4 of them shared between the two long sets (the
 dormant pairs, D15).
 
 A separate **audit certificate of 32 obligations** (`filing-audit-certificate.json`)
@@ -133,7 +133,7 @@ What runs where:
 - `npm run filing:oracles:local`: the release gate. Builds the canonical
   manifest (one deterministic representative per structure), runs 64
   resumable batches through XSD, independent IRmark and Schematron, accepts
-  only `10365/10365`; about an hour now that the side sections are not
+  only `17941/17941`; under two hours now that the side sections are not
   multiplied (plan 2.10). `src/testing/filing-universe-validation.json`
   records the last complete pass — `595642/595642` at `08d5599`, completed
   2026-09-14, over the old denominator; every structure in the new one was

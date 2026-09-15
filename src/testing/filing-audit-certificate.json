@@ -1,17 +1,17 @@
 {
-  "obligations": 169,
+  "obligations": 172,
   "derived": {
-    "ruleContexts": 65,
-    "factorValues": 80
+    "ruleContexts": 66,
+    "factorValues": 82
   },
   "reviewed": 24,
   "byLayer": {
-    "accepted-structure": 151,
+    "accepted-structure": 154,
     "accepted-value": 15,
     "refusal": 3
   },
   "byDisposition": {
-    "covered": 166,
+    "covered": 169,
     "valid-v1-product-refusal": 0,
     "invalid-input-refusal": 3
   },
@@ -115,6 +115,12 @@
     },
     {
       "id": "rule.CompanyTaxReturn/CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "HMRC rule context emitted by the universe (schematronRuleCoverage); every reachable value relation is tripped by ruleEnforcement.test.ts"
+    },
+    {
+      "id": "rule.CompanyTaxReturn/CompanyTaxCalculation/Income/PropertyBusinessIncome",
       "layer": "accepted-structure",
       "disposition": "covered",
       "witness": "HMRC rule context emitted by the universe (schematronRuleCoverage); every reachable value relation is tripped by ruleEnforcement.test.ts"
@@ -411,43 +417,43 @@
       "id": "factor.period.short-one-fy",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "1878 assignments in the universe"
+      "witness": "3198 assignments in the universe"
     },
     {
       "id": "factor.period.short-two-fy",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "1878 assignments in the universe"
+      "witness": "3198 assignments in the universe"
     },
     {
       "id": "factor.period.ordinary-one-fy",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "1942 assignments in the universe"
+      "witness": "3262 assignments in the universe"
     },
     {
       "id": "factor.period.ordinary-two-fy",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "1878 assignments in the universe"
+      "witness": "3198 assignments in the universe"
     },
     {
       "id": "factor.period.long-one-one-fy",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "33802 assignments in the universe"
+      "witness": "59530 assignments in the universe"
     },
     {
       "id": "factor.period.long-two-one-fy",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "33802 assignments in the universe"
+      "witness": "59530 assignments in the universe"
     },
     {
       "id": "factor.period.long-two-two-fy",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "33802 assignments in the universe"
+      "witness": "59530 assignments in the universe"
     },
     {
       "id": "factor.turnover.zero",
@@ -459,7 +465,7 @@
       "id": "factor.turnover.positive",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "83872 assignments in the universe"
+      "witness": "166336 assignments in the universe"
     },
     {
       "id": "factor.profitPath.nil",
@@ -477,259 +483,259 @@
       "id": "factor.profitPath.loss-unclaimed-with-other-income",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "23232 assignments in the universe"
+      "witness": "34848 assignments in the universe"
     },
     {
       "id": "factor.profitPath.loss-same-period",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "1344 assignments in the universe"
+      "witness": "2016 assignments in the universe"
     },
     {
       "id": "factor.profitPath.loss-same-period-partial",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "23232 assignments in the universe"
+      "witness": "34848 assignments in the universe"
     },
     {
       "id": "factor.profitPath.loss-carry-back",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "192 assignments in the universe"
+      "witness": "288 assignments in the universe"
     },
     {
       "id": "factor.profitPath.loss-carry-back-no-current-profits",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "192 assignments in the universe"
+      "witness": "288 assignments in the universe"
     },
     {
       "id": "factor.profitPath.loss-carry-back-prior-smaller",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "192 assignments in the universe"
+      "witness": "288 assignments in the universe"
     },
     {
       "id": "factor.profitPath.loss-carry-back-prior-equal",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "192 assignments in the universe"
+      "witness": "288 assignments in the universe"
     },
     {
       "id": "factor.profitPath.loss-carry-back-no-relief",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "192 assignments in the universe"
+      "witness": "288 assignments in the universe"
     },
     {
       "id": "factor.profitPath.profit-trade-only",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "11648 assignments in the universe"
+      "witness": "23264 assignments in the universe"
     },
     {
       "id": "factor.profitPath.profit-mixed-income",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "11616 assignments in the universe"
+      "witness": "23232 assignments in the universe"
     },
     {
       "id": "factor.profitPath.profit-brought-forward-against-trade",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "11616 assignments in the universe"
+      "witness": "23232 assignments in the universe"
     },
     {
       "id": "factor.profitPath.profit-brought-forward-against-other-income",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "11616 assignments in the universe"
+      "witness": "23232 assignments in the universe"
     },
     {
       "id": "factor.profitPath.profit-brought-forward-against-trade-and-other-income",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "11616 assignments in the universe"
+      "witness": "23232 assignments in the universe"
     },
     {
       "id": "factor.rateBand.none",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "10454 assignments in the universe"
+      "witness": "16310 assignments in the universe"
     },
     {
       "id": "factor.rateBand.small",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "32864 assignments in the universe"
+      "witness": "58400 assignments in the universe"
     },
     {
       "id": "factor.rateBand.marginal",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "32832 assignments in the universe"
+      "witness": "58368 assignments in the universe"
     },
     {
       "id": "factor.rateBand.main",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "32832 assignments in the universe"
+      "witness": "58368 assignments in the universe"
     },
     {
       "id": "factor.donationRelief.absent",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "22582 assignments in the universe"
+      "witness": "37846 assignments in the universe"
     },
     {
       "id": "factor.donationRelief.exact",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "37152 assignments in the universe"
+      "witness": "66048 assignments in the universe"
     },
     {
       "id": "factor.donationRelief.partial",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "49248 assignments in the universe"
+      "witness": "87552 assignments in the universe"
     },
     {
       "id": "factor.donations.absent",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "22582 assignments in the universe"
+      "witness": "37846 assignments in the universe"
     },
     {
       "id": "factor.donations.single",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "3456 assignments in the universe"
+      "witness": "6144 assignments in the universe"
     },
     {
       "id": "factor.donations.both",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "20736 assignments in the universe"
+      "witness": "36864 assignments in the universe"
     },
     {
       "id": "factor.donations.first",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "31104 assignments in the universe"
+      "witness": "55296 assignments in the universe"
     },
     {
       "id": "factor.donations.second",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "31104 assignments in the universe"
+      "witness": "55296 assignments in the universe"
     },
     {
       "id": "factor.pool.none",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "19484 assignments in the universe"
+      "witness": "34108 assignments in the universe"
     },
     {
       "id": "factor.pool.balancing-single",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "2504 assignments in the universe"
+      "witness": "4264 assignments in the universe"
     },
     {
       "id": "factor.pool.wda",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "19392 assignments in the universe"
+      "witness": "34016 assignments in the universe"
     },
     {
       "id": "factor.pool.balancing-first",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "16902 assignments in the universe"
+      "witness": "29766 assignments in the universe"
     },
     {
       "id": "factor.pool.balancing-second",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "16902 assignments in the universe"
+      "witness": "29766 assignments in the universe"
     },
     {
       "id": "factor.pool.balancing-both",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "16902 assignments in the universe"
+      "witness": "29766 assignments in the universe"
     },
     {
       "id": "factor.pool.wda-second",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "16896 assignments in the universe"
+      "witness": "29760 assignments in the universe"
     },
     {
       "id": "factor.aia.absent",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "29206 assignments in the universe"
+      "witness": "51142 assignments in the universe"
     },
     {
       "id": "factor.aia.single",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "3744 assignments in the universe"
+      "witness": "6384 assignments in the universe"
     },
     {
       "id": "factor.aia.first",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "25344 assignments in the universe"
+      "witness": "44640 assignments in the universe"
     },
     {
       "id": "factor.aia.second",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "25344 assignments in the universe"
+      "witness": "44640 assignments in the universe"
     },
     {
       "id": "factor.aia.both",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "25344 assignments in the universe"
+      "witness": "44640 assignments in the universe"
     },
     {
       "id": "factor.zeroEmissionCar.absent",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "29206 assignments in the universe"
+      "witness": "51142 assignments in the universe"
     },
     {
       "id": "factor.zeroEmissionCar.single",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "3744 assignments in the universe"
+      "witness": "6384 assignments in the universe"
     },
     {
       "id": "factor.zeroEmissionCar.first",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "25344 assignments in the universe"
+      "witness": "44640 assignments in the universe"
     },
     {
       "id": "factor.zeroEmissionCar.second",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "25344 assignments in the universe"
+      "witness": "44640 assignments in the universe"
     },
     {
       "id": "factor.zeroEmissionCar.both",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "25344 assignments in the universe"
+      "witness": "44640 assignments in the universe"
     },
     {
       "id": "factor.loans.absent",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "108926 assignments in the universe"
+      "witness": "191390 assignments in the universe"
     },
     {
       "id": "factor.loans.earlier-only",
@@ -819,7 +825,7 @@
       "id": "factor.loansBeforeEnd.no",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "108954 assignments in the universe"
+      "witness": "191418 assignments in the universe"
     },
     {
       "id": "factor.loansBeforeEnd.yes",
@@ -831,7 +837,7 @@
       "id": "factor.avoidanceSchemes.absent",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "108976 assignments in the universe"
+      "witness": "191440 assignments in the universe"
     },
     {
       "id": "factor.avoidanceSchemes.one",
@@ -855,7 +861,7 @@
       "id": "factor.repaymentBank.absent",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "108980 assignments in the universe"
+      "witness": "191444 assignments in the universe"
     },
     {
       "id": "factor.repaymentBank.present",
@@ -867,25 +873,37 @@
       "id": "factor.associatedCompanies.zero",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "54523 assignments in the universe"
+      "witness": "95755 assignments in the universe"
     },
     {
       "id": "factor.associatedCompanies.positive",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "54459 assignments in the universe"
+      "witness": "95691 assignments in the universe"
     },
     {
       "id": "factor.trade.trading",
       "layer": "accepted-structure",
       "disposition": "covered",
-      "witness": "108968 assignments in the universe"
+      "witness": "191432 assignments in the universe"
     },
     {
       "id": "factor.trade.dormant",
       "layer": "accepted-structure",
       "disposition": "covered",
       "witness": "14 assignments in the universe"
+    },
+    {
+      "id": "factor.property.none",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "108982 assignments in the universe"
+    },
+    {
+      "id": "factor.property.incidental",
+      "layer": "accepted-structure",
+      "disposition": "covered",
+      "witness": "82464 assignments in the universe"
     },
     {
       "id": "ct600a.sub-pound-loan",

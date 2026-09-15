@@ -2,7 +2,7 @@
  * HMRC's business rules (vendor/hmrc/CT-2014-v1-994.sch) are each written
  * against one element path under the IRenvelope, so a rule can fire only when
  * the product emits that element. The filing-universe report records which
- * rule contexts the universe can reach (`schematronRuleCoverage`: 65 of 620);
+ * rule contexts the universe can reach (`schematronRuleCoverage`: 66 of 620);
  * this file is the reviewed account of every context it cannot. Each pattern
  * names the product boundary that keeps the element out (plan 2.5).
  *
@@ -89,7 +89,4 @@ export const UNREACHABLE_RULE_CONTEXTS: readonly UnreachableRules[] = [
   { prefix: `${R}/OverpaymentsAndRepayments`, reason: "Repayment goes to the company's own account; no nominee, no surrendered refund, no R&D, creative, land-remediation or first-year credits." },
   ...each([`${R}/AttachedFiles/Attachment`, `${R}/AttachedFiles/XBRLsubmission/Accounts/Extension`, `${R}/AttachedFiles/XBRLsubmission/Computation/Extension`, `${R}/AttachedFiles/XBRLsubmission/Accounts/Instance/InlineXBRLDocument`, `${R}/AttachedFiles/XBRLsubmission/Computation/Instance/InlineXBRLDocument`],
     "Attachments are the two base64-encoded iXBRL documents only: no PDFs, no taxonomy extensions, no un-encoded inline documents."),
-
-  // ---- GAP: an accepted input the universe does not model ----
-  { prefix: `${CALC}/Income/PropertyBusinessIncome`, reason: "GAP — incidental property income (D5) is accepted and fills box 190, but the filing universe has no property factor, so no universe document emits it and its rules have never run in bulk. Plan 2.11." },
 ];

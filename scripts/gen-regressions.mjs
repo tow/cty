@@ -6,6 +6,18 @@ import { supportedReturnInput } from "../src/testing/return.ts";
 
 const cases = [
   {
+    id: "interest-and-rent-rounding",
+    found: "2026-09-15",
+    defect: "Interest and rent each rounded down can sum to a pound less than the rounded brought-forward loss that relieved their pence total, taking box 300 and the tax negative. Found by the filing universe when property income became a factor (plan 2.11).",
+    rules: ["F021", "9319"],
+    input: (i) => {
+      i.income.turnover = 10_000_00;
+      i.income.otherIncome = 1_643_85;
+      i.property = { grossReceipts: 75_95, expenses: 15_19, confirmedIncidental: true };
+      i.losses.broughtForward = 18_481_01;
+    },
+  },
+  {
     id: "whole-pound-subtraction",
     defect: "Boxes related by arithmetic (165 = 155 − 160, 315 = 300 − 305) were each rounded down on their own; floor(a − b) ≠ floor(a) − floor(b) once figures carry pence.",
     rules: ["F021", "F022"],
@@ -75,6 +87,6 @@ for (const c of cases) {
   if (existsSync(path)) continue;
   const input = supportedReturnInput();
   c.input(input);
-  writeFileSync(path, JSON.stringify({ id: c.id, found: "2026-08-24", defect: c.defect, rules: c.rules, oracles: ["xsd", "schematron"], input }, null, 2) + "\n");
+  writeFileSync(path, JSON.stringify({ id: c.id, found: c.found ?? "2026-08-24", defect: c.defect, rules: c.rules, oracles: ["xsd", "schematron"], input }, null, 2) + "\n");
   console.log("wrote", c.id);
 }

@@ -314,3 +314,22 @@ describe("refusals", () => {
     expect(validate(input).some((f) => f.field === "expenses.advertising")).toBe(true);
   });
 });
+
+describe("whole-pound reliefs against two rounded incomes", () => {
+  // Found by the filing universe when incidental property income became a
+  // factor (plan 2.11): interest and rent each rounded down can sum to a
+  // pound less than the rounded loss that relieved their pence total.
+  it("never takes box 300 below zero when a brought-forward loss covers interest plus rent", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.income.turnover = 10_000_00; // trading result nil after the £10,000 admin cost
+    input.income.otherIncome = 1_643_85;
+    input.property = { grossReceipts: 75_95, expenses: 15_19, confirmedIncidental: true };
+    input.losses.broughtForward = 18_481_01;
+    const c = compute(input);
+    expect(c.wholePounds.lossesUsedAgainstOtherProfits).toBeLessThanOrEqual(c.wholePounds.profitsBeforeOtherDeductions);
+    expect(c.wholePounds.profitsBeforeDonations).toBe(0);
+    expect(c.wholePounds.taxableTotalProfits).toBe(0);
+    expect(c.corporationTaxDue).toBe(0);
+  });
+});

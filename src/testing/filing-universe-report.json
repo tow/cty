@@ -4,18 +4,18 @@
   "modelStatus": "audited",
   "sourceStateModel": {
     "meaning": "Legal assignments in the symbolic input/computation factor model; not distinct documents",
-    "assignments": 108982,
-    "ordinaryAssignments": 7576,
-    "longAssignments": 101406,
-    "generatedDocumentInstances": 210388,
+    "assignments": 191446,
+    "ordinaryAssignments": 12856,
+    "longAssignments": 178590,
+    "generatedDocumentInstances": 370036,
     "countProof": {
       "ordinary": {
         "periodTopologies": 4,
-        "positiveTurnoverCalculationStates": 57,
+        "positiveTurnoverCalculationStates": 112,
         "zeroTurnoverLossCalculationStates": 21,
         "capitalConfigurations": 12,
         "zeroTurnoverNilCapitalConfigurations": 2,
-        "calculationCapitalTurnoverStates": 938,
+        "calculationCapitalTurnoverStates": 1598,
         "associatedCompanyStates": 2,
         "dormantCases": 8,
         "sideSections": {
@@ -25,100 +25,100 @@
           "repaymentBankStates": 1,
           "cases": 64
         },
-        "structuralCases": 7576,
+        "structuralCases": 12856,
         "documentsPerCase": 1,
-        "documents": 7576
+        "documents": 12856
       },
       "long": {
         "periodTopologies": 3,
-        "positiveTurnoverCalculationStates": 136,
+        "positiveTurnoverCalculationStates": 270,
         "zeroTurnoverLossCalculationStates": 40,
         "capitalConfigurations": 96,
         "zeroTurnoverNilCapitalConfigurations": 4,
-        "calculationCapitalTurnoverStates": 16900,
+        "calculationCapitalTurnoverStates": 29764,
         "associatedCompanyStates": 2,
         "dormantCases": 6,
-        "structuralCases": 101406,
+        "structuralCases": 178590,
         "documentsPerCase": 2,
-        "documents": 202812
+        "documents": 357180
       },
-      "structuralCases": 108982,
-      "documents": 210388
+      "structuralCases": 191446,
+      "documents": 370036
     },
     "dimensionCounts": {
       "period": {
-        "short-one-fy": 1878,
-        "short-two-fy": 1878,
-        "ordinary-one-fy": 1942,
-        "ordinary-two-fy": 1878,
-        "long-one-one-fy": 33802,
-        "long-two-one-fy": 33802,
-        "long-two-two-fy": 33802
+        "short-one-fy": 3198,
+        "short-two-fy": 3198,
+        "ordinary-one-fy": 3262,
+        "ordinary-two-fy": 3198,
+        "long-one-one-fy": 59530,
+        "long-two-one-fy": 59530,
+        "long-two-two-fy": 59530
       },
       "turnover": {
         "zero": 25110,
-        "positive": 83872
+        "positive": 166336
       },
       "profitPath": {
         "nil": 758,
         "loss-unclaimed": 1344,
-        "loss-unclaimed-with-other-income": 23232,
-        "loss-same-period": 1344,
-        "loss-same-period-partial": 23232,
-        "loss-carry-back": 192,
-        "loss-carry-back-no-current-profits": 192,
-        "loss-carry-back-prior-smaller": 192,
-        "loss-carry-back-prior-equal": 192,
-        "loss-carry-back-no-relief": 192,
-        "profit-trade-only": 11648,
-        "profit-mixed-income": 11616,
-        "profit-brought-forward-against-trade": 11616,
-        "profit-brought-forward-against-other-income": 11616,
-        "profit-brought-forward-against-trade-and-other-income": 11616
+        "loss-unclaimed-with-other-income": 34848,
+        "loss-same-period": 2016,
+        "loss-same-period-partial": 34848,
+        "loss-carry-back": 288,
+        "loss-carry-back-no-current-profits": 288,
+        "loss-carry-back-prior-smaller": 288,
+        "loss-carry-back-prior-equal": 288,
+        "loss-carry-back-no-relief": 288,
+        "profit-trade-only": 23264,
+        "profit-mixed-income": 23232,
+        "profit-brought-forward-against-trade": 23232,
+        "profit-brought-forward-against-other-income": 23232,
+        "profit-brought-forward-against-trade-and-other-income": 23232
       },
       "rateBand": {
-        "none": 10454,
-        "small": 32864,
-        "marginal": 32832,
-        "main": 32832
+        "none": 16310,
+        "small": 58400,
+        "marginal": 58368,
+        "main": 58368
       },
       "donationRelief": {
-        "absent": 22582,
-        "exact": 37152,
-        "partial": 49248
+        "absent": 37846,
+        "exact": 66048,
+        "partial": 87552
       },
       "donations": {
-        "absent": 22582,
-        "single": 3456,
-        "both": 20736,
-        "first": 31104,
-        "second": 31104
+        "absent": 37846,
+        "single": 6144,
+        "both": 36864,
+        "first": 55296,
+        "second": 55296
       },
       "pool": {
-        "none": 19484,
-        "balancing-single": 2504,
-        "wda": 19392,
-        "balancing-first": 16902,
-        "balancing-second": 16902,
-        "balancing-both": 16902,
-        "wda-second": 16896
+        "none": 34108,
+        "balancing-single": 4264,
+        "wda": 34016,
+        "balancing-first": 29766,
+        "balancing-second": 29766,
+        "balancing-both": 29766,
+        "wda-second": 29760
       },
       "aia": {
-        "absent": 29206,
-        "single": 3744,
-        "first": 25344,
-        "second": 25344,
-        "both": 25344
+        "absent": 51142,
+        "single": 6384,
+        "first": 44640,
+        "second": 44640,
+        "both": 44640
       },
       "zeroEmissionCar": {
-        "absent": 29206,
-        "single": 3744,
-        "first": 25344,
-        "second": 25344,
-        "both": 25344
+        "absent": 51142,
+        "single": 6384,
+        "first": 44640,
+        "second": 44640,
+        "both": 44640
       },
       "loans": {
-        "absent": 108926,
+        "absent": 191390,
         "earlier-only": 4,
         "current-one": 4,
         "current-many": 4,
@@ -135,36 +135,40 @@
         "current-many-same-name": 4
       },
       "loansBeforeEnd": {
-        "no": 108954,
+        "no": 191418,
         "yes": 28
       },
       "avoidanceSchemes": {
-        "absent": 108976,
+        "absent": 191440,
         "one": 2,
         "many": 2,
         "maximum": 2
       },
       "repaymentBank": {
-        "absent": 108980,
+        "absent": 191444,
         "present": 2
       },
       "associatedCompanies": {
-        "zero": 54523,
-        "positive": 54459
+        "zero": 95755,
+        "positive": 95691
       },
       "trade": {
-        "trading": 108968,
+        "trading": 191432,
         "dormant": 14
+      },
+      "property": {
+        "none": 108982,
+        "incidental": 82464
       }
     }
   },
   "submissionStructureModel": {
     "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
-    "individualShapes": 10365,
-    "ordinaryShapes": 3516,
-    "longShapes": 6849,
-    "longFirstShapes": 3647,
-    "longSecondShapes": 3206,
+    "individualShapes": 17941,
+    "ordinaryShapes": 6060,
+    "longShapes": 11881,
+    "longFirstShapes": 6452,
+    "longSecondShapes": 5433,
     "ordinaryLongOverlap": 0,
     "longPartOverlap": 4,
     "exhaustiveCoverageTarget": "100%",
@@ -189,12 +193,12 @@
   },
   "packageStructureDiagnostic": {
     "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
-    "shapes": 85541,
+    "shapes": 152876,
     "largestSourceAssignmentEquivalenceClass": 6
   },
   "mappedBoxOnlyDiagnostic": {
     "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
-    "shapes": 10361
+    "shapes": 17937
   },
   "valuedLayer": {
     "penceProfiles": [
@@ -206,9 +210,9 @@
       99
     ],
     "exhaustiveOverValues": false,
-    "submissionShapeProfileWitnesses": 62190,
-    "sourceAssignmentProfileInputs": 653892,
-    "sourceAssignmentProfileDocumentInstances": 1262328
+    "submissionShapeProfileWitnesses": 107646,
+    "sourceAssignmentProfileInputs": 1148676,
+    "sourceAssignmentProfileDocumentInstances": 2220216
   },
   "rowMultiplicityEquivalences": {
     "ct600a": {
@@ -579,9 +583,9 @@
     "source": "vendor/hmrc/CT-2014-v1-994.sch",
     "sourceSha256": "cf17b3d06b3029b1450cda14a3c7c2bf768dcb352a820927168c18b4f4f3304d",
     "ruleContexts": 620,
-    "reachable": 65,
-    "unreachable": 555,
-    "emittedElementPaths": 125,
+    "reachable": 66,
+    "unreachable": 554,
+    "emittedElementPaths": 126,
     "unreachableContexts": [
       "CompanyTaxReturn/AllowancesAndCharges/BusinessPremisesRenovationIncluded",
       "CompanyTaxReturn/AllowancesAndCharges/ElectricChargePoints",
@@ -639,7 +643,6 @@
       "CompanyTaxReturn/CompanyTaxCalculation/Income/DeductedIncome",
       "CompanyTaxReturn/CompanyTaxCalculation/Income/NonLoanAnnuitiesAnnualPaymentsDiscounts",
       "CompanyTaxReturn/CompanyTaxCalculation/Income/NonUKdividends",
-      "CompanyTaxReturn/CompanyTaxCalculation/Income/PropertyBusinessIncome",
       "CompanyTaxReturn/CompanyTaxCalculation/Income/TonnageTaxProfits",
       "CompanyTaxReturn/CompanyTaxCalculation/LossesBroughtForward",
       "CompanyTaxReturn/CompanyTaxCalculation/NonTradeDeficitsOnLoans",
@@ -1138,6 +1141,134 @@
       "CompanyTaxReturn/TonnageTax/TonnageTax/Information/TonnageGroup/Name",
       "CompanyTaxReturn/TonnageTax/TonnageTax/OffshoreTrainingAllowance",
       "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Total"
+    ],
+    "emittedElementPathList": [
+      "CompanyTaxReturn",
+      "CompanyTaxReturn/AllowancesAndCharges",
+      "CompanyTaxReturn/AllowancesAndCharges/AIACapitalAllowancesInc",
+      "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantMainPool",
+      "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges",
+      "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances",
+      "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
+      "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances",
+      "CompanyTaxReturn/AttachedFiles",
+      "CompanyTaxReturn/AttachedFiles/XBRLsubmission",
+      "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts",
+      "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance",
+      "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance/EncodedInlineXBRLDocument",
+      "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation",
+      "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance",
+      "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance/EncodedInlineXBRLDocument",
+      "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+      "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+      "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+      "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+      "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable",
+      "CompanyTaxReturn/CompanyInformation",
+      "CompanyTaxReturn/CompanyInformation/CompanyName",
+      "CompanyTaxReturn/CompanyInformation/CompanyType",
+      "CompanyTaxReturn/CompanyInformation/PeriodCovered",
+      "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+      "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+      "CompanyTaxReturn/CompanyInformation/Reference",
+      "CompanyTaxReturn/CompanyInformation/RegistrationNumber",
+      "CompanyTaxReturn/CompanyTaxCalculation",
+      "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+      "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs",
+      "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+      "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTax",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/ThisPeriod",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Profit",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Tax",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Profit",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Tax",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+      "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year",
+      "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs",
+      "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/Total",
+      "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+      "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward",
+      "CompanyTaxReturn/CompanyTaxCalculation/Income",
+      "CompanyTaxReturn/CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains",
+      "CompanyTaxReturn/CompanyTaxCalculation/Income/PropertyBusinessIncome",
+      "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading",
+      "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/LossesBroughtForward",
+      "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/NetProfits",
+      "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/Profits",
+      "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades",
+      "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable",
+      "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions",
+      "CompanyTaxReturn/Declaration",
+      "CompanyTaxReturn/Declaration/AcceptDeclaration",
+      "CompanyTaxReturn/Declaration/Name",
+      "CompanyTaxReturn/Declaration/Status",
+      "CompanyTaxReturn/LoansByCloseCompanies",
+      "CompanyTaxReturn/LoansByCloseCompanies/BeforeEndPeriod",
+      "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation",
+      "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan",
+      "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan/AmountOfLoan",
+      "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan/Name",
+      "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+      "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountReleasedOrWrittenOff",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountRepaid",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Name",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountReleasedOrWritten",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountRepaid",
+      "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans",
+      "CompanyTaxReturn/LoansByCloseCompanies/TaxPayable",
+      "CompanyTaxReturn/LoansByCloseCompanies/TotalLoansOutstanding",
+      "CompanyTaxReturn/LossesDeficitsAndExcess",
+      "CompanyTaxReturn/LossesDeficitsAndExcess/AmountArising",
+      "CompanyTaxReturn/LossesDeficitsAndExcess/AmountArising/LossesOfTradesUK",
+      "CompanyTaxReturn/LossesDeficitsAndExcess/AmountArising/LossesOfTradesUK/Arising",
+      "CompanyTaxReturn/OverpaymentsAndRepayments",
+      "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails",
+      "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/AccountName",
+      "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/AccountNumber",
+      "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/BankName",
+      "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/SortCode",
+      "CompanyTaxReturn/QualifyingExpenditure",
+      "CompanyTaxReturn/QualifyingExpenditure/MachineryAndPlantExpenditure",
+      "CompanyTaxReturn/ReturnInfoSummary",
+      "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+      "CompanyTaxReturn/ReturnInfoSummary/Accounts/DifferentPeriod",
+      "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason",
+      "CompanyTaxReturn/ReturnInfoSummary/Accounts/ThisPeriodAccounts",
+      "CompanyTaxReturn/ReturnInfoSummary/Computations",
+      "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason",
+      "CompanyTaxReturn/ReturnInfoSummary/Computations/ThisPeriodComputations",
+      "CompanyTaxReturn/ReturnInfoSummary/EarlierPeriod",
+      "CompanyTaxReturn/ReturnInfoSummary/MultipleReturns",
+      "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme",
+      "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages",
+      "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A",
+      "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
+      "CompanyTaxReturn/TaxAvoidanceSchemes",
+      "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes",
+      "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes/AccountingPeriod",
+      "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes/ReferenceNumber",
+      "CompanyTaxReturn/Turnover",
+      "CompanyTaxReturn/Turnover/Total",
+      "IRheader",
+      "IRheader/Keys",
+      "IRheader/Keys/Key",
+      "IRheader/PeriodEnd",
+      "IRheader/Sender"
     ]
   },
   "generatedBy": "npm run filing:universe"

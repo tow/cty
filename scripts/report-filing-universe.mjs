@@ -211,6 +211,7 @@ const report = {
     unreachable: unreachableContexts.length,
     emittedElementPaths: emittedPaths.size,
     unreachableContexts: [...new Set(unreachableContexts)].sort(),
+    emittedElementPathList: [...emittedPaths].sort(),
   },
   generatedBy: "npm run filing:universe",
 };

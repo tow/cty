@@ -401,15 +401,22 @@ export function compute(input: ReturnInput): Computation {
   // --- The CT600's whole-pound chain ---
   // Round the leaves down once, then derive every total from the rounded
   // leaves, so each box equals the arithmetic HMRC's rules demand of it.
+  // A relief is capped at the rounded profits it is set against. Rounding
+  // each leaf down can leave the sum of two incomes (interest and rent) a
+  // pound below the rounded loss that relieved their pence total, which
+  // would take box 300 negative and the tax with it.
   const wpTradingProfit = floorToPounds(tradingProfit);
-  const wpLossesAgainstTrading = floorToPounds(lossesUsedAgainstTrading);
+  const wpLossesAgainstTrading = Math.min(floorToPounds(lossesUsedAgainstTrading), wpTradingProfit);
   const wpNetTrading = wpTradingProfit - wpLossesAgainstTrading;
   const wpNonTradingLoan = floorToPounds(otherIncome);
   const wpPropertyBusiness = floorToPounds(propertyBusinessProfit);
   const wpNonTrading = wpNonTradingLoan + wpPropertyBusiness;
   const wpProfitsBeforeDeductions = wpNetTrading + wpNonTrading;
-  const wpLossSamePeriod = floorToPounds(lossSetAgainstSamePeriod);
-  const wpLossesOtherProfits = floorToPounds(lossesUsedAgainstOtherProfits);
+  const wpLossSamePeriod = Math.min(floorToPounds(lossSetAgainstSamePeriod), wpProfitsBeforeDeductions);
+  const wpLossesOtherProfits = Math.min(
+    floorToPounds(lossesUsedAgainstOtherProfits),
+    wpProfitsBeforeDeductions - wpLossSamePeriod,
+  );
   const wpDeductionsTotal = wpLossSamePeriod + wpLossesOtherProfits;
   const wpProfitsBeforeDonations = wpProfitsBeforeDeductions - wpDeductionsTotal;
   // Relief still cannot exceed the profits it is set against, now that both

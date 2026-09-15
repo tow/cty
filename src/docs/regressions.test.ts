@@ -65,6 +65,13 @@ const LIVENESS: Record<string, (input: ReturnInput) => void> = {
     const perRow = rows.reduce((s, r) => s + Math.floor(r.amount / 100), 0);
     expect(perRow).not.toBe(Math.floor(rows.reduce((s, r) => s + r.amount, 0) / 100));
   },
+  "interest-and-rent-rounding": (input) => {
+    const floor = (p: number) => Math.floor(p / 100);
+    const interest = input.income.otherIncome;
+    const rent = input.property!.grossReceipts - input.property!.expenses;
+    expect(floor(interest) + floor(rent)).toBeLessThan(floor(interest + rent));
+    expect(input.losses.broughtForward).toBeGreaterThanOrEqual(interest + rent);
+  },
   "nine-month-window-boundary": (input) => {
     const dates = input.participatorLoans!.repayments.map((r) => r.date);
     expect(dates).toContain("2025-12-31");

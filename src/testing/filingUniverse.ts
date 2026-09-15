@@ -112,6 +112,20 @@ export type AssociatedState = "zero" | "positive";
  */
 export const TRADE_STATES = ["trading", "dormant"] as const;
 export type TradeState = (typeof TRADE_STATES)[number];
+/**
+ * Incidental UK property income (D5, plan 2.11): rent up to £5,200 with
+ * expenses no greater than the rent, alongside the trade. A core factor: it
+ * fills box 190 and moves the total profits, so it is coupled to the profit
+ * path and the rate band. Legal only with a trade (turnover positive, not
+ * dormant) and on a path that either taxes the extra profit within its
+ * declared band or absorbs it with a claimed loss — nil and an unclaimed
+ * loss would be taxed by it and so misdescribe their band.
+ */
+export const PROPERTY_STATES = ["none", "incidental"] as const;
+export type PropertyState = (typeof PROPERTY_STATES)[number];
+const PROPERTY_RECEIPTS = 1_000_00;
+const PROPERTY_EXPENSES = 200_00;
+const PROPERTY_PROFIT = PROPERTY_RECEIPTS - PROPERTY_EXPENSES;
 export type LoansBeforeEndState = "no" | "yes";
 export type TurnoverState = "zero" | "positive";
 export type RepaymentBankState = "absent" | "present";
@@ -133,6 +147,7 @@ export const FACTOR_VALUES = {
   repaymentBank: ["absent", "present"],
   associatedCompanies: ["zero", "positive"],
   trade: TRADE_STATES,
+  property: PROPERTY_STATES,
 } as const satisfies Record<keyof FilingStructuralSignature, readonly string[]>;
 
 export interface FilingStructuralSignature {
@@ -151,6 +166,7 @@ export interface FilingStructuralSignature {
   repaymentBank: RepaymentBankState;
   associatedCompanies: AssociatedState;
   trade: TradeState;
+  property: PropertyState;
 }
 
 export const PENCE_PROFILES = [0, 1, 49, 50, 51, 99] as const;
@@ -209,8 +225,8 @@ export function sideSectionOf(signature: FilingStructuralSignature): keyof typeo
  * with box 475 both zero and positive.
  */
 export const SIDE_SECTION_BASELINES: readonly Omit<FilingStructuralSignature, "loans" | "loansBeforeEnd" | "avoidanceSchemes" | "repaymentBank">[] = [
-  { period: "ordinary-one-fy", turnover: "positive", profitPath: "nil", rateBand: "none", donationRelief: "absent", donations: "absent", pool: "none", aia: "absent", zeroEmissionCar: "absent", associatedCompanies: "zero", trade: "trading" },
-  { period: "ordinary-one-fy", turnover: "positive", profitPath: "profit-trade-only", rateBand: "small", donationRelief: "absent", donations: "absent", pool: "none", aia: "absent", zeroEmissionCar: "absent", associatedCompanies: "zero", trade: "trading" },
+  { period: "ordinary-one-fy", turnover: "positive", profitPath: "nil", rateBand: "none", donationRelief: "absent", donations: "absent", pool: "none", aia: "absent", zeroEmissionCar: "absent", associatedCompanies: "zero", trade: "trading", property: "none" },
+  { period: "ordinary-one-fy", turnover: "positive", profitPath: "profit-trade-only", rateBand: "small", donationRelief: "absent", donations: "absent", pool: "none", aia: "absent", zeroEmissionCar: "absent", associatedCompanies: "zero", trade: "trading", property: "none" },
 ];
 
 export const CT600J_ROW_MULTIPLICITY_EQUIVALENCE = {
@@ -423,8 +439,15 @@ export function isLegalStructuralSignature(s: FilingStructuralSignature): boolea
       || s.donationRelief !== "absent" || s.donations !== "absent"
       || s.pool !== "none" || s.aia !== "absent" || s.zeroEmissionCar !== "absent"
       || s.loans !== "absent" || s.loansBeforeEnd !== "no"
-      || s.avoidanceSchemes !== "absent" || s.repaymentBank !== "absent"
+      || s.avoidanceSchemes !== "absent" || s.repaymentBank !== "absent" || s.property !== "none"
     ) return false;
+  }
+  if (s.property === "incidental") {
+    // Alongside a trade (a property-only company is refused, D5), and never
+    // taxed outside the declared band: nil and an unclaimed loss have no
+    // claim to absorb the extra profit.
+    if (s.turnover !== "positive" || s.trade !== "trading") return false;
+    if (s.profitPath === "nil" || s.profitPath === "loss-unclaimed") return false;
   }
   if (s.turnover === "zero") {
     const lossPath = s.profitPath.startsWith("loss-");
@@ -456,8 +479,9 @@ export function structuralCaseId(s: FilingStructuralSignature): string {
     `ct600j-${s.avoidanceSchemes}`,
     `repayment-bank-${s.repaymentBank}`,
     `assoc-${s.associatedCompanies}`,
-    // Trading is the historical default; only the dormant state names itself.
+    // Trading and no property are the historical defaults; only the other states name themselves.
     ...(s.trade === "dormant" ? ["dormant"] : []),
+    ...(s.property === "incidental" ? ["property"] : []),
   ].join("__");
 }
 
@@ -480,12 +504,14 @@ export function* iterateFilingStructuralUniverse(): Generator<FilingStructuralCa
                   for (const zeroEmissionCar of TIMING_STATES) {
                     for (const associatedCompanies of ["zero", "positive"] as const) {
                       for (const trade of TRADE_STATES) {
-                        const signature: FilingStructuralSignature = {
-                          period, turnover, profitPath, rateBand, donationRelief, donations, pool, aia, zeroEmissionCar,
-                          ...SIDE_ABSENT, associatedCompanies, trade,
-                        };
-                        if (isLegalStructuralSignature(signature)) {
-                          yield { id: structuralCaseId(signature), signature };
+                        for (const property of PROPERTY_STATES) {
+                          const signature: FilingStructuralSignature = {
+                            period, turnover, profitPath, rateBand, donationRelief, donations, pool, aia, zeroEmissionCar,
+                            ...SIDE_ABSENT, associatedCompanies, trade, property,
+                          };
+                          if (isLegalStructuralSignature(signature)) {
+                            yield { id: structuralCaseId(signature), signature };
+                          }
                         }
                       }
                     }
@@ -614,6 +640,9 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
       ...(s.trade === "dormant" ? { dormant: true as const } : {}),
     },
     income: { turnover: 0, otherIncome: 0 },
+    ...(s.property === "incidental"
+      ? { property: { grossReceipts: PROPERTY_RECEIPTS, expenses: PROPERTY_EXPENSES, confirmedIncidental: true as const } }
+      : {}),
     expenses: {
       costOfSales: { total: cost, disallowable: 0 },
       staffCosts: { ...zero },
@@ -730,7 +759,9 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     } else if (s.profitPath === "loss-same-period-partial") {
       desiredTradingResult = -20_000_00;
     } else {
-      desiredTradingResult = target + input.losses.broughtForward - input.income.otherIncome;
+      // Property profit is taxed like other income, so the trade makes that much less.
+      desiredTradingResult = target + input.losses.broughtForward - input.income.otherIncome
+        - (s.property === "incidental" ? PROPERTY_PROFIT : 0);
     }
   } else if (s.profitPath === "nil") {
     desiredTradingResult = 0;
@@ -899,6 +930,11 @@ export function materializeFilingCase(
     throw new Error(`${structuralCaseId(signature)} did not materialize: ${errors.map((error) => error.message).join(" ")}`);
   }
   return input;
+}
+
+/** The materialised input before validation, for diagnosing a case that will not materialize. */
+export function materializeUnchecked(signature: FilingStructuralSignature): ReturnInput {
+  return baseInput(signature);
 }
 
 /** Element paths under the IRenvelope, prefixes stripped, deduplicated. */
@@ -1092,7 +1128,10 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   // Ordinary calculation states:
   //   8 paths with no profits before donations;
   //   7 profitable paths x ((absent/partial donation x 3 bands) + exact).
-  const ordinaryCalculationStates = 8 + (7 * ((2 * 3) + 1));
+  // Property (plan 2.11) doubles every positive-turnover state except nil
+  // and the unclaimed loss, which have no band or claim to take its profit.
+  const ordinaryCalculationStatesWithoutProperty = 8 + (7 * ((2 * 3) + 1));
+  const ordinaryCalculationStates = ordinaryCalculationStatesWithoutProperty + (ordinaryCalculationStatesWithoutProperty - 2);
   // Nine loss-path groups contribute 21 calculation states when turnover is
   // zero. Nil/zero-turnover adds two special capital configurations: no pool
   // or a balancing charge, in both cases without AIA or car FYA.
@@ -1135,7 +1174,9 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   //   7 profitable paths, each with 3 absent-donation bands, 3 timings x 3
   //   partial-donation bands, two single-part exact timings x 3 bands, and
   //   one exact-both state that exhausts both returns.
-  const longCalculationStates = 3 + (7 * (3 + (3 * 3) + (2 * 3) + 1));
+  // Property doubles all but nil and the unclaimed loss, as above.
+  const longCalculationStatesWithoutProperty = 3 + (7 * (3 + (3 * 3) + (2 * 3) + 1));
+  const longCalculationStates = longCalculationStatesWithoutProperty + (longCalculationStatesWithoutProperty - 2);
   // Four allowed loss-path groups contribute 40 calculation states at zero
   // turnover. Nil adds four pool shapes (none/three balancing timings), with
   // AIA and car FYA absent.
@@ -1180,7 +1221,7 @@ export function filingUniverseReport(
 ): FilingUniverseReport {
   const dimensions: (keyof FilingStructuralSignature)[] = [
     "period", "turnover", "profitPath", "rateBand", "donationRelief", "donations", "pool", "aia",
-    "zeroEmissionCar", "loans", "loansBeforeEnd", "avoidanceSchemes", "repaymentBank", "associatedCompanies", "trade",
+    "zeroEmissionCar", "loans", "loansBeforeEnd", "avoidanceSchemes", "repaymentBank", "associatedCompanies", "trade", "property",
   ];
   const counts: Record<string, Record<string, number>> = {};
   for (const dimension of dimensions) counts[dimension] = {};

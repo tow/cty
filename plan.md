@@ -61,14 +61,19 @@ quietly decay.
   as a reported, non-exhaustive layer; named money/date boundaries (s455
   window, AIA and donation caps, apportionment at a pound, exact donation
   exhaustion) as explicit obligations.
-- 2.7 **Widen the question grid, or bound the document side.** The grid
-  proves rules 2–3 over the validator's declared dependencies but samples
-  the documents (`testing.md`). Either add factors for the tax features the
-  grid lacks (donations, capital allowances, cars, brought-forward losses,
-  CT600J rows, first period, FY straddle — each doubles the ~1 minute run)
-  or extend the static locality analysis to `validate()` and the emitters.
-  Add the exhaustive per-cell certificate (the deferred 2026-09-07 design)
-  only if the four rules are shown to miss a real defect.
+- 2.7 **Two inventories, so "we did not forget a factor" is a proof.** The
+  question grid proves rules 2–3 over the validator's declared dependencies
+  but samples the documents; and today nothing proves the filing universe
+  varies every input the emitter reads — rule reachability caught property
+  income only because box 190 has an HMRC rule. Build: (a) every element the
+  emitter can produce (the `ct("Name", …)` calls in `ct600.ts`) is produced
+  by some universe case (the report's emitted paths), with a reviewed list of
+  branches deliberately outside the universe; (b) every leaf of `ReturnInput`
+  is a universe factor's input, varied by the valued layer and the corpus, or
+  declared constant — the discipline the question inventory already applies
+  to questions, via the TypeScript checker. With both, flipping each
+  contracted answer over the universe's cases makes the documents side of the
+  question rules exhaustive too. The per-cell certificate stays deferred.
 - 2.8 **A population model under the question cost function.** The model
   (`src/testing/questionPlacement.ts`, D14) places each fact independently
   with flat prevalences and a linear list cost. Replace the flat parameters
@@ -82,15 +87,14 @@ quietly decay.
   label and help text to the contract so the ledger prints them, and review
   the wording once against the D14 standard.
 
-- 2.11 **Property income is not a filing-universe factor.** Incidental UK
-  property income (D5) is accepted and fills box 190, yet the universe has
-  no property state and the random corpus never generates one, so the CT600
-  path for it has only ever met HMRC's rules through hand fixtures. This
-  breaks the repo's own rule (a field that changes the CT600 is a factor).
-  Add `property: none | incidental` to the core (it moves the trading and
-  total-profit figures, so it is coupled to the profit path), recount, and
-  the reachability GAP reason goes. Do this before the pilot filing if the
-  pilot company has any rent.
+- 2.11 done 2026-09-15: `property: none | incidental` is a core factor,
+  legal alongside a trade on every path that taxes or absorbs the rent
+  (10,365 → 17,941 structures; box 190's rule reachable). Its first
+  materialisation found a whole-pound defect — interest and rent each
+  rounded down summing to a pound less than the rounded loss that relieved
+  them — fixed in `compute.ts` and kept as the `interest-and-rent-rounding`
+  regression. The random corpus still never generates rent: 2.7(b) will
+  make that visible.
 - 2.10 done 2026-09-15: CT600A, CT600J and the bank details are side-section
   factors — each built from its own slice (the builders' signatures are the
   proof) and related to the rest of the return by HMRC only through sums

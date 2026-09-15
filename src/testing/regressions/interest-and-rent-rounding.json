@@ -1,0 +1,113 @@
+{
+  "id": "interest-and-rent-rounding",
+  "found": "2026-09-15",
+  "defect": "Interest and rent each rounded down can sum to a pound less than the rounded brought-forward loss that relieved their pence total, taking box 300 and the tax negative. Found by the filing universe when property income became a factor (plan 2.11).",
+  "rules": [
+    "F021",
+    "9319"
+  ],
+  "oracles": [
+    "xsd",
+    "schematron"
+  ],
+  "input": {
+    "schemaVersion": 1,
+    "eligibility": {
+      "identity": {
+        "source": "register",
+        "registerNumber": "12345678",
+        "registerType": "Private limited Company"
+      },
+      "legalEntity": "uk-private-company",
+      "confirmedNoSituations": true,
+      "returnType": "original"
+    },
+    "taxPath": {
+      "confirmedNoExclusions": true
+    },
+    "company": {
+      "status": "ordinary",
+      "legalForm": "shares",
+      "name": "Scope Test Ltd",
+      "registrationNumber": "12345678",
+      "utr": "1234567890",
+      "periodStart": "2024-04-01",
+      "periodEnd": "2025-03-31",
+      "associatedCompanies": 0,
+      "directorName": "Jane Doe",
+      "averageEmployees": 1,
+      "principalActivity": "Software development"
+    },
+    "income": {
+      "turnover": 1000000,
+      "otherIncome": 164385
+    },
+    "expenses": {
+      "costOfSales": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "staffCosts": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "premisesCosts": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "repairsAndMaintenance": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "generalAdmin": {
+        "total": 1000000,
+        "disallowable": 0
+      },
+      "motorAndTravel": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "advertising": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "legalAndProfessional": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "bankChargesAndInterest": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "depreciationAndDisposalLosses": 0,
+      "otherExpenses": {
+        "total": 0,
+        "disallowable": 0
+      }
+    },
+    "capitalAllowances": {
+      "mainPoolBroughtForward": 0,
+      "additionsQualifyingForAIA": 0,
+      "disposalProceeds": 0
+    },
+    "losses": {
+      "broughtForward": 1848101
+    },
+    "balanceSheet": {
+      "current": {
+        "fixedAssets": 1000000,
+        "debtors": 1000000,
+        "cashAtBankAndInHand": 8000000,
+        "creditorsDueWithinOneYear": 3000000,
+        "creditorsDueAfterOneYear": 0,
+        "calledUpShareCapital": 10000,
+        "profitAndLossReserve": 6990000
+      }
+    },
+    "property": {
+      "grossReceipts": 7595,
+      "expenses": 1519,
+      "confirmedIncidental": true
+    }
+  }
+}
