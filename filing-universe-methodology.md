@@ -314,6 +314,37 @@ factor back into a core factor, and the count proof must change with it. The
 value relations across the line remain the valued layer's and the
 deterministic corpus's business, as before.
 
+## Factor coupling, derived
+
+Which factors must be multiplied through each other is not read out of our
+code. `src/testing/factorElements.ts` declares, in HMRC's terms, the CT600
+elements each factor exists to move (transcribed from the CT600 guide, like
+the box map); two factors are coupled when an HMRC business rule reads an
+element of each, taken from the Schematron index over those declarations.
+The declarations are held to the emitter by observation in the report
+(`factorCoupling.conformance`): over the full core product, cases differing
+only in one factor are paired and the elements whose presence or sign class
+differs are what that factor moves. A declared element a factor never moves
+is an emitter defect; an undeclared one it does move is a stray dependence
+or a missing declaration. `factorCoupling.test.ts` fails on either, so a
+bug in the emitter cannot shrink the universe unnoticed — the source
+question.
+
+The derivation's answer today is that the whole core is coupled, and by
+HMRC's own arithmetic: the rules on the tax totals (boxes 315, 440, 475,
+510, 525) read boxes that every core factor moves, because in a long period
+of account the apportionment across two returns lets an allowance, a
+donation or a rent tip one return's trading result. So a factor coupled to
+the rate band — property income, plan 2.11 — genuinely multiplies with the
+capital and donation timings, and the 17,941 structures are the honest
+denominator for this model, not an artefact of transitive closure. The
+side sections remain the only factors HMRC's rules leave alone.
+
+A tighter denominator would count something else: for each HMRC rule, the
+reachable combinations of the sign classes of the boxes it reads, with the
+factors as the means of reaching them rather than the thing counted. That is
+a different claim and a larger design (plan 2.10, next).
+
 ## HMRC business-rule reachability
 
 Every one of the 620 `sch:rule` contexts in `CT-2014-v1-994.sch` is a plain

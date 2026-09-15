@@ -102,14 +102,16 @@ quietly decay.
   595,650 → 10,365 structures with the reachable rule set and emitted paths
   identical; the report regenerates in 30 s; the local oracle gate is about
   an hour. Associated companies stayed in the core: one element's presence
-  reads it together with the rate band. **Next refinement:** the core is
-  still one component product, so a factor coupled to the rate band (property
-  income, 2.11) multiplies with the capital and donation timings no element
-  reads jointly with it — +7,576 structures for one box. The principled
-  denominator is the product over the factors each *element* reads together
-  (per-element dependency sets, from a locality analysis of the emitter
-  through `compute()`), not over a component's transitive closure. That
-  takes the count well below 10k without losing an interaction.
+  reads it together with the rate band. **Refinement done 2026-09-15, with
+  a negative result:** the coupling is now derived from HMRC's rules over
+  each factor's declared elements (`factorElements.ts`), with the emitter
+  held to the declarations by observation (`factorCoupling.test.ts`). It
+  shows the whole core coupled by HMRC's own sum rules on the tax totals —
+  in a long period, apportionment lets every trade-fed factor move them — so
+  property income's +7,576 structures are justified, not transitive slack.
+  **Still open:** a denominator over per-rule box-class combinations rather
+  than factor products would be smaller and closer to what HMRC checks; a
+  larger design, not a recount.
 
 ## 3. Companies House — the package route
 

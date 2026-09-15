@@ -320,6 +320,358 @@
       "reason": "The relations map respectively to wda, none, and balancing pool output states; exact arithmetic is a valued obligation."
     }
   },
+  "factorCoupling": {
+    "meaning": "Each factor's declared elements (factorElements.ts) against what the emitter moves over the core product; coupling sets are the factor combinations an HMRC rule reads together, plus the construction couplings",
+    "conformance": {
+      "period": {
+        "declared": 36,
+        "observed": 36,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "turnover": {
+        "declared": 11,
+        "observed": 11,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "profitPath": {
+        "declared": 31,
+        "observed": 31,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "rateBand": {
+        "declared": 21,
+        "observed": 21,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "donationRelief": {
+        "declared": 21,
+        "observed": 21,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "donations": {
+        "declared": 15,
+        "observed": 15,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "pool": {
+        "declared": 32,
+        "observed": 32,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "aia": {
+        "declared": 30,
+        "observed": 30,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "zeroEmissionCar": {
+        "declared": 33,
+        "observed": 33,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "loans": {
+        "declared": 25,
+        "observed": 25,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "loansBeforeEnd": {
+        "declared": 1,
+        "observed": 1,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "avoidanceSchemes": {
+        "declared": 7,
+        "observed": 7,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "repaymentBank": {
+        "declared": 6,
+        "observed": 6,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "associatedCompanies": {
+        "declared": 21,
+        "observed": 21,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "trade": {
+        "declared": 13,
+        "observed": 13,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      },
+      "property": {
+        "declared": 26,
+        "observed": 26,
+        "declaredNotMoved": [],
+        "movedNotDeclared": []
+      }
+    },
+    "couplingSets": [
+      {
+        "factors": [
+          "aia",
+          "associatedCompanies",
+          "donationRelief",
+          "donations",
+          "loans",
+          "period",
+          "pool",
+          "profitPath",
+          "property",
+          "rateBand",
+          "turnover",
+          "zeroEmissionCar"
+        ],
+        "rules": 11,
+        "examples": [
+          "CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability: If Box 475 is completed then Box 510 must equal (the sum of Boxes 475, 480, 500, 501, 502 ",
+          "CalculationOfTaxOutstandingOrOverpaid/TaxChargeable: If Box 475 is not completed then Box 510 must equal (the sum of Boxes 440, 480, 500, 501, "
+        ]
+      },
+      {
+        "factors": [
+          "aia",
+          "associatedCompanies",
+          "donationRelief",
+          "donations",
+          "period",
+          "pool",
+          "profitPath",
+          "property",
+          "rateBand",
+          "turnover",
+          "zeroEmissionCar"
+        ],
+        "rules": 15,
+        "examples": [
+          "CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief: If Box 300 is completed then Box 315 must equal Box 300 minus (the sum of Boxes 305, 310 a",
+          "CompanyTaxCalculation/ChargeableProfits: Box 315 must equal the sum of Boxes 335, 350, 365, 385, 400 and 415"
+        ]
+      },
+      {
+        "factors": [
+          "aia",
+          "associatedCompanies",
+          "donationRelief",
+          "donations",
+          "period",
+          "pool",
+          "profitPath",
+          "property",
+          "rateBand",
+          "zeroEmissionCar"
+        ],
+        "rules": 20,
+        "examples": [
+          "CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief: If Box 300 is completed then Box 305 must not be greater than Box 300",
+          "CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations: If Box 300 is absent then Box 305 must not be greater than Box 235 minus (the sum of Boxes"
+        ]
+      },
+      {
+        "factors": [
+          "aia",
+          "associatedCompanies",
+          "donationRelief",
+          "period",
+          "pool",
+          "profitPath",
+          "property",
+          "rateBand",
+          "zeroEmissionCar"
+        ],
+        "rules": 11,
+        "examples": [
+          "CompanyTaxCalculation/Income/Trading/NetProfits: Box 235 must be completed if Box 165 is greater than 0 (zero)",
+          "CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains: Box 235 must be completed if Box 170 is greater than 0 (zero)"
+        ]
+      },
+      {
+        "factors": [
+          "aia",
+          "period",
+          "pool",
+          "profitPath",
+          "property",
+          "zeroEmissionCar"
+        ],
+        "rules": 2,
+        "examples": [
+          "CompanyTaxCalculation/DeductionsAndReliefs/Total: Box 295 must equal the sum of Boxes 240, 245, 250, 255, 260, 263, 265, 275, 285 and 290",
+          "CompanyTaxCalculation/DeductionsAndReliefs: Box 295 must be completed if the sum of Boxes 240, 245, 250, 255, 260, 263, 265, 275, 285 "
+        ]
+      },
+      {
+        "factors": [
+          "aia",
+          "period",
+          "pool",
+          "profitPath",
+          "zeroEmissionCar"
+        ],
+        "rules": 4,
+        "examples": [
+          "CompanyTaxCalculation/Income/Trading/LossesBroughtForward: Box 160 must not be greater than Box 155",
+          "CompanyTaxCalculation/Income/Trading/LossesBroughtForward: If Box 160 is completed then Box 155 must be greater than 0 (zero)"
+        ]
+      },
+      {
+        "factors": [
+          "aia",
+          "pool",
+          "zeroEmissionCar"
+        ],
+        "rules": 1,
+        "examples": [
+          "AllowancesAndCharges: The sum of Boxes 690 and 735 must not exceed the apportioned AIA limit"
+        ]
+      },
+      {
+        "factors": [
+          "aia",
+          "period"
+        ],
+        "rules": 0,
+        "examples": [
+          "by construction"
+        ]
+      },
+      {
+        "factors": [
+          "donations",
+          "period"
+        ],
+        "rules": 0,
+        "examples": [
+          "by construction"
+        ]
+      },
+      {
+        "factors": [
+          "loans",
+          "loansBeforeEnd"
+        ],
+        "rules": 0,
+        "examples": [
+          "by construction"
+        ]
+      },
+      {
+        "factors": [
+          "period",
+          "pool"
+        ],
+        "rules": 0,
+        "examples": [
+          "by construction"
+        ]
+      },
+      {
+        "factors": [
+          "period",
+          "trade"
+        ],
+        "rules": 8,
+        "examples": [
+          "ReturnInfoSummary/Accounts/NoAccountsReason: iXBRL Accounts are attached so 'No accounts reason' must not be completed",
+          "ReturnInfoSummary/Accounts/NoAccountsReason: Amendment - accounts already submitted' cannot be used if the return type is New"
+        ]
+      },
+      {
+        "factors": [
+          "period",
+          "zeroEmissionCar"
+        ],
+        "rules": 0,
+        "examples": [
+          "by construction"
+        ]
+      }
+    ],
+    "coupledPairs": [
+      "aia+associatedCompanies",
+      "aia+donationRelief",
+      "aia+donations",
+      "aia+loans",
+      "aia+period",
+      "aia+pool",
+      "aia+profitPath",
+      "aia+property",
+      "aia+rateBand",
+      "aia+turnover",
+      "aia+zeroEmissionCar",
+      "associatedCompanies+donationRelief",
+      "associatedCompanies+donations",
+      "associatedCompanies+loans",
+      "associatedCompanies+period",
+      "associatedCompanies+pool",
+      "associatedCompanies+profitPath",
+      "associatedCompanies+property",
+      "associatedCompanies+rateBand",
+      "associatedCompanies+turnover",
+      "associatedCompanies+zeroEmissionCar",
+      "donationRelief+donations",
+      "donationRelief+loans",
+      "donationRelief+period",
+      "donationRelief+pool",
+      "donationRelief+profitPath",
+      "donationRelief+property",
+      "donationRelief+rateBand",
+      "donationRelief+turnover",
+      "donationRelief+zeroEmissionCar",
+      "donations+loans",
+      "donations+period",
+      "donations+pool",
+      "donations+profitPath",
+      "donations+property",
+      "donations+rateBand",
+      "donations+turnover",
+      "donations+zeroEmissionCar",
+      "loans+loansBeforeEnd",
+      "loans+period",
+      "loans+pool",
+      "loans+profitPath",
+      "loans+property",
+      "loans+rateBand",
+      "loans+turnover",
+      "loans+zeroEmissionCar",
+      "period+pool",
+      "period+profitPath",
+      "period+property",
+      "period+rateBand",
+      "period+trade",
+      "period+turnover",
+      "period+zeroEmissionCar",
+      "pool+profitPath",
+      "pool+property",
+      "pool+rateBand",
+      "pool+turnover",
+      "pool+zeroEmissionCar",
+      "profitPath+property",
+      "profitPath+rateBand",
+      "profitPath+turnover",
+      "profitPath+zeroEmissionCar",
+      "property+rateBand",
+      "property+turnover",
+      "property+zeroEmissionCar",
+      "rateBand+turnover",
+      "rateBand+zeroEmissionCar",
+      "turnover+zeroEmissionCar"
+    ]
+  },
   "inputCoverage": {
     "meaning": "Leaves of ReturnInput the universe's materialised inputs vary (some factor moves them) or hold constant; inputInventory.ts accounts for every leaf the type declares that is not varied",
     "inputs": 191446,

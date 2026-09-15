@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { CONSTRUCTION_COUPLINGS, FACTOR_ELEMENTS } from "../src/testing/factorElements.ts";
 import {
+  FACTOR_VALUES,
   PENCE_PROFILES,
   SIDE_SECTION_FACTORS,
   filingUniverseReport,
@@ -65,6 +67,52 @@ function noteLeaf(path, value) {
   leafValues.set(path, seen);
   leafCounts.set(path, (leafCounts.get(path) ?? 0) + 1);
 }
+// Which elements each factor actually moves (plan 2.10 refinement): cases
+// differing only in one factor are paired by a key over the other factors,
+// and the symmetric difference of their structures — element paths per
+// return, plus sign classes of mapped boxes — is what that factor moved.
+// Items are interned to small integers and a structure is a sorted
+// Uint16Array, so holding one structure per pairing key across 190k cases
+// stays within memory.
+const factors = Object.keys(FACTOR_VALUES);
+const itemIds = new Map();
+const itemNames = [];
+const internItem = (item) => {
+  let id = itemIds.get(item);
+  if (id === undefined) { id = itemNames.length; itemNames.push(item); itemIds.set(item, id); }
+  return id;
+};
+const firstStructureByKey = new Map(factors.map((f) => [f, new Map()]));
+const movedByFactor = new Map(factors.map((f) => [f, new Set()]));
+// The union over a filing's returns: which return of a long period carries
+// an element is the construction coupling with the period, declared, not
+// something to rediscover here.
+function structureOf(observation) {
+  const ids = new Set();
+  for (const submission of observation.submissions) {
+    for (const path of submission.elementPaths) ids.add(internItem(path));
+    for (const c of JSON.parse(submission.mappedBoxStructureKey).boxValueClasses) ids.add(internItem(`class:CompanyTaxReturn/${c}`));
+  }
+  return Uint16Array.from([...ids].sort((a, b) => a - b));
+}
+function noteMoves(signature, structure) {
+  for (const factor of factors) {
+    const rest = { ...signature };
+    delete rest[factor];
+    const key = digest(JSON.stringify(Object.keys(rest).sort().map((k) => rest[k])));
+    const byKey = firstStructureByKey.get(factor);
+    const first = byKey.get(key);
+    if (!first) { byKey.set(key, structure); continue; }
+    // Symmetric difference of two sorted id arrays.
+    const moved = movedByFactor.get(factor);
+    let i = 0, j = 0;
+    while (i < first.length || j < structure.length) {
+      if (j >= structure.length || (i < first.length && first[i] < structure[j])) moved.add(first[i++]);
+      else if (i >= first.length || structure[j] < first[i]) moved.add(structure[j++]);
+      else { i++; j++; }
+    }
+  }
+}
 const pathPresence = new Map(); // path -> submissions containing it
 const baselinePaths = new Map(); // baseline id -> paths of its side-absent case
 const sidePaths = new Map(Object.keys(SIDE_SECTION_FACTORS).map((name) => [name, new Set()]));
@@ -78,6 +126,7 @@ for (const record of iterateFilingStructuralUniverse()) {
   const input = materializeFilingCase(record);
   walkLeaves(input, "");
   const observation = observeFiling(input);
+  noteMoves(record.signature, structureOf(observation));
   const side = sideSectionOf(record.signature);
   const coreKey = coreKeyOf(record.signature);
   for (const submission of observation.submissions) {
@@ -177,6 +226,45 @@ for (const [path, values] of [...leafValues].sort(([a], [b]) => a.localeCompare(
   (values.size >= 2 || sometimesAbsent ? inputCoverage.varied : inputCoverage.constant).push(path);
 }
 
+// Factor conformance: moved items reduced to element paths (a class change
+// or a presence change in either return both count as moving the element).
+const elementOf = (item) => (item.startsWith("class:") ? item.slice("class:".length).split(":")[0] : item);
+const factorConformance = {};
+for (const factor of factors) {
+  const declared = new Set(FACTOR_ELEMENTS[factor].map((e) => `CompanyTaxReturn/${e}`));
+  const observed = new Set([...movedByFactor.get(factor)].map((id) => elementOf(itemNames[id])));
+  factorConformance[factor] = {
+    declared: declared.size,
+    observed: observed.size,
+    declaredNotMoved: [...declared].filter((e) => !observed.has(e)).sort(),
+    movedNotDeclared: [...observed].filter((e) => !declared.has(e)).sort(),
+  };
+}
+// Coupling derived from HMRC's rules over the declarations: a rule that reads
+// elements of two factors couples them. Construction couplings are added.
+const elementFactors = (path) => factors.filter((f) => FACTOR_ELEMENTS[f].some((e) => `CompanyTaxReturn/${e}` === path));
+const couplingSets = new Map();
+for (const rule of rules) {
+  if (!emittedPaths.has(rule.context)) continue;
+  for (const assert of rule.asserts) {
+    const involved = new Set([rule.context, ...assert.references].flatMap(elementFactors));
+    if (involved.size < 2) continue;
+    const key = [...involved].sort().join("+");
+    const entry = couplingSets.get(key) ?? { factors: [...involved].sort(), rules: 0, examples: [] };
+    entry.rules++;
+    if (entry.examples.length < 2) entry.examples.push(`${rule.context.replace("CompanyTaxReturn/", "")}: ${assert.message.slice(0, 90)}`);
+    couplingSets.set(key, entry);
+  }
+}
+for (const pair of CONSTRUCTION_COUPLINGS) {
+  const key = [...pair].sort().join("+");
+  if (!couplingSets.has(key)) couplingSets.set(key, { factors: [...pair].sort(), rules: 0, examples: ["by construction"] });
+}
+const couplingPairs = new Set();
+for (const { factors: set } of couplingSets.values()) {
+  for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) couplingPairs.add(`${set[i]}+${set[j]}`);
+}
+
 const reachableContexts = ruleContextPaths.filter((path) => emittedPaths.has(path));
 const unreachableContexts = ruleContextPaths.filter((path) => !emittedPaths.has(path));
 
@@ -238,6 +326,12 @@ const report = {
   rowMultiplicityEquivalences: modelReport.rowMultiplicityEquivalences,
   attachmentCompositionEquivalences: modelReport.attachmentCompositionEquivalences,
   observationalEquivalences: modelReport.observationalEquivalences,
+  factorCoupling: {
+    meaning: "Each factor's declared elements (factorElements.ts) against what the emitter moves over the core product; coupling sets are the factor combinations an HMRC rule reads together, plus the construction couplings",
+    conformance: factorConformance,
+    couplingSets: [...couplingSets.values()].sort((a, b) => b.factors.length - a.factors.length || a.factors.join().localeCompare(b.factors.join())),
+    coupledPairs: [...couplingPairs].sort(),
+  },
   inputCoverage: {
     meaning: "Leaves of ReturnInput the universe's materialised inputs vary (some factor moves them) or hold constant; inputInventory.ts accounts for every leaf the type declares that is not varied",
     inputs: inputCount,
