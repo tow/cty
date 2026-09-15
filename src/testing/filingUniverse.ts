@@ -292,9 +292,9 @@ export interface FilingAuditObligation {
  * The reviewed obligations HMRC does not state as a business rule and the
  * universe does not state as a factor value: value boundaries over concrete
  * amounts, refusals of invalid input, row quotients, and the attachment-side
- * compositions. Everything HMRC does state, and every factor value, enters
- * the certificate derived — from the Schematron index and the universe
- * report — in filingAuditCertificate().
+ * compositions, each with the test that witnesses it. Everything HMRC does
+ * state is held by the derived tests (schematronReachability,
+ * ruleClassCoverage, ruleEnforcement); every factor value by the covering set.
  */
 export const REVIEWED_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "ct600a.sub-pound-loan", layer: "refusal", disposition: "invalid-input-refusal", witness: "participatorLoans.test.ts: sub-pound rows" },
@@ -1077,43 +1077,6 @@ export function observedStructureKey(input: ReturnInput): string {
   return JSON.stringify(observeFilingStructure(input));
 }
 
-/** Deterministic seeded value variation inside one structural cell. */
-export function seededValueProfile(seed: number, index: number): FilingValueProfile {
-  let x = (seed ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  return {
-    pence: PENCE_PROFILES[(x >>> 0) % PENCE_PROFILES.length]!,
-    neutralDeltaPounds: (x >>> 8) % 5_001,
-    repaymentWindow: ((x >>> 20) & 1) === 0 ? "interior" : "last-day",
-  };
-}
-
-/**
- * Deterministic Fisher-Yates ordering of the finite universe.  Exploration
- * consumes this list from the front, so it cannot revisit a structural cell
- * until every cell has been visited once.
- */
-export function seededStructuralPermutation(
-  seed: number,
-  cases = enumerateFilingStructuralUniverse(),
-): FilingStructuralCase[] {
-  const out = [...cases];
-  let state = seed >>> 0;
-  const next = () => {
-    state ^= state << 13;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    return state >>> 0;
-  };
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = next() % (i + 1);
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-}
-
 export interface FilingUniverseReport {
   modelStatus: "provisional" | "audited";
   sourceStateAssignmentCount: number;
@@ -1294,78 +1257,5 @@ export function filingUniverseReport(
     attachmentCompositionEquivalences: ATTACHMENT_COMPOSITION_EQUIVALENCES,
     observationalEquivalences: OBSERVATIONAL_EQUIVALENCES,
     sideSectionFactors: SIDE_SECTION_FACTORS,
-  };
-}
-
-export interface FilingAuditCertificate {
-  obligations: number;
-  /** Derived from HMRC's rules (one per reachable context) and the universe (one per factor value); the rest reviewed by hand. */
-  derived: { ruleContexts: number; factorValues: number };
-  reviewed: number;
-  byLayer: Record<FilingAuditLayer, number>;
-  byDisposition: Record<FilingAuditDisposition, number>;
-  unknown: number;
-  entries: readonly FilingAuditObligation[];
-}
-
-/** What the certificate is derived from: the committed report and rule index. */
-export interface CertificateSources {
-  report: {
-    sourceStateModel: { dimensionCounts: Record<string, Record<string, number>> };
-    schematronRuleCoverage: { unreachableContexts: string[] };
-  };
-  index: { rules: { context: string }[] };
-}
-
-/**
- * The audit certificate: every filing obligation with its layer, disposition
- * and witness. Derived where a source states it — one obligation per HMRC
- * rule context the universe reaches (the Schematron index against the
- * report's reachability), one per declared factor value (the report's
- * dimension counts) — and reviewed by hand only for what neither states. A
- * pure function of the committed report, index and list, so it regenerates
- * in a second, never by re-enumerating the universe.
- */
-export function filingAuditCertificate(sources: CertificateSources): FilingAuditCertificate {
-  const unreachable = new Set(sources.report.schematronRuleCoverage.unreachableContexts);
-  const ruleObligations: FilingAuditObligation[] = sources.index.rules
-    .map((rule) => rule.context)
-    .filter((context) => !unreachable.has(context))
-    .map((context) => ({
-      id: `rule.${context}`,
-      layer: "accepted-structure" as const,
-      disposition: "covered" as const,
-      witness: "HMRC rule context emitted by the universe (schematronRuleCoverage); every reachable value relation is tripped by ruleEnforcement.test.ts",
-    }));
-  const factorObligations: FilingAuditObligation[] = Object.entries(sources.report.sourceStateModel.dimensionCounts)
-    .flatMap(([dimension, values]) => Object.entries(values).map(([value, count]) => ({
-      id: `factor.${dimension}.${value}`,
-      layer: "accepted-structure" as const,
-      disposition: "covered" as const,
-      witness: `${count} assignments in the universe`,
-    })));
-  const entries = [...ruleObligations, ...factorObligations, ...REVIEWED_OBLIGATIONS];
-  const byLayer: Record<FilingAuditLayer, number> = { "accepted-structure": 0, "accepted-value": 0, refusal: 0 };
-  const byDisposition: Record<FilingAuditDisposition, number> = { covered: 0, "valid-v1-product-refusal": 0, "invalid-input-refusal": 0 };
-  for (const obligation of entries) {
-    byLayer[obligation.layer]++;
-    byDisposition[obligation.disposition]++;
-  }
-  return {
-    obligations: entries.length,
-    derived: { ruleContexts: ruleObligations.length, factorValues: factorObligations.length },
-    reviewed: REVIEWED_OBLIGATIONS.length,
-    byLayer,
-    byDisposition,
-    unknown: 0,
-    entries,
-  };
-}
-
-/** The committed report and rule index the certificate is derived from. */
-export function certificateSources(read: (relativeToSrcTesting: string) => string): CertificateSources {
-  return {
-    report: JSON.parse(read("filing-universe-report.json")),
-    index: JSON.parse(read("schematron-rules.json")),
   };
 }

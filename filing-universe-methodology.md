@@ -50,18 +50,19 @@ metadata. The fixed GovTalk
 wrapper does not add another distinction; if it acquires conditional structure,
 the observer must be extended to include it.
 
-The companion audit certificate (`src/testing/filing-audit-certificate.json`,
-`npm run filing:certificate`) contains **172 obligations**, derived where a
-source states them: one per HMRC business-rule context the universe reaches
-(66, from the Schematron index against the report's reachability — each
-tripped by `ruleEnforcement.test.ts`, which moves the box and confirms HMRC's
-rules object), one per declared factor value (80, from the report's dimension
-counts, 82), and 24 reviewed by hand for what neither source states: value
+What HMRC states and what the model declares are held by derived tests
+rather than a certificate: every HMRC business-rule context the universe
+reaches (66) by `schematronReachability.test.ts` and
+`ruleEnforcement.test.ts`, which moves the box and confirms HMRC's rules
+object; every reachable assert's input combinations (378) and every factor
+value (82) by the covering set. `REVIEWED_OBLIGATIONS` in
+`filingUniverse.ts` lists the 24 obligations neither source states — value
 boundaries over concrete amounts, the two row quotients, refusals of invalid
-input, and the attachment-side compositions. It is a pure function of the
-committed report, index and reviewed list, regenerated in a second. The scope refusal and completeness classes — which change with the
-question surface, not the filing model — are the validator's inventory
-(`scopeRefusalClasses.ts`) and are not in this certificate.
+input, and the attachment-side compositions — each with the test that
+witnesses it; `filingUniverse.test.ts` holds the list unique. The scope
+refusal and completeness classes — which change with the question surface,
+not the filing model — are the validator's inventory
+(`scopeRefusalClasses.ts`) and are not in that list.
 
 Dormancy (D15) *is* a CT600 factor, because it changes the IRenvelope: the
 return declares HMRC's "Company dormant" reason for both attachments and
@@ -94,7 +95,7 @@ unchanged by the eligibility gate.
 
 ## Refusal and input-completeness universe
 
-The audit certificate has three disjoint dispositions:
+The reviewed obligations have three disjoint dispositions:
 
 - accepted structure/value obligations;
 - valid tax or accounts cases outside CTY's current product; and
@@ -104,11 +105,11 @@ The audit certificate has three disjoint dispositions:
 `src/testing/scopeRefusalClasses.ts` is the reviewed contract for the scope
 classes in the latter two sets, and `src/engine/eligibility.test.ts` supplies
 one data-driven witness for every listed code and checks exact set equality in
-both directions. That inventory is deliberately *not* in this report's
-certificate: it changes with the question surface (D14), not with the filing
-model, and this report changes only with the filing model. The certificate
-keeps the refusals that belong to the filing model itself — sub-pound CT600A
-rows, invalid CT600J row counts. Multiple simultaneous refusal reasons remain
+both directions. That inventory is deliberately *not* in the reviewed list:
+it changes with the question surface (D14), not with the filing model, and
+this report changes only with the filing model. The reviewed list keeps the
+refusals that belong to the filing model itself — sub-pound CT600A rows,
+invalid CT600J row counts. Multiple simultaneous refusal reasons remain
 separate findings even though one reason is sufficient to block preparation.
 
 This is not a claim to enumerate every invalid JSON value or every UK tax
@@ -417,23 +418,22 @@ how this measurement earns its place.
 7. deduplicate individual submission keys, while separately retaining package
    and mapped-box diagnostics; and
 8. write all denominators, breakdowns and equivalence declarations to
-   `src/testing/filing-universe-report.json`. The audit certificate is not
-   part of this run: `npm run filing:certificate` writes it from the
-   obligation list alone.
+   `src/testing/filing-universe-report.json` and the covering set to
+   `src/testing/covering-set.json`.
 
 `npm run filing:universe:check` repeats the analysis and fails if the committed
 report differs byte-for-byte. The report generator is the executable counting
 method; this document explains and constrains it. Enumeration is streaming and
 deduplication retains SHA-256 identifiers rather than the full normalized XML
-keys, so the analysis fits the hosted runner's memory limit without changing
-the observer or any denominator.
+keys, so the analysis fits in a few hundred megabytes without changing the
+observer or any denominator.
 
-`npm run filing:manifest -- --output <path>` repeats the materialization scan
-and writes one deterministic representative for every individual submission
-shape. Each entry records the shape identifier and the first source-state index
+The release gate's manifest (`scripts/build-filing-universe-manifest.mjs`,
+built by `filing:oracles:local`) repeats the materialization scan and writes
+one deterministic representative for every individual submission shape. Each entry records the shape identifier and the first source-state index
 and part index that produce it. Generation fails unless the manifest reproduces
 the committed source, document, shape and ordinary/long role counts exactly.
-The manifest is a workflow artifact, not a checked-in pile of generated filing
+The manifest is a run artifact, not a checked-in pile of generated filing
 documents.
 
 `npm run filing:oracles:local` builds that manifest once, divides its 17,941

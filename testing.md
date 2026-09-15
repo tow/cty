@@ -91,7 +91,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 17,941 distinct IRenvelope shapes, from 191,446 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~30 s, whenever the filing model changes); certificate: `npm run filing:certificate` (a second) |
+| CT600 submission structures | 17,941 distinct IRenvelope shapes, from 191,446 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~3 min, whenever the filing model changes) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
 | Eligibility questions | 17 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 1,920-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
@@ -125,11 +125,12 @@ deduplicated to 17,941 structures: 6,060 ordinary, 6,452 long first returns,
 5,433 long second returns, 4 of them shared between the two long sets (the
 dormant pairs, D15).
 
-A separate **audit certificate of 32 obligations** (`filing-audit-certificate.json`)
-— 14 accepted-structure, 15 accepted-value, 3 filing-model refusals — maps
-every reviewed obligation to its witness, zero unknown. It is a pure function
-of the obligation list, regenerated in a second, and kept apart from the
-counts so a change to one never forces a regeneration of the other; the scope
+What HMRC states and what the model declares are held by derived tests:
+every reachable rule context, every reachable assert's input combinations
+and every factor value. The **24 reviewed obligations** (`REVIEWED_OBLIGATIONS`
+in `filingUniverse.ts`) name what neither source states — value boundaries
+over concrete amounts, the two row quotients, filing-model refusals, the
+attachment-side compositions — each with its witnessing test; the scope
 refusal classes live in the validator's own inventory
 (`scopeRefusalClasses.ts`), not here. Repeated rows use declared
 quotients (CT600A zero/one/many with two as the many witness; CT600J absent /
@@ -159,8 +160,6 @@ What runs where:
   IRmark and Schematron. The rotating-seed exploration is `explore.yml`,
   weekly; it is not a regression suite and its size is a runtime choice, not
   a coverage claim.
-- `filing-universe.yml`: manual fallback for the release gate on hosted
-  runners (no push, PR or schedule trigger).
 
 Oracles: `scripts/schematron-batch.py`, `irmark-batch.py`, `c14n-oracle.py`
 (lxml); the CT600 XSD via `xmllint`; each has a negative control so an empty
@@ -296,7 +295,6 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | the meaning of a question (the product boundary) | add or amend a `decisions.md` entry; never add an exception to the four rules — a case that does not fit is a decision to raise |
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
 | accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
-| the reviewed obligations (`REVIEWED_OBLIGATIONS`), the report, or the rule index | `npm run filing:certificate` — the certificate is derived from all three |
 | `src/docs/boxes.ts` | `boxes.index.test.ts` holds every mapped path that has HMRC rules to the box those rules name |
 | the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
 | a factor's meaning (which CT600 elements it moves) or a new factor | declare its elements in `factorElements.ts`; `factorCoupling.test.ts` holds the declaration to what the emitter moves and derives the coupling from HMRC's rules over it |

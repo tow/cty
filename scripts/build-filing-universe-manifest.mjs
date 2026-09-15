@@ -10,7 +10,7 @@ import {
 const outputArgument = process.argv.indexOf("--output");
 const outputPath = outputArgument >= 0 ? process.argv[outputArgument + 1] : undefined;
 if (!outputPath) {
-  throw new Error("usage: npm run filing:manifest -- --output <path>");
+  throw new Error("usage: node --experimental-transform-types scripts/build-filing-universe-manifest.mjs --output <path>");
 }
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");

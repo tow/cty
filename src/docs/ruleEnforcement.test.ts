@@ -12,7 +12,6 @@ import {
   enumerateFilingStructuralUniverse,
   materializeFilingCase,
   observeFiling,
-  seededStructuralPermutation,
   type FilingStructuralCase,
 } from "../testing/filingUniverse.ts";
 
@@ -77,11 +76,14 @@ function perturb(node: XmlElement): void {
 describe.skipIf(!oracleAvailable)("HMRC's rules enforce every reachable value relation", () => {
   it("rejects a document in which any such box has been moved", { timeout: 600_000 }, async () => {
     expect(targets.length).toBeGreaterThan(10);
-    // One universe case per target, the first in a seeded walk that emits it.
+    // One case per target: the covering set first (it reaches every rule-input
+    // combination, so every value-relation context), then the universe in
+    // enumeration order for anything left.
     const universe = enumerateFilingStructuralUniverse();
-    const permutation = seededStructuralPermutation(20260915, universe);
+    const byId = new Map(universe.map((record) => [record.id, record]));
+    const covering = (JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: string[] }).cases.map((id) => byId.get(id)!);
     const caseFor = new Map<string, { record: FilingStructuralCase; part: number }>();
-    for (const record of permutation) {
+    for (const record of [...covering, ...universe]) {
       if (caseFor.size === targets.length) break;
       const observation = observeFiling(materializeFilingCase(record));
       observation.submissions.forEach((submission, part) => {
@@ -89,7 +91,7 @@ describe.skipIf(!oracleAvailable)("HMRC's rules enforce every reachable value re
         for (const target of targets) if (!caseFor.has(target) && emitted.has(target)) caseFor.set(target, { record, part });
       });
     }
-    expect([...targets].filter((t) => !caseFor.has(t)), "reachable targets no sampled case emitted").toEqual([]);
+    expect([...targets].filter((t) => !caseFor.has(t)), "reachable targets no universe case emitted").toEqual([]);
 
     // Containers relate their children, which are targets in their own
     // right; only a numeric or date leaf can be moved by this control.

@@ -4,11 +4,9 @@ import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
 import { buildAccounts } from "../docs/accounts.ts";
 import { serializeDocument } from "../xml/builder.ts";
-import { readFileSync } from "node:fs";
 import {
   PENCE_PROFILES,
-  certificateSources,
-  filingAuditCertificate,
+  REVIEWED_OBLIGATIONS,
   enumerateFilingStructuralUniverse,
   filingUniverseCountProof,
   filingUniverseReport,
@@ -16,8 +14,6 @@ import {
   observeFiling,
   observeFilingStructure,
   observedStructureKey,
-  seededStructuralPermutation,
-  seededValueProfile,
   structuralCaseId,
 } from "./filingUniverse.ts";
 
@@ -62,16 +58,9 @@ describe("filing structural universe", () => {
     expect(ordinary.length + (2 * long.length)).toBe(proof.documents);
   });
 
-  it("has a unique, fully classified obligation for every audited gap", () => {
-    const certificate = filingAuditCertificate(certificateSources((name) => readFileSync(`src/testing/${name}`, "utf8")));
-    expect(new Set(certificate.entries.map(({ id }) => id)).size).toBe(certificate.entries.length);
-    expect(certificate.derived.ruleContexts + certificate.derived.factorValues + certificate.reviewed).toBe(certificate.obligations);
-    expect(certificate.unknown).toBe(0);
-    expect(JSON.parse(readFileSync("src/testing/filing-audit-certificate.json", "utf8"))).toEqual(JSON.parse(JSON.stringify(certificate)));
-    expect(Object.values(certificate.byLayer).reduce((sum, count) => sum + count, 0))
-      .toBe(certificate.obligations);
-    expect(Object.values(certificate.byDisposition).reduce((sum, count) => sum + count, 0))
-      .toBe(certificate.obligations);
+  it("names every reviewed obligation once, each with a witness", () => {
+    expect(new Set(REVIEWED_OBLIGATIONS.map(({ id }) => id)).size).toBe(REVIEWED_OBLIGATIONS.length);
+    for (const { id, witness } of REVIEWED_OBLIGATIONS) expect(witness, id).not.toBe("");
   });
 
   it("qualifies legal form as an accounts-only composition instead of multiplying CT600 states", () => {
@@ -563,17 +552,4 @@ describe("filing structural universe", () => {
       expect(boundary, record.id).toBe(canonical);
     }
   }, 120_000);
-
-  it("makes seeded exploration reproducible and restricted to declared profiles", { timeout: 120_000 }, () => {
-    const first = universe.slice(0, 100).map((_record, index) => seededValueProfile(1234, index));
-    const again = universe.slice(0, 100).map((_record, index) => seededValueProfile(1234, index));
-    expect(again).toEqual(first);
-    expect(first.every((profile) => PENCE_PROFILES.includes(profile.pence))).toBe(true);
-    expect(first.every((profile) => (profile.neutralDeltaPounds ?? -1) >= 0)).toBe(true);
-
-    const order = seededStructuralPermutation(1234, universe);
-    expect(seededStructuralPermutation(1234, universe).map(({ id }) => id)).toEqual(order.map(({ id }) => id));
-    expect(new Set(order.map(({ id }) => id))).toEqual(new Set(universe.map(({ id }) => id)));
-    expect(order.map(({ id }) => id)).not.toEqual(universe.map(({ id }) => id));
-  });
 });
