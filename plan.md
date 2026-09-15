@@ -59,10 +59,16 @@ quietly decay.
   reachability is decided by element presence over the universe; the report
   carries it (65 of 620 reachable) and `schematronReachability.ts` holds a
   reviewed reason for each of the 555 others. It found 2.11.
-- 2.6 **Valued layer over structures.** The 62,190 six-profile witnesses
-  as a reported, non-exhaustive layer; named money/date boundaries (s455
-  window, AIA and donation caps, apportionment at a pound, exact donation
-  exhaustion) as explicit obligations.
+- 2.6 done 2026-09-15: the six pence profiles now run — the covering set
+  under all six through HMRC's rules in CI and in the observer's stability
+  check — where before the 107,646 were counted and run nowhere but a
+  1,000-cell sample. Twelve named boundaries (`valueBoundaries.ts`: the
+  rate thresholds with associated-company division and short-period
+  proration, the AIA cap and its proration, disposals against the pool, the
+  grassroots cap, donation exhaustion, the s455 window, CATO's property line,
+  the half-pound FY apportionment of rule F032.4) are placed a pound or a day
+  either side of the engine's constant and held at the box level in every
+  `npm test`, and through HMRC's rules in the corpus.
 - 2.7 done 2026-09-15 as the two inventories (`inventories.test.ts`):
   (a) every element `ct600.ts` can emit is emitted by some universe case, or
   is one of three named exceptions (the envelope root, the IRmark stamped at

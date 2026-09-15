@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compute, GRASSROOTS_DIRECT_CAP } from "../engine/compute.ts";
+import { readFileSync } from "node:fs";
+import { compute } from "../engine/compute.ts";
 import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
 import { buildAccounts } from "../docs/accounts.ts";
@@ -22,9 +23,11 @@ describe("filing structural universe", () => {
   const fullValueLayer = process.env.FILING_UNIVERSE_FULL === "1";
   const shardCount = Number(process.env.FILING_UNIVERSE_SHARD_COUNT ?? "1");
   const shardIndex = Number(process.env.FILING_UNIVERSE_SHARD_INDEX ?? "0");
+  // The covering set always; a 1,000-cell sample of the rest; everything in full mode.
+  const coveringIds = new Set((JSON.parse(readFileSync("src/testing/covering-set.json", "utf8")) as { cases: string[] }).cases);
   const valueCases = fullValueLayer
     ? universe.filter((_record, index) => index % shardCount === shardIndex)
-    : universe.filter((_record, index) => index % Math.ceil(universe.length / 1_000) === 0);
+    : universe.filter((record, index) => coveringIds.has(record.id) || index % Math.ceil(universe.length / 1_000) === 0);
   const windowUniverse = universe.filter(({ signature }) =>
     signature.loans === "repaid-within-window"
     || signature.loans === "mixed-relief"
@@ -427,69 +430,6 @@ describe("filing structural universe", () => {
     const secondPoolParts = computeLongPeriod(materializeFilingCase(secondPeriodPool)).parts;
     expect(secondPoolParts[0]?.computation.wdaClaimed).toBe(0);
     expect(secondPoolParts[1]?.computation.wdaClaimed).toBeGreaterThan(0);
-  });
-
-  it("covers the audited capital and donation value branches", () => {
-    const canonical = universe.find(({ signature }) =>
-      signature.period === "ordinary-one-fy"
-      && signature.turnover === "positive"
-      && signature.profitPath === "profit-trade-only"
-      && signature.rateBand === "small"
-      && signature.donationRelief === "absent"
-      && signature.pool === "none"
-      && signature.aia === "absent"
-      && signature.zeroEmissionCar === "absent"
-      && signature.loans === "absent"
-      && signature.repaymentBank === "absent"
-      && signature.associatedCompanies === "zero"
-    );
-    expect(canonical).toBeDefined();
-    const fresh = () => structuredClone(materializeFilingCase(canonical!));
-
-    const car = fresh();
-    car.capitalAllowances.carAdditionsToMainPool = 20_000_00;
-    const carComp = compute(car);
-    expect(carComp.aiaClaimed).toBe(0);
-    expect(carComp.wdaClaimed).toBeGreaterThan(0);
-
-    const belowAia = fresh();
-    belowAia.capitalAllowances.additionsQualifyingForAIA = 999_999_00;
-    expect(compute(belowAia).aiaClaimed).toBe(999_999_00);
-    const atAia = fresh();
-    atAia.capitalAllowances.additionsQualifyingForAIA = 1_000_000_00;
-    expect(compute(atAia).aiaClaimed).toBe(1_000_000_00);
-    const aboveAia = fresh();
-    aboveAia.capitalAllowances.additionsQualifyingForAIA = 1_000_001_00;
-    const aboveAiaComp = compute(aboveAia);
-    expect(aboveAiaComp.aiaClaimed).toBe(1_000_000_00);
-    expect(aboveAiaComp.mainPoolAfterAdditionsAndDisposals).toBe(1_00);
-
-    const disposal = (proceeds: number) => {
-      const input = fresh();
-      input.capitalAllowances.mainPoolBroughtForward = 10_000_00;
-      input.capitalAllowances.disposalProceeds = proceeds;
-      return compute(input);
-    };
-    expect(disposal(5_000_00).mainPoolAfterAdditionsAndDisposals).toBe(5_000_00);
-    expect(disposal(10_000_00).mainPoolAfterAdditionsAndDisposals).toBe(0);
-    expect(disposal(10_001_00).balancingCharge).toBe(1_00);
-
-    const donations = (values: { charitable: number; grassrootsBody: number; grassrootsDirect: number }) => {
-      const input = fresh();
-      input.donations = values;
-      return compute(input);
-    };
-    expect(donations({ charitable: 100_00, grassrootsBody: 0, grassrootsDirect: 0 }).qualifyingDonationsEligible)
-      .toBe(100_00);
-    expect(donations({ charitable: 0, grassrootsBody: 100_00, grassrootsDirect: 0 }).qualifyingDonationsEligible)
-      .toBe(100_00);
-    expect(donations({ charitable: 0, grassrootsBody: 0, grassrootsDirect: GRASSROOTS_DIRECT_CAP - 100 }).grassrootsDirectAllowed)
-      .toBe(GRASSROOTS_DIRECT_CAP - 100);
-    expect(donations({ charitable: 0, grassrootsBody: 0, grassrootsDirect: GRASSROOTS_DIRECT_CAP }).grassrootsDirectAllowed)
-      .toBe(GRASSROOTS_DIRECT_CAP);
-    const aboveDirect = donations({ charitable: 0, grassrootsBody: 0, grassrootsDirect: GRASSROOTS_DIRECT_CAP + 100 });
-    expect(aboveDirect.grassrootsDirectAllowed).toBe(GRASSROOTS_DIRECT_CAP);
-    expect(aboveDirect.donationsUnrelieved).toBeGreaterThan(0);
   });
 
   it("proves the canonical many-row quotient continues through a third row", () => {

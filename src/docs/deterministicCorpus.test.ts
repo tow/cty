@@ -13,17 +13,19 @@ import {
   observeFiling,
   type FilingStructuralCase,
 } from "../testing/filingUniverse.ts";
+import { valueBoundaryInputs } from "../testing/valueBoundaries.ts";
 import type { ReturnInput } from "../model/types.ts";
 
 /**
  * The deterministic PR corpus (plan 2.3): the covering set — the structures
  * the report chose so that every rule-input class combination HMRC's
  * reachable asserts can be shown, and every factor value, is reached at
- * least once (src/testing/covering-set.json) — each with a pence profile by
- * position, plus every permanent regression, all prepared and put through
- * HMRC's schema and business rules. Byte-identical on rerun; the log line
- * states what it reached. Exploration with a rotating seed lives in the
- * scheduled explore workflow.
+ * least once (src/testing/covering-set.json) — each under all six pence
+ * profiles (the valued layer, plan 2.6), plus every side of every named
+ * value boundary and every permanent regression, all prepared and put
+ * through HMRC's schema and business rules. Byte-identical on rerun; the
+ * log line states what it reached. Exploration with a rotating seed lives in
+ * the scheduled explore workflow.
  *
  *   DETERMINISTIC_CORPUS=1 npx vitest run deterministicCorpus
  */
@@ -62,12 +64,14 @@ describe.skipIf(!ENABLED)("deterministic document corpus", () => {
     .map((f) => JSON.parse(readFileSync(new URL(`../testing/regressions/${f}`, import.meta.url), "utf8")) as { id: string; input: ReturnInput });
   const prepared: Prepared[] = [];
 
-  it(`prepares the covering set plus ${regressions.length} regressions`, { timeout: 900_000 }, async () => {
+  it(`prepares the covering set under every pence profile, the value boundaries and ${regressions.length} regressions`, { timeout: 900_000 }, async () => {
+    const boundaries = ENABLED ? valueBoundaryInputs() : [];
     const cases: { label: string; input: ReturnInput }[] = [
-      ...structures.map((record, index) => ({
-        label: record.id,
-        input: materializeFilingCase(record, { pence: PENCE_PROFILES[index % PENCE_PROFILES.length]! }),
-      })),
+      ...structures.flatMap((record) => PENCE_PROFILES.map((pence) => ({
+        label: `${record.id}@${pence}`,
+        input: materializeFilingCase(record, { pence }),
+      }))),
+      ...boundaries,
       ...regressions.map((r) => ({ label: `regression:${r.id}`, input: r.input })),
     ];
     for (const [index, { input, label }] of cases.entries()) {
@@ -89,7 +93,7 @@ describe.skipIf(!ENABLED)("deterministic document corpus", () => {
         shapes.add(createHash("sha256").update(submission.submissionStructureKey).digest("hex"));
       }
     }
-    process.stdout.write(`deterministic corpus: the covering set — ${structures.length} structures reaching all ${covering.targets.ruleInputCombinations} rule-input combinations and ${covering.targets.factorValues} factor values — ${shapes.size} of ${denominator} submission structures, ${prepared.length} documents, ${regressions.length} regressions\n`);
+    process.stdout.write(`deterministic corpus: the covering set — ${structures.length} structures reaching all ${covering.targets.ruleInputCombinations} rule-input combinations and ${covering.targets.factorValues} factor values — ${shapes.size} of ${denominator} submission structures × ${PENCE_PROFILES.length} pence profiles, ${boundaries.length} value-boundary sides, ${regressions.length} regressions: ${prepared.length} documents\n`);
   });
 
   it("the subset exercises every factor the universe declares", () => {

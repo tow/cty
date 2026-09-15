@@ -299,17 +299,17 @@ export interface FilingAuditObligation {
 export const REVIEWED_OBLIGATIONS: readonly FilingAuditObligation[] = [
   { id: "ct600a.sub-pound-loan", layer: "refusal", disposition: "invalid-input-refusal", witness: "participatorLoans.test.ts: sub-pound rows" },
   { id: "ct600a.sub-pound-relief", layer: "refusal", disposition: "invalid-input-refusal", witness: "participatorLoans.test.ts: sub-pound rows" },
-  { id: "capital.aia-below-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "capital.aia-at-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "capital.aia-above-cap-spill", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "capital.disposal-below-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "capital.disposal-equals-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "capital.disposal-exceeds-pool", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "donations.charitable", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence plus audited value branches" },
-  { id: "donations.grassroots-body", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence plus audited value branches" },
-  { id: "donations.direct-below-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "donations.direct-at-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
-  { id: "donations.direct-above-cap", layer: "accepted-value", disposition: "covered", witness: "filingUniverse.test.ts: audited value branches" },
+  { id: "capital.aia-below-cap", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: aia-cap" },
+  { id: "capital.aia-at-cap", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: aia-cap" },
+  { id: "capital.aia-above-cap-spill", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: aia-cap" },
+  { id: "capital.disposal-below-pool", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: disposal-proceeds-against-pool" },
+  { id: "capital.disposal-equals-pool", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: disposal-proceeds-against-pool" },
+  { id: "capital.disposal-exceeds-pool", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: disposal-proceeds-against-pool" },
+  { id: "donations.charitable", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence; valueBoundaries.test.ts: donations-exhaust-profits" },
+  { id: "donations.grassroots-body", layer: "accepted-value", disposition: "covered", witness: "donation-category observational equivalence; valueBoundaries.test.ts: donations-exhaust-profits" },
+  { id: "donations.direct-below-cap", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: grassroots-direct-cap" },
+  { id: "donations.direct-at-cap", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: grassroots-direct-cap" },
+  { id: "donations.direct-above-cap", layer: "accepted-value", disposition: "covered", witness: "valueBoundaries.test.ts: grassroots-direct-cap" },
   { id: "ct600a.unbounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600A_ROW_MULTIPLICITY_EQUIVALENCE" },
   { id: "ct600j.srn-and-prn-semantics", layer: "accepted-value", disposition: "covered", witness: "ct600j.test.ts plus current HMRC CT600J guidance" },
   { id: "ct600j.bounded-row-quotient", layer: "accepted-structure", disposition: "covered", witness: "CT600J_ROW_MULTIPLICITY_EQUIVALENCE" },
@@ -886,6 +886,11 @@ function computationFor(input: ReturnInput): Computation {
   return isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input);
 }
 
+/** Re-balance an input after its figures were moved: tax into creditors, the reserve to whatever balances. */
+export function balanceInput(input: ReturnInput): void {
+  finalizeBalanceSheet(input);
+}
+
 function finalizeBalanceSheet(input: ReturnInput): void {
   const comp = computationFor(input);
   const current = input.balanceSheet.current;
@@ -905,7 +910,10 @@ export function materializeFilingCase(
   const signature = "signature" in structural ? structural.signature : structural;
   const input = baseInput(signature);
   const neutralDelta = (profile.neutralDeltaPounds ?? 0) * 100 + profile.pence;
-  if (neutralDelta !== 0) {
+  // A dormant company has no figures: a penny of turnover would make the
+  // dormant tick inert (D15) and the return an ordinary nil one. The profiles
+  // have nothing to move there and leave it at zero.
+  if (neutralDelta !== 0 && signature.trade !== "dormant") {
     // Equal movement on turnover and an allowable expense preserves every
     // computed profit/relief branch while exercising the requested pence.
     input.income.turnover += neutralDelta;

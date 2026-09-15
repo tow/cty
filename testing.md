@@ -109,7 +109,10 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
   field, it becomes a CT600 factor and the 17,941 must be recounted.
 - **Value and structure are separate claims.** Six pence profiles over the
   structures give 107,646 valued witnesses — broad deterministic boundary
-  coverage, never an exhaustive value universe.
+  coverage, never an exhaustive value universe; the covering set runs under
+  all six in CI. The named limits (rate thresholds, caps, the s455 window,
+  the half-pound apportionment) are explicit boundary obligations in
+  `valueBoundaries.ts`, each shown a pound either side at the box level.
 
 ### CT600 submission structures — the filing corpus
 
@@ -141,8 +144,9 @@ silently omitted.
 What runs where:
 
 - `npm test`: the count proof, a 1,000-cell materialisation/structure subset,
-  the value-profile stability checks, the s455 window boundary. Not the
-  committed-report byte comparison.
+  the value-profile stability checks over the covering set and the sample,
+  the s455 window boundary, and every named value boundary below, at and
+  above its limit. Not the committed-report byte comparison.
 - `npm run filing:universe:check`: recomputes everything and fails on any
   byte of drift in the committed report. About 15 minutes; not in CI.
 - `npm run filing:oracles:local`: the release gate. Builds the canonical
@@ -295,6 +299,7 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | the meaning of a question (the product boundary) | add or amend a `decisions.md` entry; never add an exception to the four rules — a case that does not fit is a decision to raise |
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
 | accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
+| a rate, limit or cap in `financialYears.ts`, `compute.ts` or `refusals.ts` | `valueBoundaries.test.ts` reads the constant and places each named boundary a pound either side of it; a new limit needs a new boundary there, and its reviewed obligation cites it |
 | `src/docs/boxes.ts` | `boxes.index.test.ts` holds every mapped path that has HMRC rules to the box those rules name |
 | the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
 | a factor's meaning (which CT600 elements it moves) or a new factor | declare its elements in `factorElements.ts`; `factorCoupling.test.ts` holds the declaration to what the emitter moves and derives the coupling from HMRC's rules over it |

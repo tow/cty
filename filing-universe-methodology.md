@@ -214,13 +214,35 @@ visible.
 ## Valued testing
 
 Structure and value coverage are separate claims. The deterministic profiles
-currently use pence endings `00`, `01`, `49`, `50`, `51` and `99`.
+use pence endings `00`, `01`, `49`, `50`, `51` and `99`, applied as a neutral
+movement on turnover and cost of sales so the structure is held while the
+pence cross every rounding edge. The eight dormant structures carry no
+figures and so no pence: a penny of turnover would make the dormant tick
+inert (D15), which is what putting the covering set under the profiles found.
 
-Applying those six profiles once to each individual submission structure gives
-107,646 valued document witnesses. That is broad deterministic boundary
-coverage, not an exhaustive value universe. Other named boundaries—such as the
-s455 nine-month date limit, AIA and donation caps, apportionment around a pound
-boundary and exact-donation exhaustion—remain explicit obligations.
+Applying the six profiles once to each individual submission structure gives
+107,646 valued document witnesses. Where they actually run: the observer's
+stability check (`filingUniverse.test.ts`, every `npm test`) holds the
+covering set and a 1,000-cell sample under all six to their structural cell;
+the deterministic corpus (CI) puts the covering set under all six — 300
+inputs — through HMRC's schema and business rules; the release gate and the
+report run each structure once at `00`. The count is broad deterministic
+boundary coverage, not an exhaustive value universe.
+
+The named boundaries are explicit obligations (plan 2.6):
+`src/testing/valueBoundaries.ts` declares each limit the legislation states
+and the engine carries — the small-profits lower and upper limits, the
+division by associated companies and the proration for a short period, the
+AIA cap and its proration, disposal proceeds against the pool, the grassroots
+direct cap, donations exhausting profits, the s455 nine-month window, CATO's
+property line, and the half-pound financial-year apportionment of rule
+F032.4 — with the structure it is placed on and the boxes the CT600 must show
+one pound (or one day) below, at and above it. The limits are read from the
+engine's constants, so a table change moves the witnesses.
+`valueBoundaries.test.ts` materialises every side in every `npm test` and
+checks the boxes from the filing emitter; the corpus puts the same documents
+through HMRC's rules. The reviewed obligations for caps and pools cite these
+boundaries as their witnesses.
 
 Applying the profiles to source assignments instead would now give 11,662,368
 inputs and 12,879,168 document instances because long periods produce two
