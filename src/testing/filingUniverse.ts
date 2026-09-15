@@ -980,6 +980,53 @@ function normalizedSubmissionTree(element: XmlElement): unknown[] {
   ];
 }
 
+/**
+ * Rule-input class coverage (plan 2.10): the boxes each reachable HMRC
+ * assert reads, and the tuple of sign classes a submission shows it. Shared
+ * by the report (which counts over the universe and picks the covering set)
+ * and the tests (which verify the covering set reaches every combination).
+ */
+export interface RuleInput {
+  key: string;
+  context: string;
+  id: string;
+  code: string | null;
+  message: string;
+  boxes: string[];
+}
+
+export function ruleInputs(
+  index: { rules: { context: string; asserts: { id: string; code: string | null; message: string; references: string[] }[] }[] },
+  emitted: ReadonlySet<string>,
+): RuleInput[] {
+  const inputs: RuleInput[] = [];
+  for (const rule of index.rules) {
+    if (!emitted.has(rule.context)) continue;
+    rule.asserts.forEach((assert, i) => {
+      const boxes = [...new Set([rule.context, ...assert.references])].filter((path) => emitted.has(path)).sort();
+      inputs.push({ key: `${rule.context}#${i}`, context: rule.context, id: assert.id, code: assert.code, message: assert.message, boxes });
+    });
+  }
+  return inputs;
+}
+
+/** Sign class per emitted path: mapped boxes carry negative/zero/positive/text classes, other elements are present. */
+export function submissionClasses(submission: ObservedSubmissionStructure): Map<string, string> {
+  const classes = new Map<string, string>();
+  for (const path of submission.elementPaths) classes.set(path, "present");
+  for (const c of (JSON.parse(submission.mappedBoxStructureKey) as { boxValueClasses: string[] }).boxValueClasses) {
+    const at = c.lastIndexOf(":");
+    classes.set(`CompanyTaxReturn/${c.slice(0, at)}`, c.slice(at + 1));
+  }
+  return classes;
+}
+
+/** "key=tuple" for every rule input, as one submission shows it. */
+export function ruleInputTuples(submission: ObservedSubmissionStructure, inputs: readonly RuleInput[]): string[] {
+  const classes = submissionClasses(submission);
+  return inputs.map(({ key, boxes }) => `${key}=${boxes.map((b) => classes.get(b) ?? "absent").join("|")}`);
+}
+
 /** Placeholder documents: the observer records topology, never document bytes. */
 function placeholderAttachments(set: AttachmentSet): Attachments {
   return set === "none" ? {} : set === "computations" ? { computationsBase64: "eA==" } : { computationsBase64: "eA==", accountsBase64: "eA==" };

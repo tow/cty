@@ -30,10 +30,12 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    Three surfaces run documents through HMRC's schema and business rules:
    `regressions.test.ts` (every `npm test`: one exact input per defect an
    oracle has found, with a liveness check, replayable by `npm run
-   regression -- <case>`); `deterministicCorpus.test.ts` (CI: 2,000
-   assignments of one seeded permutation topped up to every factor value,
-   plus the regressions — byte-identical on rerun, its log line stating the
-   distinct structures covered against the 17,941); and `corpus.test.ts`
+   regression -- <case>`); `deterministicCorpus.test.ts` (CI: the
+   covering set — the 50 structures the report chose so that every rule-input
+   class combination HMRC's reachable asserts can be shown, and every factor
+   value, is reached, `src/testing/covering-set.json` — plus the regressions,
+   byte-identical on rerun; `ruleClassCoverage.test.ts` verifies in every
+   `npm test` that the set still reaches all 378 and 82); and `corpus.test.ts`
    (`explore.yml`, weekly: the randomised generator with a rotating seed,
    keeping a failure's documents and inputs). HMRC's 620 business-rule
    contexts are each one element path, so which rules the product can ever
@@ -152,10 +154,11 @@ What runs where:
   in the old except the eight dormant ones, which the unit oracles cover. Run
   it again before the pilot filing. It is rewritten only by a complete
   passing run.
-- CI (`ci.yml`, every push): the vitest suite excluding iXBRL, then a
-  2,000-case randomised corpus with a rotating seed through XSD, IRmark and
-  Schematron. The rotating run explores; it is not a regression suite and its
-  size is a runtime choice, not a coverage claim.
+- CI (`ci.yml`, every push): the vitest suite excluding iXBRL, then the
+  deterministic corpus — the covering set plus the regressions — through XSD,
+  IRmark and Schematron. The rotating-seed exploration is `explore.yml`,
+  weekly; it is not a regression suite and its size is a runtime choice, not
+  a coverage claim.
 - `filing-universe.yml`: manual fallback for the release gate on hosted
   runners (no push, PR or schedule trigger).
 

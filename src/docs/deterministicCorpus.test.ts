@@ -11,25 +11,23 @@ import {
   enumerateFilingStructuralUniverse,
   materializeFilingCase,
   observeFiling,
-  seededStructuralPermutation,
   type FilingStructuralCase,
 } from "../testing/filingUniverse.ts";
 import type { ReturnInput } from "../model/types.ts";
 
 /**
- * The deterministic PR corpus (plan 2.3): a fixed subset of the filing
- * universe — the first N assignments of one seeded permutation, each with a
- * pence profile chosen by position, topped up so every value of every factor
- * appears at least once — plus every permanent regression, all prepared and
- * put through HMRC's schema and business rules. Rerunning a commit runs
- * byte-identical inputs; the report line says exactly how many distinct
- * submission structures it covered, against the committed denominator.
- * Exploration with a rotating seed lives in the scheduled explore workflow.
+ * The deterministic PR corpus (plan 2.3): the covering set — the structures
+ * the report chose so that every rule-input class combination HMRC's
+ * reachable asserts can be shown, and every factor value, is reached at
+ * least once (src/testing/covering-set.json) — each with a pence profile by
+ * position, plus every permanent regression, all prepared and put through
+ * HMRC's schema and business rules. Byte-identical on rerun; the log line
+ * states what it reached. Exploration with a rotating seed lives in the
+ * scheduled explore workflow.
  *
- *   DETERMINISTIC_CORPUS_SIZE=2000 npx vitest run deterministicCorpus
+ *   DETERMINISTIC_CORPUS=1 npx vitest run deterministicCorpus
  */
-const SIZE = Number(process.env["DETERMINISTIC_CORPUS_SIZE"] ?? 0);
-const SEED = 20260915;
+const ENABLED_FLAG = process.env["DETERMINISTIC_CORPUS"] === "1" || Number(process.env["DETERMINISTIC_CORPUS_SIZE"] ?? 0) > 0;
 const PYTHON = oraclePython("IRMARK_ORACLE");
 const OUT = process.env["CORPUS_OUT"];
 
@@ -44,25 +42,19 @@ function oracleAvailable(): boolean {
 
 interface Prepared { label: string; ct600Path: string; submissionPath: string }
 
-const ENABLED = SIZE > 0 && oracleAvailable();
+const ENABLED = ENABLED_FLAG && oracleAvailable();
 
 describe.skipIf(!ENABLED)("deterministic document corpus", () => {
   const dir = OUT ? (mkdirSync(OUT, { recursive: true }), OUT) : mkdtempSync(join(tmpdir(), "deterministic-corpus-"));
-  // Enumerating the universe (1.9M signatures) is tens of seconds; materialising it
-  // is the twenty-minute job the report does. A skipped run must pay neither.
+  // Enumerating the universe is tens of seconds; a skipped run must not pay it.
   const universe = ENABLED ? enumerateFilingStructuralUniverse() : [];
-  const permutation = ENABLED ? seededStructuralPermutation(SEED, universe) : [];
-  const structures: FilingStructuralCase[] = permutation.slice(0, SIZE);
-  // Top up: the first assignment in the permutation carrying each factor
-  // value the head missed (nil paths and dormant are rare in 1.9M).
-  const covered = new Set(structures.flatMap(({ signature }) => Object.entries(signature).map(([d, v]) => `${d}=${v}`)));
-  for (const record of permutation) {
-    const values = Object.entries(record.signature).map(([d, v]) => `${d}=${v}`);
-    if (values.some((v) => !covered.has(v))) {
-      structures.push(record);
-      for (const v of values) covered.add(v);
-    }
-  }
+  const byId = new Map(universe.map((record) => [record.id, record]));
+  const covering = JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: string[]; targets: { ruleInputCombinations: number; factorValues: number } };
+  const structures: FilingStructuralCase[] = covering.cases.map((id) => {
+    const record = byId.get(id);
+    if (!record) throw new Error(`covering set names a structure the universe no longer has: ${id} — run npm run filing:universe -- --write`);
+    return record;
+  });
   const denominator = (JSON.parse(readFileSync(new URL("../testing/filing-universe-report.json", import.meta.url), "utf8")) as { submissionStructureModel: { individualShapes: number } }).submissionStructureModel.individualShapes;
   const regressions = readdirSync(new URL("../testing/regressions/", import.meta.url))
     .filter((f) => f.endsWith(".json"))
@@ -70,7 +62,7 @@ describe.skipIf(!ENABLED)("deterministic document corpus", () => {
     .map((f) => JSON.parse(readFileSync(new URL(`../testing/regressions/${f}`, import.meta.url), "utf8")) as { id: string; input: ReturnInput });
   const prepared: Prepared[] = [];
 
-  it(`prepares ${SIZE} structures of ${universe.length} (seed ${SEED}) plus ${regressions.length} regressions`, { timeout: 900_000 }, async () => {
+  it(`prepares the covering set plus ${regressions.length} regressions`, { timeout: 900_000 }, async () => {
     const cases: { label: string; input: ReturnInput }[] = [
       ...structures.map((record, index) => ({
         label: record.id,
@@ -97,7 +89,7 @@ describe.skipIf(!ENABLED)("deterministic document corpus", () => {
         shapes.add(createHash("sha256").update(submission.submissionStructureKey).digest("hex"));
       }
     }
-    process.stdout.write(`deterministic corpus: tested ${shapes.size} of ${denominator} submission structures (${(100 * shapes.size / denominator).toFixed(2)}%) from ${structures.length} assignments, ${prepared.length} documents, ${regressions.length} regressions\n`);
+    process.stdout.write(`deterministic corpus: the covering set — ${structures.length} structures reaching all ${covering.targets.ruleInputCombinations} rule-input combinations and ${covering.targets.factorValues} factor values — ${shapes.size} of ${denominator} submission structures, ${prepared.length} documents, ${regressions.length} regressions\n`);
   });
 
   it("the subset exercises every factor the universe declares", () => {

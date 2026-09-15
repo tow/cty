@@ -45,9 +45,11 @@ quietly decay.
   cases, each with a liveness check and the oracle that found it; `npm run
   regression -- <case>`. A bounded minimiser for a failing corpus input is
   still wanted (with 2.4).
-- 2.3 done 2026-09-15: `deterministicCorpus.test.ts` in CI, 2,000
-  assignments topped up to every factor value, plus the regressions; the log
-  line states the structures covered against the denominator.
+- 2.3 done 2026-09-15: `deterministicCorpus.test.ts` in CI prepares the
+  covering set — the 50 structures the report chose so that every one of the
+  378 rule-input class combinations and every factor value is reached
+  (`src/testing/covering-set.json`) — plus the regressions; the claim is
+  itself verified in every `npm test` by `ruleClassCoverage.test.ts`.
 - 2.4 **Exploration: the second half.** `explore.yml` now runs the rotating
   corpus weekly and on demand and keeps a failure's documents and inputs as
   an artifact. Still wanted: a bounded minimiser, and the deduplicated

@@ -361,6 +361,31 @@ been reached, which is not enumerable from the rules alone; it is the
 inventory of what HMRC's rules have been shown, and the number a change to
 the model should move.
 
+### The covering set
+
+The 378 combinations are the targets the PR corpus is chosen against. While
+counting, the report keeps for every target (each combination, and each
+factor value) the structure that hits the most targets, then drops any kept
+structure whose targets the others still cover; the result is
+`src/testing/covering-set.json`, 50 structures today. It is a greedy cover,
+not proven minimal, and it is regenerated with the report: a change that adds
+a combination adds or swaps a case, and `filing:universe:check` fails until it
+does. `ruleClassCoverage.test.ts` re-materialises the 50 in every `npm test`
+and checks they still reach every combination and every factor value the
+report counts, so the corpus's claim is held by the suite and not by the
+report alone; `deterministicCorpus.test.ts` (CI) prepares them and puts them
+through HMRC's schema and business rules.
+
+The 17,941 structures and the 378 combinations answer different questions.
+The structures are what our model can produce — the product of the factors
+we declared, cut by HMRC's coupling rules; another implementation with the
+same scope would land at a similar order, but the exact number is a property
+of the model, not of the domain. The combinations are what HMRC's rules can
+be shown, and are derived from HMRC's Schematron over the elements we emit,
+so two implementations with the same emitted elements reach the same 378.
+That is why the corpus is defined by the second, and the first stays as the
+release gate's exhaustive pass.
+
 ## HMRC business-rule reachability
 
 Every one of the 620 `sch:rule` contexts in `CT-2014-v1-994.sch` is a plain

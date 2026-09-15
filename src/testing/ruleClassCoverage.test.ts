@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SINGLE_STATE_ASSERTS } from "./ruleClassCoverage.ts";
+import { enumerateFilingStructuralUniverse, materializeFilingCase, observeFiling, ruleInputTuples, ruleInputs } from "./filingUniverse.ts";
 
 /**
  * The coverage count: combinations of rule-input sign classes our documents
@@ -11,10 +12,14 @@ import { SINGLE_STATE_ASSERTS } from "./ruleClassCoverage.ts";
 interface PerAssert { context: string; id: string; code: string; boxes: string[]; combinations: number; tuples: string[] }
 const report = JSON.parse(readFileSync(new URL("./filing-universe-report.json", import.meta.url), "utf8")) as {
   ruleClassCoverage: { asserts: number; combinationsExercised: number; singleState: number; perAssert: PerAssert[] };
-  schematronRuleCoverage: { reachable: number; unreachableContexts: string[] };
+  schematronRuleCoverage: { reachable: number; unreachableContexts: string[]; emittedElementPathList: string[] };
 };
 const index = JSON.parse(readFileSync(new URL("./schematron-rules.json", import.meta.url), "utf8")) as {
-  rules: { context: string; asserts: { code: string }[] }[];
+  rules: { context: string; asserts: { id: string; code: string | null; message: string; references: string[] }[] }[];
+};
+const covering = JSON.parse(readFileSync(new URL("./covering-set.json", import.meta.url), "utf8")) as {
+  cases: string[];
+  targets: { ruleInputCombinations: number; factorValues: number };
 };
 const coverage = report.ruleClassCoverage;
 
@@ -36,5 +41,23 @@ describe("rule-input class coverage", () => {
     const reviewed = SINGLE_STATE_ASSERTS.map((r) => r.code).sort();
     expect(single, "single-state asserts without a reason (a rule the universe exercises one way — a factor gap?)").toEqual(reviewed);
     expect(coverage.singleState).toBe(single.length);
+  });
+
+  it("the covering set reaches every rule-input combination and every factor value the universe reaches", { timeout: 120_000 }, () => {
+    const universe = enumerateFilingStructuralUniverse();
+    const byId = new Map(universe.map((r) => [r.id, r]));
+    const emitted = new Set(report.schematronRuleCoverage.emittedElementPathList);
+    const inputs = ruleInputs(index, emitted);
+    const reached = new Set<string>();
+    const values = new Set<string>();
+    for (const id of covering.cases) {
+      const record = byId.get(id);
+      expect(record, `covering set names ${id}, which the universe no longer has`).toBeDefined();
+      for (const submission of observeFiling(materializeFilingCase(record!)).submissions) for (const t of ruleInputTuples(submission, inputs)) reached.add(t);
+      for (const [f, v] of Object.entries(record!.signature)) values.add(`${f}=${v}`);
+    }
+    expect(reached.size).toBe(coverage.combinationsExercised);
+    expect(values.size).toBe(covering.targets.factorValues);
+    expect(covering.cases.length).toBeLessThan(200);
   });
 });

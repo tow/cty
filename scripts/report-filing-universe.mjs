@@ -9,6 +9,8 @@ import {
   iterateFilingStructuralUniverse,
   materializeFilingCase,
   observeFiling,
+  ruleInputTuples,
+  ruleInputs,
   sideSectionOf,
 } from "../src/testing/filingUniverse.ts";
 
@@ -119,24 +121,37 @@ function noteMoves(signature, structure) {
 // reference the assert resolves to; a mapped box has a class (negative /
 // zero / positive / yes / no / text), an unmapped element is present or
 // absent. This is the denominator closest to what HMRC actually checks.
-const assertInputs = []; // { context, id, message, boxes: string[] }
+let assertInputs = []; // RuleInput[]
 const assertTuples = new Map(); // key -> Set of tuple strings
-function classesOf(submission) {
-  const classes = new Map();
-  for (const path of submission.elementPaths) classes.set(path, "present");
-  for (const c of JSON.parse(submission.mappedBoxStructureKey).boxValueClasses) {
-    const at = c.lastIndexOf(":");
-    classes.set(`CompanyTaxReturn/${c.slice(0, at)}`, c.slice(at + 1));
-  }
-  return classes;
+// Covering set (plan 2.3, redefined): the targets are every rule-input
+// combination and every factor value; for each target the case hitting the
+// most targets is kept as its candidate, then candidates no longer needed are
+// dropped. A small set of structures, chosen by what HMRC checks.
+const targetIds = new Map(); // target string -> id
+const targetBest = []; // id -> { caseId, hits }
+const caseHits = new Map(); // caseId -> Uint16Array of target ids (candidates only)
+function targetId(target) {
+  let id = targetIds.get(target);
+  if (id === undefined) { id = targetIds.size; targetIds.set(target, id); }
+  return id;
 }
-function noteRuleInputs(submission) {
-  if (assertInputs.length === 0) return;
-  const classes = classesOf(submission);
-  for (const { key, boxes } of assertInputs) {
-    const tuple = boxes.map((b) => classes.get(b) ?? "absent").join("|");
-    assertTuples.get(key).add(tuple);
+function noteCase(record, observation) {
+  const hits = new Set();
+  for (const submission of observation.submissions) {
+    for (const shown of ruleInputTuples(submission, assertInputs)) {
+      const at = shown.indexOf("=");
+      assertTuples.get(shown.slice(0, at)).add(shown.slice(at + 1));
+      hits.add(targetId(shown));
+    }
   }
+  for (const [factor, value] of Object.entries(record.signature)) hits.add(targetId(`${factor}=${value}`));
+  const list = Uint16Array.from([...hits].sort((a, b) => a - b));
+  let kept = false;
+  for (const id of list) {
+    const best = targetBest[id];
+    if (!best || best.hits < list.length) { targetBest[id] = { caseId: record.id, hits: list.length }; kept = true; }
+  }
+  if (kept) caseHits.set(record.id, list);
 }
 const pathPresence = new Map(); // path -> submissions containing it
 const baselinePaths = new Map(); // baseline id -> paths of its side-absent case
@@ -154,15 +169,8 @@ const coreKeyOf = (signature) => {
   for (const record of iterateFilingStructuralUniverse()) {
     for (const submission of observeFiling(materializeFilingCase(record)).submissions) for (const path of submission.elementPaths) seen.add(path);
   }
-  for (const rule of rules) {
-    if (!seen.has(rule.context)) continue;
-    rule.asserts.forEach((assert, index) => {
-      const boxes = [...new Set([rule.context, ...assert.references])].filter((path) => seen.has(path)).sort();
-      const key = `${rule.context}#${index}`;
-      assertInputs.push({ key, context: rule.context, id: assert.id, code: assert.code, message: assert.message, boxes });
-      assertTuples.set(key, new Set());
-    });
-  }
+  assertInputs = ruleInputs(ruleIndex, seen);
+  for (const { key } of assertInputs) assertTuples.set(key, new Set());
 }
 for (const record of iterateFilingStructuralUniverse()) {
   const input = materializeFilingCase(record);
@@ -171,9 +179,9 @@ for (const record of iterateFilingStructuralUniverse()) {
   noteMoves(record.signature, structureOf(observation));
   const side = sideSectionOf(record.signature);
   const coreKey = coreKeyOf(record.signature);
+  noteCase(record, observation);
   for (const submission of observation.submissions) {
     submissionCount++;
-    noteRuleInputs(submission);
     for (const path of submission.elementPaths) pathPresence.set(path, (pathPresence.get(path) ?? 0) + 1);
     if (side) { for (const path of submission.elementPaths) sidePaths.get(side).add(path); sideBaselines.get(side).add(coreKey); }
     else if (!baselinePaths.has(coreKey)) baselinePaths.set(coreKey, new Set(submission.elementPaths));
@@ -308,6 +316,23 @@ for (const { factors: set } of couplingSets.values()) {
   for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) couplingPairs.add(`${set[i]}+${set[j]}`);
 }
 
+// Reduce the candidates: drop any case whose targets are all hit by the others.
+const candidateIds = [...new Set(targetBest.map((b) => b.caseId))];
+const coverCount = new Uint32Array(targetIds.size);
+for (const id of candidateIds) for (const t of caseHits.get(id)) coverCount[t]++;
+const coveringSet = [];
+for (const id of [...candidateIds].sort((a, b) => caseHits.get(a).length - caseHits.get(b).length || a.localeCompare(b))) {
+  const hits = caseHits.get(id);
+  if (hits.every((t) => coverCount[t] > 1)) { for (const t of hits) coverCount[t]--; continue; }
+  coveringSet.push(id);
+}
+coveringSet.sort();
+const coveringJson = JSON.stringify({
+  meaning: "The structures the deterministic corpus prepares and puts through HMRC's rules: a small set reaching every rule-input class combination and every factor value the universe reaches",
+  targets: { ruleInputCombinations: assertInputs.length ? [...assertTuples.values()].reduce((n, set) => n + set.size, 0) : 0, factorValues: Object.values(modelReport.counts).reduce((n, v) => n + Object.keys(v).length, 0) },
+  cases: coveringSet,
+}, null, 2) + "\n";
+
 const ruleClassCoverage = {
   meaning: "For every reachable HMRC assert, the combinations of sign classes of the boxes it reads (context and references) that the universe's documents have shown it; the count closest to what HMRC checks",
   asserts: assertInputs.length,
@@ -414,14 +439,15 @@ const report = {
 
 const json = JSON.stringify(report, null, 2) + "\n";
 const reportUrl = new URL("../src/testing/filing-universe-report.json", import.meta.url);
+const coveringUrl = new URL("../src/testing/covering-set.json", import.meta.url);
 if (process.argv.includes("--check")) {
-  const committed = readFileSync(reportUrl, "utf8");
-  if (committed !== json) {
-    process.stderr.write("filing-universe-report.json is stale; run npm run filing:universe -- --write\n");
+  if (readFileSync(reportUrl, "utf8") !== json || readFileSync(coveringUrl, "utf8") !== coveringJson) {
+    process.stderr.write("filing-universe-report.json or covering-set.json is stale; run npm run filing:universe -- --write\n");
     process.exitCode = 1;
   }
 } else if (process.argv.includes("--write")) {
   writeFileSync(reportUrl, json);
+  writeFileSync(coveringUrl, coveringJson);
 } else {
   process.stdout.write(json);
 }
