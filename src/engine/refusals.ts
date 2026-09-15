@@ -179,8 +179,16 @@ export function validate(input: ReturnInput): Finding[] {
     const rejected = hmrcRejectedCharacters(value);
     if (rejected.length > 0) err(field, nameCharacterMessage(rejected));
   };
+  // HMRC's form gives each name a fixed width (the schema's minLength and
+  // maxLength, held to it by formatLimits.test.ts).
+  const nameLength = (field: string, value: string, what: string, max: number) => {
+    const length = value.trim().length;
+    if (length > 0 && (length < 2 || length > max)) err(field, `${what} must be 2 to ${max} characters — HMRC's form has no room for more.`);
+  };
   nameCharacters("company.name", c.name);
   nameCharacters("company.directorName", c.directorName);
+  nameLength("company.name", c.name, "The company name", 56);
+  nameLength("company.directorName", c.directorName, "The director's name", 56);
   if (c.name.trim() === "") {
     err("company.name", "The company name is required.");
   } else if (!/\b(limited|ltd)\.?$/i.test(c.name.trim())) {
@@ -482,6 +490,8 @@ export function validate(input: ReturnInput): Finding[] {
     if (rep.bankName.trim().length < 2) err("repayment.bankName", "Enter the bank or building society name.");
     nameCharacters("repayment.bankName", rep.bankName);
     nameCharacters("repayment.accountName", rep.accountName);
+    nameLength("repayment.bankName", rep.bankName, "The bank's name", 56);
+    nameLength("repayment.accountName", rep.accountName, "The name on the account", 28);
     if (!/^\d{6}$/.test(rep.sortCode.replace(/[-\s]/g, ""))) {
       err("repayment.sortCode", "The sort code must be 6 digits.");
     }

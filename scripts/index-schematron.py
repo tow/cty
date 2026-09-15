@@ -157,6 +157,83 @@ def walk(token, context: str, refs: set, flags: dict) -> None:
         walk(child, context, refs, flags)
 
 
+XS = {"xsd": "http://www.w3.org/2001/XMLSchema"}
+XSD_NS = "{http://www.w3.org/2001/XMLSchema}"
+FACET_NAMES = ("pattern", "minLength", "maxLength", "totalDigits", "fractionDigits", "minInclusive", "maxInclusive", "enumeration")
+
+
+def element_facets(element, named_simple) -> dict:
+    """The facets that constrain an element's value, resolved through its
+    simple-type chain (inline restriction, then named base types). Inner
+    facets override outer ones; patterns and enumerations accumulate."""
+    facets: dict = {}
+
+    def collect(restriction):
+        for facet in restriction:
+            tag = etree.QName(facet).localname
+            if tag not in FACET_NAMES:
+                continue
+            if tag in ("pattern", "enumeration"):
+                facets.setdefault(tag, []).append(facet.get("value"))
+            else:
+                facets.setdefault(tag, facet.get("value"))
+        base = restriction.get("base")
+        if base and base.split(":")[-1] in named_simple:
+            inner = named_simple[base.split(":")[-1]].find("xsd:restriction", XS)
+            if inner is not None:
+                collect(inner)
+        elif base:
+            facets.setdefault("base", base)
+
+    inline = element.find("xsd:simpleType", XS)
+    type_name = element.get("type") or ""
+    if inline is not None and inline.find("xsd:restriction", XS) is not None:
+        collect(inline.find("xsd:restriction", XS))
+    elif type_name.split(":")[-1] in named_simple:
+        collect(named_simple[type_name.split(":")[-1]].find("xsd:restriction", XS))
+    elif type_name.startswith("xsd:"):
+        facets["base"] = type_name
+    return facets
+
+
+def own_content(complex_type):
+    """The element declarations directly in a complex type's content model (not those of nested complex types)."""
+    for child in complex_type.iter(XSD_NS + "element"):
+        parent = child.getparent()
+        while parent is not None and etree.QName(parent).localname != "complexType":
+            parent = parent.getparent()
+        if parent is complex_type:
+            yield child
+
+
+def walk_elements(element, path, named_simple, named_complex, out, depth=0) -> None:
+    name = element.get("name")
+    if not name or depth > 20:
+        return
+    here = f"{path}/{name}" if path else name
+    facets = element_facets(element, named_simple)
+    if facets:
+        out[here] = facets
+    complex_type = element.find("xsd:complexType", XS)
+    type_name = (element.get("type") or "").split(":")[-1]
+    if complex_type is None and type_name in named_complex:
+        complex_type = named_complex[type_name]
+    if complex_type is None:
+        return
+    for child in own_content(complex_type):
+        walk_elements(child, here, named_simple, named_complex, out, depth + 1)
+
+
+def element_facet_index(xsd) -> dict:
+    named_simple = {t.get("name"): t for t in xsd.findall("./xsd:simpleType", XS)}
+    named_complex = {t.get("name"): t for t in xsd.findall("./xsd:complexType", XS)}
+    root = next(e for e in xsd.findall("./xsd:element", XS) if e.get("name") == "IRenvelope")
+    out: dict = {}
+    for child in own_content(root.find("xsd:complexType", XS)):
+        walk_elements(child, "", named_simple, named_complex, out)
+    return out
+
+
 def main() -> None:
     tree = etree.parse(str(SCH))
     parser = make_parser()
@@ -203,6 +280,10 @@ def main() -> None:
         # The schema's character set for names (CT_CTstringType), decoded by the XML parser.
         "nameCharacterPattern": name_pattern,
         "sourceSha256": hashlib.sha256(SCH.read_bytes()).hexdigest(),
+        "schema": "vendor/hmrc/CT-2014-v1-994.xsd",
+        "schemaSha256": hashlib.sha256(XSD.read_bytes()).hexdigest(),
+        # Every value constraint the schema places on an element under the IRenvelope, resolved through its type chain.
+        "elementFacets": element_facet_index(xsd),
         "generatedBy": ".venv/bin/python scripts/index-schematron.py",
         "ruleCount": len(rules),
         "assertCount": sum(len(r["asserts"]) for r in rules),

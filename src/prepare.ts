@@ -70,8 +70,8 @@ function toBase64(text: string): string {
   return btoa(bin);
 }
 
-/** Normalisations the user shouldn't have to think about. */
-function normalize(input: ReturnInput): ReturnInput {
+/** Normalisations the user shouldn't have to think about; what the validator accepts is judged on this form. */
+export function normalizeReturnInput(input: ReturnInput): ReturnInput {
   const c = input.company;
   return {
     ...input,
@@ -99,7 +99,7 @@ export async function prepare(
   rawInput: ReturnInput,
   options: PrepareOptions,
 ): Promise<PreparedReturn> {
-  const input = normalize(rawInput);
+  const input = normalizeReturnInput(rawInput);
   const findings = validate(input);
   if (findings.some((f) => f.severity === "error")) {
     throw new RefusalError(findings);

@@ -2,6 +2,1970 @@
   "source": "vendor/hmrc/CT-2014-v1-994.sch",
   "nameCharacterPattern": "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*",
   "sourceSha256": "cf17b3d06b3029b1450cda14a3c7c2bf768dcb352a820927168c18b4f4f3304d",
+  "schema": "vendor/hmrc/CT-2014-v1-994.xsd",
+  "schemaSha256": "733a13f046310bb989bafd05977b00375de1a713528f2ae0aae21595b14f5808",
+  "elementFacets": {
+    "CompanyTaxReturn/CompanyInformation/CompanyName": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyInformation/RegistrationNumber": {
+      "minLength": "2",
+      "maxLength": "8",
+      "pattern": [
+        "[A-Z0-9]{2,8}",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyInformation/Reference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyInformation/CompanyType": {
+      "maxInclusive": "11",
+      "minInclusive": "0",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/CompanyInformation/NorthernIreland/NItradingActivity": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyInformation/NorthernIreland/SME": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyInformation/NorthernIreland/NIemployer": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyInformation/NorthernIreland/SpecialCircumstances": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyInformation/PeriodCovered/From": {
+      "minInclusive": "2015-04-01",
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/CompanyInformation/PeriodCovered/To": {
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/ThisPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/EarlierPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/MultipleReturns": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/ProvisionalFigures": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/PartOfNonSmallGroup": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/TransferPricing/Adjustment": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/TransferPricing/SME": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/Accounts/ThisPeriodAccounts": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/Accounts/DifferentPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason": {
+      "minLength": "2",
+      "maxLength": "40",
+      "enumeration": [
+        "PoA differs from AP-a/cs with sep rtn",
+        "Company in liquidation",
+        "Not within charge to CT",
+        "Company dormant",
+        "Amendment - a/cs already submitted",
+        "Other - PDF attached with explanation",
+        "PDF accounts attached with explanation"
+      ],
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/Computations/ThisPeriodComputations": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/Computations/DifferentPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason": {
+      "minLength": "2",
+      "maxLength": "40",
+      "enumeration": [
+        "PoA differs from AP-comp with sep rtn",
+        "Company in liquidation",
+        "Not within charge to CT",
+        "Company dormant",
+        "Amendment - comps already submitted",
+        "Other - PDF attached with explanation"
+      ],
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600B": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600C": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600D": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600E": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600F": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600G": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600H": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600I": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600K": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600L": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600M": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600N": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600P": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Turnover/OtherFinancialConcerns": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/Income/IncomeStatedNet": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedBack": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/ThisPeriod": {
+      "base": "xsd:nonNegativeInteger"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/AssociatedCompaniesFinancialYears/FirstYear": {
+      "base": "xsd:nonNegativeInteger"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/AssociatedCompaniesFinancialYears/SecondYear": {
+      "base": "xsd:nonNegativeInteger"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year": {
+      "base": "xsd:gYear"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate": {
+      "maxInclusive": "100.00",
+      "minInclusive": "0.00",
+      "pattern": [
+        "-?(([1-9][0-9]*)|0)\\.[0-9]{2}"
+      ],
+      "base": "xsd:decimal"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year": {
+      "base": "xsd:gYear"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate": {
+      "maxInclusive": "100.00",
+      "minInclusive": "0.00",
+      "pattern": [
+        "-?(([1-9][0-9]*)|0)\\.[0-9]{2}"
+      ],
+      "base": "xsd:decimal"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/TaxReliefsAndDeductions/DoubleTaxation/UnderlyingRate": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CompanyTaxCalculation/TaxReliefsAndDeductions/DoubleTaxation/AmountCarriedBack": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/CT600AreliefDue": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TaxReconciliation/ExporterInformation/GoodsExported": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TaxReconciliation/ExporterInformation/ServicesExported": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TaxReconciliation/ExporterInformation/NeitherGoodsNorServicesExported": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/IndicatorsAndInformation/NumberOf51groupCompanies": {
+      "maxInclusive": "9999999999",
+      "base": "xsd:nonNegativeInteger"
+    },
+    "CompanyTaxReturn/IndicatorsAndInformation/InstalmentPayments": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/IndicatorsAndInformation/VeryLargeQIPs": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/IndicatorsAndInformation/GroupPayment": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/IndicatorsAndInformation/IntangibleAssets": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/IndicatorsAndInformation/CrossBorderRoyalty": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/EnhancedExpenditure/SMEclaim": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/EnhancedExpenditure/RAndDIntensiveSMEclaim": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/EnhancedExpenditure/LargeCompanyClaim": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/EnhancedExpenditure/RAndDClaimNotificationForm": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/EnhancedExpenditure/AdditionalRAndDForm": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/EnhancedExpenditure/AdditionalCreativesForm": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/Surrender/JointNotice/Attached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/Surrender/JointNotice/WillFollow": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/BankName": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/SortCode": {
+      "minLength": "6",
+      "maxLength": "6",
+      "pattern": [
+        "[0-9]{6}",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/AccountNumber": {
+      "minLength": "8",
+      "maxLength": "8",
+      "pattern": [
+        "[0-9]{8}",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/AccountName": {
+      "minLength": "2",
+      "maxLength": "28",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/BuildingSocReference": {
+      "minLength": "2",
+      "maxLength": "18",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/RAndDCreditWithCondition": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/PaymentToPerson/Recipient": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/PaymentToPerson/Address/Line": {
+      "maxLength": "28",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/PaymentToPerson/Address/AdditionalLine": {
+      "maxLength": "18",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/PaymentToPerson/Address/PostCode": {
+      "maxLength": "8",
+      "minLength": "1",
+      "pattern": [
+        "(GIR 0AA)|((([A-Z][0-9][0-9]?)|(([A-Z][A-HJ-Y][0-9][0-9]?)|(([A-Z][0-9][A-Z])|([A-Z][A-HJ-Y][0-9]?[A-Z])))) [0-9][A-Z]{2})"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/OverpaymentsAndRepayments/PaymentToPerson/NomineeReference": {
+      "maxLength": "20",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Declaration/AcceptDeclaration": {
+      "enumeration": [
+        "yes"
+      ],
+      "pattern": [
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Declaration/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Declaration/Status": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/LoansByCloseCompanies/BeforeEndPeriod": {
+      "enumeration": [
+        "no",
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date": {
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/Loan/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/LoansByCloseCompanies/LoanLaterReliefNow/Loan/Date": {
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/CompanyInformation/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/CompanyInformation/Territory": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/CompanyInformation/ExemptionDue": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/CompanyInformation/CFCTaxCalculation/Percentage": {
+      "pattern": [
+        "[0-9]{1,3}\\.[0-9]{2}",
+        "-?(([1-9][0-9]*)|0)\\.[0-9]{2}"
+      ],
+      "maxInclusive": "100.00",
+      "base": "xsd:decimal"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/ForeignPermanentEstablishmentExemption": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches/HybridEntity": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches/TransactionsWithHybridEntities": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches/HybridDeductionMismatches": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches/ExcessivePEdeduction": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches/MultinationalDeductionMismatch": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ControlledForeignCompanies/HybridAndOtherMismatches/Part6Acounteraction": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/CompanyInformation/Company/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/CompanyInformation/Company/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/CompanyInformation/Company/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/CompanyInformation/Company/TaxReference": {
+      "minLength": "8",
+      "maxLength": "20",
+      "pattern": [
+        "[A-Za-z0-9]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/NonResidentCompany": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/LossesGeneratedAbroad": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/ClaimAuthorisation/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/AuthorisationWhereSimplifiedArrangement": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/CompanyName": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/NameOfAuthorisedPerson": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/ClaimToGroupRelief/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/Status": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/SurrenderInformation/Company/TaxReference": {
+      "minLength": "8",
+      "maxLength": "20",
+      "pattern": [
+        "[A-Za-z0-9]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/SimplifiedArrangementInForce": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/CompanyName": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/TaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/AcceptDeclaration": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupRelief/ConsentToSurrender/Declaration/Status": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/CompanyInformation/Company/TaxReference": {
+      "minLength": "8",
+      "maxLength": "20",
+      "pattern": [
+        "[A-Za-z0-9]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/NonResidentCompany": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/ClaimAuthorisation/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/AuthorisationWhereSimplifiedArrangement": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/CompanyName": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/NameOfAuthorisedPerson": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/GroupReliefForCarriedForwardLosses/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/Status": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/SurrenderInformation/Company/TaxReference": {
+      "minLength": "8",
+      "maxLength": "20",
+      "pattern": [
+        "[A-Za-z0-9]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/SimplifiedArrangementInForce": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/CompanyName": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/TaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/AcceptDeclaration": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/GroupAndConsortium/SurrenderedGroupReliefForCarriedForwardLosses/ConsentToSurrender/Declaration/Status": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Insurance/Declaration": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/ClaimExemption/RepaymentReference": {
+      "minLength": "2",
+      "maxLength": "11",
+      "pattern": [
+        "(X[NRT]?|C[RH]|Z[BCDEFGHJKN]|EW|ST|NI)[0-9]{1,9}",
+        "[A-Za-z0-9]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/ClaimExemption/RegistrationNumber": {
+      "minLength": "6",
+      "maxLength": "8",
+      "pattern": [
+        "[A-Za-z0-9]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/ClaimExemption/Status/ClaimingExemptionAllOrPart": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/ClaimExemption/Status/AllCharitable/AllExempt": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/ClaimExemption/Status/AllCharitable/SomeNotOnlyCharitable": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/Repayments/OverclaimedTax": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/InvestmentsOrLoans/Qualifying": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/SubsidiaryOrAssociatedCompanies": {
+      "maxInclusive": "999",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Forename": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Surname": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Address": {
+      "pattern": [
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Postcode": {
+      "minLength": "1",
+      "maxLength": "8",
+      "pattern": [
+        "(GIR 0AA)|((([A-Z][0-9][0-9]?)|(([A-Z][A-HJ-Y][0-9][0-9]?)|(([A-Z][0-9][A-Z])|([A-Z][A-HJ-Y][0-9]?[A-Z])))) [0-9][A-Z]{2})"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Overseas": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Date": {
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/TonnageGroup/GroupElection": {
+      "enumeration": [
+        "no",
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/TonnageGroup/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/TrainingCertificate": {
+      "enumeration": [
+        "no",
+        "yes",
+        "na"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/CompanyMetCharteredInLimit": {
+      "enumeration": [
+        "no",
+        "yes",
+        "na"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/GroupMetCharteredInLimit": {
+      "enumeration": [
+        "no",
+        "yes",
+        "na"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/NotRegistered": {
+      "enumeration": [
+        "no",
+        "yes",
+        "na"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/Flagging": {
+      "enumeration": [
+        "no",
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/Information/OffshoreActivities": {
+      "enumeration": [
+        "no",
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/Name": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/IMOnumber": {
+      "pattern": [
+        "[1-9][0-9]{6,7}"
+      ],
+      "maxInclusive": "99999999",
+      "minInclusive": "1000000",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/InterestInShip": {
+      "enumeration": [
+        "O",
+        "F",
+        "T",
+        "G",
+        "M"
+      ],
+      "pattern": [
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/GrossTonnage": {
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/NetTonnage": {
+      "maxInclusive": "9999999",
+      "minInclusive": "0",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/NumberDays": {
+      "maxInclusive": "366",
+      "minInclusive": "1",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/Flagged": {
+      "enumeration": [
+        "no",
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TonnageTax/TonnageTax/QualifyingShips/Ship/FirstTime": {
+      "enumeration": [
+        "no",
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/NorthernIreland/DeductionsAndReliefs/TradingLossesCarriedBack": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/NorthernIreland/Indicators/BackOfficeActivities": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/NorthernIreland/Indicators/PreCommencementAssets": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/NorthernIreland/Indicators/SMEelectionIntoLargeCompanyRegime": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/RecipientName": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/AddressOfRecipient/Line": {
+      "maxLength": "28",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/AddressOfRecipient/AdditionalLine": {
+      "maxLength": "18",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/AddressOfRecipient/PostCode": {
+      "maxLength": "8",
+      "minLength": "1",
+      "pattern": [
+        "(GIR 0AA)|((([A-Z][0-9][0-9]?)|(([A-Z][A-HJ-Y][0-9][0-9]?)|(([A-Z][0-9][A-Z])|([A-Z][A-HJ-Y][0-9]?[A-Z])))) [0-9][A-Z]{2})"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/PaymentType": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/RoyaltiesAgreement/InterestAndRoyalties": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/RoyaltiesAgreement/DoubleTaxationAgreement": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/DeductionRate": {
+      "maxInclusive": "100.00",
+      "minInclusive": "0.00",
+      "pattern": [
+        "-?(([1-9][0-9]*)|0)\\.[0-9]{2}"
+      ],
+      "base": "xsd:decimal"
+    },
+    "CompanyTaxReturn/CrossBorderRoyalties/Royalties/AdditionalNotes": {
+      "minLength": "2",
+      "maxLength": "56",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/Trade/Profits": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/CalculationOfSupplementaryCharge/Trade/Losses": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/ElectionToTransfer/AssetAcquiredThisPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/ElectionToTransfer/AssetDisposedOfThisPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/ElectionToTransfer/AssetAcquiredPreviousPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/ElectionToTransfer/AssetDisposedOfPreviousPeriod": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/DescriptionOfAsset": {
+      "maxLength": "300",
+      "pattern": [
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/AssetReference": {
+      "pattern": [
+        "[A-Z]{6}[0-9]{3}",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/OGAapprovedCessation": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/STOcertificationQualified": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/RingFenceTrade/TransferredTaxHistory/AssetInformation/TrackingOfTransferredTaxHistory/IncludedInTaxComputations": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes/ReferenceNumber": {
+      "pattern": [
+        "[0-9]{8}"
+      ],
+      "maxInclusive": "99999999",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes/AccountingPeriod": {
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearOne/Year": {
+      "pattern": [
+        "[0-9]{4}"
+      ],
+      "base": "xsd:gYear"
+    },
+    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearOne/TaxRate": {
+      "maxInclusive": "100.00",
+      "minInclusive": "0.00",
+      "pattern": [
+        "-?(([1-9][0-9]*)|0)\\.[0-9]{2}"
+      ],
+      "base": "xsd:decimal"
+    },
+    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearTwo/Year": {
+      "pattern": [
+        "[0-9]{4}"
+      ],
+      "base": "xsd:gYear"
+    },
+    "CompanyTaxReturn/RestitutionTax/TaxCalculation/TaxCalculation/FinancialYearTwo/TaxRate": {
+      "maxInclusive": "100.00",
+      "minInclusive": "0.00",
+      "pattern": [
+        "-?(([1-9][0-9]*)|0)\\.[0-9]{2}"
+      ],
+      "base": "xsd:decimal"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/Step3/ExceptionS1112E": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/Step3/EmployerPAYEreference/HMRCofficeNumber": {
+      "pattern": [
+        "[0-9]{3}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/Step3/EmployerPAYEreference/EmployerPAYEreference": {
+      "minLength": "1",
+      "maxLength": "10",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/Step3/ConnectedCompaniesEmployerPAYEreference/HMRCofficeNumber": {
+      "pattern": [
+        "[0-9]{3}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/Step3/ConnectedCompaniesEmployerPAYEreference/EmployerPAYEreference": {
+      "minLength": "1",
+      "maxLength": "10",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/SME/DoesTheExceptionAtS1058DCTA2009apply": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/SME/EmployerPAYEreference/HMRCofficeNumber": {
+      "pattern": [
+        "[0-9]{3}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/SME/EmployerPAYEreference/EmployerPAYEreference": {
+      "minLength": "1",
+      "maxLength": "10",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/SME/ConnectedCompaniesEmployerPAYEreference/HMRCofficeNumber": {
+      "pattern": [
+        "[0-9]{3}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResearchAndDevelopment/SME/ConnectedCompaniesEmployerPAYEreference/EmployerPAYEreference": {
+      "minLength": "1",
+      "maxLength": "10",
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Freeports/EnhancedSBAinFreeports/LocationOfFreeport": {
+      "maxInclusive": "300",
+      "minInclusive": "1",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/Freeports/EnhancedSBAinFreeports/AddressOfBusinessOperation/Line": {
+      "maxLength": "28",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Freeports/EnhancedSBAinFreeports/AddressOfBusinessOperation/AdditionalLine": {
+      "maxLength": "18",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Freeports/EnhancedSBAinFreeports/AddressOfBusinessOperation/PostCode": {
+      "maxLength": "8",
+      "minLength": "1",
+      "pattern": [
+        "(GIR 0AA)|((([A-Z][0-9][0-9]?)|(([A-Z][A-HJ-Y][0-9][0-9]?)|(([A-Z][0-9][A-Z])|([A-Z][A-HJ-Y][0-9]?[A-Z])))) [0-9][A-Z]{2})"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Freeports/EnhancedSBAinFreeports/DateStructureOrBuildingWasBroughtIntoQualifyingUse": {
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/Freeports/EnhancedSBAinFreeports/DateOfFirstContractForConstruction": {
+      "pattern": [
+        "\\d{4}-\\d{2}-\\d{2}"
+      ],
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/Freeports/ECAforPlantAndMachineryInFreeports/LocationOfFreeport": {
+      "maxInclusive": "300",
+      "minInclusive": "1",
+      "base": "xsd:integer"
+    },
+    "CompanyTaxReturn/Freeports/ECAforPlantAndMachineryInFreeports/AddressOfBusinessOperation/Line": {
+      "maxLength": "28",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Freeports/ECAforPlantAndMachineryInFreeports/AddressOfBusinessOperation/AdditionalLine": {
+      "maxLength": "18",
+      "pattern": [
+        "[^!£$%\\^\\*\\+€=_\\{\\}\\[\\];:@~#?<>|\\\\]*",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Freeports/ECAforPlantAndMachineryInFreeports/AddressOfBusinessOperation/PostCode": {
+      "maxLength": "8",
+      "minLength": "1",
+      "pattern": [
+        "(GIR 0AA)|((([A-Z][0-9][0-9]?)|(([A-Z][A-HJ-Y][0-9][0-9]?)|(([A-Z][0-9][A-Z])|([A-Z][A-HJ-Y][0-9]?[A-Z])))) [0-9][A-Z]{2})"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/Freeports/ECAforPlantAndMachineryInFreeports/MadeAnEnterpriseZoneClaimRelatingToThisECAclaim": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/NominatedAllocatingMember": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/AllocationStatementSent": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/AllocationPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/AllocationPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/PreviousAllocatingMemberName": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/PreviousAllocatingMemberTaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/IsUltimateParentCompany": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/UltimateParentCompanyName": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/GroupCompanyReceivingAllocationAllowance/Name": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/GroupCompanyReceivingAllocationAllowance/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/GroupCompanyReceivingAllocationAllowance/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/GroupCompanyReceivingAllocationAllowance/TaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/StatementAuthorised": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/FullNameOfPersonAuthorising": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section1/StatusOfThePersonAuthorising": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2/NotionalAllowanceAllocatedToExcludedBody": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2/CompanyProvidingAllocationOfNotionalAllowanceForExcludedBody/CompanyName": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2/CompanyProvidingAllocationOfNotionalAllowanceForExcludedBody/TaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2/ExcludedCompanyThatIsJVCmember/NameOfTheExcludedBody": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section2/ExcludedCompanyThatIsJVCmember/ExcludedBodysTaxReference": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/Name": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/DetailsOfSurrender/TaxReference": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/ClaimAuthorisation/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/StatementAuthorised": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/FullNameOfPersonAuthorising": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part1/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/Status": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/Name": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/DetailsOfSurrender/TaxReference": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/ConsentOptions/SimplifiedArrangementInForce": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/CompanyName": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/TaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/AcceptDeclaration": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/FullNameOfPersonAuthorising": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part2/ConsentToSurrender/Declaration/Status": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/Name": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/DetailsOfSurrender/TaxReference": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/ClaimAuthorisation/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/StatementAuthorised": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/NameOfAuthorisedCompany": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/FullNameOfPersonAuthorising": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part3/ClaimAuthorisation/AuthorisationForSimplifiedArrangements/Status": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/Name": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/DetailsOfSurrender/TaxReference": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/ConsentOptions/SimplifiedArrangementInForce": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/ConsentOptions/NoticeOfConsentCompleted": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/ConsentOptions/CopyOfNoticesOfConsentAttached": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/CompanyName": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/TaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/AcceptDeclaration": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/FullNameOfPersonAuthorising": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/ResidentialPropertyDeveloperTax/Section3/Section3Part4/ConsentToSurrender/Declaration/Status": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/Name": {
+      "pattern": [
+        "[^£$#~€]+",
+        "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/TaxReference": {
+      "pattern": [
+        "[0-9]{10}"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/AccountingPeriod/From": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/CreativeIndustries/DetailsOfAVECVGECsurrendered/DetailsOfSurrender/AccountingPeriod/To": {
+      "base": "xsd:date"
+    },
+    "CompanyTaxReturn/WelshReturn": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    },
+    "CompanyTaxReturn/JointAccounts": {
+      "enumeration": [
+        "yes"
+      ],
+      "base": "xsd:string"
+    }
+  },
   "generatedBy": ".venv/bin/python scripts/index-schematron.py",
   "ruleCount": 620,
   "assertCount": 1072,
