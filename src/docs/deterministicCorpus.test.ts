@@ -50,11 +50,11 @@ describe.skipIf(!ENABLED)("deterministic document corpus", () => {
   const universe = ENABLED ? enumerateFilingStructuralUniverse() : [];
   const byId = new Map(universe.map((record) => [record.id, record]));
   const covering = JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: string[]; targets: { ruleInputCombinations: number; factorValues: number } };
-  const structures: FilingStructuralCase[] = covering.cases.map((id) => {
+  const structures: FilingStructuralCase[] = ENABLED ? covering.cases.map((id) => {
     const record = byId.get(id);
     if (!record) throw new Error(`covering set names a structure the universe no longer has: ${id} — run npm run filing:universe -- --write`);
     return record;
-  });
+  }) : [];
   const denominator = (JSON.parse(readFileSync(new URL("../testing/filing-universe-report.json", import.meta.url), "utf8")) as { submissionStructureModel: { individualShapes: number } }).submissionStructureModel.individualShapes;
   const regressions = readdirSync(new URL("../testing/regressions/", import.meta.url))
     .filter((f) => f.endsWith(".json"))
