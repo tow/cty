@@ -17,7 +17,8 @@ export const CONTEXT_FACTORS = {
   period: ["ordinary", "long"],
   property: ["zero-figures", "incidental"],
   loans: ["none", "with-repayment"],
-  result: ["profit", "loss", "loss-with-other-income", "loss-carried-back", "dormant"],
+  /** "dormant-with-figure": the tick alongside a figure — the contradiction D15 refuses. */
+  result: ["profit", "loss", "loss-with-other-income", "loss-carried-back", "dormant", "dormant-with-figure"],
   /** Figures that reveal the equipment confirmation. */
   equipment: ["none", "additions", "cars"],
 } as const;
@@ -62,10 +63,14 @@ export function buildContext(factors: ContextFactors): ReturnInput {
     input.balanceSheet.current.debtors += 2_000_00;
     input.balanceSheet.current.cashAtBankAndInHand -= 2_000_00;
   }
-  if (factors.result === "dormant") {
+  if (factors.result === "dormant" || factors.result === "dormant-with-figure") {
     // Nothing entered: the dormant confirmation is asked only then (D15).
     input.income.turnover = 0;
     input.expenses.generalAdmin.total = 0;
+    if (factors.result === "dormant-with-figure") {
+      input.company.dormant = true;
+      input.income.otherIncome = 1_00;
+    }
   } else if (factors.result !== "profit") {
     // A £10,000 trading loss, with the reserve reset so the balance sheet agrees.
     input.expenses.generalAdmin.total = 110_000_00;

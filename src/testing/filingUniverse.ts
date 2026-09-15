@@ -910,9 +910,9 @@ export function materializeFilingCase(
   const signature = "signature" in structural ? structural.signature : structural;
   const input = baseInput(signature);
   const neutralDelta = (profile.neutralDeltaPounds ?? 0) * 100 + profile.pence;
-  // A dormant company has no figures: a penny of turnover would make the
-  // dormant tick inert (D15) and the return an ordinary nil one. The profiles
-  // have nothing to move there and leave it at zero.
+  // A dormant company has no figures: a penny of turnover alongside the tick
+  // is the contradiction D15 refuses. The profiles have nothing to move there
+  // and leave it at zero.
   if (neutralDelta !== 0 && signature.trade !== "dormant") {
     // Equal movement on turnover and an allowable expense preserves every
     // computed profit/relief branch while exercising the requested pence.

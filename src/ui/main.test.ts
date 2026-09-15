@@ -417,7 +417,7 @@ describe("every finding has a home", () => {
   }, 300_000);
 });
 
-/** Dormant (D15): the confirmation is on the review step only while nothing is entered. */
+/** Dormant (D15): asked at review once nothing is entered; a tick stays on screen, and with figures is refused there. */
 describe("the dormant confirmation", () => {
   it("appears at review once every figure is zero and stores true", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
@@ -438,8 +438,15 @@ describe("the dormant confirmation", () => {
     box.dispatchEvent(new Event("change", { bubbles: true }));
     expect(api.state().company.dormant).toBe(true);
 
-    // A figure entered afterwards: the question leaves the screen and the stored tick is inert.
+    // A figure entered afterwards: the tick stays on screen, refused beside the box, and can be cleared.
     api.state().income.otherIncome = 1_00;
+    api.showStep(5);
+    const ticked = document.querySelector<HTMLInputElement>('[data-field-control="company.dormant"]')!;
+    expect(ticked).not.toBeNull();
+    expect(ticked.checked).toBe(true);
+    ticked.checked = false;
+    ticked.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(api.state().company.dormant).toBeUndefined();
     api.showStep(5);
     expect(document.querySelector('[data-field-control="company.dormant"]')).toBeNull();
   });

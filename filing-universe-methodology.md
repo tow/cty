@@ -217,8 +217,10 @@ Structure and value coverage are separate claims. The deterministic profiles
 use pence endings `00`, `01`, `49`, `50`, `51` and `99`, applied as a neutral
 movement on turnover and cost of sales so the structure is held while the
 pence cross every rounding edge. The eight dormant structures carry no
-figures and so no pence: a penny of turnover would make the dormant tick
-inert (D15), which is what putting the covering set under the profiles found.
+figures and so no pence: a penny of turnover alongside the tick is the
+contradiction D15 refuses, which putting the covering set under the profiles
+found (the tick was inert then; that was the wrong answer, and D15 records
+the change).
 
 Applying the six profiles once to each individual submission structure gives
 107,646 valued document witnesses. Where they actually run: the observer's

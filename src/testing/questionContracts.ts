@@ -376,16 +376,20 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   // ---- Step 5: dormant, once nothing is entered (D15) ----
   // Two live answers: unticked files the zero return with accounts attached;
   // ticked files the return alone with HMRC's "Company dormant" reason. A
-  // tick stored before a figure was entered is inert (isDormant).
+  // tick stays on screen once made; with a figure entered afterwards it is a
+  // contradiction, refused beside the box, never quietly reread.
   {
     key: "company.dormant",
     step: 5,
     control: "checkbox",
-    shownWhen: { and: [privateCompany, { noFigures: true }] },
+    shownWhen: { and: [privateCompany, { or: [{ noFigures: true }, { eq: ["company.dormant", true] }] }] },
     required: false,
     answers: [
       { ui: false, stored: { value: undefined }, write: (input) => { delete input.company.dormant; }, effects: ["accepted"] },
-      stored("company.dormant", true, true, ["accepted", "output"]),
+      stored("company.dormant", true, true, [
+        { when: { noFigures: true }, then: ["accepted", "output"] },
+        { when: { not: { noFigures: true } }, then: [{ refuses: "input.dormant-with-figures" }] },
+      ]),
     ],
     policy: ["D15"],
   },

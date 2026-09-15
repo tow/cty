@@ -17,7 +17,7 @@ import {
 import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financialYears.ts";
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
-import { isDormant } from "./dormant.ts";
+import { figuresEntered, isDormant } from "./dormant.ts";
 
 const fmt = (p: number) =>
   "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
@@ -200,6 +200,18 @@ export function validate(input: ReturnInput): Finding[] {
   }
   if (c.directorName.trim() === "") {
     err("company.directorName", "A director's name is required for the approval statement.");
+  }
+  // A dormant company has no figures. A tick alongside any figure is a
+  // contradiction, refused where the tick is rather than quietly reread (D15).
+  // Judged once the entity is settled as a private company: that is when the
+  // box is on screen, and an unsettled or refused entity is refused upstream.
+  if (privateCompany && c.dormant === true && figuresEntered(input).length > 0) {
+    err(
+      "company.dormant",
+      "The company is marked dormant, but figures have been entered. A dormant company has no trade " +
+        "and no income of any kind: untick this, or take the figures out.",
+      "input.dormant-with-figures",
+    );
   }
   // No accounts are attached for a dormant company, so nothing needs the activity.
   if ((c.principalActivity ?? "").trim() === "" && !isDormant(input)) {

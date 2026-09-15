@@ -867,14 +867,20 @@ nothing entered × one prompt) against 1.5 up front. The number of prompts
 before the first figure stays at one. The dormant owner walks the figure
 steps and leaves them at zero; the help says so.
 
-**Confirmed, never derived; inert once contradicted.** An all-zero return is
-not necessarily dormant: a trading company with nothing to report attaches
-zero accounts, and that is what the unticked answer files. The stored tick
-counts only while nothing is entered (`isDormant` = the flag and no figures):
-a figure entered afterwards takes the question off screen and the flag
-becomes inert, so the company files as trading with accounts attached. That
-is rule 3 (no hidden effect) applied, rather than a contradiction error the
-owner would have to go and clear.
+**Confirmed, never derived; a contradiction is refused.** An all-zero return
+is not necessarily dormant: a trading company with nothing to report attaches
+zero accounts, and that is what the unticked answer files. A tick stays on
+screen once made — like an existing loss claim — so it can always be cleared;
+a figure entered alongside it is a contradiction, refused beside the box
+(`input.dormant-with-figures`), never quietly reread. *Amended 2026-09-15:*
+as first built the tick counted only while nothing was entered, and a figure
+entered afterwards took the question off screen and made the flag inert, so
+the company filed as trading with accounts attached. That was rule 3 (no
+hidden effect) misapplied: the rule protects the owner from a hidden answer
+doing something, it does not license the file to mean something other than
+what it says. The valued layer (plan 2.6) found the case — a penny of
+turnover on a dormant structure — and the question grid gained the
+contradiction as a result-factor value so rule 2 judges the refusal.
 
 **Mechanics.** `company.dormant?: true`; `src/engine/dormant.ts` names the
 figure paths and decides dormancy; `src/docs/filingPlan.ts` is now the one
@@ -886,8 +892,8 @@ declaration is in the IRenvelope — legal only on the nil, zero-turnover,
 no-claims, no-loans structure: 14 more assignments (one per period topology
 and associated-company state), with existing case ids unchanged. The
 principal-activity requirement is lifted for a dormant company, since nothing
-carries it. The question grid's result factor gains "dormant" (1,920
-contexts). The audit certificate gains one obligation.
+carries it. The question grid's result factor gains "dormant" (and, since
+the amendment, "dormant-with-figure": 2,304 contexts). The audit certificate gains one obligation.
 
 **Deliberately not done.** No dormant-accounts document for HMRC (not
 wanted); no derivation of dormancy from the register's last-accounts type (it

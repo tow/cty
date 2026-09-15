@@ -67,6 +67,7 @@ export function noFiguresEntered(input: ReturnInput): boolean {
   return figuresEntered(input).length === 0;
 }
 
+/** The stored answer. A tick alongside figures is a contradiction the validator refuses (D15). */
 export function isDormant(input: ReturnInput): boolean {
-  return input.company.dormant === true && noFiguresEntered(input);
+  return input.company.dormant === true;
 }

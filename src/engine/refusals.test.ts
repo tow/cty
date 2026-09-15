@@ -75,7 +75,7 @@ describe("a dormant company (D15)", () => {
     input.company.principalActivity = "";
     expect(validate(input).filter((f) => f.severity === "error")).toEqual([]);
   });
-  it("a stored tick is inert once any figure, section or claim is entered: the company files as trading", () => {
+  it("a tick alongside any figure, section or claim is refused as a contradiction, beside the box", () => {
     for (const enter of [
       (i: ReturnInput) => { i.income.otherIncome = 1_00; },
       (i: ReturnInput) => { i.expenses.staffCosts.total = 1_00; },
@@ -86,8 +86,8 @@ describe("a dormant company (D15)", () => {
     ]) {
       const input = dormant();
       enter(input);
-      expect(isDormant(input)).toBe(false);
-      expect(validate(input).some((f) => f.field === "company.dormant")).toBe(false);
+      expect(isDormant(input)).toBe(true);
+      expect(validate(input).filter((f) => f.severity === "error").map((f) => [f.field, f.code])).toContainEqual(["company.dormant", "input.dormant-with-figures"]);
     }
   });
 });

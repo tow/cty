@@ -93,7 +93,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 |---|---|---|---|
 | CT600 submission structures | 17,941 distinct IRenvelope shapes, from 191,446 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~3 min, whenever the filing model changes) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
-| Eligibility questions | 17 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 1,920-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
+| Eligibility questions | 17 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 2,304-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
 They stay apart because multiplying them adds workload without adding a
 distinct outcome, and each non-multiplication is proved rather than assumed:
@@ -227,7 +227,10 @@ screen, the documents that would be filed):
    something observable, as declared; unanswered-when-required is refused; the
    refusal codes observed are exactly those declared.
 3. **No hidden effect** — wherever not shown, a stored answer changes nothing
-   and nothing is required of it.
+   and nothing is required of it. An answer that brings its own question on
+   screen (a claim, a section, the dormant tick) is never hidden, so a
+   contradiction with the rest of the file is rule 2's to refuse, never
+   quietly reread.
 4. **Honest controls** — each real control stores exactly its contracted
    value, survives save/load, and a stored state behaves like what its control
    displays.
@@ -271,9 +274,9 @@ the outcome; today one prompt before the first figure.
 
 **What the grid proves, exactly.** The grid is eight factors — identity
 (register, answered, unavailable, refused entity), legal form, CIC status,
-period length, property, loans, result shape (five, including nothing
-entered), and which figures reveal the equipment confirmation (three) — over
-one baseline company: 1,920 contexts. Rules 2–3 are exhaustive over the grid, and the grid
+period length, property, loans, result shape (six, including nothing
+entered and the dormant contradiction), and which figures reveal the equipment confirmation (three) — over
+one baseline company: 2,304 contexts. Rules 2–3 are exhaustive over the grid, and the grid
 varies every path the eligibility validator reads alongside an answer (a test
 asserts this against the locality report). So on the validator side the claim
 is complete over declared dependencies. On the *documents* side — an answer

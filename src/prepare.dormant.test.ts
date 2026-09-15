@@ -60,13 +60,12 @@ describe("prepare for a dormant company", () => {
     expect(prepared.accountsHtml).toBeUndefined();
   }, 30_000);
 
-  it("a tick left behind after a figure is entered is inert: the company files as trading", async () => {
+  it("a tick alongside a figure is a contradiction: nothing is prepared", async () => {
     const input = dormantInput();
     input.income.otherIncome = 1_00;
-    const prepared = await prepare(input, OPTIONS);
-    expect(prepared.accountsHtml).toBeDefined();
-    expect(prepared.ct600Xml).toContain("<ct:ThisPeriodAccounts>yes</ct:ThisPeriodAccounts>");
-    expect(prepared.ct600Xml).not.toContain("Company dormant");
+    await expect(prepare(input, OPTIONS)).rejects.toMatchObject({
+      findings: expect.arrayContaining([expect.objectContaining({ field: "company.dormant", code: "input.dormant-with-figures" })]),
+    });
   });
 
   it("the filing plan is the one description of what each return carries", () => {

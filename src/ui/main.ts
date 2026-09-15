@@ -1500,8 +1500,9 @@ function renderReview(): HTMLElement {
         (v) => { if (v) e.returnType = "original"; else delete e.returnType; },
         "eligibility.returnType"),
     );
-    // Dormant (D15): asked only once nothing is entered.
-    if (noFiguresEntered(state)) {
+    // Dormant (D15): asked once nothing is entered; a tick stays on screen so
+    // it can be cleared, and with figures it is refused beside the box.
+    if (noFiguresEntered(state) || isDormant(state)) {
       card.append(checkbox("dormant", "The company was dormant — it did not trade and had no income of any kind in this period",
         () => isDormant(state),
         (v) => { if (v) state.company.dormant = true; else delete state.company.dormant; },
