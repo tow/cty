@@ -12,6 +12,7 @@ import {
 } from "./questionChecks.ts";
 import { contractDomains } from "./questionInventory.ts";
 import { ledger, SCOPE_FACTS } from "./questionPlacement.ts";
+import { materializeFilingCase, type FilingStructuralCase } from "./filingUniverse.ts";
 import { placementViolations } from "./questionPlacement.ts";
 
 /**
@@ -90,4 +91,24 @@ describe("the situations list order", () => {
     for (const line of SITUATION_EXCLUSIONS) expect(prevalence.has(line.id), `${line.id} has no fact in the model`).toBe(true);
     expect(SITUATION_EXCLUSIONS.map((x) => x.id)).toEqual(expected);
   });
+});
+
+/**
+ * Plan 2.7, the document side: the same two model rules over the filing
+ * universe's covering set — the structures that reach every rule-input
+ * combination and every factor value — so the rules are judged on the
+ * return shapes the product actually files, not only the hand-built grid.
+ */
+describe("question contracts over the filing universe's covering set", () => {
+  const covering = JSON.parse(readFileSync("src/testing/covering-set.json", "utf8")) as { cases: FilingStructuralCase[] };
+  const contexts = covering.cases.map((record) => ({ id: `universe:${record.id}`, input: materializeFilingCase(record) }));
+  const observe = modelObserver(QUESTION_CONTRACTS);
+
+  it("rule 2 holds on every covering structure", () => {
+    expect(meaningViolations(QUESTION_CONTRACTS, contexts, observe, false)).toEqual([]);
+  }, 300_000);
+
+  it("rule 3 holds on every covering structure", () => {
+    expect(hiddenEffectViolations(QUESTION_CONTRACTS, contexts, observe)).toEqual([]);
+  }, 300_000);
 });

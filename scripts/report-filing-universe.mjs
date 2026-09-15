@@ -130,6 +130,7 @@ const assertTuples = new Map(); // key -> Set of tuple strings
 const targetIds = new Map(); // target string -> id
 const targetBest = []; // id -> { caseId, hits }
 const caseHits = new Map(); // caseId -> Uint16Array of target ids (candidates only)
+const caseSignatures = new Map(); // caseId -> signature (candidates only)
 function targetId(target) {
   let id = targetIds.get(target);
   if (id === undefined) { id = targetIds.size; targetIds.set(target, id); }
@@ -151,7 +152,7 @@ function noteCase(record, observation) {
     const best = targetBest[id];
     if (!best || best.hits < list.length) { targetBest[id] = { caseId: record.id, hits: list.length }; kept = true; }
   }
-  if (kept) caseHits.set(record.id, list);
+  if (kept) { caseHits.set(record.id, list); caseSignatures.set(record.id, record.signature); }
 }
 const pathPresence = new Map(); // path -> submissions containing it
 const baselinePaths = new Map(); // baseline id -> paths of its side-absent case
@@ -330,7 +331,7 @@ coveringSet.sort();
 const coveringJson = JSON.stringify({
   meaning: "The structures the deterministic corpus prepares and puts through HMRC's rules: a small set reaching every rule-input class combination and every factor value the universe reaches",
   targets: { ruleInputCombinations: assertInputs.length ? [...assertTuples.values()].reduce((n, set) => n + set.size, 0) : 0, factorValues: Object.values(modelReport.counts).reduce((n, v) => n + Object.keys(v).length, 0) },
-  cases: coveringSet,
+  cases: coveringSet.map((id) => ({ id, signature: caseSignatures.get(id) })),
 }, null, 2) + "\n";
 
 const ruleClassCoverage = {

@@ -7,13 +7,14 @@ import { buildComputations } from "../docs/computations.ts";
 import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
 import { filingPlan, type AttachmentSet } from "../docs/filingPlan.ts";
 import { DORMANT_FIGURE_PATHS, noFiguresEntered } from "../engine/dormant.ts";
+import { withinNineMonths } from "../engine/participatorLoans.ts";
 import { serializeDocument } from "../xml/builder.ts";
 
 /** Empty stand-ins: the fingerprint is the CT600's shape, not the documents' bytes twice over. */
 function placeholderAttachments(set: AttachmentSet): Attachments {
   return set === "none" ? {} : set === "computations" ? { computationsBase64: "" } : { computationsBase64: "", accountsBase64: "" };
 }
-import type { QuestionContext } from "./questionContexts.ts";
+
 
 /**
  * The question checks (testing.md) are four rules, all
@@ -47,6 +48,8 @@ export type Predicate =
   | { tradingLoss: true }
   /** Non-trading profits the loss could be set against this period. */
   | { nonTradingProfits: true }
+  /** Some repayment dated within nine months of the period end, so its relief lands in this return. */
+  | { repaymentInWindow: true }
   | { and: Predicate[] }
   | { or: Predicate[] }
   | { not: Predicate };
@@ -139,6 +142,7 @@ export function predicatePaths(predicate: Predicate): string[] {
   if ("present" in predicate) return [predicate.present];
   if ("nonzero" in predicate) return [predicate.nonzero];
   if ("noFigures" in predicate) return [...DORMANT_FIGURE_PATHS];
+  if ("repaymentInWindow" in predicate) return ["participatorLoans.repayments", "company.periodEnd"];
   if ("and" in predicate) return predicate.and.flatMap(predicatePaths);
   if ("or" in predicate) return predicate.or.flatMap(predicatePaths);
   if ("not" in predicate) return predicatePaths(predicate.not);
@@ -157,6 +161,11 @@ export function holds(predicate: Predicate, input: ReturnInput): boolean {
   if ("longPeriod" in predicate) return isLongPeriod(input);
   if ("tradingLoss" in predicate) return wholePeriod(input).tradingLossArising > 0;
   if ("nonTradingProfits" in predicate) return wholePeriod(input).nonTradingProfits > 0;
+  if ("repaymentInWindow" in predicate) {
+    return (input.participatorLoans?.repayments ?? []).some((r) => {
+      try { return withinNineMonths(input.company.periodEnd, r.date); } catch { return false; }
+    });
+  }
   if ("and" in predicate) return predicate.and.every((item) => holds(item, input));
   if ("or" in predicate) return predicate.or.some((item) => holds(item, input));
   return !holds(predicate.not, input);
@@ -227,7 +236,8 @@ function distinguishable(a: Observation, b: Observation): boolean {
 
 function owned(contract: QuestionContract, field: string): boolean {
   const base = contract.key.replace(/\[\]/g, "");
-  return field === base || field.startsWith(`${base}.`);
+  const key = field.replace(/\[\d+\]/g, "");
+  return key === base || key.startsWith(`${base}.`);
 }
 
 function answered(context: ReturnInput, answer: AnswerContract): ReturnInput {
@@ -265,10 +275,15 @@ export function fileableFor(contract: QuestionContract, observation: Observation
  *   present, a claim set) is never hidden once answered, so rule 3 cannot
  *   judge it; this rule is its only guard.
  */
+/** A context the rules judge: the grid's, or a filing-universe structure. */
+export interface RuleContext { id: string; input: ReturnInput }
+
 export function meaningViolations(
   contracts: readonly QuestionContract[],
-  contexts: readonly QuestionContext[],
+  contexts: readonly RuleContext[],
   observe: Observer,
+  /** Whether the context set must show every question and observe every declared refusal (the grid); a universe pass judges only what it reaches. */
+  coverage = true,
 ): string[] {
   const violations: string[] = [];
   for (const contract of contracts) {
@@ -320,9 +335,9 @@ export function meaningViolations(
         violations.push(`${contract.key} in ${context.id}: required but an unanswered state is not refused`);
       }
     }
-    if (judged === 0) violations.push(`${contract.key}: never shown in a fileable grid context`);
+    if (coverage && judged === 0) violations.push(`${contract.key}: never shown in a fileable grid context`);
     for (const code of observedCodes) if (!declaredCodes.has(code)) violations.push(`${contract.key}: raises undeclared refusal ${code}`);
-    for (const code of declaredCodes) if (!observedCodes.has(code)) violations.push(`${contract.key}: declared refusal ${code} never observed`);
+    if (coverage) for (const code of declaredCodes) if (!observedCodes.has(code)) violations.push(`${contract.key}: declared refusal ${code} never observed`);
   }
   return violations;
 }
@@ -331,7 +346,7 @@ export function meaningViolations(
 
 export function hiddenEffectViolations(
   contracts: readonly QuestionContract[],
-  contexts: readonly QuestionContext[],
+  contexts: readonly RuleContext[],
   observe: Observer,
 ): string[] {
   const violations: string[] = [];

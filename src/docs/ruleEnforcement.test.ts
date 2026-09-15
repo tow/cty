@@ -80,8 +80,7 @@ describe.skipIf(!oracleAvailable)("HMRC's rules enforce every reachable value re
     // combination, so every value-relation context), then the universe in
     // enumeration order for anything left.
     const universe = enumerateFilingStructuralUniverse();
-    const byId = new Map(universe.map((record) => [record.id, record]));
-    const covering = (JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: string[] }).cases.map((id) => byId.get(id)!);
+    const covering = (JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: FilingStructuralCase[] }).cases;
     const caseFor = new Map<string, { record: FilingStructuralCase; part: number }>();
     for (const record of [...covering, ...universe]) {
       if (caseFor.size === targets.length) break;

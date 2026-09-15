@@ -579,6 +579,14 @@ export function validate(input: ReturnInput): Finding[] {
         );
       }
       repaidTotals.set(name, (repaidTotals.get(name) ?? 0) + r.amount);
+      // Told where the CT600A is filed; in a long period the loans are refused upstream and the row is not asked.
+      if (r.releasedOrWrittenOff && !longPeriod) {
+        warn(
+          `${row}.releasedOrWrittenOff`,
+          `A release or write-off is treated as a distribution: "${name}" is taxed on it like a dividend. ` +
+            "Nothing more is filed here for it.",
+        );
+      }
       if (!r.releasedOrWrittenOff) {
         cashRepaymentRowTotals.set(name, (cashRepaymentRowTotals.get(name) ?? 0) + r.amount);
       }

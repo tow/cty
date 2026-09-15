@@ -242,7 +242,8 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
         },
         effects: ["accepted"],
       },
-      stored("losses.claimAgainstSamePeriod", true, true, ["output"]),
+      // The claim moves box 275 only where there are other profits to set the loss against.
+      stored("losses.claimAgainstSamePeriod", true, true, [{ when: { nonTradingProfits: true }, then: ["output"] }]),
     ],
     policy: ["D3"],
   },
@@ -312,7 +313,8 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     required: false,
     answers: [
       stored("participatorLoans.repayments[].releasedOrWrittenOff", "repaid", false, ["accepted"]),
-      stored("participatorLoans.repayments[].releasedOrWrittenOff", "written-off", true, ["output"]),
+      // A write-off dated outside the nine-month window files the same as a repayment there; the owner is told either way.
+      stored("participatorLoans.repayments[].releasedOrWrittenOff", "written-off", true, [{ when: { repaymentInWindow: true }, then: ["output"] }, { warns: true }]),
     ],
     policy: ["D3"],
   },

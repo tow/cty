@@ -24,7 +24,7 @@ describe("filing structural universe", () => {
   const shardCount = Number(process.env.FILING_UNIVERSE_SHARD_COUNT ?? "1");
   const shardIndex = Number(process.env.FILING_UNIVERSE_SHARD_INDEX ?? "0");
   // The covering set always; a 1,000-cell sample of the rest; everything in full mode.
-  const coveringIds = new Set((JSON.parse(readFileSync("src/testing/covering-set.json", "utf8")) as { cases: string[] }).cases);
+  const coveringIds = new Set((JSON.parse(readFileSync("src/testing/covering-set.json", "utf8")) as { cases: { id: string }[] }).cases.map((c) => c.id));
   const valueCases = fullValueLayer
     ? universe.filter((_record, index) => index % shardCount === shardIndex)
     : universe.filter((record, index) => coveringIds.has(record.id) || index % Math.ceil(universe.length / 1_000) === 0);

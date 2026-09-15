@@ -7,10 +7,12 @@ import { prepare } from "../prepare.ts";
 import { oraclePython } from "../testing/oracles.ts";
 import { createHash } from "node:crypto";
 import {
+  FACTOR_VALUES,
   PENCE_PROFILES,
-  enumerateFilingStructuralUniverse,
+  isLegalStructuralSignature,
   materializeFilingCase,
   observeFiling,
+  structuralCaseId,
   type FilingStructuralCase,
 } from "../testing/filingUniverse.ts";
 import { valueBoundaryInputs } from "../testing/valueBoundaries.ts";
@@ -48,13 +50,11 @@ const ENABLED = ENABLED_FLAG && oracleAvailable();
 
 describe.skipIf(!ENABLED)("deterministic document corpus", () => {
   const dir = OUT ? (mkdirSync(OUT, { recursive: true }), OUT) : mkdtempSync(join(tmpdir(), "deterministic-corpus-"));
-  // Enumerating the universe is tens of seconds; a skipped run must not pay it.
-  const universe = ENABLED ? enumerateFilingStructuralUniverse() : [];
-  const byId = new Map(universe.map((record) => [record.id, record]));
-  const covering = JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: string[]; targets: { ruleInputCombinations: number; factorValues: number } };
-  const structures: FilingStructuralCase[] = ENABLED ? covering.cases.map((id) => {
-    const record = byId.get(id);
-    if (!record) throw new Error(`covering set names a structure the universe no longer has: ${id} — run npm run filing:universe -- --write`);
+  const covering = JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: FilingStructuralCase[]; targets: { ruleInputCombinations: number; factorValues: number } };
+  const structures: FilingStructuralCase[] = ENABLED ? covering.cases.map((record) => {
+    if (!isLegalStructuralSignature(record.signature) || structuralCaseId(record.signature) !== record.id) {
+      throw new Error(`covering set names a structure the universe no longer has: ${record.id} — run npm run filing:universe -- --write`);
+    }
     return record;
   }) : [];
   const denominator = (JSON.parse(readFileSync(new URL("../testing/filing-universe-report.json", import.meta.url), "utf8")) as { submissionStructureModel: { individualShapes: number } }).submissionStructureModel.individualShapes;
@@ -103,13 +103,7 @@ describe.skipIf(!ENABLED)("deterministic document corpus", () => {
         (seen.get(dimension) ?? seen.set(dimension, new Set()).get(dimension)!).add(String(value));
       }
     }
-    const declared = new Map<string, Set<string>>();
-    for (const { signature } of universe) {
-      for (const [dimension, value] of Object.entries(signature)) {
-        (declared.get(dimension) ?? declared.set(dimension, new Set()).get(dimension)!).add(String(value));
-      }
-    }
-    const missing = [...declared].flatMap(([dimension, values]) => [...values].filter((v) => !seen.get(dimension)?.has(v)).map((v) => `${dimension}=${v}`));
+    const missing = Object.entries(FACTOR_VALUES).flatMap(([dimension, values]) => (values as readonly string[]).filter((v) => !seen.get(dimension)?.has(v)).map((v) => `${dimension}=${v}`));
     expect(missing, "factor values the fixed subset never reaches").toEqual([]);
   });
 

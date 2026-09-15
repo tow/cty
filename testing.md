@@ -276,7 +276,9 @@ the outcome; today one prompt before the first figure.
 (register, answered, unavailable, refused entity), legal form, CIC status,
 period length, property, loans, result shape (six, including nothing
 entered and the dormant contradiction), and which figures reveal the equipment confirmation (three) — over
-one baseline company: 2,304 contexts. Rules 2–3 are exhaustive over the grid, and the grid
+one baseline company: 2,304 contexts; rules 2–3 also run over the filing
+universe's covering set, so they are judged on the return shapes the product
+files as well as the grid. Rules 2–3 are exhaustive over the grid, and the grid
 varies every path the eligibility validator reads alongside an answer (a test
 asserts this against the locality report). So on the validator side the claim
 is complete over declared dependencies. On the *documents* side — an answer

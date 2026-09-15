@@ -79,9 +79,12 @@ quietly decay.
   never varied the company's name, number, UTR or director, six of the ten
   expense categories, property income or CT600J; it does now, and the first
   run found HMRC's form rejects accented letters Companies House allows —
-  now refused at the field with the plain letters to use. Still open from
-  the original item: flipping each contracted answer over the universe's
-  cases, so the documents side of the question rules is exhaustive too.
+  now refused at the field with the plain letters to use. Second half done
+  2026-09-15: rules 2 and 3 (meaning, no hidden effect) now also run over
+  the filing universe's covering set — every contracted answer flipped on
+  every structure that reaches a rule-input combination or factor value
+  (`questionContracts.test.ts`) — so the document side of the question rules
+  is judged on the shapes the product files, not only the hand-built grid.
 - 2.8 **A population model under the question cost function.** The model
   (`src/testing/questionPlacement.ts`, D14) places each fact independently
   with flat prevalences and a linear list cost. Replace the flat parameters
@@ -123,6 +126,16 @@ quietly decay.
   denominator by it would need a definition of the reachable combinations
   HMRC would accept, which the rules alone do not give; left as the
   reported companion count.
+
+- 2.12 **Register-supplied facts against stored answers.** When the register
+  answers, the form overwrites legal form, status and the prior-year column,
+  but the validator does not check that a stored answer agrees with the
+  register's type, so a hand-edited save can carry a register identity and a
+  contradicting status without a refusal. The same class as the dormant
+  contradiction (D15, amended 2026-09-15), smaller because the register is
+  re-fetched on load and overwrites the stored value. Wanted: a validator
+  refusal beside the field, gated like the dormant one on the entity being
+  settled, with a grid context that shows it.
 
 ## 3. Companies House — the package route
 

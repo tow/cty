@@ -1271,6 +1271,7 @@ function renderParticipatorLoans(): HTMLElement {
     kind.setAttribute("data-field-control", "participatorLoans.repayments[].releasedOrWrittenOff");
     kind.addEventListener("change", () => {
       r.releasedOrWrittenOff = kind.value === "written-off";
+      touched.add(`${row}.releasedOrWrittenOff`);
       refreshFindings();
     });
     const remove = h("button", { class: "secondary" }, "Remove");
@@ -1280,7 +1281,7 @@ function renderParticipatorLoans(): HTMLElement {
       h("label", {}, "Amount (£)", amountInput),
       h("label", {}, "Date", dateInput),
       h("label", {}, "What happened", kind),
-      remove), fieldErrorSlot(row));
+      remove), fieldErrorSlot(row), fieldErrorSlot(`${row}.releasedOrWrittenOff`));
   });
   const addRepayment = h("button", { class: "secondary" }, "Add a repayment");
   addRepayment.addEventListener("click", () => {
