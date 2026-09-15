@@ -13,7 +13,7 @@
  * box 329 (StartingOrSmallCompaniesRate) set to "yes".
  */
 
-import type { ReturnInput } from "../model/types.ts";
+import type { AvoidanceSchemeInput, ParticipatorLoansInput, RepaymentBankDetails, ReturnInput } from "../model/types.ts";
 import type { Computation } from "../engine/compute.ts";
 import { ZERO_EMISSION_CAR_OTHER_ALLOWANCES_FROM } from "../engine/financialYears.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
@@ -335,22 +335,7 @@ export function buildCT600(
           ),
         )
       : undefined,
-    // Boxes 920–940: where HMRC should pay any repayment (the carry-back
-    // refund for the earlier period is paid to the latest return's details).
-    input.repayment
-      ? ct(
-          "OverpaymentsAndRepayments",
-          {},
-          ct(
-            "BankAccountDetails",
-            {},
-            ct("BankName", {}, input.repayment.bankName),
-            ct("SortCode", {}, input.repayment.sortCode.replace(/[-\s]/g, "")),
-            ct("AccountNumber", {}, input.repayment.accountNumber.replace(/\s/g, "")),
-            ct("AccountName", {}, input.repayment.accountName),
-          ),
-        )
-      : undefined,
+    input.repayment ? buildRepayment(input.repayment) : undefined,
     ct(
       "Declaration",
       {},
@@ -358,8 +343,8 @@ export function buildCT600(
       ct("Name", {}, c.directorName),
       ct("Status", {}, "Director"),
     ),
-    filesCT600A ? buildCT600A(input, comp) : undefined,
-    filesCT600J ? buildCT600J(input) : undefined,
+    filesCT600A ? buildCT600A(input.participatorLoans!, pl) : undefined,
+    filesCT600J ? buildCT600J(input.avoidanceSchemes!) : undefined,
     // A dormant return attaches nothing: the reasons above stand in for both.
     attachments.computationsBase64 !== undefined || attachments.accountsBase64 !== undefined
       ? ct(
@@ -396,12 +381,36 @@ export function buildCT600(
   );
 }
 
+/*
+ * The side sections. Each builder takes only its own slice of the input, so
+ * the type system is the proof that nothing else can move an element in it
+ * (filing-universe-methodology.md, side-section factors). The tree above
+ * decides only whether a section is present. The cross-references that
+ * remain are listed in SIDE_SECTION_CROSS_REFERENCES in filingUniverse.ts.
+ */
+
+/** Boxes 920–940: where HMRC should pay any repayment (the carry-back refund for the earlier period is paid to the latest return's details). */
+function buildRepayment(details: RepaymentBankDetails): XmlElement {
+  return ct(
+    "OverpaymentsAndRepayments",
+    {},
+    ct(
+      "BankAccountDetails",
+      {},
+      ct("BankName", {}, details.bankName),
+      ct("SortCode", {}, details.sortCode.replace(/[-\s]/g, "")),
+      ct("AccountNumber", {}, details.accountNumber.replace(/\s/g, "")),
+      ct("AccountName", {}, details.accountName),
+    ),
+  );
+}
+
 /** CT600J (TaxAvoidanceSchemes, XSD type CTJ), one row per SRN or PRN. */
-function buildCT600J(input: ReturnInput): XmlElement {
+function buildCT600J(schemes: readonly AvoidanceSchemeInput[]): XmlElement {
   return ct(
     "TaxAvoidanceSchemes",
     {},
-    ...input.avoidanceSchemes!.map((scheme) =>
+    ...schemes.map((scheme) =>
       ct(
         "AvoidanceSchemes",
         {},
@@ -422,9 +431,7 @@ function buildCT600J(input: ReturnInput): XmlElement {
  * with the date of the last repayment; each release or write-off is its own
  * entry.
  */
-function buildCT600A(input: ReturnInput, comp: Computation): XmlElement {
-  const group = input.participatorLoans!;
-  const pl = comp.participatorLoans!;
+function buildCT600A(group: ParticipatorLoansInput, pl: NonNullable<Computation["participatorLoans"]>): XmlElement {
 
   const loanRows = group.loans.map((l) =>
     ct("Loan", {}, ct("Name", {}, l.name.trim()), ct("AmountOfLoan", {}, pounds(l.amount))),

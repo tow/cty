@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { UNREACHABLE_RULE_CONTEXTS } from "./schematronReachability.ts";
@@ -8,6 +9,7 @@ import { UNREACHABLE_RULE_CONTEXTS } from "./schematronReachability.ts";
  * reviewed reason each, and catches a reason going stale in either direction.
  */
 interface Coverage {
+  sourceSha256: string;
   ruleContexts: number;
   reachable: number;
   unreachable: number;
@@ -18,12 +20,20 @@ const report = JSON.parse(readFileSync(new URL("./filing-universe-report.json", 
   schematronRuleCoverage: Coverage;
 };
 const coverage = report.schematronRuleCoverage;
-const sch = readFileSync(new URL("../../vendor/hmrc/CT-2014-v1-994.sch", import.meta.url), "utf8");
-const allContexts = [...sch.matchAll(/<sch:rule context="([^"]+)"/g)]
-  .map((m) => m[1]!.replace("/hd:GovTalkMessage/hd:Body/ct:IRenvelope/", "").split("/").map((s) => s.replace(/^[a-z]+:/, "")).join("/"));
+const index = JSON.parse(readFileSync(new URL("./schematron-rules.json", import.meta.url), "utf8")) as {
+  sourceSha256: string;
+  rules: { context: string }[];
+};
+const allContexts = index.rules.map((rule) => rule.context);
 const matches = (context: string, prefix: string) => context === prefix || context.startsWith(`${prefix}/`);
 
 describe("HMRC business-rule reachability", () => {
+  it("the rule index was built from the vendored Schematron (rerun scripts/index-schematron.py after vendoring)", () => {
+    const sch = readFileSync(new URL("../../vendor/hmrc/CT-2014-v1-994.sch", import.meta.url));
+    expect(index.sourceSha256).toBe(createHash("sha256").update(sch).digest("hex"));
+    expect(report.schematronRuleCoverage.sourceSha256).toBe(index.sourceSha256);
+  });
+
   it("the report counts the rule contexts in the vendored Schematron", () => {
     expect(coverage.ruleContexts).toBe(allContexts.length);
     expect(coverage.reachable + coverage.unreachable).toBe(coverage.ruleContexts);

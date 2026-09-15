@@ -9,6 +9,17 @@
  * This deliberately models the CT600/GovTalk filing surface.  The contents
  * of the attached iXBRL documents have their own exhaustive emitter-owned
  * universe in ixbrlQualification.ts.
+ *
+ * Factors come in two kinds (filing-universe-methodology.md, plan 2.10).
+ * The CORE factors are multiplied through each other because the emitter
+ * makes elements depend on several of them at once (the trading-profit sign,
+ * the rate band after donations, the per-return timings of a long period).
+ * The SIDE SECTIONS — CT600A, CT600J and the repayment bank details — are
+ * each a function of their own slice of the input: their builders in
+ * ct600.ts take only that slice, and HMRC's rules relate them to the rest of
+ * the return only by arithmetic on always-present totals and by dates
+ * measured from the period end. Their states are therefore enumerated once
+ * per position against fixed core baselines, not multiplied through.
  */
 
 import type { ReturnInput } from "../model/types.ts";
@@ -105,6 +116,25 @@ export type LoansBeforeEndState = "no" | "yes";
 export type TurnoverState = "zero" | "positive";
 export type RepaymentBankState = "absent" | "present";
 
+/** Every factor with its values, in signature order; the coupling analysis walks these. */
+export const FACTOR_VALUES = {
+  period: PERIOD_STATES,
+  turnover: ["zero", "positive"],
+  profitPath: PROFIT_PATHS,
+  rateBand: RATE_BANDS,
+  donationRelief: DONATION_RELIEF_STATES,
+  donations: TIMING_STATES,
+  pool: POOL_STATES,
+  aia: TIMING_STATES,
+  zeroEmissionCar: TIMING_STATES,
+  loans: LOAN_STATES,
+  loansBeforeEnd: ["no", "yes"],
+  avoidanceSchemes: AVOIDANCE_SCHEME_STATES,
+  repaymentBank: ["absent", "present"],
+  associatedCompanies: ["zero", "positive"],
+  trade: TRADE_STATES,
+} as const satisfies Record<keyof FilingStructuralSignature, readonly string[]>;
+
 export interface FilingStructuralSignature {
   period: PeriodState;
   turnover: TurnoverState;
@@ -147,6 +177,42 @@ export const CT600A_ROW_MULTIPLICITY_EQUIVALENCE = {
  * nine are equivalent repetitions of the same XSD-tested row emitter; the
  * boundary is separately materialized and oracle-tested.
  */
+/**
+ * Which factors are side sections. That is the whole declaration; the rest
+ * is derived and checked. On our side, each section's builder in ct600.ts
+ * takes only its own slice of the input, so the type system forbids any
+ * other factor moving an element in it. On HMRC's side, the report resolves
+ * every business rule's XPaths and classifies each one that crosses a
+ * section's boundary (the section's element set is itself derived from what
+ * its states add over the baseline); a crossing that is a co-presence — not
+ * arithmetic, not a date against the period, not an implication whose other
+ * side is present in every submission — fails `sideSections.test.ts`, and
+ * the factor goes back into the core loops.
+ */
+export const SIDE_SECTION_FACTORS = {
+  loans: { factors: ["loans", "loansBeforeEnd"], builder: "buildCT600A(participatorLoans, computed.participatorLoans)" },
+  avoidanceSchemes: { factors: ["avoidanceSchemes"], builder: "buildCT600J(avoidanceSchemes)" },
+  repaymentBank: { factors: ["repaymentBank"], builder: "buildRepayment(repayment)" },
+} as const satisfies Record<string, { factors: readonly (keyof FilingStructuralSignature)[]; builder: string }>;
+
+/** A case is a side-section case when any side factor is off its absent state. */
+export function sideSectionOf(signature: FilingStructuralSignature): keyof typeof SIDE_SECTION_FACTORS | undefined {
+  if (signature.loans !== "absent") return "loans";
+  if (signature.avoidanceSchemes !== "absent") return "avoidanceSchemes";
+  if (signature.repaymentBank !== "absent") return "repaymentBank";
+  return undefined;
+}
+
+/**
+ * The core baselines each side-section state is placed against: a nil
+ * return and a taxed one, so the tax-total sums (510, 525) are exercised
+ * with box 475 both zero and positive.
+ */
+export const SIDE_SECTION_BASELINES: readonly Omit<FilingStructuralSignature, "loans" | "loansBeforeEnd" | "avoidanceSchemes" | "repaymentBank">[] = [
+  { period: "ordinary-one-fy", turnover: "positive", profitPath: "nil", rateBand: "none", donationRelief: "absent", donations: "absent", pool: "none", aia: "absent", zeroEmissionCar: "absent", associatedCompanies: "zero", trade: "trading" },
+  { period: "ordinary-one-fy", turnover: "positive", profitPath: "profit-trade-only", rateBand: "small", donationRelief: "absent", donations: "absent", pool: "none", aia: "absent", zeroEmissionCar: "absent", associatedCompanies: "zero", trade: "trading" },
+];
+
 export const CT600J_ROW_MULTIPLICITY_EQUIVALENCE = {
   classes: ["zero", "one", "many", "maximum"] as const,
   canonicalManyCount: 2,
@@ -403,7 +469,13 @@ export function structuralCaseId(s: FilingStructuralSignature): string {
   ].join("__");
 }
 
-/** Iterate the complete declared structural universe, with no sampling. */
+const SIDE_ABSENT = { loans: "absent", loansBeforeEnd: "no", avoidanceSchemes: "absent", repaymentBank: "absent" } as const;
+
+/**
+ * Iterate the complete declared structural universe, with no sampling: the
+ * core factors multiplied through (side sections absent), then each side-
+ * section state once per position against each baseline.
+ */
 export function* iterateFilingStructuralUniverse(): Generator<FilingStructuralCase> {
   for (const period of PERIOD_STATES) {
     for (const turnover of ["zero", "positive"] as const) {
@@ -414,35 +486,14 @@ export function* iterateFilingStructuralUniverse(): Generator<FilingStructuralCa
               for (const pool of POOL_STATES) {
                 for (const aia of TIMING_STATES) {
                   for (const zeroEmissionCar of TIMING_STATES) {
-                    for (const loans of LOAN_STATES) {
-                      for (const loansBeforeEnd of ["no", "yes"] as const) {
-                        for (const avoidanceSchemes of AVOIDANCE_SCHEME_STATES) {
-                          for (const repaymentBank of ["absent", "present"] as const) {
-                            for (const associatedCompanies of ["zero", "positive"] as const) {
-                              for (const trade of TRADE_STATES) {
-                                const signature: FilingStructuralSignature = {
-                                  period,
-                                  turnover,
-                                  profitPath,
-                                  rateBand,
-                                  donationRelief,
-                                  donations,
-                                  pool,
-                                  aia,
-                                  zeroEmissionCar,
-                                  loans,
-                                  loansBeforeEnd,
-                                  avoidanceSchemes,
-                                  repaymentBank,
-                                  associatedCompanies,
-                                  trade,
-                                };
-                                if (isLegalStructuralSignature(signature)) {
-                                  yield { id: structuralCaseId(signature), signature };
-                                }
-                              }
-                            }
-                          }
+                    for (const associatedCompanies of ["zero", "positive"] as const) {
+                      for (const trade of TRADE_STATES) {
+                        const signature: FilingStructuralSignature = {
+                          period, turnover, profitPath, rateBand, donationRelief, donations, pool, aia, zeroEmissionCar,
+                          ...SIDE_ABSENT, associatedCompanies, trade,
+                        };
+                        if (isLegalStructuralSignature(signature)) {
+                          yield { id: structuralCaseId(signature), signature };
                         }
                       }
                     }
@@ -454,6 +505,22 @@ export function* iterateFilingStructuralUniverse(): Generator<FilingStructuralCa
         }
       }
     }
+  }
+  for (const baseline of SIDE_SECTION_BASELINES) {
+    for (const loans of LOAN_STATES) {
+      if (loans === "absent") continue;
+      for (const loansBeforeEnd of ["no", "yes"] as const) {
+        const signature: FilingStructuralSignature = { ...baseline, ...SIDE_ABSENT, loans, loansBeforeEnd };
+        if (isLegalStructuralSignature(signature)) yield { id: structuralCaseId(signature), signature };
+      }
+    }
+    for (const avoidanceSchemes of AVOIDANCE_SCHEME_STATES) {
+      if (avoidanceSchemes === "absent") continue;
+      const signature: FilingStructuralSignature = { ...baseline, ...SIDE_ABSENT, avoidanceSchemes };
+      if (isLegalStructuralSignature(signature)) yield { id: structuralCaseId(signature), signature };
+    }
+    const signature: FilingStructuralSignature = { ...baseline, ...SIDE_ABSENT, repaymentBank: "present" };
+    if (isLegalStructuralSignature(signature)) yield { id: structuralCaseId(signature), signature };
   }
 }
 
@@ -985,6 +1052,7 @@ export interface FilingUniverseReport {
   };
   attachmentCompositionEquivalences: typeof ATTACHMENT_COMPOSITION_EQUIVALENCES;
   observationalEquivalences: typeof OBSERVATIONAL_EQUIVALENCES;
+  sideSectionFactors: typeof SIDE_SECTION_FACTORS;
 }
 
 export interface FilingUniverseCountProof {
@@ -995,12 +1063,11 @@ export interface FilingUniverseCountProof {
     capitalConfigurations: number;
     zeroTurnoverNilCapitalConfigurations: number;
     calculationCapitalTurnoverStates: number;
-    loanStates: number;
-    avoidanceSchemeStates: number;
-    repaymentBankStates: 2;
     associatedCompanyStates: number;
     /** The dormant nil return (D15): one per period topology and associated-company state. */
     dormantCases: number;
+    /** Side sections once per position against each baseline (plan 2.10). */
+    sideSections: { baselines: number; loanStates: number; avoidanceSchemeStates: number; repaymentBankStates: number; cases: number };
     structuralCases: number;
     documentsPerCase: 1;
     documents: number;
@@ -1012,9 +1079,6 @@ export interface FilingUniverseCountProof {
     capitalConfigurations: number;
     zeroTurnoverNilCapitalConfigurations: number;
     calculationCapitalTurnoverStates: number;
-    loanStates: number;
-    avoidanceSchemeStates: number;
-    repaymentBankStates: 2;
     associatedCompanyStates: number;
     dormantCases: number;
     structuralCases: number;
@@ -1053,13 +1117,11 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
     capitalConfigurations: ordinaryCapitalConfigurations,
     zeroTurnoverNilCapitalConfigurations: 2,
     calculationCapitalTurnoverStates: ordinaryCalculationCapitalTurnoverStates,
-    // Absent permits only A5=no; each of 14 present schedule shapes permits
-    // both A5=no and A5=yes.
-    loanStates: 1 + (14 * 2),
-    avoidanceSchemeStates: AVOIDANCE_SCHEME_STATES.length,
-    repaymentBankStates: 2 as const,
     associatedCompanyStates: 2,
     dormantCases: 0,
+    // Each of 14 present CT600A shapes with A5=no and A5=yes; three present
+    // CT600J shapes; bank details present — against each baseline.
+    sideSections: { baselines: SIDE_SECTION_BASELINES.length, loanStates: 14 * 2, avoidanceSchemeStates: 3, repaymentBankStates: 1, cases: 0 },
     structuralCases: 0,
     documentsPerCase: 1 as const,
     documents: 0,
@@ -1067,13 +1129,13 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   // Dormant fixes every other factor to its empty state, leaving the period
   // topology and the associated-company count.
   ordinary.dormantCases = ordinary.periodTopologies * ordinary.associatedCompanyStates;
+  ordinary.sideSections.cases = ordinary.sideSections.baselines
+    * (ordinary.sideSections.loanStates + ordinary.sideSections.avoidanceSchemeStates + ordinary.sideSections.repaymentBankStates);
   ordinary.structuralCases = ordinary.periodTopologies
     * ordinary.calculationCapitalTurnoverStates
-    * ordinary.loanStates
-    * ordinary.avoidanceSchemeStates
-    * ordinary.repaymentBankStates
     * ordinary.associatedCompanyStates
-    + ordinary.dormantCases;
+    + ordinary.dormantCases
+    + ordinary.sideSections.cases;
   ordinary.documents = ordinary.structuralCases * ordinary.documentsPerCase;
 
   // Long calculation states:
@@ -1098,23 +1160,17 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
     capitalConfigurations: longCapitalConfigurations,
     zeroTurnoverNilCapitalConfigurations: 4,
     calculationCapitalTurnoverStates: longCalculationCapitalTurnoverStates,
-    loanStates: 1,
-    // CT600J whole-period rows are refused rather than silently copied into
-    // the two returns, so only the absent state is legal here.
-    avoidanceSchemeStates: 1,
-    repaymentBankStates: 2 as const,
     associatedCompanyStates: 2,
     dormantCases: 0,
     structuralCases: 0,
     documentsPerCase: 2 as const,
     documents: 0,
   };
+  // No side section is legal in a long period (loans and CT600J are refused
+  // there; the bank details sit against the ordinary baselines).
   long.dormantCases = long.periodTopologies * long.associatedCompanyStates;
   long.structuralCases = long.periodTopologies
     * long.calculationCapitalTurnoverStates
-    * long.loanStates
-    * long.avoidanceSchemeStates
-    * long.repaymentBankStates
     * long.associatedCompanyStates
     + long.dormantCases;
   long.documents = long.structuralCases * long.documentsPerCase;
@@ -1157,6 +1213,7 @@ export function filingUniverseReport(
     },
     attachmentCompositionEquivalences: ATTACHMENT_COMPOSITION_EQUIVALENCES,
     observationalEquivalences: OBSERVATIONAL_EQUIVALENCES,
+    sideSectionFactors: SIDE_SECTION_FACTORS,
   };
 }
 

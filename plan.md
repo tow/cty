@@ -57,7 +57,7 @@ quietly decay.
   reachability is decided by element presence over the universe; the report
   carries it (65 of 620 reachable) and `schematronReachability.ts` holds a
   reviewed reason for each of the 555 others. It found 2.11.
-- 2.6 **Valued layer over structures.** The 3,573,900 six-profile witnesses
+- 2.6 **Valued layer over structures.** The 62,190 six-profile witnesses
   as a reported, non-exhaustive layer; named money/date boundaries (s455
   window, AIA and donation caps, apportionment at a pound, exact donation
   exhaustion) as explicit obligations.
@@ -87,22 +87,18 @@ quietly decay.
   no property state and the random corpus never generates one, so the CT600
   path for it has only ever met HMRC's rules through hand fixtures. This
   breaks the repo's own rule (a field that changes the CT600 is a factor).
-  Add `property: none | incidental` — coupled with the profit path and rate
-  band only, so under 2.10 it need not multiply everything — recount, and
+  Add `property: none | incidental` to the core (it moves the trading and
+  total-profit figures, so it is coupled to the profit path), recount, and
   the reachability GAP reason goes. Do this before the pilot filing if the
   pilot company has any rent.
-- 2.10 **Multiply only the coupled factors.** The filing universe multiplies
-  every declared CT600 factor through every other, whether or not any HMRC
-  rule couples them. Repayment bank details (×2) interact only with a
-  carry-back claim; associated companies (×2) only with the rate thresholds;
-  CT600J rows (×4) only with boxes 65/140 and their own rows. Add the
-  intermediate class between "multiplied factor" and "composition
-  equivalence": a factor that changes the CT600 but is coupled to at most
-  one named factor, tested once per position alongside a representative of
-  each coupled state. The denominator falls from ~595k to roughly 40k with
-  no interaction lost, and the methodology gains the argument for why each
-  factor is where it is. A recount and a report diff, with the coupling
-  claims recorded per factor.
+- 2.10 done 2026-09-15: CT600A, CT600J and the bank details are side-section
+  factors — each built from its own slice (the builders' signatures are the
+  proof) and related to the rest of the return by HMRC only through sums
+  and dates — enumerated once per position against two core baselines.
+  595,650 → 10,365 structures with the reachable rule set and emitted paths
+  identical; the report regenerates in 30 s; the local oracle gate is about
+  an hour. Associated companies stayed in the core: one element's presence
+  reads it together with the rate band.
 
 ## 3. Companies House — the package route
 

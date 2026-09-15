@@ -10,6 +10,7 @@
     "setup:oracles": "sh scripts/setup-oracles.sh",
     "filing:universe": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/report-filing-universe.mjs",
     "filing:universe:check": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/report-filing-universe.mjs --check",
+    "schematron:index": "./.venv/bin/python scripts/index-schematron.py",
     "filing:certificate": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/gen-filing-certificate.mjs",
     "filing:manifest": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/build-filing-universe-manifest.mjs",
     "filing:oracles": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/run-filing-universe-oracles.mjs",

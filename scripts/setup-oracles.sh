@@ -8,5 +8,5 @@ set -eu
 cd "$(dirname "$0")/.."
 [ -x .venv/bin/python ] || python3 -m venv .venv
 .venv/bin/pip install --quiet --upgrade pip
-.venv/bin/pip install --quiet lxml arelle-release==2.37.75 tinycss2==1.4.0
+.venv/bin/pip install --quiet lxml arelle-release==2.37.75 tinycss2==1.4.0 elementpath==5.0.4
 .venv/bin/python -c "import lxml, arelle" && echo "oracles ready in .venv"

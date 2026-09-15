@@ -4,10 +4,10 @@
   "modelStatus": "audited",
   "sourceStateModel": {
     "meaning": "Legal assignments in the symbolic input/computation factor model; not distinct documents",
-    "assignments": 1943742,
-    "ordinaryAssignments": 1740936,
-    "longAssignments": 202806,
-    "generatedDocumentInstances": 2146548,
+    "assignments": 108982,
+    "ordinaryAssignments": 7576,
+    "longAssignments": 101406,
+    "generatedDocumentInstances": 210388,
     "countProof": {
       "ordinary": {
         "periodTopologies": 4,
@@ -16,14 +16,18 @@
         "capitalConfigurations": 12,
         "zeroTurnoverNilCapitalConfigurations": 2,
         "calculationCapitalTurnoverStates": 938,
-        "loanStates": 29,
-        "avoidanceSchemeStates": 4,
-        "repaymentBankStates": 2,
         "associatedCompanyStates": 2,
         "dormantCases": 8,
-        "structuralCases": 1740936,
+        "sideSections": {
+          "baselines": 2,
+          "loanStates": 28,
+          "avoidanceSchemeStates": 3,
+          "repaymentBankStates": 1,
+          "cases": 64
+        },
+        "structuralCases": 7576,
         "documentsPerCase": 1,
-        "documents": 1740936
+        "documents": 7576
       },
       "long": {
         "periodTopologies": 3,
@@ -32,138 +36,135 @@
         "capitalConfigurations": 96,
         "zeroTurnoverNilCapitalConfigurations": 4,
         "calculationCapitalTurnoverStates": 16900,
-        "loanStates": 1,
-        "avoidanceSchemeStates": 1,
-        "repaymentBankStates": 2,
         "associatedCompanyStates": 2,
         "dormantCases": 6,
-        "structuralCases": 202806,
+        "structuralCases": 101406,
         "documentsPerCase": 2,
-        "documents": 405612
+        "documents": 202812
       },
-      "structuralCases": 1943742,
-      "documents": 2146548
+      "structuralCases": 108982,
+      "documents": 210388
     },
     "dimensionCounts": {
       "period": {
-        "short-one-fy": 435234,
-        "short-two-fy": 435234,
-        "ordinary-one-fy": 435234,
-        "ordinary-two-fy": 435234,
-        "long-one-one-fy": 67602,
-        "long-two-one-fy": 67602,
-        "long-two-two-fy": 67602
+        "short-one-fy": 1878,
+        "short-two-fy": 1878,
+        "ordinary-one-fy": 1942,
+        "ordinary-two-fy": 1878,
+        "long-one-one-fy": 33802,
+        "long-two-one-fy": 33802,
+        "long-two-two-fy": 33802
       },
       "turnover": {
-        "zero": 517566,
-        "positive": 1426176
+        "zero": 25110,
+        "positive": 83872
       },
       "profitPath": {
-        "nil": 27198,
-        "loss-unclaimed": 46848,
-        "loss-unclaimed-with-other-income": 355584,
-        "loss-same-period": 46848,
-        "loss-same-period-partial": 355584,
-        "loss-carry-back": 44544,
-        "loss-carry-back-no-current-profits": 44544,
-        "loss-carry-back-prior-smaller": 44544,
-        "loss-carry-back-prior-equal": 44544,
-        "loss-carry-back-no-relief": 44544,
-        "profit-trade-only": 177792,
-        "profit-mixed-income": 177792,
-        "profit-brought-forward-against-trade": 177792,
-        "profit-brought-forward-against-other-income": 177792,
-        "profit-brought-forward-against-trade-and-other-income": 177792
+        "nil": 758,
+        "loss-unclaimed": 1344,
+        "loss-unclaimed-with-other-income": 23232,
+        "loss-same-period": 1344,
+        "loss-same-period-partial": 23232,
+        "loss-carry-back": 192,
+        "loss-carry-back-no-current-profits": 192,
+        "loss-carry-back-prior-smaller": 192,
+        "loss-carry-back-prior-equal": 192,
+        "loss-carry-back-no-relief": 192,
+        "profit-trade-only": 11648,
+        "profit-mixed-income": 11616,
+        "profit-brought-forward-against-trade": 11616,
+        "profit-brought-forward-against-other-income": 11616,
+        "profit-brought-forward-against-trade-and-other-income": 11616
       },
       "rateBand": {
-        "none": 554430,
-        "small": 463104,
-        "marginal": 463104,
-        "main": 463104
+        "none": 10454,
+        "small": 32864,
+        "marginal": 32832,
+        "main": 32832
       },
       "donationRelief": {
-        "absent": 976062,
-        "exact": 273024,
-        "partial": 694656
+        "absent": 22582,
+        "exact": 37152,
+        "partial": 49248
       },
       "donations": {
-        "absent": 976062,
-        "single": 801792,
-        "both": 41472,
-        "first": 62208,
-        "second": 62208
+        "absent": 22582,
+        "single": 3456,
+        "both": 20736,
+        "first": 31104,
+        "second": 31104
       },
       "pool": {
-        "none": 614746,
-        "balancing-single": 580928,
-        "wda": 612864,
-        "balancing-first": 33804,
-        "balancing-second": 33804,
-        "balancing-both": 33804,
-        "wda-second": 33792
+        "none": 19484,
+        "balancing-single": 2504,
+        "wda": 19392,
+        "balancing-first": 16902,
+        "balancing-second": 16902,
+        "balancing-both": 16902,
+        "wda-second": 16896
       },
       "aia": {
-        "absent": 923070,
-        "single": 868608,
-        "first": 50688,
-        "second": 50688,
-        "both": 50688
+        "absent": 29206,
+        "single": 3744,
+        "first": 25344,
+        "second": 25344,
+        "both": 25344
       },
       "zeroEmissionCar": {
-        "absent": 923070,
-        "single": 868608,
-        "first": 50688,
-        "second": 50688,
-        "both": 50688
+        "absent": 29206,
+        "single": 3744,
+        "first": 25344,
+        "second": 25344,
+        "both": 25344
       },
       "loans": {
-        "absent": 262846,
-        "earlier-only": 120064,
-        "current-one": 120064,
-        "current-many": 120064,
-        "repaid-within-window": 120064,
-        "repaid-outside-window": 120064,
-        "released-within-window": 120064,
-        "mixed-relief": 120064,
-        "current-and-earlier": 120064,
-        "repaid-within-window-full": 120064,
-        "repaid-within-window-aggregated": 120064,
-        "released-within-window-full": 120064,
-        "mixed-relief-full": 120064,
-        "released-within-window-many": 120064,
-        "current-many-same-name": 120064
+        "absent": 108926,
+        "earlier-only": 4,
+        "current-one": 4,
+        "current-many": 4,
+        "repaid-within-window": 4,
+        "repaid-outside-window": 4,
+        "released-within-window": 4,
+        "mixed-relief": 4,
+        "current-and-earlier": 4,
+        "repaid-within-window-full": 4,
+        "repaid-within-window-aggregated": 4,
+        "released-within-window-full": 4,
+        "mixed-relief-full": 4,
+        "released-within-window-many": 4,
+        "current-many-same-name": 4
       },
       "loansBeforeEnd": {
-        "no": 1103294,
-        "yes": 840448
+        "no": 108954,
+        "yes": 28
       },
       "avoidanceSchemes": {
-        "absent": 638046,
-        "one": 435232,
-        "many": 435232,
-        "maximum": 435232
+        "absent": 108976,
+        "one": 2,
+        "many": 2,
+        "maximum": 2
       },
       "repaymentBank": {
-        "absent": 971878,
-        "present": 971864
+        "absent": 108980,
+        "present": 2
       },
       "associatedCompanies": {
-        "zero": 971871,
-        "positive": 971871
+        "zero": 54523,
+        "positive": 54459
       },
       "trade": {
-        "trading": 1943728,
+        "trading": 108968,
         "dormant": 14
       }
     }
   },
   "submissionStructureModel": {
     "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
-    "individualShapes": 595650,
-    "ordinaryShapes": 581956,
-    "longShapes": 13694,
-    "longFirstShapes": 7290,
-    "longSecondShapes": 6408,
+    "individualShapes": 10365,
+    "ordinaryShapes": 3516,
+    "longShapes": 6849,
+    "longFirstShapes": 3647,
+    "longSecondShapes": 3206,
     "ordinaryLongOverlap": 0,
     "longPartOverlap": 4,
     "exhaustiveCoverageTarget": "100%",
@@ -188,12 +189,12 @@
   },
   "packageStructureDiagnostic": {
     "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
-    "shapes": 746000,
-    "largestSourceAssignmentEquivalenceClass": 18
+    "shapes": 85541,
+    "largestSourceAssignmentEquivalenceClass": 6
   },
   "mappedBoxOnlyDiagnostic": {
     "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
-    "shapes": 595646
+    "shapes": 10361
   },
   "valuedLayer": {
     "penceProfiles": [
@@ -205,9 +206,9 @@
       99
     ],
     "exhaustiveOverValues": false,
-    "submissionShapeProfileWitnesses": 3573900,
-    "sourceAssignmentProfileInputs": 11662452,
-    "sourceAssignmentProfileDocumentInstances": 12879288
+    "submissionShapeProfileWitnesses": 62190,
+    "sourceAssignmentProfileInputs": 653892,
+    "sourceAssignmentProfileDocumentInstances": 1262328
   },
   "rowMultiplicityEquivalences": {
     "ct600a": {
@@ -315,9 +316,268 @@
       "reason": "The relations map respectively to wda, none, and balancing pool output states; exact arithmetic is a valued obligation."
     }
   },
+  "sideSections": {
+    "meaning": "Factors enumerated once per position against fixed core baselines because their elements are a function of their own input slice (the builder's signature) and every HMRC rule reaching across their boundary is arithmetic, a date against the period, or an implication whose other side is always present; a co-presence crossing fails sideSections.test.ts",
+    "alwaysPresentElementPaths": 42,
+    "sections": {
+      "loans": {
+        "factors": [
+          "loans",
+          "loansBeforeEnd"
+        ],
+        "builder": "buildCT600A(participatorLoans, computed.participatorLoans)",
+        "controlledElementPaths": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+          "CompanyTaxReturn/LoansByCloseCompanies",
+          "CompanyTaxReturn/LoansByCloseCompanies/BeforeEndPeriod",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan/AmountOfLoan",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan/Name",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountReleasedOrWrittenOff",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountRepaid",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Name",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountReleasedOrWritten",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountRepaid",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans",
+          "CompanyTaxReturn/LoansByCloseCompanies/TaxPayable",
+          "CompanyTaxReturn/LoansByCloseCompanies/TotalLoansOutstanding",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A"
+        ],
+        "crossings": [
+          {
+            "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+            "references": [
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+            ],
+            "kind": "implication-on-always-present",
+            "message": "If Box 480 is completed then Box 510 must be completed"
+          },
+          {
+            "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+            "references": [
+              "CompanyTaxReturn/@ReturnType",
+              "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A"
+            ],
+            "kind": "root-constant",
+            "message": "If return type is New then Box 480 can only be completed if Box 95 is completed"
+          },
+          {
+            "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+            "references": [
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/CFCandBankLevyTotal",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/EGLpayable",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/EOGPLpayable",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability/math",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/SupplementaryCharge",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+            ],
+            "kind": "arithmetic",
+            "message": "If Box 475 is completed then Box 510 must equal (the sum of Boxes 475, 480, 500, 501, 502 and 505)"
+          },
+          {
+            "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+            "references": [
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/CFCandBankLevyTotal",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/EGLpayable",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/EOGPLpayable",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/SupplementaryCharge",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable/math",
+              "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable",
+              "CompanyTaxReturn/CompanyTaxCalculation/TaxReliefsAndDeductions/TotalReliefsAndDeductions"
+            ],
+            "kind": "arithmetic",
+            "message": "If Box 475 is not completed then Box 510 must equal (the sum of Boxes 440, 480, 500, 501, 502 and 505) minus Box 470"
+          },
+          {
+            "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable",
+            "references": [
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/CFCandBankLevyTotal",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/IncomeTax/DeductedIncomeTax",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/SupplementaryCharge",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+              "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable/math",
+              "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable",
+              "CompanyTaxReturn/CompanyTaxCalculation/TaxReliefsAndDeductions/TotalReliefsAndDeductions"
+            ],
+            "kind": "arithmetic",
+            "message": "If Box 510 is completed then Box 525 must equal (the sum of Boxes 440, 480, 500 and 505) minus (the sum of Boxes 515 and Box 470 ). If the result is negative please enter 0 (zero)."
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable/exdate",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable/math",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
+            ],
+            "kind": "date-against-period",
+            "message": "If the loans to participator rate changes in the accounting period of the return then Box A20 must be equal to or greater than Box A15 multiplied by the lowest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable/exdate",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable/math",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
+            ],
+            "kind": "date-against-period",
+            "message": "If the loans to participator rate changes in the accounting period of the return then Box A20 must be equal to or less than Box A15 multiplied by the highest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable/exdate",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable/math",
+              "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
+            ],
+            "kind": "date-against-period",
+            "message": "If the loans to participator rate does not change in the accounting period of the return then Box A20 must equal Box A15 multiplied by the loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date/exdate"
+            ],
+            "kind": "date-against-period",
+            "message": "The 'Date of repayment, release or write-off' in Box A25D must be after the period To date in Box 35."
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date/exdate"
+            ],
+            "kind": "date-against-period",
+            "message": "The 'Date of repayment, release or write-off' in Box A25D must be less than nine months and one day after the period To date in Box 35."
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue/exdate",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue/math",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
+            ],
+            "kind": "date-against-period",
+            "message": "If the loans to participator rate changes in the accounting period of the return then Box A45 must be equal to or greater than Box A40 multiplied by the lowest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue/exdate",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue/math",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
+            ],
+            "kind": "date-against-period",
+            "message": "If the loans to participator rate changes in the accounting period of the return then Box A45 must be equal to or less than Box A40 multiplied by the highest loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
+          },
+          {
+            "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+            "references": [
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+              "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue/exdate",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue/math",
+              "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
+            ],
+            "kind": "date-against-period",
+            "message": "If the loans to participator rate does not change in the accounting period of the return then Box A45 must equal Box A40 multiplied by the loans to participator rate for that period. Round down for fractions less than half a penny and round up for fractions of half a penny or greater"
+          },
+          {
+            "context": "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A",
+            "references": [
+              "CompanyTaxReturn/@ReturnType",
+              "CompanyTaxReturn/LoansByCloseCompanies"
+            ],
+            "kind": "root-constant",
+            "message": "Supplementary form CT600A must be present if Box 95 is completed and the return type is New"
+          }
+        ],
+        "neverEmittedCrossings": 6,
+        "coPresence": 0
+      },
+      "avoidanceSchemes": {
+        "factors": [
+          "avoidanceSchemes"
+        ],
+        "builder": "buildCT600J(avoidanceSchemes)",
+        "controlledElementPaths": [
+          "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
+          "CompanyTaxReturn/TaxAvoidanceSchemes",
+          "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes",
+          "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes/AccountingPeriod",
+          "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes/ReferenceNumber"
+        ],
+        "crossings": [
+          {
+            "context": "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme",
+            "references": [
+              "CompanyTaxReturn/@ReturnType",
+              "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J"
+            ],
+            "kind": "root-constant",
+            "message": "If the return type is New then Box 140 must be completed if Box 65 is completed"
+          },
+          {
+            "context": "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
+            "references": [
+              "CompanyTaxReturn/@ReturnType",
+              "CompanyTaxReturn/TaxAvoidanceSchemes"
+            ],
+            "kind": "root-constant",
+            "message": "Supplementary form CT600J must be present if Box 140 is completed and the return type is New"
+          }
+        ],
+        "neverEmittedCrossings": 0,
+        "coPresence": 0
+      },
+      "repaymentBank": {
+        "factors": [
+          "repaymentBank"
+        ],
+        "builder": "buildRepayment(repayment)",
+        "controlledElementPaths": [
+          "CompanyTaxReturn/OverpaymentsAndRepayments",
+          "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails",
+          "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/AccountName",
+          "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/AccountNumber",
+          "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/BankName",
+          "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/SortCode"
+        ],
+        "crossings": [],
+        "neverEmittedCrossings": 0,
+        "coPresence": 0
+      }
+    }
+  },
   "schematronRuleCoverage": {
-    "meaning": "HMRC business-rule contexts (each one element path) the universe can fire, by element presence; the unreachable list is reviewed in src/testing/schematronReachability.ts",
+    "meaning": "HMRC business-rule contexts (each one node path) the universe can fire, by node presence; the unreachable list is reviewed in src/testing/schematronReachability.ts",
     "source": "vendor/hmrc/CT-2014-v1-994.sch",
+    "sourceSha256": "cf17b3d06b3029b1450cda14a3c7c2bf768dcb352a820927168c18b4f4f3304d",
     "ruleContexts": 620,
     "reachable": 65,
     "unreachable": 555,

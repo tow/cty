@@ -25,7 +25,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    technical pack's business rules into `src/govtalk/rejection-map.json`,
    resolve to the field or box each concerns (`src/govtalk/rejections.test.ts`).
    Schematron itself runs in CI (rung 6), not in the app.
-6. **The filing document corpus.** The 595,650 CT600 submission structures
+6. **The filing document corpus.** The 10,365 CT600 submission structures
    through XSD, independent IRmark and Schematron (below).
    Three surfaces run documents through HMRC's schema and business rules:
    `regressions.test.ts` (every `npm test`: one exact input per defect an
@@ -33,7 +33,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    regression -- <case>`); `deterministicCorpus.test.ts` (CI: 2,000
    assignments of one seeded permutation topped up to every factor value,
    plus the regressions — byte-identical on rerun, its log line stating the
-   distinct structures covered against the 595,650); and `corpus.test.ts`
+   distinct structures covered against the 10,365); and `corpus.test.ts`
    (`explore.yml`, weekly: the randomised generator with a rotating seed,
    keeping a failure's documents and inputs). HMRC's 620 business-rule
    contexts are each one element path, so which rules the product can ever
@@ -70,7 +70,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 595,650 distinct IRenvelope shapes, from 1,943,742 source-state assignments | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~20 min, only when the filing model changes); certificate: `npm run filing:certificate` (a second) |
+| CT600 submission structures | 10,365 distinct IRenvelope shapes, from 108,982 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `filing-audit-certificate.json` (obligations) | counts: `npm run filing:universe -- --write` (~30 s, whenever the filing model changes); certificate: `npm run filing:certificate` (a second) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
 | Eligibility questions | 17 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 1,920-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
@@ -85,9 +85,9 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
   attachment.** Both are *attachment-composition equivalences*: the iXBRL
   universe covers each state, and a composition test proves the computation
   and CT600 are byte-identical across them. If either ever touches a CT600
-  field, it becomes a CT600 factor and the 595,650 must be recounted.
+  field, it becomes a CT600 factor and the 10,365 must be recounted.
 - **Value and structure are separate claims.** Six pence profiles over the
-  structures give 3,573,900 valued witnesses — broad deterministic boundary
+  structures give 62,190 valued witnesses — broad deterministic boundary
   coverage, never an exhaustive value universe.
 
 ### CT600 submission structures — the filing corpus
@@ -97,11 +97,11 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
 capital-allowance outcome and timing, CT600A state, CT600J cardinality,
 repayment bank, associated companies) with legality constraints; an
 independent product/sum proof (`filingUniverseCountProof()`) reproduces the
-1,943,742 without calling the enumerator. Every assignment is materialised,
+108,982 without calling the enumerator. Every assignment is materialised,
 the real IRenvelope built, normalised (element tree, cardinality, sign classes,
 yes/no, rate branches; not values, dates, text or attribute values) and
-deduplicated to 595,650 structures: 581,956 ordinary, 7,290 long first returns,
-6,408 long second returns, 4 of them shared between the two long sets (the
+deduplicated to 10,365 structures: 3,516 ordinary, 3,647 long first returns,
+3,206 long second returns, 4 of them shared between the two long sets (the
 dormant pairs, D15).
 
 A separate **audit certificate of 32 obligations** (`filing-audit-certificate.json`)
@@ -126,11 +126,13 @@ What runs where:
 - `npm run filing:oracles:local`: the release gate. Builds the canonical
   manifest (one deterministic representative per structure), runs 64
   resumable batches through XSD, independent IRmark and Schematron, accepts
-  only `595650/595650`. `src/testing/filing-universe-validation.json` records
-  the last complete pass — `595642/595642` at `08d5599`, completed
-  2026-09-14, before the eight dormant structures (D15) were added; those
-  eight are covered by the XSD and Schematron unit oracles until the next
-  complete run. It is rewritten only by a complete passing run.
+  only `10365/10365`; about an hour now that the side sections are not
+  multiplied (plan 2.10). `src/testing/filing-universe-validation.json`
+  records the last complete pass — `595642/595642` at `08d5599`, completed
+  2026-09-14, over the old denominator; every structure in the new one was
+  in the old except the eight dormant ones, which the unit oracles cover. Run
+  it again before the pilot filing. It is rewritten only by a complete
+  passing run.
 - CI (`ci.yml`, every push): the vitest suite excluding iXBRL, then a
   2,000-case randomised corpus with a rotating seed through XSD, IRmark and
   Schematron. The rotating run explores; it is not a regression suite and its
@@ -273,6 +275,8 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
 | accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
 | the reviewed filing obligations (`FILING_AUDIT_OBLIGATIONS`) | `npm run filing:certificate` |
+| the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
+| a side-section builder (`buildCT600A`, `buildCT600J`, `buildRepayment`) reading anything beyond its slice | its factor is a core factor again: move it into the multiplied loops and the count proof, and say so in the methodology |
 | which elements the CT600 emitter can produce (a new box, a dropped one) | `npm run filing:universe -- --write` recomputes `schematronRuleCoverage`; then give every newly unreachable HMRC rule context a reason in `src/testing/schematronReachability.ts`, or remove the reason for one now reached — `schematronReachability.test.ts` fails otherwise |
 | a defect found by an oracle (corpus, explore, a real HMRC rejection) | add its exact input to `src/testing/regressions/` with a liveness check in `regressions.test.ts`; it then runs in every `npm test` and in the deterministic corpus |
 | a scope refusal class or a confirmation | `scopeRefusalClasses.ts` and its witness in `eligibility.test.ts`; the filing report is untouched |

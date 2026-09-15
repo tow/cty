@@ -223,7 +223,7 @@ describe("filing structural universe", () => {
     const carryBackEqual = find(({ signature }) =>
       signature.period === "ordinary-one-fy"
       && signature.profitPath === "loss-carry-back-prior-equal"
-      && signature.repaymentBank === "present"
+      && signature.repaymentBank === "absent"
       && signature.pool === "none"
       && signature.aia === "absent"
       && signature.zeroEmissionCar === "absent"
@@ -234,7 +234,9 @@ describe("filing structural universe", () => {
     const equalComp = compute(equalInput);
     expect(equalComp.lossCarriedBack).toBe(equalInput.losses.carryBack!.priorTaxableProfits);
     expect(equalComp.lossesCarriedForward).toBe(0);
-    expect(equalInput.repayment).toBeDefined();
+    // Bank details are a side section (plan 2.10): present in their own
+    // cases against the baselines, never multiplied with the carry-back.
+    expect(equalInput.repayment).toBeUndefined();
 
     const noCarryBackRelief = find(({ signature }) =>
       signature.period === "ordinary-one-fy"

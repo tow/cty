@@ -2,28 +2,24 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
   PENCE_PROFILES,
+  SIDE_SECTION_FACTORS,
   filingUniverseReport,
   iterateFilingStructuralUniverse,
   materializeFilingCase,
   observeFiling,
+  sideSectionOf,
 } from "../src/testing/filingUniverse.ts";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 
-// HMRC's business rules are each written against one element path under the
-// IRenvelope. A rule fires exactly when its element is present, so the rules
-// the product can ever fire are the rules whose context is an element the
-// universe emits. The script refuses to run if HMRC ever publishes a context
-// that is not a plain path, because that reasoning would no longer hold.
-const IRENVELOPE = "/hd:GovTalkMessage/hd:Body/ct:IRenvelope/";
-const schematron = readFileSync(new URL("../vendor/hmrc/CT-2014-v1-994.sch", import.meta.url), "utf8");
-const ruleContexts = [...schematron.matchAll(/<sch:rule context="([^"]+)"/g)].map((m) => m[1]);
-const ruleContextPaths = ruleContexts.map((context) => {
-  if (!context.startsWith(IRENVELOPE) || /[\[\]|]|\/\//.test(context)) {
-    throw new Error(`Schematron rule context is not a plain element path under the IRenvelope: ${context}`);
-  }
-  return context.slice(IRENVELOPE.length).split("/").map((step) => step.replace(/^[a-z]+:/, "")).join("/");
-});
+// HMRC's business rules, indexed by scripts/index-schematron.py (lxml for
+// the Schematron, elementpath for every assert's XPath): each rule's context
+// as a node path under the IRenvelope and each assert's resolved references.
+// A rule fires exactly when its context node is present, so the rules the
+// product can ever fire are the rules whose context the universe emits.
+const ruleIndex = JSON.parse(readFileSync(new URL("../src/testing/schematron-rules.json", import.meta.url), "utf8"));
+const rules = ruleIndex.rules;
+const ruleContextPaths = rules.map((rule) => rule.context);
 const emittedPaths = new Set();
 const overlapSize = (left, right) => {
   let count = 0;
@@ -42,8 +38,27 @@ const longSubmissionShapes = new Set();
 const longFirstSubmissionShapes = new Set();
 const longSecondSubmissionShapes = new Set();
 let documentCount = 0;
+let submissionCount = 0;
+const pathPresence = new Map(); // path -> submissions containing it
+const baselinePaths = new Map(); // baseline id -> paths of its side-absent case
+const sidePaths = new Map(Object.keys(SIDE_SECTION_FACTORS).map((name) => [name, new Set()]));
+const sideBaselines = new Map(Object.keys(SIDE_SECTION_FACTORS).map((name) => [name, new Set()]));
+// Key order differs between core and side-section signatures, so sort it.
+const coreKeyOf = (signature) => {
+  const core = { ...signature, loans: "absent", loansBeforeEnd: "no", avoidanceSchemes: "absent", repaymentBank: "absent" };
+  return JSON.stringify(Object.fromEntries(Object.keys(core).sort().map((k) => [k, core[k]])));
+};
 for (const record of iterateFilingStructuralUniverse()) {
   const observation = observeFiling(materializeFilingCase(record));
+  const side = sideSectionOf(record.signature);
+  const coreKey = coreKeyOf(record.signature);
+  for (const submission of observation.submissions) {
+    submissionCount++;
+    for (const path of submission.elementPaths) pathPresence.set(path, (pathPresence.get(path) ?? 0) + 1);
+    if (side) { for (const path of submission.elementPaths) sidePaths.get(side).add(path); sideBaselines.get(side).add(coreKey); }
+    else if (!baselinePaths.has(coreKey)) baselinePaths.set(coreKey, new Set(submission.elementPaths));
+    else for (const path of submission.elementPaths) baselinePaths.get(coreKey).add(path);
+  }
   const packageKey = digest(JSON.stringify(observation.packageStructure));
   packageShapes.set(packageKey, (packageShapes.get(packageKey) ?? 0) + 1);
   for (const submission of observation.submissions) {
@@ -75,6 +90,50 @@ if (modelReport.countProof.documents !== documentCount) {
   throw new Error(
     `independent count proof gives ${modelReport.countProof.documents} documents; materialisation gives ${documentCount}`,
   );
+}
+
+const alwaysPresent = new Set([...pathPresence].filter(([, n]) => n === submissionCount).map(([path]) => path));
+
+// The side sections: the elements each one's states add over its baselines,
+// and every HMRC rule that reaches across that boundary, classified.
+const sideSections = {};
+for (const [name, declaration] of Object.entries(SIDE_SECTION_FACTORS)) {
+  const controlled = new Set(sidePaths.get(name));
+  for (const key of sideBaselines.get(name)) for (const path of baselinePaths.get(key) ?? []) controlled.delete(path);
+  const inside = (path) => controlled.has(path);
+  const crossings = [];
+  for (const rule of rules) {
+    if (!emittedPaths.has(rule.context)) continue;
+    const contextInside = inside(rule.context);
+    for (const assert of rule.asserts) {
+      const outsideRefs = assert.references.filter((r) => !inside(r));
+      const insideRefs = assert.references.filter(inside);
+      if (!((contextInside && outsideRefs.length > 0) || (!contextInside && insideRefs.length > 0))) continue;
+      const others = contextInside ? outsideRefs : [rule.context, ...outsideRefs];
+      const kinds = others.map((path) => {
+        if (path.startsWith("CompanyTaxReturn/CompanyInformation/PeriodCovered")) return "date-against-period";
+        if (path === "CompanyTaxReturn" || path.startsWith("CompanyTaxReturn/@")) return "root-constant";
+        if (path.includes("/@")) path = path.slice(0, path.indexOf("/@"));
+        if (inside(path)) return "inside";
+        if (!emittedPaths.has(path)) return "never-emitted";
+        if (assert.valueRelation) return "arithmetic";
+        if (alwaysPresent.has(path)) return "implication-on-always-present";
+        return "co-presence";
+      });
+      const outsideKinds = kinds.filter((k) => k !== "inside");
+      if (outsideKinds.length === 0) continue;
+      const kind = outsideKinds.includes("co-presence") ? "co-presence" : outsideKinds.every((k) => k === "never-emitted") ? "never-emitted" : outsideKinds.find((k) => k !== "never-emitted");
+      crossings.push({ context: rule.context, references: assert.references, kind, message: assert.message });
+    }
+  }
+  sideSections[name] = {
+    factors: declaration.factors,
+    builder: declaration.builder,
+    controlledElementPaths: [...controlled].sort(),
+    crossings: crossings.filter((c) => c.kind !== "never-emitted").sort((a, b) => a.context.localeCompare(b.context) || a.message.localeCompare(b.message)),
+    neverEmittedCrossings: crossings.filter((c) => c.kind === "never-emitted").length,
+    coPresence: crossings.filter((c) => c.kind === "co-presence").length,
+  };
 }
 
 const reachableContexts = ruleContextPaths.filter((path) => emittedPaths.has(path));
@@ -138,9 +197,15 @@ const report = {
   rowMultiplicityEquivalences: modelReport.rowMultiplicityEquivalences,
   attachmentCompositionEquivalences: modelReport.attachmentCompositionEquivalences,
   observationalEquivalences: modelReport.observationalEquivalences,
+  sideSections: {
+    meaning: "Factors enumerated once per position against fixed core baselines because their elements are a function of their own input slice (the builder's signature) and every HMRC rule reaching across their boundary is arithmetic, a date against the period, or an implication whose other side is always present; a co-presence crossing fails sideSections.test.ts",
+    alwaysPresentElementPaths: alwaysPresent.size,
+    sections: sideSections,
+  },
   schematronRuleCoverage: {
-    meaning: "HMRC business-rule contexts (each one element path) the universe can fire, by element presence; the unreachable list is reviewed in src/testing/schematronReachability.ts",
-    source: "vendor/hmrc/CT-2014-v1-994.sch",
+    meaning: "HMRC business-rule contexts (each one node path) the universe can fire, by node presence; the unreachable list is reviewed in src/testing/schematronReachability.ts",
+    source: ruleIndex.source,
+    sourceSha256: ruleIndex.sourceSha256,
     ruleContexts: ruleContextPaths.length,
     reachable: reachableContexts.length,
     unreachable: unreachableContexts.length,
