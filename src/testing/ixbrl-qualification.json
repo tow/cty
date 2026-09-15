@@ -30,15 +30,15 @@
         "company": {
           "status": "ordinary",
           "legalForm": "shares",
-          "name": "A&B <C> \u201cCaf\u00e9\u201d 3297 Ltd",
+          "name": "A&B <C> \"Cafe\" 3297 Ltd",
           "registrationNumber": "12345678",
           "utr": "1234567890",
           "periodStart": "2024-03-17",
           "periodEnd": "2024-10-01",
           "associatedCompanies": 1,
-          "directorName": "Zo\u00eb & O'Neil 3297",
+          "directorName": "Zoe & O'Neil <3297>",
           "averageEmployees": 10,
-          "principalActivity": "R&D <software> & services \u2014 3297"
+          "principalActivity": "R&D <software> & services — 3297"
         },
         "income": {
           "turnover": 43678859,
@@ -416,15 +416,15 @@
           "cic": {},
           "legalForm": "guarantee",
           "guaranteeAmountPerMember": 100,
-          "name": "A&B <C> \u201cCaf\u00e9\u201d 0 Ltd",
+          "name": "A&B <C> \"Cafe\" 0 Ltd",
           "registrationNumber": "12345678",
           "utr": "1234567890",
           "periodStart": "2023-04-02",
           "periodEnd": "2023-09-25",
           "associatedCompanies": 2,
-          "directorName": "Zo\u00eb & O'Neil 0",
+          "directorName": "Zoe & O'Neil 0",
           "averageEmployees": 9,
-          "principalActivity": "R&D <software> & services \u2014 0"
+          "principalActivity": "R&D <software> & services — 0"
         },
         "income": {
           "turnover": 6,

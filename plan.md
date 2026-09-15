@@ -102,7 +102,14 @@ quietly decay.
   595,650 → 10,365 structures with the reachable rule set and emitted paths
   identical; the report regenerates in 30 s; the local oracle gate is about
   an hour. Associated companies stayed in the core: one element's presence
-  reads it together with the rate band.
+  reads it together with the rate band. **Next refinement:** the core is
+  still one component product, so a factor coupled to the rate band (property
+  income, 2.11) multiplies with the capital and donation timings no element
+  reads jointly with it — +7,576 structures for one box. The principled
+  denominator is the product over the factors each *element* reads together
+  (per-element dependency sets, from a locality analysis of the emitter
+  through `compute()`), not over a component's transitive closure. That
+  takes the count well below 10k without losing an interaction.
 
 ## 3. Companies House — the package route
 
