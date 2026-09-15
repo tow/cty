@@ -47,6 +47,12 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    reads `src/testing/schematron-rules.json`, built from the vendored
    Schematron by `npm run schematron:index` with lxml and an XPath parser —
    the rejection map the app shows is built from the same index.
+   `ruleClassCoverage.test.ts` holds the coverage count — the combinations
+   of sign classes each reachable HMRC assert has been shown (378 over 139
+   asserts) — with a reviewed reason for every assert shown only one way.
+   `formatLimits.test.ts` holds the validator's format limits to the XSD's
+   own facets from the index: nothing the validator accepts may fall outside
+   the schema's pattern, lengths or bounds for that element.
    `inventories.test.ts` closes the question the reachability count cannot:
    did the universe forget a factor? Every element the emitter can produce
    must be produced by some universe case (three named exceptions), and

@@ -109,9 +109,12 @@ quietly decay.
   shows the whole core coupled by HMRC's own sum rules on the tax totals —
   in a long period, apportionment lets every trade-fed factor move them — so
   property income's +7,576 structures are justified, not transitive slack.
-  **Still open:** a denominator over per-rule box-class combinations rather
-  than factor products would be smaller and closer to what HMRC checks; a
-  larger design, not a recount.
+  The per-rule count now exists alongside the structures: 378 rule-input
+  class combinations over the 139 reachable asserts, with every single-state
+  assert explained (`ruleClassCoverage.ts`). Replacing the structural
+  denominator by it would need a definition of the reachable combinations
+  HMRC would accept, which the rules alone do not give; left as the
+  reported companion count.
 
 ## 3. Companies House — the package route
 

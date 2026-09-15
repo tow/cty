@@ -113,6 +113,31 @@ function noteMoves(signature, structure) {
     }
   }
 }
+// Rule-input class coverage (plan 2.10, the coverage count): for every
+// reachable assert, the combinations of sign classes of the boxes it reads
+// that our documents have shown it. Boxes are the context and every
+// reference the assert resolves to; a mapped box has a class (negative /
+// zero / positive / yes / no / text), an unmapped element is present or
+// absent. This is the denominator closest to what HMRC actually checks.
+const assertInputs = []; // { context, id, message, boxes: string[] }
+const assertTuples = new Map(); // key -> Set of tuple strings
+function classesOf(submission) {
+  const classes = new Map();
+  for (const path of submission.elementPaths) classes.set(path, "present");
+  for (const c of JSON.parse(submission.mappedBoxStructureKey).boxValueClasses) {
+    const at = c.lastIndexOf(":");
+    classes.set(`CompanyTaxReturn/${c.slice(0, at)}`, c.slice(at + 1));
+  }
+  return classes;
+}
+function noteRuleInputs(submission) {
+  if (assertInputs.length === 0) return;
+  const classes = classesOf(submission);
+  for (const { key, boxes } of assertInputs) {
+    const tuple = boxes.map((b) => classes.get(b) ?? "absent").join("|");
+    assertTuples.get(key).add(tuple);
+  }
+}
 const pathPresence = new Map(); // path -> submissions containing it
 const baselinePaths = new Map(); // baseline id -> paths of its side-absent case
 const sidePaths = new Map(Object.keys(SIDE_SECTION_FACTORS).map((name) => [name, new Set()]));
@@ -122,6 +147,23 @@ const coreKeyOf = (signature) => {
   const core = { ...signature, loans: "absent", loansBeforeEnd: "no", avoidanceSchemes: "absent", repaymentBank: "absent" };
   return JSON.stringify(Object.fromEntries(Object.keys(core).sort().map((k) => [k, core[k]])));
 };
+// A first, cheap pass records only which elements are ever emitted, so the
+// reachable asserts and their emitted inputs are known before the main pass.
+{
+  const seen = new Set();
+  for (const record of iterateFilingStructuralUniverse()) {
+    for (const submission of observeFiling(materializeFilingCase(record)).submissions) for (const path of submission.elementPaths) seen.add(path);
+  }
+  for (const rule of rules) {
+    if (!seen.has(rule.context)) continue;
+    rule.asserts.forEach((assert, index) => {
+      const boxes = [...new Set([rule.context, ...assert.references])].filter((path) => seen.has(path)).sort();
+      const key = `${rule.context}#${index}`;
+      assertInputs.push({ key, context: rule.context, id: assert.id, code: assert.code, message: assert.message, boxes });
+      assertTuples.set(key, new Set());
+    });
+  }
+}
 for (const record of iterateFilingStructuralUniverse()) {
   const input = materializeFilingCase(record);
   walkLeaves(input, "");
@@ -131,6 +173,7 @@ for (const record of iterateFilingStructuralUniverse()) {
   const coreKey = coreKeyOf(record.signature);
   for (const submission of observation.submissions) {
     submissionCount++;
+    noteRuleInputs(submission);
     for (const path of submission.elementPaths) pathPresence.set(path, (pathPresence.get(path) ?? 0) + 1);
     if (side) { for (const path of submission.elementPaths) sidePaths.get(side).add(path); sideBaselines.get(side).add(coreKey); }
     else if (!baselinePaths.has(coreKey)) baselinePaths.set(coreKey, new Set(submission.elementPaths));
@@ -265,6 +308,18 @@ for (const { factors: set } of couplingSets.values()) {
   for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) couplingPairs.add(`${set[i]}+${set[j]}`);
 }
 
+const ruleClassCoverage = {
+  meaning: "For every reachable HMRC assert, the combinations of sign classes of the boxes it reads (context and references) that the universe's documents have shown it; the count closest to what HMRC checks",
+  asserts: assertInputs.length,
+  combinationsExercised: [...assertTuples.values()].reduce((sum, set) => sum + set.size, 0),
+  singleState: assertInputs.filter(({ key }) => assertTuples.get(key).size === 1).length,
+  perAssert: assertInputs.map(({ key, context, id, code, message, boxes }) => ({
+    context, id, code, boxes, combinations: assertTuples.get(key).size,
+    tuples: [...assertTuples.get(key)].sort().slice(0, 24),
+    message: message.slice(0, 120),
+  })),
+};
+
 const reachableContexts = ruleContextPaths.filter((path) => emittedPaths.has(path));
 const unreachableContexts = ruleContextPaths.filter((path) => !emittedPaths.has(path));
 
@@ -332,6 +387,7 @@ const report = {
     couplingSets: [...couplingSets.values()].sort((a, b) => b.factors.length - a.factors.length || a.factors.join().localeCompare(b.factors.join())),
     coupledPairs: [...couplingPairs].sort(),
   },
+  ruleClassCoverage,
   inputCoverage: {
     meaning: "Leaves of ReturnInput the universe's materialised inputs vary (some factor moves them) or hold constant; inputInventory.ts accounts for every leaf the type declares that is not varied",
     inputs: inputCount,

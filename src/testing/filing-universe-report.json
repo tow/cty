@@ -672,6 +672,2282 @@
       "turnover+zeroEmissionCar"
     ]
   },
+  "ruleClassCoverage": {
+    "meaning": "For every reachable HMRC assert, the combinations of sign classes of the boxes it reads (context and references) that the universe's documents have shown it; the count closest to what HMRC checks",
+    "asserts": 139,
+    "combinationsExercised": 378,
+    "singleState": 19,
+    "perAssert": [
+      {
+        "context": "IRheader/Keys/Key",
+        "id": "a_CTIRheader.1",
+        "code": "5005",
+        "boxes": [
+          "IRheader/Keys/Key"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "Keys in the GovTalkDetails do not match those in the IRheader."
+      },
+      {
+        "context": "IRheader",
+        "id": "a_CTIRheader.0",
+        "code": "5004",
+        "boxes": [
+          "IRheader",
+          "IRheader/Keys/Key"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present|present"
+        ],
+        "message": "At least one key must exist in the IRHeader"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyInformation/Reference",
+        "id": "a_N007.0",
+        "code": "9100",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/Reference",
+          "IRheader/Keys"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "positive|present"
+        ],
+        "message": "There must be a Key element in the IRheader whose Type attribute is UTR and matches the tax reference in Box 3"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+        "id": "a_N012.2",
+        "code": "9103",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "text"
+        ],
+        "message": "The return period From date in Box 30 must not be later than yesterday"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+        "id": "a_N013.1",
+        "code": "9105",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "text|text"
+        ],
+        "message": "The return period To date in Box 35 must be on or after the return period From date in Box 30"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+        "id": "a_N013.2",
+        "code": "9106",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "zero|text"
+        ],
+        "message": "The return period To date cannot be later than today unless the type of company is 3 (Company in liquidation which is ch"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyInformation/PeriodCovered",
+        "id": "a_N010.1",
+        "code": "9101",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present|text|text"
+        ],
+        "message": "The return period covered in Boxes 30 and 35 must not be longer than 12 months"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme",
+        "id": "a_N021.1",
+        "code": "9109",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "If the return type is New then Box 140 must be completed if Box 65 is completed"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason",
+        "id": "a_N028.3",
+        "code": "9349",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|text",
+          "present|absent"
+        ],
+        "message": "iXBRL Accounts are attached so 'No accounts reason' must not be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason",
+        "id": "a_N028.4",
+        "code": "9115",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent",
+          "text"
+        ],
+        "message": "Amendment - accounts already submitted' cannot be used if the return type is New"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason",
+        "id": "a_N028.5",
+        "code": "9971",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|text",
+          "present|absent",
+          "present|text"
+        ],
+        "message": "You must provide a set of PDF Accounts if 'No accounts reason' is completed with 'PDF accounts attached with explanation"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+        "id": "a_N028.2",
+        "code": "9112",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|present|text",
+          "present|present|absent",
+          "present|present|text"
+        ],
+        "message": "You can only provide a set of PDF accounts if you also complete the 'No accounts reason' with the value of 'PDF accounts"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+        "id": "a_N025.0",
+        "code": "9113",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|present|text",
+          "present|present|absent"
+        ],
+        "message": "You must provide a set of iXBRL accounts if the 'No accounts reason' is absent"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+        "id": "a_N025.1",
+        "code": "9114",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/DifferentPeriod",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/ThisPeriodAccounts"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "present|absent|absent|present",
+          "present|absent|text|absent",
+          "present|present|absent|absent"
+        ],
+        "message": "If 'No accounts reason' is absent or has been completed with 'PDF accounts attached with explanation' you must complete "
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+        "id": "a_N025.2",
+        "code": "9116",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/DifferentPeriod",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/ThisPeriodAccounts"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "present|absent|absent|present",
+          "present|absent|text|absent",
+          "present|present|absent|absent"
+        ],
+        "message": "If 'No accounts reason' is present and has not been completed with 'PDF accounts attached with Explanation' you must not"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason",
+        "id": "a_N028d.4",
+        "code": "9117",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles",
+          "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|text",
+          "present|absent"
+        ],
+        "message": "Computations in PDF format are attached so a reason for no Computations must not be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason",
+        "id": "a_N028d.5",
+        "code": "9118",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation",
+          "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|text",
+          "present|absent"
+        ],
+        "message": "Computations in iXBRL format are attached so a reason for no Computations must not be provided"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason",
+        "id": "a_N028d.6",
+        "code": "9119",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent",
+          "text"
+        ],
+        "message": "Amendments - computations already submitted' cannot be used if the return type is New"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Computations",
+        "id": "a_N028a.0",
+        "code": "9965",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles",
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation",
+          "CompanyTaxReturn/ReturnInfoSummary/Computations",
+          "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent|present|text",
+          "present|present|present|absent"
+        ],
+        "message": "You must provide a Tax Computation with the return unless you provide a valid reason not to supply it"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/Computations",
+        "id": "a_N028a.1",
+        "code": "9966",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles",
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation",
+          "CompanyTaxReturn/ReturnInfoSummary/Computations",
+          "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent|present|text",
+          "present|present|present|absent"
+        ],
+        "message": "You cannot provide both iXBRL and PDF Tax Computations with the return"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A",
+        "id": "a_N030.0",
+        "code": "9120",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "Supplementary form CT600A must be present if Box 95 is completed and the return type is New"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
+        "id": "a_N039.1",
+        "code": "9134",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "If Box 140 is completed then Box 65 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
+        "id": "a_N039.2",
+        "code": "9136",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
+          "CompanyTaxReturn/TaxAvoidanceSchemes"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "Supplementary form CT600J must be present if Box 140 is completed and the return type is New"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/LossesBroughtForward",
+        "id": "a_F002.1",
+        "code": "9149",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/LossesBroughtForward",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/Profits"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "absent|positive",
+          "positive|positive"
+        ],
+        "message": "Box 160 must not be greater than Box 155"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/LossesBroughtForward",
+        "id": "a_F002.0",
+        "code": "9150",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/LossesBroughtForward",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/Profits"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "absent|positive",
+          "positive|positive"
+        ],
+        "message": "If Box 160 is completed then Box 155 must be greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/NetProfits",
+        "id": "a_F003.1",
+        "code": "9151",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/LossesBroughtForward",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/NetProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/Profits"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "absent|absent|absent",
+          "absent|positive|positive",
+          "positive|positive|positive",
+          "positive|zero|positive"
+        ],
+        "message": "Box 165 must equal Box 155 minus Box 160"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/NetProfits",
+        "id": "a_F014.2",
+        "code": "9321",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/NetProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 5,
+        "tuples": [
+          "absent|positive",
+          "absent|zero",
+          "positive|positive",
+          "zero|positive",
+          "zero|zero"
+        ],
+        "message": "Box 235 must be completed if Box 165 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading",
+        "id": "a_N043.0",
+        "code": "9148",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/NetProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/Profits"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent|absent",
+          "present|positive|positive",
+          "present|zero|positive"
+        ],
+        "message": "Box 165 must be completed if Box 155 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains",
+        "id": "a_F014.3",
+        "code": "9322",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|positive",
+          "absent|zero",
+          "positive|positive"
+        ],
+        "message": "Box 235 must be completed if Box 170 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income/PropertyBusinessIncome",
+        "id": "a_F014.7",
+        "code": "9326",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/PropertyBusinessIncome",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|positive",
+          "absent|zero",
+          "positive|positive"
+        ],
+        "message": "Box 235 must be completed if Box 190 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/Income",
+        "id": "a_F014.8",
+        "code": "9327",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "present|positive",
+          "present|zero"
+        ],
+        "message": "Box 235 must be completed if (the sum of Boxes 195, 200 and 205) is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions",
+        "id": "a_F014.1",
+        "code": "9332",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/PropertyBusinessIncome",
+          "CompanyTaxReturn/CompanyTaxCalculation/Income/Trading/NetProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 11,
+        "tuples": [
+          "absent|absent|absent|zero",
+          "absent|absent|positive|positive",
+          "absent|absent|zero|zero",
+          "absent|positive|absent|positive",
+          "absent|positive|positive|positive",
+          "positive|absent|absent|positive",
+          "positive|absent|positive|positive",
+          "positive|absent|zero|positive",
+          "positive|positive|absent|positive",
+          "positive|positive|positive|positive",
+          "positive|positive|zero|positive"
+        ],
+        "message": "Box 235 must equal (the sum of Boxes 165, 170, 175, 180, 185, 190, 195, 200, 205 and 220 ) minus (the sum of Boxes 225 a"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+        "id": "a_F016.1",
+        "code": "9175",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/LossesDeficitsAndExcess/AmountArising/LossesOfTradesUK/Arising"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "absent|positive",
+          "positive|positive"
+        ],
+        "message": "If Box 280 is not completed then Box 275 must be less than or equal to Box 780"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+        "id": "a_F016.0",
+        "code": "9176",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|positive",
+          "absent|zero",
+          "positive|positive"
+        ],
+        "message": "Box 275 must not be greater than Box 235 minus (the sum of Boxes 240, 245, 250, 255, 260, 263 and 265)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward",
+        "id": "a_F239.0",
+        "code": "9372",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 5,
+        "tuples": [
+          "absent|absent|positive",
+          "absent|absent|zero",
+          "absent|positive|positive",
+          "positive|absent|positive",
+          "positive|positive|positive"
+        ],
+        "message": "Box 285 must not be greater than Box 235 minus (the sum of Boxes 240, 245, 250, 255, 260, 263, 265 and 275)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/Total",
+        "id": "a_F021.2",
+        "code": "9179",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/Total",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|positive",
+          "absent|zero",
+          "positive|positive"
+        ],
+        "message": "Box 295 must not be greater than Box 235"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/Total",
+        "id": "a_F021.0",
+        "code": "9180",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/Total",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "absent|absent|absent",
+          "positive|absent|positive",
+          "positive|positive|absent",
+          "positive|positive|positive"
+        ],
+        "message": "Box 295 must equal the sum of Boxes 240, 245, 250, 255, 260, 263, 265, 275, 285 and 290"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs",
+        "id": "a_N046.0",
+        "code": "9318",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/Total",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "absent|absent|absent|absent",
+          "present|positive|absent|positive",
+          "present|positive|positive|absent",
+          "present|positive|positive|positive"
+        ],
+        "message": "Box 295 must be completed if the sum of Boxes 240, 245, 250, 255, 260, 263, 265, 275, 285 and 290 is greater than 0 (zer"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+        "id": "a_F022.1",
+        "code": "9334",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "positive|absent",
+          "positive|positive",
+          "zero|absent"
+        ],
+        "message": "If Box 300 is completed then Box 305 must not be greater than Box 300"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+        "id": "a_F022.3",
+        "code": "9335",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "positive|positive|absent",
+          "positive|positive|positive",
+          "zero|positive|positive",
+          "zero|zero|absent"
+        ],
+        "message": "If Box 300 is completed then Box 315 must equal Box 300 minus (the sum of Boxes 305, 310 and 312)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+        "id": "a_F022.0",
+        "code": "9333",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 8,
+        "tuples": [
+          "positive|absent|absent|positive",
+          "positive|absent|positive|positive",
+          "positive|positive|absent|positive",
+          "positive|positive|positive|positive",
+          "zero|absent|absent|zero",
+          "zero|absent|positive|positive",
+          "zero|positive|absent|positive",
+          "zero|positive|positive|positive"
+        ],
+        "message": "Box 300 must equal Box 235 minus (the sum of Boxes 240, 245, 250, 255, 260, 263, 265, 275, 285 and 290)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations",
+        "id": "a_F023.0",
+        "code": "9336",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 11,
+        "tuples": [
+          "positive|absent|absent|absent|positive",
+          "positive|absent|absent|positive|positive",
+          "positive|absent|positive|absent|positive",
+          "positive|absent|positive|positive|positive",
+          "positive|positive|absent|absent|positive",
+          "positive|positive|absent|positive|positive",
+          "positive|positive|positive|absent|positive",
+          "zero|absent|absent|absent|zero",
+          "zero|absent|absent|positive|positive",
+          "zero|absent|positive|absent|positive",
+          "zero|absent|positive|positive|positive"
+        ],
+        "message": "If Box 300 is absent then Box 305 must not be greater than Box 235 minus (the sum of Boxes 240, 245, 250, 255, 260, 263,"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+        "id": "a_F900.1",
+        "code": "9186",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Profit",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Profit"
+        ],
+        "combinations": 5,
+        "tuples": [
+          "positive|positive|absent",
+          "positive|positive|positive",
+          "positive|zero|positive",
+          "zero|zero|absent",
+          "zero|zero|zero"
+        ],
+        "message": "Box 315 must equal the sum of Boxes 335, 350, 365, 385, 400 and 415"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+        "id": "a_F900.2",
+        "code": "9338",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses",
+          "CompanyTaxReturn/CompanyTaxCalculation/DeductionsAndReliefs/TradingLossesCarriedForward",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 14,
+        "tuples": [
+          "positive|positive|absent|absent|absent|positive",
+          "positive|positive|absent|absent|positive|positive",
+          "positive|positive|absent|positive|absent|positive",
+          "positive|positive|absent|positive|positive|positive",
+          "positive|positive|positive|absent|absent|positive",
+          "positive|positive|positive|absent|positive|positive",
+          "positive|positive|positive|positive|absent|positive",
+          "zero|positive|positive|absent|absent|positive",
+          "zero|positive|positive|absent|positive|positive",
+          "zero|positive|positive|positive|absent|positive",
+          "zero|zero|absent|absent|absent|zero",
+          "zero|zero|absent|absent|positive|positive",
+          "zero|zero|absent|positive|absent|positive",
+          "zero|zero|absent|positive|positive|positive"
+        ],
+        "message": "If Box 300 is absent then Box 315 must equal Box 235 minus (the sum of Boxes 240, 245, 250, 255, 260, 263, 265, 275, 285"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+        "id": "a_F900.0",
+        "code": "9188",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "text|text|positive|absent",
+          "text|text|positive|present",
+          "text|text|zero|absent",
+          "text|text|zero|present"
+        ],
+        "message": "Financial year two information must be provided if Box 315 is greater than 0 (zero) and the return period To date in Box"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+        "id": "a_F213.0",
+        "code": "9398",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent",
+          "zero|present"
+        ],
+        "message": "Box 329 must not be completed if the type of company is 1 (Unit trust or open-ended investment company)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+        "id": "a_F213.1",
+        "code": "9399",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent",
+          "zero|present"
+        ],
+        "message": "Box 329 must not be completed if the type of company is 2 (Close investment-holding company)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+        "id": "a_F213.2",
+        "code": "9415",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent",
+          "zero|present"
+        ],
+        "message": "Box 329 must not be completed if the type of company is 3 (Company in liquidation)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+        "id": "a_F213.3",
+        "code": "9416",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent",
+          "zero|present"
+        ],
+        "message": "Box 329 must not be completed if the type of company is 9 (Real Estate Investment Trust C - residual company)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+        "id": "a_F213.4",
+        "code": "9873",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent",
+          "zero|present"
+        ],
+        "message": "Box 329 must not be completed if the type of company in Box 4 is 10 (Real Estate Investment Trust C - tax-exempt company"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+        "id": "a_F213.5",
+        "code": "9874",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent",
+          "zero|present"
+        ],
+        "message": "Box 329 must not be completed if the type of company in Box 4 is 11 (Non-UK resident company)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies",
+        "id": "a_N049.0",
+        "code": "9240",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/ThisPeriod"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "present|positive",
+          "present|zero"
+        ],
+        "message": "If the associated companies section is present then either Box 326 or Boxes 327 and 328 must be completed."
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies",
+        "id": "a_N049.1",
+        "code": "9389",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|absent",
+          "text|present"
+        ],
+        "message": "The associated companies section can only be completed if the return period end date in Box 35 is on or after 01/04/2023"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year",
+        "id": "a_F032.1",
+        "code": "9195",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "text|positive"
+        ],
+        "message": "Box 330 must equal the equivalent financial year of the return period From date in Box 30"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year",
+        "id": "a_F032.3",
+        "code": "9197",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Profit",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "text|text|positive|positive|positive",
+          "text|text|positive|zero|positive",
+          "text|text|zero|zero|positive"
+        ],
+        "message": "Where the return period From date in Box 30 and the return period To date in Box 35 are in the same financial year then "
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year",
+        "id": "a_F032.4",
+        "code": "9198",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Profit",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "text|text|positive|positive|positive",
+          "text|text|positive|zero|positive",
+          "text|text|zero|zero|positive"
+        ],
+        "message": "Where the return period From date in Box 30 and the return period To date in Box 35 are in different financial years the"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.5",
+        "code": "9199",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|positive|positive",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 5 (Insurance) than an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT]"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.4",
+        "code": "9200",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|positive|positive",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 0 then an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LO"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.3",
+        "code": "9201",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|positive|positive",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 4 (Qualifying asset holding company) then an applicable tax rate from one of [FULL RATE OF CT]"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.1",
+        "code": "9202",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "zero|positive|positive"
+        ],
+        "message": "If the company type is 1 (Unit trust or open-ended investment company) than the [EQUIV. LOW CT RATE] of tax must be used"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.2",
+        "code": "9203",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "zero|positive|positive"
+        ],
+        "message": "If the type of company is 2 (Close investment-holding company) then the [FULL RATE OF CT] of tax must be used"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.6",
+        "code": "9143",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "zero|positive|positive"
+        ],
+        "message": "If the type of company in Box 4 is 3 (Company in liquidation) or 9 (Real Estate Investment Trust C — residual company) o"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.7",
+        "code": "9145",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|positive|positive",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 6 (Members’ club or voluntary association), 7 (Property management company) or 8 (Charity or o"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+        "id": "a_F034.8",
+        "code": "9147",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "zero|positive|positive"
+        ],
+        "message": "If the type of company is 0 (UK trading or Professional Services or CASC), 3 (Company in liquidation), 4 (Asset holding "
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Tax",
+        "id": "a_F035.0",
+        "code": "9204",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Profit",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Tax",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/TaxRate"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "positive|positive|positive",
+          "zero|zero|positive"
+        ],
+        "message": "The amount of Tax must equal the Amount of profit multiplied by the Rate of tax e.g. Box 345 must equal Box 335 multipli"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year",
+        "id": "a_F039.0",
+        "code": "9207",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "positive|absent",
+          "positive|positive"
+        ],
+        "message": "Box 380 must equal Box 330 plus one."
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.5",
+        "code": "9208",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "zero|absent|absent|absent",
+          "zero|absent|positive|positive",
+          "zero|present|absent|absent",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 5 (Insurance) than an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT]"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.4",
+        "code": "9209",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "zero|absent|absent|absent",
+          "zero|absent|positive|positive",
+          "zero|present|absent|absent",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 0 then an applicable tax rate from one of [FULL RATE OF CT], [SMALL CO RATE OF CT], [EQUIV. LO"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.3",
+        "code": "9210",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "zero|absent|absent|absent",
+          "zero|absent|positive|positive",
+          "zero|present|absent|absent",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 4 (Qualifying asset holding company) then an applicable tax rate from one of [FULL RATE OF CT]"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.1",
+        "code": "9211",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|absent",
+          "zero|positive|positive"
+        ],
+        "message": "If the company type is 1 (Unit trust or open-ended investment company) than the [EQUIV. LOW CT RATE] of tax must be used"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.2",
+        "code": "9212",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|absent",
+          "zero|positive|positive"
+        ],
+        "message": "If the type of company is 2 (Close investment-holding company) then the [FULL RATE OF CT] of tax must be used for the se"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.6",
+        "code": "9152",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|absent",
+          "zero|positive|positive"
+        ],
+        "message": "If the type of company in Box 4 is 3 (Company in liquidation) or 9 (Real Estate Investment Trust C — residual company) o"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.7",
+        "code": "9153",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "zero|absent|absent|absent",
+          "zero|absent|positive|positive",
+          "zero|present|absent|absent",
+          "zero|present|positive|positive"
+        ],
+        "message": "If the type of company is 6 (Members’ club or voluntary association), 7 (Property management company) or 8 (Charity or o"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+        "id": "a_F041.8",
+        "code": "9156",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/CompanyType",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "zero|absent|absent",
+          "zero|positive|positive"
+        ],
+        "message": "If the type of company is 0 (UK trading or Professional Services or CASC), 3 (Company in liquidation), 4 (Asset holding "
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Tax",
+        "id": "a_F042.0",
+        "code": "9213",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Profit",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Tax",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/TaxRate"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent|absent",
+          "positive|positive|positive",
+          "zero|zero|positive"
+        ],
+        "message": "For the second financial year the amount of Tax must equal the Amount of profit multiplied by the Rate of tax e.g. Box 3"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo",
+        "id": "a_N052b.0",
+        "code": "9206",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|text|absent",
+          "text|text|present"
+        ],
+        "message": "Financial year two information must not be completed if the accounting period falls within the same financial year."
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/CorporationTax",
+        "id": "a_F046.0",
+        "code": "9214",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTax",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Tax",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Tax"
+        ],
+        "combinations": 5,
+        "tuples": [
+          "positive|positive|absent",
+          "positive|positive|positive",
+          "positive|zero|positive",
+          "zero|zero|absent",
+          "zero|zero|zero"
+        ],
+        "message": "Box 430 must equal the sum of Boxes 345, 360, 375, 395, 410 and 425"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades",
+        "id": "a_F047.4",
+        "code": "9216",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTax",
+          "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "positive|absent",
+          "positive|positive",
+          "zero|absent"
+        ],
+        "message": "Box 435 must be less than Box 430"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades",
+        "id": "a_F047.0",
+        "code": "9417",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/StartingOrSmallCompaniesRate",
+          "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "text|absent|absent",
+          "text|present|absent",
+          "text|present|positive"
+        ],
+        "message": "Box 435 can only be completed if Box 329 is completed or the return period end date in Box 35 is on or before 31/03/2023"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades",
+        "id": "a_F047.1",
+        "code": "9350",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|absent",
+          "text|positive"
+        ],
+        "message": "Box 435 can only be completed if Box 135 is completed or the return period end date in Box 35 is on or after 01/04/2023"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable",
+        "id": "a_F220.3",
+        "code": "9234",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTax",
+          "CompanyTaxReturn/CompanyTaxCalculation/MarginalReliefForRingFenceTrades",
+          "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "positive|absent|positive",
+          "positive|positive|positive",
+          "zero|absent|zero"
+        ],
+        "message": "Box 440 must equal Box 430 minus Box 435"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation",
+        "id": "a_N041.1",
+        "code": "9140",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "If Box F45 is completed then Box 450 must be greater than or equal to that entry"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation",
+        "id": "a_N002.10",
+        "code": "9144",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargeableProfits",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Year"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "present|positive|positive",
+          "present|zero|positive"
+        ],
+        "message": "Box 330 must be completed if Box 315 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation",
+        "id": "a_N002.11",
+        "code": "9146",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTax",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearOne/Details/Tax",
+          "CompanyTaxReturn/CompanyTaxCalculation/CorporationTaxChargeable/FinancialYearTwo/Details/Tax"
+        ],
+        "combinations": 5,
+        "tuples": [
+          "present|positive|positive|absent",
+          "present|positive|positive|positive",
+          "present|positive|zero|positive",
+          "present|zero|zero|absent",
+          "present|zero|zero|zero"
+        ],
+        "message": "Box 430 must be completed if Box 345 or Box 395 is completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CompanyTaxCalculation",
+        "id": "a_N041.2",
+        "code": "9320",
+        "boxes": [
+          "CompanyTaxReturn/CompanyTaxCalculation",
+          "CompanyTaxReturn/CompanyTaxCalculation/ChargesAndReliefs/ProfitsBeforeDonationsAndGroupRelief",
+          "CompanyTaxReturn/CompanyTaxCalculation/ProfitsBeforeOtherDeductions"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "present|positive|positive",
+          "present|zero|positive",
+          "present|zero|zero"
+        ],
+        "message": "Box 300 must be completed if Box 235 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+        "id": "a_F052.1",
+        "code": "9248",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+          "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "positive|positive",
+          "zero|zero"
+        ],
+        "message": "Box 475 must equal Box 440 minus Box 470"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+        "id": "a_F093.1",
+        "code": "9339",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 6,
+        "tuples": [
+          "absent|positive|positive",
+          "absent|zero|zero",
+          "positive|positive|positive",
+          "positive|zero|positive",
+          "zero|positive|positive",
+          "zero|zero|zero"
+        ],
+        "message": "If Box 475 is completed then Box 510 must equal (the sum of Boxes 475, 480, 500, 501, 502 and 505)"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+        "id": "a_F097.0",
+        "code": "9252",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "positive|present",
+          "zero|present"
+        ],
+        "message": "If return type is New then Box 480 can only be completed if Box 95 is completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+        "id": "a_F093.2",
+        "code": "9344",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+          "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable"
+        ],
+        "combinations": 6,
+        "tuples": [
+          "absent|positive|positive|positive",
+          "absent|zero|zero|zero",
+          "positive|positive|positive|positive",
+          "positive|zero|positive|zero",
+          "zero|positive|positive|positive",
+          "zero|zero|zero|zero"
+        ],
+        "message": "If Box 475 is not completed then Box 510 must equal (the sum of Boxes 440, 480, 500, 501, 502 and 505) minus Box 470"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+        "id": "a_F055.1",
+        "code": "9345",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "positive",
+          "zero"
+        ],
+        "message": "If Box 510 is completed then Box 520 must equal Box 515 minus Box 510"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable",
+        "id": "a_F163.0",
+        "code": "9347",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "positive|positive",
+          "zero|zero"
+        ],
+        "message": "If Box 510 is completed then Box 525 must equal Box 510 minus Box 515. If the result is negative please enter 0 (zero)."
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable",
+        "id": "a_F163.1",
+        "code": "9348",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable",
+          "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable"
+        ],
+        "combinations": 6,
+        "tuples": [
+          "absent|positive|positive|positive",
+          "absent|zero|zero|zero",
+          "positive|positive|positive|positive",
+          "positive|positive|positive|zero",
+          "zero|positive|positive|positive",
+          "zero|zero|zero|zero"
+        ],
+        "message": "If Box 510 is completed then Box 525 must equal (the sum of Boxes 440, 480, 500 and 505) minus (the sum of Boxes 515 and"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.0",
+        "code": "9351",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "Box 500 must be completed if Box 490 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.1",
+        "code": "9352",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "Box 500 must be completed if Box 495 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.2",
+        "code": "9340",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "present|positive|positive",
+          "present|zero|positive",
+          "present|zero|zero"
+        ],
+        "message": "If Box 475 is completed then Box 510 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.3",
+        "code": "9341",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 5,
+        "tuples": [
+          "present|absent|positive",
+          "present|absent|zero",
+          "present|positive|positive",
+          "present|zero|positive",
+          "present|zero|zero"
+        ],
+        "message": "If Box 480 is completed then Box 510 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.4",
+        "code": "9342",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "present|positive",
+          "present|zero"
+        ],
+        "message": "If Box 500 is completed then Box 510 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.5",
+        "code": "9343",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "present|positive",
+          "present|zero"
+        ],
+        "message": "If Box 505 is completed then Box 510 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.6",
+        "code": "9366",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "Box 500 must be completed if Box 496 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.7",
+        "code": "9367",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "If Box 527 is completed then Box 528 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.8",
+        "code": "9383",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "If Box 526 is completed then Box 528 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.9",
+        "code": "9424",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid"
+        ],
+        "combinations": 1,
+        "tuples": [
+          "present"
+        ],
+        "message": "Box 500 must be completed if Box 497 is greater than 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.10",
+        "code": "9432",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "present|positive",
+          "present|zero"
+        ],
+        "message": "Box 510 must be completed if Box 501 is completed"
+      },
+      {
+        "context": "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+        "id": "a_F050.11",
+        "code": "9868",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "present|positive",
+          "present|zero"
+        ],
+        "message": "Box 510 must be completed if Box 502 is completed"
+      },
+      {
+        "context": "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
+        "id": "a_F252.0",
+        "code": "9388",
+        "boxes": [
+          "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
+          "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent|text",
+          "present|positive|text"
+        ],
+        "message": "Box 726 must not be completed if the return period start date in Box 30 is on or after 1 April 2026"
+      },
+      {
+        "context": "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
+        "id": "a_F252.1",
+        "code": "9839",
+        "boxes": [
+          "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|text",
+          "present|text"
+        ],
+        "message": "Boxes 726 and 727 must not be completed if the return period end date in Box 35 is on or before 31 March 2021"
+      },
+      {
+        "context": "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
+        "id": "a_F252.2",
+        "code": "8009",
+        "boxes": [
+          "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|text",
+          "present|text"
+        ],
+        "message": "Box 727 must not be completed if the return period start date in Box 30 is on or after 1 April 2025"
+      },
+      {
+        "context": "CompanyTaxReturn/AllowancesAndCharges",
+        "id": "a_N062.1",
+        "code": "9288",
+        "boxes": [
+          "CompanyTaxReturn/AllowancesAndCharges",
+          "CompanyTaxReturn/AllowancesAndCharges/AIACapitalAllowancesInc",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent|text|text",
+          "present|absent|text|text",
+          "present|positive|text|text"
+        ],
+        "message": "The sum of Boxes 690 and 735 must not exceed the apportioned AIA limit"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans",
+        "id": "a_SA012.0",
+        "code": "9401",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan/AmountOfLoan",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "positive|positive"
+        ],
+        "message": "Box A15 must equal the sum of all 'Amount of loan' amounts in column A10B"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+        "id": "a_SA014.0",
+        "code": "9466",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|text|absent|absent",
+          "text|text|positive|positive"
+        ],
+        "message": "If the loans to participator rate does not change in the accounting period of the return then Box A20 must equal Box A15"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+        "id": "a_SA014.1",
+        "code": "9467",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|text|absent|absent",
+          "text|text|positive|positive"
+        ],
+        "message": "If the loans to participator rate changes in the accounting period of the return then Box A20 must be equal to or greate"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+        "id": "a_SA014.2",
+        "code": "9468",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TotalLoans"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|text|absent|absent",
+          "text|text|positive|positive"
+        ],
+        "message": "If the loans to participator rate changes in the accounting period of the return then Box A20 must be equal to or less t"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation",
+        "id": "a_LOAN.0",
+        "code": "9400",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation",
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/Loan"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "The maximum number of loans has been exceeded in Part 1"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date",
+        "id": "a_SA018.0",
+        "code": "9406",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|absent",
+          "text|text"
+        ],
+        "message": "The 'Date of repayment, release or write-off' in Box A25D must be less than nine months and one day after the period To "
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date",
+        "id": "a_SA018.1",
+        "code": "9429",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|absent",
+          "text|text"
+        ],
+        "message": "The 'Date of repayment, release or write-off' in Box A25D must be after the period To date in Box 35."
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date",
+        "id": "a_SA018.2",
+        "code": "9884",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/Date"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent",
+          "text"
+        ],
+        "message": "The 'Date of repayment, release or write-off' in Box A25D must not be later than today."
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan",
+        "id": "a_LOAN2.2",
+        "code": "9404",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountReleasedOrWrittenOff",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountRepaid"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "absent|absent|absent",
+          "present|absent|positive",
+          "present|positive|absent",
+          "present|positive|positive"
+        ],
+        "message": "At least one of 'Amount repaid/return repayments made' in Box A25B or 'Amount released or written off' in Box A25C must "
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan",
+        "id": "a_LOAN2.0",
+        "code": "9405",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "present|absent",
+          "present|present"
+        ],
+        "message": "If 'Part 2: Relief for return payments and/or amounts repaid, released or written off within 9 months' is completed then"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountRepaid",
+        "id": "a_SA039.0",
+        "code": "9407",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountRepaid",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountRepaid"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "positive|positive"
+        ],
+        "message": "Box A30 must equal the sum of all 'Amounts repaid/return repayments made' in Boxes A25B"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountReleasedOrWritten",
+        "id": "a_SA040.0",
+        "code": "9408",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan/AmountReleasedOrWrittenOff",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountReleasedOrWritten"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "positive|positive"
+        ],
+        "message": "Box A35 must equal the sum of all 'Amounts released or written off' made in Boxes A25C"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans",
+        "id": "a_SA042.0",
+        "code": "9409",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountReleasedOrWritten",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalAmountRepaid",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
+        ],
+        "combinations": 4,
+        "tuples": [
+          "absent|absent|absent",
+          "absent|positive|positive",
+          "positive|absent|positive",
+          "positive|positive|positive"
+        ],
+        "message": "Box A40 must equal the sum of Boxes A30 and A35"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+        "id": "a_SA043.1",
+        "code": "9411",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "positive|absent",
+          "positive|positive"
+        ],
+        "message": "Box A45 must not be greater than Box A20"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+        "id": "a_SA043.0",
+        "code": "9469",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|text|absent|absent",
+          "text|text|positive|positive"
+        ],
+        "message": "If the loans to participator rate does not change in the accounting period of the return then Box A45 must equal Box A40"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+        "id": "a_SA043.2",
+        "code": "9470",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|text|absent|absent",
+          "text|text|positive|positive"
+        ],
+        "message": "If the loans to participator rate changes in the accounting period of the return then Box A45 must be equal to or greate"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+        "id": "a_SA043.3",
+        "code": "9471",
+        "boxes": [
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/From",
+          "CompanyTaxReturn/CompanyInformation/PeriodCovered/To",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/TotalLoans"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "text|text|absent|absent",
+          "text|text|positive|positive"
+        ],
+        "message": "If the loans to participator rate changes in the accounting period of the return then Box A45 must be equal to or less t"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan",
+        "id": "a_LOAN2.1",
+        "code": "9403",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/Loan"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "The maximum number of loans has been exceeded in Part 2"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/TaxPayable",
+        "id": "a_SA078.0",
+        "code": "9427",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies/LoansInformation/TaxChargeable",
+          "CompanyTaxReturn/LoansByCloseCompanies/ReliefEarlierThan/ReliefDue",
+          "CompanyTaxReturn/LoansByCloseCompanies/TaxPayable"
+        ],
+        "combinations": 5,
+        "tuples": [
+          "absent|absent|absent",
+          "absent|absent|zero",
+          "positive|absent|positive",
+          "positive|positive|positive",
+          "positive|positive|zero"
+        ],
+        "message": "Box A80 must equal Box A20 minus (the sum of Boxes A45 and A70). If the result is negative then enter 0 (zero)"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies/TaxPayable",
+        "id": "a_SA078.1",
+        "code": "9428",
+        "boxes": [
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators",
+          "CompanyTaxReturn/LoansByCloseCompanies/TaxPayable"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent",
+          "positive|positive",
+          "zero|zero"
+        ],
+        "message": "If Box A80 is completed then Box 480 must be completed and equal to Box A80"
+      },
+      {
+        "context": "CompanyTaxReturn/LoansByCloseCompanies",
+        "id": "a_N095.0",
+        "code": "9305",
+        "boxes": [
+          "CompanyTaxReturn/LoansByCloseCompanies",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "Supplementary form CT600A is present so Box 95 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/TaxAvoidanceSchemes",
+        "id": "a_N104.0",
+        "code": "9314",
+        "boxes": [
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
+          "CompanyTaxReturn/TaxAvoidanceSchemes"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "Supplementary form CT600J is present so Box 140 must be completed"
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance/EncodedInlineXBRLDocument",
+        "id": "a_ENCODEDINLINEXBRLDOCUMENT.2",
+        "code": "9970",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance/EncodedInlineXBRLDocument"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent",
+          "present"
+        ],
+        "message": "You have tried to submit multi page accounts or computations but have not provided file name attributes for each of the "
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance",
+        "id": "a_ENCODEDINLINEXBRLDOCUMENT.1",
+        "code": "9900",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance",
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance/EncodedInlineXBRLDocument"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "You have tried to submit multi page accounts or computations but have not identified the main or primary page with an En"
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance",
+        "id": "a_INLINEXBRLDOCUMENT.1",
+        "code": "9901",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent",
+          "present"
+        ],
+        "message": "You have tried to submit multi page accounts or computations but have not identified the main or primary page with an En"
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance/EncodedInlineXBRLDocument",
+        "id": "a_ENCODEDINLINEXBRLDOCUMENT.2.0",
+        "code": "9970",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance/EncodedInlineXBRLDocument"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent",
+          "present"
+        ],
+        "message": "You have tried to submit multi page accounts or computations but have not provided file name attributes for each of the "
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance",
+        "id": "a_ENCODEDINLINEXBRLDOCUMENT.1.0",
+        "code": "9900",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance",
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance/EncodedInlineXBRLDocument"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "You have tried to submit multi page accounts or computations but have not identified the main or primary page with an En"
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance",
+        "id": "a_INLINEXBRLDOCUMENT.1.0",
+        "code": "9901",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation/Instance"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent",
+          "present"
+        ],
+        "message": "You have tried to submit multi page accounts or computations but have not identified the main or primary page with an En"
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission",
+        "id": "a_N107.1",
+        "code": "9315",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission",
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts",
+          "CompanyTaxReturn/ReturnInfoSummary/Accounts/NoAccountsReason"
+        ],
+        "combinations": 3,
+        "tuples": [
+          "absent|absent|text",
+          "present|absent|text",
+          "present|present|absent"
+        ],
+        "message": "If Box 90 'No accounts reason' is absent then accounts must be attached"
+      },
+      {
+        "context": "CompanyTaxReturn/AttachedFiles/XBRLsubmission",
+        "id": "a_N107.2",
+        "code": "9316",
+        "boxes": [
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission",
+          "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation",
+          "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent|text",
+          "present|present|absent"
+        ],
+        "message": "If Box 90 'No computations reason' is absent then computations must be attached"
+      },
+      {
+        "context": "CompanyTaxReturn",
+        "id": "a_N002.0",
+        "code": "9319",
+        "boxes": [
+          "CompanyTaxReturn",
+          "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
+          "CompanyTaxReturn/CompanyTaxCalculation/NetCorporationTaxChargeable"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "present|positive|positive",
+          "present|zero|zero"
+        ],
+        "message": "Box 475 must be completed if Box 440 is greater than 0 (zero)"
+      }
+    ]
+  },
   "inputCoverage": {
     "meaning": "Leaves of ReturnInput the universe's materialised inputs vary (some factor moves them) or hold constant; inputInventory.ts accounts for every leaf the type declares that is not varied",
     "inputs": 191446,

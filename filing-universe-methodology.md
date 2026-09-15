@@ -19,6 +19,7 @@ sections placed once per position rather than multiplied (plan 2.10, below):
 | 17,937 | distinct individual shapes seen by the old mapped-box observer | deprecated diagnostic; omits submission-only XML |
 | **17,941** | **distinct complete individual submission structures** | **exhaustive submission-structure denominator** |
 | 107,646 | 17,941 submission structures × six pence profiles | deterministic valued-document target; not exhaustive over values |
+| **378** | **rule-input class combinations exercised, over the 139 asserts of the 66 reachable HMRC rules** | **the count closest to what HMRC checks** |
 
 Before 2.10 the same model, with the three side sections multiplied through
 everything and without property income, gave 1,943,742 assignments and
@@ -340,10 +341,25 @@ capital and donation timings, and the 17,941 structures are the honest
 denominator for this model, not an artefact of transitive closure. The
 side sections remain the only factors HMRC's rules leave alone.
 
-A tighter denominator would count something else: for each HMRC rule, the
-reachable combinations of the sign classes of the boxes it reads, with the
-factors as the means of reaching them rather than the thing counted. That is
-a different claim and a larger design (plan 2.10, next).
+The count closest to what HMRC checks is therefore reported alongside the
+structures (below).
+
+## Rule-input class coverage
+
+For every assert of every reachable HMRC rule, the report records the
+combinations of sign classes — negative, zero, positive, yes, no, present,
+absent — of the boxes the assert reads (its context and every reference the
+index resolves) that the universe's documents have shown it. Today: 139
+asserts, 378 combinations; 67 asserts have seen two, 28 three, the sum rules
+on boxes 235–315 up to fourteen. The 19 asserts that have only ever seen one
+combination are each explained in `src/testing/ruleClassCoverage.ts` (the
+header keys, dates the observer sees as text, company types CTY never files,
+boxes never emitted); `ruleClassCoverage.test.ts` fails if a new one appears
+— a rule the universe has stopped exercising, or a factor gap — or a reason
+goes stale. This is not a claim that every combination HMRC would accept has
+been reached, which is not enumerable from the rules alone; it is the
+inventory of what HMRC's rules have been shown, and the number a change to
+the model should move.
 
 ## HMRC business-rule reachability
 
