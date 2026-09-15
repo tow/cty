@@ -14,7 +14,9 @@ describe("mined rejection map", () => {
       for (const c of e.contexts) {
         expect(c).not.toMatch(/ct:|hd:|GovTalkMessage/);
       }
-      const sorted = [...e.boxes].sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b));
+      // Box order: the number in the label, then the label — so A25B sits with 25, and I80 with 80.
+      const number = (box: string) => Number([...box].filter((c) => c >= "0" && c <= "9").join("") || "0");
+      const sorted = [...e.boxes].sort((a, b) => number(a) - number(b) || a.localeCompare(b));
       expect(e.boxes).toEqual(sorted);
     }
   });
