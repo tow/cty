@@ -27,6 +27,7 @@ from elementpath import XPath2Parser
 
 ROOT = Path(__file__).resolve().parent.parent
 SCH = ROOT / "vendor/hmrc/CT-2014-v1-994.sch"
+XSD = ROOT / "vendor/hmrc/CT-2014-v1-994.xsd"
 OUT = ROOT / "src/testing/schematron-rules.json"
 NS = {"sch": "http://purl.oclc.org/dsdl/schematron"}
 XPATH_NS = {
@@ -194,8 +195,13 @@ def main() -> None:
                 "valueRelation": flags["value"],
             })
         rules.append({"context": context, "asserts": asserts})
+    xsd = etree.parse(str(XSD))
+    xs = {"xsd": "http://www.w3.org/2001/XMLSchema"}
+    name_pattern = xsd.find(".//xsd:simpleType[@name='CT_CTstringType']//xsd:pattern", xs).get("value")
     index = {
         "source": "vendor/hmrc/CT-2014-v1-994.sch",
+        # The schema's character set for names (CT_CTstringType), decoded by the XML parser.
+        "nameCharacterPattern": name_pattern,
         "sourceSha256": hashlib.sha256(SCH.read_bytes()).hexdigest(),
         "generatedBy": ".venv/bin/python scripts/index-schematron.py",
         "ruleCount": len(rules),

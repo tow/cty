@@ -39,6 +39,29 @@ function base(): ReturnInput {
 const errors = (i: ReturnInput) => validate(i).filter((f) => f.severity === "error");
 const warnings = (i: ReturnInput) => validate(i).filter((f) => f.severity === "warning");
 
+describe("names HMRC's form will not accept", () => {
+  it("names the characters and the plain letters to use", () => {
+    const input = supportedReturnInput();
+    input.company.name = "Ålesund Trading Ltd";
+    input.company.directorName = "Tomás Ó Briain";
+    const errors = validate(input).filter((f) => f.severity === "error");
+    expect(errors.find((f) => f.field === "company.name")?.message).toContain("Write Å as A");
+    expect(errors.find((f) => f.field === "company.directorName")?.message).toContain("á as a");
+  });
+  it("holds the transcribed character set to the schema's own pattern", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { HMRC_NAME_CHARACTERS } = await import("./refusals.ts");
+    const index = JSON.parse(readFileSync(new URL("../testing/schematron-rules.json", import.meta.url), "utf8")) as { nameCharacterPattern: string };
+    expect(HMRC_NAME_CHARACTERS.source).toBe(`^${index.nameCharacterPattern}$`);
+  });
+  it("accepts the punctuation the form allows", () => {
+    const input = supportedReturnInput();
+    input.company.name = "O'Neill & Sons (UK) Ltd";
+    input.company.directorName = "Sean O'Brien-Smith";
+    expect(validate(input).filter((f) => f.severity === "error")).toEqual([]);
+  });
+});
+
 describe("a dormant company (D15)", () => {
   const dormant = () => {
     const input = supportedReturnInput();

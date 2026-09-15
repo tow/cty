@@ -38,6 +38,14 @@ const roundMoney = (maxPounds: number) =>
 
 const amount = (maxPounds: number) => fc.oneof(money(maxPounds), roundMoney(maxPounds));
 
+/** HMRC's modulus-11 check digit (the first digit) over nine given digits. */
+function utrWithCheckDigit(body: string): string {
+  const weights = [6, 7, 8, 9, 10, 5, 4, 3, 2];
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += weights[i]! * Number(body[i]);
+  return "21987654321"[sum % 11] + body;
+}
+
 const entry = (maxPounds: number) =>
   amount(maxPounds).chain((total) =>
     fc.integer({ min: 0, max: 100 }).map((pct) => ({
@@ -88,9 +96,42 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     otherIncome: fc.oneof(fc.constant(0), amount(30_000)),
     costOfSales: entry(400_000),
     staffCosts: entry(200_000),
+    premisesCosts: entry(60_000),
+    repairsAndMaintenance: entry(15_000),
     generalAdmin: entry(80_000),
     motorAndTravel: entry(20_000),
+    advertising: entry(15_000),
+    legalAndProfessional: entry(12_000),
+    bankChargesAndInterest: entry(5_000),
     otherExpenses: entry(40_000),
+    // Incidental UK property income (D5): rent within CATO's £5,200 line
+    // with expenses no greater than the rent; only alongside a trade, and
+    // never with interest paid (ambiguous borrowing is refused).
+    property: fc.oneof(
+      fc.constant(undefined),
+      fc.record({ grossReceipts: fc.integer({ min: 1, max: 5_200_00 }), share: fc.integer({ min: 0, max: 100 }) })
+        .map(({ grossReceipts, share }) => ({ grossReceipts, expenses: Math.floor((grossReceipts * share) / 100), confirmedIncidental: true as const })),
+    ),
+    // Identity the CT600 carries as text: varied so the oracle sees more
+    // than one name, number and UTR (the UTR's check digit must hold).
+    // HMRC's form accepts only plain letters, digits and basic punctuation in
+    // a name (the validator says so at the field); the corpus stays inside that.
+    companyName: fc.constantFrom("Corpus Testing Ltd", "Brightwater Consulting Limited", "O'Neill & Sons (UK) Ltd", "Two-Rivers Trading Limited"),
+    registrationNumber: fc.oneof(
+      fc.stringMatching(/^[0-9]{8}$/),
+      fc.tuple(fc.constantFrom("SC", "NI", "OC"), fc.stringMatching(/^[0-9]{6}$/)).map(([prefix, digits]) => prefix + digits),
+    ),
+    utrBody: fc.stringMatching(/^[0-9]{9}$/),
+    directorName: fc.constantFrom("Jane Doe", "Priya Patel", "Sean O'Brien"),
+    // CT600J rows (D8): one to three eight-digit references with an
+    // accounting-period end; refused in a long period, so only used outside one.
+    avoidanceSchemes: fc.oneof(
+      fc.constant(undefined),
+      fc.array(fc.record({
+        referenceNumber: fc.stringMatching(/^[0-9]{8}$/),
+        accountingPeriodEnd: fc.constantFrom("2025-03-31", "2025-12-31", "2026-03-31"),
+      }), { minLength: 1, maxLength: 3 }),
+    ),
     depreciation: amount(50_000),
     poolBf: amount(150_000),
     additions: amount(200_000),
@@ -166,6 +207,8 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     };
     if (r.charitable + r.grassrootsBody + r.grassrootsDirect > 0) labels.push("donations");
     if (isLong) labels.push("long-period");
+    if (r.property && r.turnover > 0) labels.push("property");
+    if (r.avoidanceSchemes && !isLong) labels.push("ct600j");
 
     // Loans: either loans made this period, or only earlier periods' loans
     // still outstanding (which files a CT600A whose tax is nil).
@@ -259,27 +302,29 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
         ...(r.legalForm === "guarantee"
           ? { guaranteeAmountPerMember: Math.max(1, r.guaranteeAmount) }
           : {}),
-        name: "Corpus Testing Ltd",
-        registrationNumber: "12345678",
-        utr: "1234567890",
+        name: r.companyName,
+        registrationNumber: r.registrationNumber,
+        utr: utrWithCheckDigit(r.utrBody),
         periodStart,
         periodEnd,
         associatedCompanies: r.associated,
-        directorName: "Jane Doe",
+        directorName: r.directorName,
         averageEmployees: r.employees,
         principalActivity: "Software development",
       },
       income: { turnover: r.turnover, otherIncome: r.otherIncome },
+      ...(r.property && r.turnover > 0 ? { property: r.property } : {}),
+      ...(r.avoidanceSchemes && !isLong ? { avoidanceSchemes: r.avoidanceSchemes } : {}),
       expenses: {
         costOfSales: r.costOfSales,
         staffCosts: r.staffCosts,
-        premisesCosts: { total: 0, disallowable: 0 },
-        repairsAndMaintenance: { total: 0, disallowable: 0 },
+        premisesCosts: r.premisesCosts,
+        repairsAndMaintenance: r.repairsAndMaintenance,
         generalAdmin: r.generalAdmin,
         motorAndTravel: r.motorAndTravel,
-        advertising: { total: 0, disallowable: 0 },
-        legalAndProfessional: { total: 0, disallowable: 0 },
-        bankChargesAndInterest: { total: 0, disallowable: 0 },
+        advertising: r.advertising,
+        legalAndProfessional: r.legalAndProfessional,
+        bankChargesAndInterest: r.property && r.turnover > 0 ? { total: 0, disallowable: 0 } : r.bankChargesAndInterest,
         depreciationAndDisposalLosses: r.depreciation,
         otherExpenses: r.otherExpenses,
       },

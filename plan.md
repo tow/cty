@@ -61,19 +61,19 @@ quietly decay.
   as a reported, non-exhaustive layer; named money/date boundaries (s455
   window, AIA and donation caps, apportionment at a pound, exact donation
   exhaustion) as explicit obligations.
-- 2.7 **Two inventories, so "we did not forget a factor" is a proof.** The
-  question grid proves rules 2–3 over the validator's declared dependencies
-  but samples the documents; and today nothing proves the filing universe
-  varies every input the emitter reads — rule reachability caught property
-  income only because box 190 has an HMRC rule. Build: (a) every element the
-  emitter can produce (the `ct("Name", …)` calls in `ct600.ts`) is produced
-  by some universe case (the report's emitted paths), with a reviewed list of
-  branches deliberately outside the universe; (b) every leaf of `ReturnInput`
-  is a universe factor's input, varied by the valued layer and the corpus, or
-  declared constant — the discipline the question inventory already applies
-  to questions, via the TypeScript checker. With both, flipping each
-  contracted answer over the universe's cases makes the documents side of the
-  question rules exhaustive too. The per-cell certificate stays deferred.
+- 2.7 done 2026-09-15 as the two inventories (`inventories.test.ts`):
+  (a) every element `ct600.ts` can emit is emitted by some universe case, or
+  is one of three named exceptions (the envelope root, the IRmark stamped at
+  submission, and box 725's post-2026 branch); (b) every leaf of
+  `ReturnInput` is varied by the universe or declared in
+  `inputInventory.ts` as value-only (and the corpus must vary it),
+  attachment-only, or constant. Building (b) showed the random corpus had
+  never varied the company's name, number, UTR or director, six of the ten
+  expense categories, property income or CT600J; it does now, and the first
+  run found HMRC's form rejects accented letters Companies House allows —
+  now refused at the field with the plain letters to use. Still open from
+  the original item: flipping each contracted answer over the universe's
+  cases, so the documents side of the question rules is exhaustive too.
 - 2.8 **A population model under the question cost function.** The model
   (`src/testing/questionPlacement.ts`, D14) places each fact independently
   with flat prevalences and a linear list cost. Replace the flat parameters

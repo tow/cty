@@ -84,6 +84,36 @@ export function modelLeafDomains(): Map<string, TypeDomain> {
   return leaves;
 }
 
+/**
+ * Every leaf of ReturnInput the type declares — numbers, strings, booleans,
+ * literal unions — as dotted paths, array items as `path[]` and array
+ * lengths as `path.length` (plan 2.7b). Optional leaves are included: their
+ * absence is a value the universe can vary.
+ */
+export function modelLeafPaths(): string[] {
+  const { checker, root } = returnInputType();
+  const leaves = new Set<string>();
+  const visit = (type: ts.Type, path: string, depth: number) => {
+    if (depth > 8) return;
+    const nonNull = checker.getNonNullableType(type);
+    if (checker.isArrayType(nonNull)) {
+      leaves.add(`${path}.length`);
+      visit(checker.getTypeArguments(nonNull as ts.TypeReference)[0]!, `${path}[]`, depth + 1);
+      return;
+    }
+    const properties = nonNull.flags & ts.TypeFlags.Object ? nonNull.getProperties() : [];
+    if (properties.length === 0 || literalMembers(checker, nonNull)) {
+      if (path) leaves.add(path);
+      return;
+    }
+    for (const property of properties) {
+      visit(checker.getTypeOfSymbol(property), path ? `${path}.${property.name}` : property.name, depth + 1);
+    }
+  };
+  visit(root, "", 0);
+  return [...leaves].sort();
+}
+
 /** Answer domains for contract keys: literal leaves, or presence for section objects. */
 export function contractDomains(keys: readonly string[]): Map<string, TypeDomain> {
   const { checker, root } = returnInputType();

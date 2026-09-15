@@ -1,5 +1,6 @@
 {
   "source": "vendor/hmrc/CT-2014-v1-994.sch",
+  "nameCharacterPattern": "[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*",
   "sourceSha256": "cf17b3d06b3029b1450cda14a3c7c2bf768dcb352a820927168c18b4f4f3304d",
   "generatedBy": ".venv/bin/python scripts/index-schematron.py",
   "ruleCount": 620,

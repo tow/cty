@@ -47,6 +47,12 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    reads `src/testing/schematron-rules.json`, built from the vendored
    Schematron by `npm run schematron:index` with lxml and an XPath parser —
    the rejection map the app shows is built from the same index.
+   `inventories.test.ts` closes the question the reachability count cannot:
+   did the universe forget a factor? Every element the emitter can produce
+   must be produced by some universe case (three named exceptions), and
+   every leaf of `ReturnInput` must be varied by the universe or declared in
+   `inputInventory.ts` as value-only (the corpus is then required to vary
+   it), attachment-only or constant.
 7. **TPVS.** Eleven feature fixtures accepted by HMRC's test service on
    2026-09-13 (`scripts/gen-tpvs-fixture.ts`).
 8. **Test-in-Live.** 9. **A real filing.**
@@ -286,6 +292,7 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
 | a side-section builder (`buildCT600A`, `buildCT600J`, `buildRepayment`) reading anything beyond its slice | its factor is a core factor again: move it into the multiplied loops and the count proof, and say so in the methodology |
 | which elements the CT600 emitter can produce (a new box, a dropped one) | `npm run filing:universe -- --write` recomputes `schematronRuleCoverage`; then give every newly unreachable HMRC rule context a reason in `src/testing/schematronReachability.ts`, or remove the reason for one now reached — `schematronReachability.test.ts` fails otherwise |
+| a new input leaf on `ReturnInput`, or a new element in `ct600.ts` | `inventories.test.ts` fails until the leaf is a factor's input or declared in `inputInventory.ts`, and until the element is emitted by the universe or listed in `emitterInventory.ts` |
 | a defect found by an oracle (corpus, explore, a real HMRC rejection) | add its exact input to `src/testing/regressions/` with a liveness check in `regressions.test.ts`; it then runs in every `npm test` and in the deterministic corpus |
 | a scope refusal class or a confirmation | `scopeRefusalClasses.ts` and its witness in `eligibility.test.ts`; the filing report is untouched |
 | an iXBRL emitter, concept, context, branch or topology | `npm run ixbrl:certificate`; `uncovered: []` and `unknown: []` must hold; a validity failure means the model was incomplete — add the obligation, do not grow a second pile of Arelle documents |

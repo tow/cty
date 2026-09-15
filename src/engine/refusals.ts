@@ -66,6 +66,26 @@ const MICRO_EMPLOYEE_LIMIT = 10;
 export const CATO_PROPERTY_RECEIPTS_LIMIT = 5_200_00;
 
 /**
+ * The characters HMRC's CT600 schema accepts in a name (CT_CTstringType):
+ * plain letters, digits and basic punctuation — no accented letters, though
+ * Companies House permits them. Transcribed from the vendored XSD; a test
+ * holds it to the schema's own pattern.
+ */
+export const HMRC_NAME_CHARACTERS = new RegExp("^[A-Za-z0-9 ,\\.\\(\\)/&'\\-\"!%\\*_\\+:@<>\\?=;]*$");
+
+/** The characters of a name HMRC's form would reject, in the order they appear. */
+export function hmrcRejectedCharacters(value: string): string[] {
+  return [...new Set([...value].filter((c) => !HMRC_NAME_CHARACTERS.test(c)))];
+}
+
+function nameCharacterMessage(rejected: string[]): string {
+  const shown = rejected.map((c) => `“${c}”`).join(", ");
+  const plain = rejected.map((c) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "")).filter((c) => HMRC_NAME_CHARACTERS.test(c) && c.trim());
+  const hint = plain.length === rejected.length ? ` Write ${rejected.map((c, i) => `${c} as ${plain[i]}`).join(", ")}.` : "";
+  return `HMRC's form does not accept ${shown} in a name — only plain letters, digits and basic punctuation.${hint}`;
+}
+
+/**
  * "Is this a long period?" for checks that run before the dates are known
  * to be valid. The date fields have their own errors; a half-typed date
  * must never crash the rest of validation.
@@ -155,6 +175,12 @@ export function validate(input: ReturnInput): Finding[] {
       `"${crn.slice(0, 2)}" is not a Companies House prefix we recognise — check the number on your certificate of incorporation.`,
     );
   }
+  const nameCharacters = (field: string, value: string) => {
+    const rejected = hmrcRejectedCharacters(value);
+    if (rejected.length > 0) err(field, nameCharacterMessage(rejected));
+  };
+  nameCharacters("company.name", c.name);
+  nameCharacters("company.directorName", c.directorName);
   if (c.name.trim() === "") {
     err("company.name", "The company name is required.");
   } else if (!/\b(limited|ltd)\.?$/i.test(c.name.trim())) {
@@ -454,6 +480,8 @@ export function validate(input: ReturnInput): Finding[] {
   const rep = input.repayment;
   if (rep) {
     if (rep.bankName.trim().length < 2) err("repayment.bankName", "Enter the bank or building society name.");
+    nameCharacters("repayment.bankName", rep.bankName);
+    nameCharacters("repayment.accountName", rep.accountName);
     if (!/^\d{6}$/.test(rep.sortCode.replace(/[-\s]/g, ""))) {
       err("repayment.sortCode", "The sort code must be 6 digits.");
     }
@@ -501,6 +529,7 @@ export function validate(input: ReturnInput): Finding[] {
       if (name.length < 2 || name.length > 56) {
         err(row, `The name must be 2 to 56 characters.`);
       }
+      nameCharacters(row, name);
       if (loan.amount <= 0) {
         err(row, "Enter the amount owed.");
       } else if (loan.amount < 100) {

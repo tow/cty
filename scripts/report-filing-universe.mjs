@@ -39,6 +39,32 @@ const longFirstSubmissionShapes = new Set();
 const longSecondSubmissionShapes = new Set();
 let documentCount = 0;
 let submissionCount = 0;
+// Which leaves of the input the universe actually varies (plan 2.7b): every
+// materialised input is walked and each leaf path keeps up to two distinct
+// values; one value across the whole universe means the model holds it
+// constant, two means some factor moves it.
+const leafValues = new Map();
+const leafCounts = new Map(); // path -> inputs (or array items) in which the leaf was present
+const itemTotals = new Map(); // "x[]" -> items walked under that array
+function walkLeaves(value, path) {
+  if (Array.isArray(value)) {
+    noteLeaf(`${path}.length`, value.length);
+    itemTotals.set(`${path}[]`, (itemTotals.get(`${path}[]`) ?? 0) + value.length);
+    for (const item of value) walkLeaves(item, `${path}[]`);
+    return;
+  }
+  if (value !== null && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) walkLeaves(child, path ? `${path}.${key}` : key);
+    return;
+  }
+  noteLeaf(path, value);
+}
+function noteLeaf(path, value) {
+  const seen = leafValues.get(path) ?? new Set();
+  if (seen.size < 2) seen.add(JSON.stringify(value));
+  leafValues.set(path, seen);
+  leafCounts.set(path, (leafCounts.get(path) ?? 0) + 1);
+}
 const pathPresence = new Map(); // path -> submissions containing it
 const baselinePaths = new Map(); // baseline id -> paths of its side-absent case
 const sidePaths = new Map(Object.keys(SIDE_SECTION_FACTORS).map((name) => [name, new Set()]));
@@ -49,7 +75,9 @@ const coreKeyOf = (signature) => {
   return JSON.stringify(Object.fromEntries(Object.keys(core).sort().map((k) => [k, core[k]])));
 };
 for (const record of iterateFilingStructuralUniverse()) {
-  const observation = observeFiling(materializeFilingCase(record));
+  const input = materializeFilingCase(record);
+  walkLeaves(input, "");
+  const observation = observeFiling(input);
   const side = sideSectionOf(record.signature);
   const coreKey = coreKeyOf(record.signature);
   for (const submission of observation.submissions) {
@@ -136,6 +164,19 @@ for (const [name, declaration] of Object.entries(SIDE_SECTION_FACTORS)) {
   };
 }
 
+// A leaf present in some inputs and absent in others is varied too: absence
+// is a value the walk never records, so compare against the input count.
+let inputCount = 0;
+for (const _ of iterateFilingStructuralUniverse()) inputCount++;
+// Present in some inputs (or array items) and absent in others counts as varied.
+const inputCoverage = { varied: [], constant: [] };
+for (const [path, values] of [...leafValues].sort(([a], [b]) => a.localeCompare(b))) {
+  const arrayPrefix = path.includes("[]") ? path.slice(0, path.lastIndexOf("[]") + 2) : undefined;
+  const universe = arrayPrefix ? (itemTotals.get(arrayPrefix) ?? 0) : inputCount;
+  const sometimesAbsent = (leafCounts.get(path) ?? 0) < universe;
+  (values.size >= 2 || sometimesAbsent ? inputCoverage.varied : inputCoverage.constant).push(path);
+}
+
 const reachableContexts = ruleContextPaths.filter((path) => emittedPaths.has(path));
 const unreachableContexts = ruleContextPaths.filter((path) => !emittedPaths.has(path));
 
@@ -197,6 +238,11 @@ const report = {
   rowMultiplicityEquivalences: modelReport.rowMultiplicityEquivalences,
   attachmentCompositionEquivalences: modelReport.attachmentCompositionEquivalences,
   observationalEquivalences: modelReport.observationalEquivalences,
+  inputCoverage: {
+    meaning: "Leaves of ReturnInput the universe's materialised inputs vary (some factor moves them) or hold constant; inputInventory.ts accounts for every leaf the type declares that is not varied",
+    inputs: inputCount,
+    ...inputCoverage,
+  },
   sideSections: {
     meaning: "Factors enumerated once per position against fixed core baselines because their elements are a function of their own input slice (the builder's signature) and every HMRC rule reaching across their boundary is arithmetic, a date against the period, or an implication whose other side is always present; a co-presence crossing fails sideSections.test.ts",
     alwaysPresentElementPaths: alwaysPresent.size,
