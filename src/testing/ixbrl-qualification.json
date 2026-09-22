@@ -287,7 +287,8 @@
           "identity": {
             "source": "register",
             "registerNumber": "12345678",
-            "registerType": "Private limited Company"
+            "registerType": "Private limited Company",
+            "registerSubtype": "Community Interest Company"
           },
           "legalEntity": "uk-private-company",
           "confirmedNoSituations": true,
@@ -402,7 +403,8 @@
           "identity": {
             "source": "register",
             "registerNumber": "12345678",
-            "registerType": "Private company limited by guarantee without share capital"
+            "registerType": "Private company limited by guarantee without share capital",
+            "registerSubtype": "Community Interest Company"
           },
           "legalEntity": "uk-private-company",
           "confirmedNoSituations": true,

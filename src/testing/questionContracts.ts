@@ -120,6 +120,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     // Every other entity is refused from the register's type string; the
     // fallback asks only for the one CTY serves.
     notOffered: { values: ENTITY_REFUSALS, reason: "register-derived refusals (identityFromProfile)" },
+    // Register-sourced facts that disagree with the stored type string are
+    // refused against this field (input.identity-contradicts-register), but
+    // only where the question is off screen; the grid's
+    // "register-contradicted" context carries it through the rules.
     policy: ["D11", "D14"],
   },
   {

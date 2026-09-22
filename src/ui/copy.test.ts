@@ -41,7 +41,7 @@ function sampleContexts(): QuestionContext[] {
     const found = contexts.find((c) => shown(contract, c.input) && fileableFor(contract, observe(c.input)));
     if (found) picked.set(found.id, found);
   }
-  for (const corner of ["partnership", "unavailable"]) {
+  for (const corner of ["partnership", "unavailable", "register-contradicted"]) {
     const found = contexts.find((c) => c.factors.entity === corner);
     if (found) picked.set(found.id, found);
   }

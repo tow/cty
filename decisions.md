@@ -818,6 +818,25 @@ artefact, and it reports one number: **prompts the baseline in-scope owner
 answers before the first figure.** That number moves only by changing a
 recorded judgment or a parameter, and either is a diff to review.
 
+**Register facts are held to what the register said.** *Amended
+2026-09-22 (plan 2.12):* the form adopts the register's entity, legal form
+and CIC status and stores the type and subtype strings they were read from,
+but the validator did not hold the stored facts to those strings, so a
+hand-edited save could carry a register identity beside a contradicting form
+or status and be filed on the edited facts. The register is authoritative;
+the stored facts are only its reading. Facts that disagree with the stored
+strings are now a contradiction, refused beside the register's statement
+(`input.identity-contradicts-register`) and never believed either way — the
+same rule as the dormant tick beside figures (D15). It is judged once the
+entity is settled as a private company: any other entity is refused by name
+whatever the register said, and an unanswered fact stays unanswered. The
+form re-reads the register on the company step and overwrites the facts, so
+in practice the refusal is met only by a save opened offline. The question
+grid gains the contradiction as an identity-factor value (2,880 contexts).
+Not covered: whether the prior-year column agrees with the register (the
+last-accounts date it was read from is not stored), and register facts read
+for a registration number the owner has since changed while offline.
+
 **Deliberately left open.** The list-line cost is linear in the model; a
 long list may cost more than the sum of its lines, and if the model keeps
 choosing the list for a fact a conditional question would serve better, that

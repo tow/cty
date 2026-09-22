@@ -126,15 +126,12 @@ quietly decay.
   HMRC would accept, which the rules alone do not give; left as the
   reported companion count.
 
-- 2.12 **Register-supplied facts against stored answers.** When the register
-  answers, the form overwrites legal form, status and the prior-year column,
-  but the validator does not check that a stored answer agrees with the
-  register's type, so a hand-edited save can carry a register identity and a
-  contradicting status without a refusal. The same class as the dormant
-  contradiction (D15, amended 2026-09-15), smaller because the register is
-  re-fetched on load and overwrites the stored value. Wanted: a validator
-  refusal beside the field, gated like the dormant one on the entity being
-  settled, with a grid context that shows it.
+- 2.12 done 2026-09-22: register-sourced identity facts that disagree with
+  the stored type and subtype strings are refused
+  (`input.identity-contradicts-register`, D14 amended). Still open from the
+  same class: the prior-year column against the register (the last-accounts
+  date is not stored, so the validator has nothing to hold it to), and
+  register facts kept for a registration number changed while offline.
 
 ## 3. Companies House — the package route
 

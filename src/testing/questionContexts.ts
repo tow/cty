@@ -1,4 +1,5 @@
 import type { ReturnInput } from "../model/types.ts";
+import { registerIdentity } from "./eligibility.ts";
 import { supportedReturnInput } from "./return.ts";
 
 /**
@@ -10,8 +11,13 @@ import { supportedReturnInput } from "./return.ts";
  * question. A test checks the grid varies every path the validator reads.
  */
 export const CONTEXT_FACTORS = {
-  /** Identity from the register, answered by the user, unavailable and unanswered, or a refused entity. */
-  entity: ["register", "answered", "unavailable", "partnership"],
+  /**
+   * Identity from the register, answered by the user, unavailable and
+   * unanswered, or a refused entity; "register-contradicted": register facts
+   * that disagree with the type string they were read from — the hand-edited
+   * save D14 refuses.
+   */
+  entity: ["register", "answered", "unavailable", "partnership", "register-contradicted"],
   form: ["shares", "guarantee"],
   status: ["ordinary", "cic"],
   period: ["ordinary", "long"],
@@ -37,6 +43,10 @@ export function buildContext(factors: ContextFactors): ReturnInput {
   if (factors.entity === "unavailable") {
     input.eligibility!.identity = { source: "unavailable", registerNumber: "12345678" };
     delete input.eligibility!.legalEntity;
+  }
+  if (factors.entity === "register-contradicted") {
+    // The register recorded the other legal form.
+    input.eligibility!.identity = registerIdentity(factors.form === "shares" ? "guarantee" : "shares", factors.status);
   }
   if (factors.entity === "partnership") {
     // A refused entity can only come from the register: the fallback stores

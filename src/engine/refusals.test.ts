@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
-import { answeredSupportedScope } from "../testing/eligibility.ts";
+import { answeredSupportedScope, registerIdentity } from "../testing/eligibility.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { isDormant } from "./dormant.ts";
 
@@ -89,6 +89,55 @@ describe("a dormant company (D15)", () => {
       expect(isDormant(input)).toBe(true);
       expect(validate(input).filter((f) => f.severity === "error").map((f) => [f.field, f.code])).toContainEqual(["company.dormant", "input.dormant-with-figures"]);
     }
+  });
+});
+
+describe("identity facts against the register they were read from (D14)", () => {
+  const contradiction = (i: ReturnInput) =>
+    errors(i).filter((f) => f.code === "input.identity-contradicts-register").map((f) => f.field);
+
+  it("accepts register facts that agree with the stored type string, for every form and status", () => {
+    for (const form of ["shares", "guarantee"] as const) {
+      for (const status of ["ordinary", "cic"] as const) {
+        expect(contradiction(supportedReturnInput(status, form)), `${status}/${form}`).toEqual([]);
+      }
+    }
+  });
+
+  it("refuses a hand-edited form, status or entity beside the register's statement", () => {
+    for (const edit of [
+      (i: ReturnInput) => { i.company.legalForm = "guarantee"; i.company.guaranteeAmountPerMember = 100; },
+      (i: ReturnInput) => { i.company.status = "cic"; i.company.cic = {}; },
+      (i: ReturnInput) => { i.eligibility!.identity!.registerType = "Limited liability partnership"; },
+      (i: ReturnInput) => { i.eligibility!.identity!.registerSubtype = "Community Interest Company"; },
+      (i: ReturnInput) => { i.eligibility!.identity!.registerType = "Something the register never says"; },
+    ]) {
+      const input = supportedReturnInput();
+      edit(input);
+      expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
+    }
+    const cic = supportedReturnInput("cic");
+    cic.company.status = "ordinary";
+    delete cic.company.cic;
+    expect(contradiction(cic)).toEqual(["eligibility.legalEntity"]);
+  });
+
+  it("leaves answered and unanswered facts, and refused entities, to their own findings", () => {
+    const answered = supportedReturnInput();
+    answered.eligibility!.identity = { source: "answered" };
+    answered.company.legalForm = "guarantee";
+    answered.company.guaranteeAmountPerMember = 100;
+    expect(contradiction(answered)).toEqual([]);
+
+    const unanswered = supportedReturnInput();
+    delete unanswered.company.status;
+    expect(contradiction(unanswered)).toEqual([]);
+    expect(errors(unanswered).map((f) => f.code)).toContain("scope.unanswered.company.status");
+
+    const refused = supportedReturnInput();
+    refused.eligibility!.legalEntity = "llp";
+    expect(contradiction(refused)).toEqual([]);
+    expect(errors(refused).map((f) => f.code)).toContain("scope.entity.llp");
   });
 });
 
@@ -215,6 +264,7 @@ describe("derived-reserve era checks", () => {
 describe("companies limited by guarantee", () => {
   function guaranteeCompany(): ReturnInput {
     const input = base();
+    input.eligibility!.identity = registerIdentity("guarantee");
     input.company.legalForm = "guarantee";
     input.company.guaranteeAmountPerMember = 100;
     input.balanceSheet.current.calledUpShareCapital = 0;
@@ -255,6 +305,7 @@ describe("companies limited by guarantee", () => {
 describe("community interest companies", () => {
   function cicCompany(legalForm: "shares" | "guarantee" = "shares"): ReturnInput {
     const input = base();
+    input.eligibility!.identity = registerIdentity(legalForm, "cic");
     input.company.status = "cic";
     input.company.cic = {};
     if (legalForm === "guarantee") {
@@ -333,6 +384,7 @@ describe("community interest companies", () => {
 
   it("rejects stale CIC details on an ordinary company", () => {
     const input = cicCompany();
+    input.eligibility!.identity = registerIdentity("shares");
     input.company.status = "ordinary";
     expect(errors(input).some((finding) => finding.field === "company.cic")).toBe(true);
   });

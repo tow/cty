@@ -18,6 +18,7 @@ import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financi
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
 import { figuresEntered, isDormant } from "./dormant.ts";
+import { identityFromProfile } from "../ch/lookup.ts";
 
 const fmt = (p: number) =>
   "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
@@ -98,6 +99,27 @@ function longPeriodOrFalse(start: string, end: string): boolean {
   }
 }
 
+/**
+ * Register-sourced identity facts that are not what the stored type string
+ * maps to (D14). An unanswered fact is not a contradiction: it is refused as
+ * unanswered.
+ */
+export function contradictsRegister(input: ReturnInput): boolean {
+  const e = input.eligibility;
+  if (e?.identity?.source !== "register" || e.legalEntity === undefined) return false;
+  const register = identityFromProfile({
+    name: "",
+    ...(e.identity.registerType !== undefined ? { type: e.identity.registerType } : {}),
+    ...(e.identity.registerSubtype !== undefined ? { subtype: e.identity.registerSubtype } : {}),
+  });
+  if (register === null || register.legalEntity !== e.legalEntity) return true;
+  // Legal form and CIC status are read only for a private company.
+  if (register.legalEntity !== "uk-private-company") return false;
+  const c = input.company;
+  if (c.legalForm !== undefined && c.legalForm !== register.legalForm) return true;
+  return c.status !== undefined && (c.status === "cic") !== register.cic;
+}
+
 export function validate(input: ReturnInput): Finding[] {
   const findings: Finding[] = [];
   const err = (field: string, message: string, code?: string) =>
@@ -140,6 +162,22 @@ export function validate(input: ReturnInput): Finding[] {
       "company.legalForm",
       "Choose whether the company is limited by shares or by guarantee.",
       "scope.unanswered.company.legalForm",
+    );
+  }
+  // The register is authoritative for who the company is (D14), and the type
+  // string the facts were read from is stored beside them. Facts that
+  // disagree with it — a hand-edited save — are a contradiction, refused
+  // beside the register's statement rather than believed either way. Judged
+  // once the entity is settled as a private company, like the dormant tick:
+  // any other entity is refused upstream whatever the register said.
+  if (privateCompany && contradictsRegister(input)) {
+    const identity = input.eligibility!.identity!;
+    const recorded = [identity.registerType, identity.registerSubtype].filter(Boolean).join(", ");
+    err(
+      "eligibility.legalEntity",
+      `These company details disagree with Companies House, which records the company as “${recorded || "no type"}”. ` +
+        "Connect to the internet and open this step again to read the company from Companies House.",
+      "input.identity-contradicts-register",
     );
   }
   if (isGuarantee) {

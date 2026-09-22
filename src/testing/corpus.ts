@@ -288,7 +288,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
 
     const input: ReturnInput = {
       schemaVersion: SCHEMA_VERSION,
-      ...answeredSupportedScope(),
+      ...answeredSupportedScope(r.legalForm, r.companyStatus),
       company: {
         status: r.companyStatus,
         ...(r.companyStatus === "cic"
