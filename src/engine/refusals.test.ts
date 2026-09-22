@@ -4,6 +4,7 @@ import type { ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope, registerIdentity } from "../testing/eligibility.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { isDormant } from "./dormant.ts";
+import { registerPriorYear } from "./register.ts";
 
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
@@ -122,6 +123,19 @@ describe("identity facts against the register they were read from (D14)", () => 
     expect(contradiction(cic)).toEqual(["eligibility.legalEntity"]);
   });
 
+  it("refuses register facts read for another registration number, once the number is well formed", () => {
+    const input = supportedReturnInput();
+    input.company.registrationNumber = "SC123456";
+    expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
+    expect(errors(input).find((f) => f.code === "input.identity-contradicts-register")?.message).toContain("for company 12345678, not SC123456");
+    input.company.registrationNumber = "sc123456";
+    expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
+    input.company.registrationNumber = "SC12";
+    expect(contradiction(input)).toEqual([]);
+    input.company.registrationNumber = " 12345678 ";
+    expect(contradiction(input)).toEqual([]);
+  });
+
   it("leaves answered and unanswered facts, and refused entities, to their own findings", () => {
     const answered = supportedReturnInput();
     answered.eligibility!.identity = { source: "answered" };
@@ -138,6 +152,53 @@ describe("identity facts against the register they were read from (D14)", () => 
     refused.eligibility!.legalEntity = "llp";
     expect(contradiction(refused)).toEqual([]);
     expect(errors(refused).map((f) => f.code)).toContain("scope.entity.llp");
+  });
+});
+
+describe("the prior-year column against the register (D14)", () => {
+  const PRIOR = {
+    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+    creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 0, profitAndLossReserve: 0,
+  };
+  const refused = (i: ReturnInput) =>
+    errors(i).filter((f) => f.code === "input.prior-year-contradicts-register").map((f) => f.field);
+  /** The supported return (period from 1 April 2024) with the register's dates. */
+  const withRegister = (dates: { registerIncorporated?: string; registerLastAccountsMadeUpTo?: string }, prior: boolean) => {
+    const input = supportedReturnInput();
+    Object.assign(input.eligibility!.identity!, dates);
+    if (prior) input.balanceSheet.prior = { ...PRIOR };
+    else delete input.balanceSheet.prior;
+    return input;
+  };
+
+  it("requires the column when the register lists accounts made up to before the period", () => {
+    const input = withRegister({ registerIncorporated: "2020-01-01", registerLastAccountsMadeUpTo: "2024-03-31" }, false);
+    expect(registerPriorYear(input)).toBe("required");
+    expect(refused(input)).toEqual(["balanceSheet.prior"]);
+    expect(errors(input).find((f) => f.field === "balanceSheet.prior")?.message).toContain("made up to 31 March 2024");
+    expect(refused(withRegister({ registerLastAccountsMadeUpTo: "2024-03-31" }, true))).toEqual([]);
+  });
+
+  it("rules the column out for a period starting at incorporation, or before any accounts are filed", () => {
+    for (const dates of [{ registerIncorporated: "2024-04-01" }, { registerIncorporated: "2023-10-01" }]) {
+      expect(registerPriorYear(withRegister(dates, true))).toBe("none");
+      expect(refused(withRegister(dates, true))).toEqual(["balanceSheet.prior"]);
+      expect(refused(withRegister(dates, false))).toEqual([]);
+    }
+    // This period's accounts filed first: it is still the first period.
+    expect(registerPriorYear(withRegister({ registerIncorporated: "2024-04-01", registerLastAccountsMadeUpTo: "2025-03-31" }, true))).toBe("none");
+  });
+
+  it("asks when the register cannot say, and never judges answered facts or another company's", () => {
+    // This period's accounts filed first, after an earlier period: the register does not say whether there was one.
+    expect(registerPriorYear(withRegister({ registerIncorporated: "2020-01-01", registerLastAccountsMadeUpTo: "2025-03-31" }, false))).toBeUndefined();
+    expect(registerPriorYear(withRegister({}, true))).toBeUndefined();
+    const answered = withRegister({ registerLastAccountsMadeUpTo: "2024-03-31" }, false);
+    answered.eligibility!.identity!.source = "answered";
+    expect(refused(answered)).toEqual([]);
+    const another = withRegister({ registerLastAccountsMadeUpTo: "2024-03-31" }, false);
+    another.company.registrationNumber = "SC123456";
+    expect(registerPriorYear(another)).toBeUndefined();
   });
 });
 

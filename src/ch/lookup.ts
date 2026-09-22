@@ -26,8 +26,6 @@ export interface RegisterDefaults {
   principalActivity?: string;
   periodStart?: string;
   periodEnd?: string;
-  /** No accounts filed yet: the accounts need no prior-year column. */
-  firstPeriod?: boolean;
 }
 
 function dayAfter(iso: string): string {
@@ -41,6 +39,8 @@ function dayAfter(iso: string): string {
  * ending at the next accounts made-up-to date, starting the day after the
  * last one (or at incorporation for a first period). Each is offered only
  * where the owner has not typed something, and stays theirs to change.
+ * Whether the accounts carry a prior-year column is not a default: it is
+ * settled from the stored dates (`registerPriorYear`).
  */
 export function registerDefaults(profile: CompanyProfile): RegisterDefaults {
   const defaults: RegisterDefaults = {};
@@ -49,8 +49,6 @@ export function registerDefaults(profile: CompanyProfile): RegisterDefaults {
   if (profile.nextAccountsMadeUpTo) defaults.periodEnd = profile.nextAccountsMadeUpTo;
   const start = profile.lastAccountsMadeUpTo ? dayAfter(profile.lastAccountsMadeUpTo) : profile.incorporated;
   if (start) defaults.periodStart = start;
-  if (profile.lastAccountsMadeUpTo) defaults.firstPeriod = false;
-  else if (profile.incorporated) defaults.firstPeriod = true;
   return defaults;
 }
 

@@ -451,3 +451,75 @@ describe("the dormant confirmation", () => {
     expect(document.querySelector('[data-field-control="company.dormant"]')).toBeNull();
   });
 });
+
+/** Register facts against the register they were read from (D14, plan 2.12). */
+describe("the register's word on the prior-year column and the company", () => {
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  const toggle = () => document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.prior"]');
+  const PRIOR = {
+    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+    creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 0, profitAndLossReserve: 0,
+  };
+
+  it("asks for the column only when the register cannot say, and shows it again, refused, while it disagrees", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    // No register dates: asked.
+    expect(api().load(JSON.stringify({ input: supportedReturnInput() }))).toBe(true);
+    api().showStep(4);
+    expect(toggle()).not.toBeNull();
+
+    // Accounts filed before this period, no column: on screen, and ticking it settles it.
+    const required = supportedReturnInput();
+    required.eligibility!.identity!.registerLastAccountsMadeUpTo = "2024-03-31";
+    delete required.balanceSheet.prior;
+    expect(api().load(JSON.stringify({ input: required }))).toBe(true);
+    api().showStep(4);
+    const box = toggle()!;
+    expect(box).not.toBeNull();
+    box.checked = true;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(api().state().balanceSheet.prior).toBeDefined();
+    api().showStep(4);
+    expect(toggle()).toBeNull();
+
+    // A first period with last year's figures typed: on screen, ticked, and unticking removes them.
+    const first = supportedReturnInput();
+    first.eligibility!.identity!.registerIncorporated = first.company.periodStart;
+    first.balanceSheet.prior = { ...PRIOR, cashAtBankAndInHand: 5_00 };
+    expect(api().load(JSON.stringify({ input: first }))).toBe(true);
+    api().showStep(4);
+    const ticked = toggle()!;
+    expect(ticked.checked).toBe(true);
+    ticked.checked = false;
+    ticked.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(api().state().balanceSheet.prior).toBeUndefined();
+    api().showStep(4);
+    expect(toggle()).toBeNull();
+  });
+
+  it("opens or drops an untyped column as the period start moves across what the register settles", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.eligibility!.identity!.registerIncorporated = "2020-01-01";
+    input.eligibility!.identity!.registerLastAccountsMadeUpTo = "2024-03-31";
+    input.company.periodStart = "2023-04-01";
+    delete input.balanceSheet.prior;
+    expect(api().load(JSON.stringify({ input }))).toBe(true);
+    api().showStep(1);
+    type(labelInput("Accounting period start"), "2024-04-01");
+    expect(api().state().balanceSheet.prior).toBeDefined();
+  });
+
+  it("drops register facts read for another number when the register cannot be reached, and asks", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    expect(api().load(JSON.stringify({ input: supportedReturnInput() }))).toBe(true);
+    api().showStep(0);
+    // With no Tauri backend the lookup for the new number fails.
+    type(labelInput("Company registration number"), "SC123456");
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(api().state().eligibility?.identity).toEqual({ source: "unavailable", registerNumber: "SC123456" });
+    expect(api().state().eligibility?.legalEntity).toBeUndefined();
+    expect(bodyText()).toContain("This is a private limited company");
+  });
+});

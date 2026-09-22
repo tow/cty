@@ -831,11 +831,24 @@ same rule as the dormant tick beside figures (D15). It is judged once the
 entity is settled as a private company: any other entity is refused by name
 whatever the register said, and an unanswered fact stays unanswered. The
 form re-reads the register on the company step and overwrites the facts, so
-in practice the refusal is met only by a save opened offline. The question
-grid gains the contradiction as an identity-factor value (2,880 contexts).
-Not covered: whether the prior-year column agrees with the register (the
-last-accounts date it was read from is not stored), and register facts read
-for a registration number the owner has since changed while offline.
+in practice the refusal is met only by a save opened offline. Facts read
+for another registration number are the same contradiction: the form drops
+them when the number changes and the register cannot be reached, and asks.
+
+The prior-year column is held the same way. The register's incorporation
+and latest accounts dates are stored beside the facts, and one rule
+(`registerPriorYear`) settles the column for the form and the validator
+alike: accounts made up to a date before this period starts require it; a
+period starting at incorporation, or a register listing no accounts yet,
+rules it out; anything else — accounts already filed for this period after
+an earlier one, or no dates — is asked. As first built the form read "any
+accounts filed" as "not the first period", so a company that filed its
+Companies House accounts before its return was made to enter a prior year it
+never had. The form opens an empty column the register requires and drops
+an untyped one it rules out; a stored column that disagrees is refused
+beside the box (`input.prior-year-contradicts-register`), which comes back
+on screen so it can be changed. The question grid gains both contradictions
+as identity-factor values (3,456 contexts).
 
 **Deliberately left open.** The list-line cost is linear in the model; a
 long list may cost more than the sum of its lines, and if the model keeps

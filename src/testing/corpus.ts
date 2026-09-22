@@ -375,6 +375,8 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
           : {}),
       },
     };
+    // The register was read for this company's own number (D14).
+    input.eligibility!.identity!.registerNumber = r.registrationNumber;
 
     return { input, label: labels.join("+") };
   });

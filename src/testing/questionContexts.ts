@@ -15,9 +15,10 @@ export const CONTEXT_FACTORS = {
    * Identity from the register, answered by the user, unavailable and
    * unanswered, or a refused entity; "register-contradicted": register facts
    * that disagree with the type string they were read from — the hand-edited
-   * save D14 refuses.
+   * save D14 refuses; "register-prior-year": register dates that settle the
+   * prior-year column against the stored one, refused the same way.
    */
-  entity: ["register", "answered", "unavailable", "partnership", "register-contradicted"],
+  entity: ["register", "answered", "unavailable", "partnership", "register-contradicted", "register-prior-year"],
   form: ["shares", "guarantee"],
   status: ["ordinary", "cic"],
   period: ["ordinary", "long"],
@@ -47,6 +48,22 @@ export function buildContext(factors: ContextFactors): ReturnInput {
   if (factors.entity === "register-contradicted") {
     // The register recorded the other legal form.
     input.eligibility!.identity = registerIdentity(factors.form === "shares" ? "guarantee" : "shares", factors.status);
+  }
+  if (factors.entity === "register-prior-year") {
+    // Both directions of the contradiction, split by status: accounts filed
+    // before this period with no prior column, or a first period with one.
+    const identity = input.eligibility!.identity!;
+    if (factors.status === "ordinary") {
+      identity.registerLastAccountsMadeUpTo = "2023-03-31";
+    } else {
+      identity.registerIncorporated = input.company.periodStart;
+      input.balanceSheet.prior = {
+        calledUpShareCapitalNotPaid: 0,
+        fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+        creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
+        calledUpShareCapital: 0, profitAndLossReserve: 0,
+      };
+    }
   }
   if (factors.entity === "partnership") {
     // A refused entity can only come from the register: the fallback stores
