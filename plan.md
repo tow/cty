@@ -16,7 +16,6 @@ test-system debts that make the next filing safe, then growth.
 | 1.3 | **Test-in-Live** with the pilot company's real figures. | 1.2 |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.4 |
-| 1.6 | **Release hardening the threat model assumes** (`architecture.md` §5): publish SHA-256 checksums with every release and add CI artifact attestations so a binary is traceable to a public build. Before anything public. | — |
 
 ## 1a. Next after the pilot filing: year two from last year's return
 
