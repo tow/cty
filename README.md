@@ -133,7 +133,20 @@ saved where you choose, on your machine. The threat model is in
 
 A credential-handling tax tool is a phishing template. Forks are legitimate,
 but download CTY only from this repository's releases and check you have the
-real one.
+real one. Every release carries a `SHA256SUMS` file; check your download
+against it:
+
+```sh
+shasum -a 256 -c SHA256SUMS --ignore-missing          # macOS
+Get-FileHash .\CTY_*_x64-setup.exe -Algorithm SHA256   # Windows PowerShell: compare with SHA256SUMS
+```
+
+Each binary also carries a build attestation tying it to the public GitHub
+Actions run and commit that produced it. With the GitHub CLI:
+
+```sh
+gh attestation verify CTY_0.2.0_aarch64.dmg --repo tow/cty
+```
 
 This software prepares and transmits the return **you** construct. You are
 responsible for its accuracy. It is not tax advice.
