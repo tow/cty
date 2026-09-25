@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
-import { answeredSupportedScope } from "../testing/eligibility.ts";
+import { answeredSupportedScope, registerIdentity } from "../testing/eligibility.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { isDormant } from "./dormant.ts";
+import { registerPriorYear } from "./register.ts";
 
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
@@ -89,6 +90,115 @@ describe("a dormant company (D15)", () => {
       expect(isDormant(input)).toBe(true);
       expect(validate(input).filter((f) => f.severity === "error").map((f) => [f.field, f.code])).toContainEqual(["company.dormant", "input.dormant-with-figures"]);
     }
+  });
+});
+
+describe("identity facts against the register they were read from (D14)", () => {
+  const contradiction = (i: ReturnInput) =>
+    errors(i).filter((f) => f.code === "input.identity-contradicts-register").map((f) => f.field);
+
+  it("accepts register facts that agree with the stored type string, for every form and status", () => {
+    for (const form of ["shares", "guarantee"] as const) {
+      for (const status of ["ordinary", "cic"] as const) {
+        expect(contradiction(supportedReturnInput(status, form)), `${status}/${form}`).toEqual([]);
+      }
+    }
+  });
+
+  it("refuses a hand-edited form, status or entity beside the register's statement", () => {
+    for (const edit of [
+      (i: ReturnInput) => { i.company.legalForm = "guarantee"; i.company.guaranteeAmountPerMember = 100; },
+      (i: ReturnInput) => { i.company.status = "cic"; i.company.cic = {}; },
+      (i: ReturnInput) => { i.eligibility!.identity!.registerType = "Limited liability partnership"; },
+      (i: ReturnInput) => { i.eligibility!.identity!.registerSubtype = "Community Interest Company"; },
+      (i: ReturnInput) => { i.eligibility!.identity!.registerType = "Something the register never says"; },
+    ]) {
+      const input = supportedReturnInput();
+      edit(input);
+      expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
+    }
+    const cic = supportedReturnInput("cic");
+    cic.company.status = "ordinary";
+    delete cic.company.cic;
+    expect(contradiction(cic)).toEqual(["eligibility.legalEntity"]);
+  });
+
+  it("refuses register facts read for another registration number, once the number is well formed", () => {
+    const input = supportedReturnInput();
+    input.company.registrationNumber = "SC123456";
+    expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
+    expect(errors(input).find((f) => f.code === "input.identity-contradicts-register")?.message).toContain("for company 12345678, not SC123456");
+    input.company.registrationNumber = "sc123456";
+    expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
+    input.company.registrationNumber = "SC12";
+    expect(contradiction(input)).toEqual([]);
+    input.company.registrationNumber = " 12345678 ";
+    expect(contradiction(input)).toEqual([]);
+  });
+
+  it("leaves answered and unanswered facts, and refused entities, to their own findings", () => {
+    const answered = supportedReturnInput();
+    answered.eligibility!.identity = { source: "answered" };
+    answered.company.legalForm = "guarantee";
+    answered.company.guaranteeAmountPerMember = 100;
+    expect(contradiction(answered)).toEqual([]);
+
+    const unanswered = supportedReturnInput();
+    delete unanswered.company.status;
+    expect(contradiction(unanswered)).toEqual([]);
+    expect(errors(unanswered).map((f) => f.code)).toContain("scope.unanswered.company.status");
+
+    const refused = supportedReturnInput();
+    refused.eligibility!.legalEntity = "llp";
+    expect(contradiction(refused)).toEqual([]);
+    expect(errors(refused).map((f) => f.code)).toContain("scope.entity.llp");
+  });
+});
+
+describe("the prior-year column against the register (D14)", () => {
+  const PRIOR = {
+    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+    creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 0, profitAndLossReserve: 0,
+  };
+  const refused = (i: ReturnInput) =>
+    errors(i).filter((f) => f.code === "input.prior-year-contradicts-register").map((f) => f.field);
+  /** The supported return (period from 1 April 2024) with the register's dates. */
+  const withRegister = (dates: { registerIncorporated?: string; registerLastAccountsMadeUpTo?: string }, prior: boolean) => {
+    const input = supportedReturnInput();
+    Object.assign(input.eligibility!.identity!, dates);
+    if (prior) input.balanceSheet.prior = { ...PRIOR };
+    else delete input.balanceSheet.prior;
+    return input;
+  };
+
+  it("requires the column when the register lists accounts made up to before the period", () => {
+    const input = withRegister({ registerIncorporated: "2020-01-01", registerLastAccountsMadeUpTo: "2024-03-31" }, false);
+    expect(registerPriorYear(input)).toBe("required");
+    expect(refused(input)).toEqual(["balanceSheet.prior"]);
+    expect(errors(input).find((f) => f.field === "balanceSheet.prior")?.message).toContain("made up to 31 March 2024");
+    expect(refused(withRegister({ registerLastAccountsMadeUpTo: "2024-03-31" }, true))).toEqual([]);
+  });
+
+  it("rules the column out for a period starting at incorporation, or before any accounts are filed", () => {
+    for (const dates of [{ registerIncorporated: "2024-04-01" }, { registerIncorporated: "2023-10-01" }]) {
+      expect(registerPriorYear(withRegister(dates, true))).toBe("none");
+      expect(refused(withRegister(dates, true))).toEqual(["balanceSheet.prior"]);
+      expect(refused(withRegister(dates, false))).toEqual([]);
+    }
+    // This period's accounts filed first: it is still the first period.
+    expect(registerPriorYear(withRegister({ registerIncorporated: "2024-04-01", registerLastAccountsMadeUpTo: "2025-03-31" }, true))).toBe("none");
+  });
+
+  it("asks when the register cannot say, and never judges answered facts or another company's", () => {
+    // This period's accounts filed first, after an earlier period: the register does not say whether there was one.
+    expect(registerPriorYear(withRegister({ registerIncorporated: "2020-01-01", registerLastAccountsMadeUpTo: "2025-03-31" }, false))).toBeUndefined();
+    expect(registerPriorYear(withRegister({}, true))).toBeUndefined();
+    const answered = withRegister({ registerLastAccountsMadeUpTo: "2024-03-31" }, false);
+    answered.eligibility!.identity!.source = "answered";
+    expect(refused(answered)).toEqual([]);
+    const another = withRegister({ registerLastAccountsMadeUpTo: "2024-03-31" }, false);
+    another.company.registrationNumber = "SC123456";
+    expect(registerPriorYear(another)).toBeUndefined();
   });
 });
 
@@ -215,6 +325,7 @@ describe("derived-reserve era checks", () => {
 describe("companies limited by guarantee", () => {
   function guaranteeCompany(): ReturnInput {
     const input = base();
+    input.eligibility!.identity = registerIdentity("guarantee");
     input.company.legalForm = "guarantee";
     input.company.guaranteeAmountPerMember = 100;
     input.balanceSheet.current.calledUpShareCapital = 0;
@@ -255,6 +366,7 @@ describe("companies limited by guarantee", () => {
 describe("community interest companies", () => {
   function cicCompany(legalForm: "shares" | "guarantee" = "shares"): ReturnInput {
     const input = base();
+    input.eligibility!.identity = registerIdentity(legalForm, "cic");
     input.company.status = "cic";
     input.company.cic = {};
     if (legalForm === "guarantee") {
@@ -333,6 +445,7 @@ describe("community interest companies", () => {
 
   it("rejects stale CIC details on an ordinary company", () => {
     const input = cicCompany();
+    input.eligibility!.identity = registerIdentity("shares");
     input.company.status = "ordinary";
     expect(errors(input).some((finding) => finding.field === "company.cic")).toBe(true);
   });

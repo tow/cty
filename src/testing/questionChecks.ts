@@ -8,6 +8,7 @@ import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
 import { filingPlan, type AttachmentSet } from "../docs/filingPlan.ts";
 import { DORMANT_FIGURE_PATHS, noFiguresEntered } from "../engine/dormant.ts";
 import { withinNineMonths } from "../engine/participatorLoans.ts";
+import { registerPriorYear } from "../engine/register.ts";
 import { serializeDocument } from "../xml/builder.ts";
 
 /** Empty stand-ins: the fingerprint is the CT600's shape, not the documents' bytes twice over. */
@@ -50,6 +51,8 @@ export type Predicate =
   | { nonTradingProfits: true }
   /** Some repayment dated within nine months of the period end, so its relief lands in this return. */
   | { repaymentInWindow: true }
+  /** What the register settles about the prior-year column (D14): `registerPriorYear`. */
+  | { registerPriorYear: "required" | "none" }
   | { and: Predicate[] }
   | { or: Predicate[] }
   | { not: Predicate };
@@ -143,6 +146,12 @@ export function predicatePaths(predicate: Predicate): string[] {
   if ("nonzero" in predicate) return [predicate.nonzero];
   if ("noFigures" in predicate) return [...DORMANT_FIGURE_PATHS];
   if ("repaymentInWindow" in predicate) return ["participatorLoans.repayments", "company.periodEnd"];
+  if ("registerPriorYear" in predicate) {
+    return [
+      "eligibility.identity.source", "eligibility.identity.registerIncorporated",
+      "eligibility.identity.registerLastAccountsMadeUpTo", "company.periodStart",
+    ];
+  }
   if ("and" in predicate) return predicate.and.flatMap(predicatePaths);
   if ("or" in predicate) return predicate.or.flatMap(predicatePaths);
   if ("not" in predicate) return predicatePaths(predicate.not);
@@ -166,6 +175,7 @@ export function holds(predicate: Predicate, input: ReturnInput): boolean {
       try { return withinNineMonths(input.company.periodEnd, r.date); } catch { return false; }
     });
   }
+  if ("registerPriorYear" in predicate) return registerPriorYear(input) === predicate.registerPriorYear;
   if ("and" in predicate) return predicate.and.every((item) => holds(item, input));
   if ("or" in predicate) return predicate.or.some((item) => holds(item, input));
   return !holds(predicate.not, input);

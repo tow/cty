@@ -15,6 +15,7 @@ import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../mode
 import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
 import { isDormant, noFiguresEntered } from "../engine/dormant.ts";
+import { priorYearContradictsRegister, registerPriorYear } from "../engine/register.ts";
 import {
   EQUIPMENT_EXCLUSIONS,
   LOAN_CONFIRMATION,
@@ -457,6 +458,8 @@ function adoptRegisterIdentity(crn: string, profile: RegisterProfile | null): vo
     registerNumber: crn,
     ...(profile!.type !== undefined ? { registerType: profile!.type } : {}),
     ...(profile!.subtype !== undefined ? { registerSubtype: profile!.subtype } : {}),
+    ...(profile!.incorporated !== undefined ? { registerIncorporated: profile!.incorporated } : {}),
+    ...(profile!.lastAccountsMadeUpTo !== undefined ? { registerLastAccountsMadeUpTo: profile!.lastAccountsMadeUpTo } : {}),
   };
   e.legalEntity = identity.legalEntity;
   if (identity.legalForm) {
@@ -472,9 +475,13 @@ function adoptRegisterIdentity(crn: string, profile: RegisterProfile | null): vo
   refreshFindings();
 }
 
-/** The register could not be reached: the last known facts stand; with none, the facts are asked. */
+/**
+ * The register could not be reached: the last known facts stand; with none,
+ * or with facts read for a different number, the facts are asked.
+ */
 function markRegisterUnavailable(crn: string): void {
   const e = (state.eligibility ??= {});
+  if (e.identity?.source === "register" && e.identity.registerNumber !== crn) clearIdentityFacts();
   if (e.identity) return;
   e.identity = { source: "unavailable", registerNumber: crn };
   updateIdentityPanel();
@@ -535,13 +542,21 @@ function adoptRegisterDefaults(profile: RegisterProfile): void {
   fill("principalActivity", defaults.principalActivity);
   fill("periodStart", defaults.periodStart);
   fill("periodEnd", defaults.periodEnd);
-  // The accounts need a prior-year column unless this is the first period —
-  // a fact the register settles, not a choice.
-  const prior = state.balanceSheet.prior;
-  const priorUntyped = prior !== undefined && Object.values(prior).every((v) => v === 0);
-  if (defaults.firstPeriod === true && (prior === undefined || priorUntyped)) delete state.balanceSheet.prior;
-  if (defaults.firstPeriod === false) state.balanceSheet.prior ??= emptyPriorColumn();
+  syncPriorYear();
   refreshFindings();
+}
+
+/**
+ * Whether the accounts carry a prior-year column is a fact the register
+ * settles when it can (D14): open an empty column it requires, and drop one
+ * it rules out while nothing has been typed there. A typed column is never
+ * dropped; the box comes back on screen, refused, to be unticked.
+ */
+function syncPriorYear(): void {
+  const settled = registerPriorYear(state);
+  const prior = state.balanceSheet.prior;
+  if (settled === "required") state.balanceSheet.prior ??= emptyPriorColumn();
+  if (settled === "none" && prior !== undefined && Object.values(prior).every((v) => v === 0)) delete state.balanceSheet.prior;
 }
 
 function emptyPriorColumn(): NonNullable<ReturnInput["balanceSheet"]["prior"]> {
@@ -785,7 +800,7 @@ function renderCompany(): HTMLElement {
         ]
       : []),
     labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
-    labelled("Accounting period start", textInput(() => c.periodStart, (v) => (c.periodStart = v), "date"), "company.periodStart"),
+    labelled("Accounting period start", textInput(() => c.periodStart, (v) => { c.periodStart = v; syncPriorYear(); }, "date"), "company.periodStart"),
     labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),
     labelled("Other companies controlled by the same people — for example another company you or your fellow shareholders own (0 if none)", shortInput(textInput(
       () => String(c.associatedCompanies),
@@ -1427,9 +1442,10 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
   );
-  // Whether there is a prior-year column is a fact the register settles
-  // (first period or not); it is asked only when the register could not answer.
-  const toggle = state.eligibility?.identity?.source === "register"
+  // Whether there is a prior-year column is a fact the register settles when
+  // it can (D14); it is asked when the register could not, and shown again,
+  // refused, while the stored column disagrees with it.
+  const toggle = registerPriorYear(state) !== undefined && !priorYearContradictsRegister(state)
     ? h("span", {})
     : checkbox("has-prior-year", "The company has filed accounts before — enter last year's balance sheet alongside",
         () => hasPrior,

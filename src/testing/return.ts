@@ -9,7 +9,7 @@ export function supportedReturnInput(
   const zero = { total: 0, disallowable: 0 };
   const input: ReturnInput = {
     schemaVersion: SCHEMA_VERSION,
-    ...answeredSupportedScope(legalForm),
+    ...answeredSupportedScope(legalForm, status),
     company: {
       status,
       ...(status === "cic" ? { cic: { ...SUPPORTED_CIC_DETAILS } } : {}),

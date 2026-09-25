@@ -44,6 +44,14 @@ export interface CompanyIdentity {
   /** The register's company type and subtype strings, as evidence. */
   registerType?: string;
   registerSubtype?: string;
+  /**
+   * The register's incorporation and latest accounts made-up-to dates, as
+   * evidence for whether the accounts carry a prior-year column
+   * (`registerPriorYear`). No accounts date beside an incorporation date
+   * means the register listed no accounts yet.
+   */
+  registerIncorporated?: ISODate;
+  registerLastAccountsMadeUpTo?: ISODate;
 }
 
 /**

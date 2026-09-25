@@ -120,6 +120,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     // Every other entity is refused from the register's type string; the
     // fallback asks only for the one CTY serves.
     notOffered: { values: ENTITY_REFUSALS, reason: "register-derived refusals (identityFromProfile)" },
+    // Register-sourced facts that disagree with the stored type string are
+    // refused against this field (input.identity-contradicts-register), but
+    // only where the question is off screen; the grid's
+    // "register-contradicted" context carries it through the rules.
     policy: ["D11", "D14"],
   },
   {
@@ -345,11 +349,19 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   },
 
   // ---- Step 4: prior-year column — a fact the register settles; asked only when it could not (D14) ----
+  // Shown again, refused, while the stored column disagrees with the
+  // register, so it can be changed; the form drops an untyped column itself.
   {
     key: "balanceSheet.prior",
     step: 4,
     control: "checkbox",
-    shownWhen: notRegister,
+    shownWhen: {
+      or: [
+        { not: { or: [{ registerPriorYear: "required" }, { registerPriorYear: "none" }] } },
+        { and: [{ registerPriorYear: "required" }, { not: { present: "balanceSheet.prior" } }] },
+        { and: [{ registerPriorYear: "none" }, { present: "balanceSheet.prior" }] },
+      ],
+    },
     required: false,
     // Unknown whether there is a prior year is unknown provenance too.
     clear: (input) => {
@@ -357,7 +369,15 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       clearIdentity(input);
     },
     answers: [
-      { ui: false, stored: { present: false }, write: (input) => { delete input.balanceSheet.prior; }, effects: ["accepted"] },
+      {
+        ui: false,
+        stored: { present: false },
+        write: (input) => { delete input.balanceSheet.prior; },
+        effects: [
+          { when: { registerPriorYear: "required" }, then: [{ refuses: "input.prior-year-contradicts-register" }] },
+          { when: { not: { registerPriorYear: "required" } }, then: ["accepted"] },
+        ],
+      },
       {
         ui: true,
         stored: { present: true },
@@ -369,7 +389,13 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
             calledUpShareCapital: 0, profitAndLossReserve: 0,
           };
         },
-        effects: ["opens", "output"],
+        // A dormant return attaches no accounts (D15), so the column opens
+        // on screen but changes nothing filed.
+        effects: [
+          "opens",
+          { when: { registerPriorYear: "none" }, then: [{ refuses: "input.prior-year-contradicts-register" }] },
+          { when: { and: [{ not: { registerPriorYear: "none" } }, { not: { eq: ["company.dormant", true] } }] }, then: ["output"] },
+        ],
       },
     ],
     policy: ["D14"],

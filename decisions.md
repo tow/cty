@@ -818,6 +818,38 @@ artefact, and it reports one number: **prompts the baseline in-scope owner
 answers before the first figure.** That number moves only by changing a
 recorded judgment or a parameter, and either is a diff to review.
 
+**Register facts are held to what the register said.** *Amended
+2026-09-22 (plan 2.12):* the form adopts the register's entity, legal form
+and CIC status and stores the type and subtype strings they were read from,
+but the validator did not hold the stored facts to those strings, so a
+hand-edited save could carry a register identity beside a contradicting form
+or status and be filed on the edited facts. The register is authoritative;
+the stored facts are only its reading. Facts that disagree with the stored
+strings are now a contradiction, refused beside the register's statement
+(`input.identity-contradicts-register`) and never believed either way — the
+same rule as the dormant tick beside figures (D15). It is judged once the
+entity is settled as a private company: any other entity is refused by name
+whatever the register said, and an unanswered fact stays unanswered. The
+form re-reads the register on the company step and overwrites the facts, so
+in practice the refusal is met only by a save opened offline. Facts read
+for another registration number are the same contradiction: the form drops
+them when the number changes and the register cannot be reached, and asks.
+
+The prior-year column is held the same way. The register's incorporation
+and latest accounts dates are stored beside the facts, and one rule
+(`registerPriorYear`) settles the column for the form and the validator
+alike: accounts made up to a date before this period starts require it; a
+period starting at incorporation, or a register listing no accounts yet,
+rules it out; anything else — accounts already filed for this period after
+an earlier one, or no dates — is asked. As first built the form read "any
+accounts filed" as "not the first period", so a company that filed its
+Companies House accounts before its return was made to enter a prior year it
+never had. The form opens an empty column the register requires and drops
+an untyped one it rules out; a stored column that disagrees is refused
+beside the box (`input.prior-year-contradicts-register`), which comes back
+on screen so it can be changed. The question grid gains both contradictions
+as identity-factor values (3,456 contexts).
+
 **Deliberately left open.** The list-line cost is linear in the model; a
 long list may cost more than the sum of its lines, and if the model keeps
 choosing the list for a fact a conditional question would serve better, that

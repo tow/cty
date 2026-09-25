@@ -1,6 +1,8 @@
 import type {
   CommunityInterestCompanyInput,
+  CompanyIdentity,
   CompanyLegalForm,
+  CompanyStatus,
   EligibilityDeclaration,
   TaxPathDeclaration,
   ReturnInput,
@@ -12,10 +14,23 @@ export const REGISTER_TYPE: Readonly<Record<CompanyLegalForm, string>> = {
   guarantee: "Private company limited by guarantee without share capital",
 };
 
-/** Canonical answered declaration for supported test and corpus witnesses. */
-export function supportedEligibility(legalForm: CompanyLegalForm = "shares"): EligibilityDeclaration {
+/** The register's subtype string for a community interest company. */
+export const REGISTER_CIC_SUBTYPE = "Community Interest Company";
+
+/** What the register records for a private company of this form and status (D14). */
+export function registerIdentity(legalForm: CompanyLegalForm = "shares", status: CompanyStatus = "ordinary"): CompanyIdentity {
   return {
-    identity: { source: "register", registerNumber: "12345678", registerType: REGISTER_TYPE[legalForm] },
+    source: "register",
+    registerNumber: "12345678",
+    registerType: REGISTER_TYPE[legalForm],
+    ...(status === "cic" ? { registerSubtype: REGISTER_CIC_SUBTYPE } : {}),
+  };
+}
+
+/** Canonical answered declaration for supported test and corpus witnesses. */
+export function supportedEligibility(legalForm: CompanyLegalForm = "shares", status: CompanyStatus = "ordinary"): EligibilityDeclaration {
+  return {
+    identity: registerIdentity(legalForm, status),
     legalEntity: "uk-private-company",
     confirmedNoSituations: true,
     returnType: "original",
@@ -29,9 +44,12 @@ export const SUPPORTED_TAX_PATH: Readonly<TaxPathDeclaration> = {
 
 export const SUPPORTED_CIC_DETAILS: Readonly<CommunityInterestCompanyInput> = {};
 
-export function answeredSupportedScope(legalForm: CompanyLegalForm = "shares"): Pick<ReturnInput, "eligibility" | "taxPath"> {
+export function answeredSupportedScope(
+  legalForm: CompanyLegalForm = "shares",
+  status: CompanyStatus = "ordinary",
+): Pick<ReturnInput, "eligibility" | "taxPath"> {
   return {
-    eligibility: supportedEligibility(legalForm),
+    eligibility: supportedEligibility(legalForm, status),
     taxPath: { ...SUPPORTED_TAX_PATH },
   };
 }

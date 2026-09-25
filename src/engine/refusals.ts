@@ -18,6 +18,7 @@ import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financi
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
 import { figuresEntered, isDormant } from "./dormant.ts";
+import { registerContradiction, registerPriorYear } from "./register.ts";
 
 const fmt = (p: number) =>
   "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
@@ -140,6 +141,47 @@ export function validate(input: ReturnInput): Finding[] {
       "company.legalForm",
       "Choose whether the company is limited by shares or by guarantee.",
       "scope.unanswered.company.legalForm",
+    );
+  }
+  // The register is authoritative for who the company is (D14), and the
+  // registration number and type strings the facts were read from are stored
+  // beside them. Facts that disagree with them — a hand-edited save, or a
+  // number changed while the register could not be reached — are a
+  // contradiction, refused beside the register's statement rather than
+  // believed either way. Judged once the entity is settled as a private
+  // company, like the dormant tick: any other entity is refused upstream.
+  const contradiction = privateCompany ? registerContradiction(input) : undefined;
+  if (contradiction !== undefined) {
+    const identity = input.eligibility!.identity!;
+    const recorded = [identity.registerType, identity.registerSubtype].filter(Boolean).join(", ");
+    err(
+      "eligibility.legalEntity",
+      contradiction === "number"
+        ? `These company details were read from Companies House for company ${identity.registerNumber}, not ${c.registrationNumber.trim().toUpperCase()}. ` +
+            "Connect to the internet and open this step again to read the company from Companies House."
+        : `These company details disagree with Companies House, which records the company as “${recorded || "no type"}”. ` +
+            "Connect to the internet and open this step again to read the company from Companies House.",
+      "input.identity-contradicts-register",
+    );
+  }
+  // Whether the accounts show last year's figures is a fact the register
+  // settles when it can (D14); a stored column that disagrees is refused
+  // beside the box, which is then on screen so it can be changed.
+  const priorYear = privateCompany ? registerPriorYear(input) : undefined;
+  if (priorYear === "required" && input.balanceSheet.prior === undefined) {
+    err(
+      "balanceSheet.prior",
+      `Companies House has this company's accounts made up to ${longDate(input.eligibility!.identity!.registerLastAccountsMadeUpTo!)}, ` +
+        "before this period starts. Enter last year's balance sheet alongside this year's.",
+      "input.prior-year-contradicts-register",
+    );
+  }
+  if (priorYear === "none" && input.balanceSheet.prior !== undefined) {
+    err(
+      "balanceSheet.prior",
+      "Companies House shows this is the company's first period of accounts, so there is no prior year. " +
+        "Untick the box to remove last year's figures, or check the period start date.",
+      "input.prior-year-contradicts-register",
     );
   }
   if (isGuarantee) {
