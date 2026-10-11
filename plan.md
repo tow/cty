@@ -94,9 +94,10 @@ quietly decay.
   search is small (~20 facts, ≤4 placements, coupling only through list
   membership and reveal triggers). Until then the per-fact argmin is exact
   for the model as written, and its judgments are the author's.
-- 2.9 **Question copy review.** Every contract now names its fact; add the
-  label and help text to the contract so the ledger prints them, and review
-  the wording once against the D14 standard.
+- 2.9 **Question copy review.** Every contract carries its label, help and
+  option text and the ledger prints them (`npm run questions:ledger`);
+  still to do: review that wording once against the D14 standard and apply
+  it.
 
 - 2.11 done 2026-09-15: `property: none | incidental` is a core factor,
   legal alongside a trade on every path that taxes or absorbs the rent

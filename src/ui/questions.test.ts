@@ -21,13 +21,6 @@ import {
   NON_QUESTIONS,
   scanControlCreation,
 } from "../testing/questionInventory.ts";
-import {
-  EQUIPMENT_EXCLUSIONS,
-  LOAN_CONFIRMATION,
-  PROPERTY_EXCLUSIONS,
-  RETURN_CONFIRMATION,
-  SITUATION_EXCLUSIONS,
-} from "../engine/exclusions.ts";
 
 /**
  * The question rules that need the real form (testing.md):
@@ -219,23 +212,53 @@ describe("question rules in the rendered form", () => {
   }, 300_000);
 });
 
-describe("the signposts", () => {
-  it("names every situation CTY cannot prepare a return for, on the screen its confirmation sits on", () => {
-    const cases: [string, number, readonly string[]][] = [
-      ["eligibility.confirmedNoSituations", 0, SITUATION_EXCLUSIONS.map((e) => e.text)],
-      ["property.confirmedIncidental", 2, PROPERTY_EXCLUSIONS.map((e) => e.text)],
-      ["taxPath.confirmedNoExclusions", 3, EQUIPMENT_EXCLUSIONS.map((e) => e.text)],
-      // Single-item signposts are the confirmation sentence itself.
-      ["participatorLoans.confirmedNoPart3Claim", 3, [LOAN_CONFIRMATION]],
-      ["eligibility.returnType", 5, [RETURN_CONFIRMATION]],
-    ];
-    for (const [key, step, lines] of cases) {
-      const contract = QUESTION_CONTRACTS.find((c) => c.key === key)!;
-      loadContext(fileableContext(contract).input);
-      api.showStep(step);
+/** What the owner reads as a control's label: its <label for>, or the label wrapping it less the control's own text. */
+function renderedLabel(control: HTMLSelectElement | HTMLInputElement): string | undefined {
+  const own = control.id ? document.querySelector(`label[for="${CSS.escape(control.id)}"]`) : null;
+  if (own) return own.textContent!.trim();
+  const wrapping = control.closest("label");
+  if (!wrapping) return undefined;
+  return wrapping.textContent!.replace(control.textContent ?? "", "").trim();
+}
+
+/** A context that renders the question, with a row to render a per-row question on. */
+function copyContext(contract: QuestionContract): QuestionContext {
+  return fileableContext(contract, (context) =>
+    !contract.key.includes("[]") || (context.input.participatorLoans?.repayments.length ?? 0) > 0);
+}
+
+/**
+ * The words on the form are the contract's words (D14: each contract carries
+ * its label and help text, and the ledger prints them for review). Each
+ * signpost line is help on its confirmation, so this also holds every
+ * excluded situation to the screen its confirmation sits on.
+ */
+describe("the question copy", () => {
+  it("every question renders with its contracted label, help and option text", () => {
+    const violations: string[] = [];
+    for (const contract of QUESTION_CONTRACTS) {
+      const context = copyContext(contract);
+      loadContext(context.input);
+      const control = controlFor(contract);
+      const where = `${contract.key} in ${context.id}`;
+      if (!control) {
+        violations.push(`${where}: no control rendered`);
+        continue;
+      }
+      const label = renderedLabel(control);
+      if (label !== contract.copy.label) violations.push(`${where}: label ${JSON.stringify(label)}, contract ${JSON.stringify(contract.copy.label)}`);
       const text = document.getElementById("app")!.textContent!;
-      for (const line of lines) expect(text, `${key}: ${line}`).toContain(line);
+      for (const line of contract.copy.help ?? []) if (!text.includes(line)) violations.push(`${where}: help not on the step: ${line}`);
+      if (control instanceof HTMLSelectElement) {
+        const rendered = Object.fromEntries([...control.options].filter((o) => o.value !== "").map((o) => [o.value, o.textContent!.trim()]));
+        if (JSON.stringify(rendered) !== JSON.stringify(contract.copy.options ?? {})) {
+          violations.push(`${where}: options ${JSON.stringify(rendered)}, contract ${JSON.stringify(contract.copy.options)}`);
+        }
+      } else if (contract.copy.options) {
+        violations.push(`${where}: a checkbox has no options`);
+      }
     }
+    expect(violations).toEqual([]);
   });
 });
 

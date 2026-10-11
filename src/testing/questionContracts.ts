@@ -5,7 +5,16 @@ import {
   type Effect,
   type Predicate,
   type QuestionContract,
+  type QuestionCopy,
 } from "./questionChecks.ts";
+import {
+  EQUIPMENT_EXCLUSIONS,
+  LOAN_CONFIRMATION,
+  PROPERTY_EXCLUSIONS,
+  RETURN_CONFIRMATION,
+  SITUATION_EXCLUSIONS,
+  type Exclusion,
+} from "../engine/exclusions.ts";
 
 /**
  * The reviewed product oracle for every question on the return-input steps
@@ -39,11 +48,12 @@ function stored(key: string, ui: string | boolean, value: unknown, effects: Effe
  * for; the one stored answer is that none applies. Ticked stores `true`;
  * unticked leaves it unanswered, which the validator refuses.
  */
-function confirmation(key: string, step: number, shownWhen: Predicate, policy: string[], reveals: string[] = []): QuestionContract {
+function confirmation(key: string, step: number, copy: QuestionCopy, shownWhen: Predicate, policy: string[], reveals: string[] = []): QuestionContract {
   return {
     key,
     step,
     control: "checkbox",
+    copy,
     shownWhen,
     required: true,
     answers: [
@@ -58,6 +68,7 @@ function confirmation(key: string, step: number, shownWhen: Predicate, policy: s
 function sectionToggle(
   key: string,
   step: number,
+  copy: QuestionCopy,
   shownWhen: Predicate,
   open: (input: ReturnInput) => void,
   close: (input: ReturnInput) => void,
@@ -68,6 +79,7 @@ function sectionToggle(
     key,
     step,
     control: "checkbox",
+    copy,
     shownWhen,
     required: false,
     answers: [
@@ -79,6 +91,11 @@ function sectionToggle(
 }
 
 /** Answering an identity question makes the facts user-sourced. */
+/** A signpost: its lead line, then each excluded situation. */
+function signpost(lead: string, exclusions: readonly Exclusion[]): string[] {
+  return [lead, ...exclusions.map((e) => e.text)];
+}
+
 function answeredIdentity(input: ReturnInput): void {
   (input.eligibility ??= {}).identity = { source: "answered" };
 }
@@ -104,6 +121,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "eligibility.legalEntity",
     step: 0,
     control: "checkbox",
+    copy: {
+      label: "This is a private limited company",
+      help: ["CTY prepares returns for private limited companies (Ltd). A PLC, LLP, partnership, sole trader, registered society or unincorporated body needs other software."],
+    },
     shownWhen: notRegister,
     required: true,
     clear: (input) => {
@@ -130,6 +151,13 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "company.legalForm",
     step: 0,
     control: "select",
+    copy: {
+      label: "Is it limited by shares or by guarantee?",
+      options: {
+        shares: "Limited by shares — the usual kind",
+        guarantee: "Limited by guarantee — no shareholders, usually a club or community body",
+      },
+    },
     shownWhen: { and: [notRegister, privateCompany] },
     required: true,
     clear: (input) => {
@@ -170,6 +198,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "company.status",
     step: 0,
     control: "select",
+    copy: { label: "Is it a community interest company (CIC)?", options: { no: "No", yes: "Yes" } },
     shownWhen: { and: [notRegister, privateCompany] },
     required: true,
     clear: (input) => {
@@ -203,13 +232,25 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   },
 
   // ---- Step 0: the one scope screen (D14) ----
-  confirmation("eligibility.confirmedNoSituations", 0, privateCompany, ["D14"]),
+  confirmation("eligibility.confirmedNoSituations", 0, {
+    label: "The company is none of these",
+    help: [
+      ...signpost("CTY can't prepare the return for a company that:", SITUATION_EXCLUSIONS),
+      "A company on that list needs other Corporation Tax software or an accountant.",
+    ],
+  }, privateCompany, ["D14"]),
 
   // ---- Step 2: the property exclusions, beside the property figures (D5, D14) ----
-  confirmation("property.confirmedIncidental", 2, { or: [{ nonzero: "property.grossReceipts" }, { nonzero: "property.expenses" }] }, ["D5", "D14"]),
+  confirmation("property.confirmedIncidental", 2, {
+    label: "None of these apply",
+    help: signpost("CTY can't prepare the return if any of these apply to the property income:", PROPERTY_EXCLUSIONS),
+  }, { or: [{ nonzero: "property.grossReceipts" }, { nonzero: "property.expenses" }] }, ["D5", "D14"]),
 
   // ---- Step 3: the equipment and car exclusions, beside the figures that reveal them (D6, D14) ----
   confirmation("taxPath.confirmedNoExclusions", 3, {
+    label: "None of these apply",
+    help: signpost("CTY can't prepare the return if any of these apply to the company's equipment or cars:", EQUIPMENT_EXCLUSIONS),
+  }, {
     or: [
       { nonzero: "capitalAllowances.additionsQualifyingForAIA" },
       { nonzero: "capitalAllowances.mainPoolBroughtForward" },
@@ -225,6 +266,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "losses.claimAgainstSamePeriod",
     step: 3,
     control: "checkbox",
+    copy: {
+      label: "Set it against this period's other income (bank interest and similar) first",
+      help: ["Unclaimed, it carries forward automatically against future profits. You can instead use it now:"],
+    },
     // Offered when there is non-trading profit for the loss to use; an
     // existing claim (or a carry-back, which makes it) stays on screen.
     shownWhen: {
@@ -254,6 +299,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   sectionToggle(
     "losses.carryBack",
     3,
+    { label: "Carry what's left back against the previous accounting period's profits (a repayment)" },
     // An existing claim stays on screen, including in a long period where it is refused.
     {
       and: [
@@ -276,6 +322,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   sectionToggle(
     "repayment",
     3,
+    { label: "Give the company's bank details for any repayment (recommended — otherwise HMRC sends a cheque)" },
     always,
     (input) => { input.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" }; },
     (input) => { delete input.repayment; },
@@ -287,6 +334,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   sectionToggle(
     "participatorLoans",
     3,
+    {
+      label: "The company lent money to a director, shareholder or their family",
+      help: ["This covers a loan to a director or shareholder, or an overdrawn loan account, still owed at the end of the period. The company pays tax on it at 33.75%, refunded when it is repaid."],
+    },
     always,
     (input) => { input.participatorLoans ??= { loans: [], repayments: [] }; },
     (input) => { delete input.participatorLoans; },
@@ -296,11 +347,12 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     ],
     ["D3"],
   ),
-  confirmation("participatorLoans.confirmedNoPart3Claim", 3, loansInThisReturn, ["D3", "D14"]),
+  confirmation("participatorLoans.confirmedNoPart3Claim", 3, { label: LOAN_CONFIRMATION }, loansInThisReturn, ["D3", "D14"]),
   {
     key: "participatorLoans.repaidBeforePeriodEnd",
     step: 3,
     control: "checkbox",
+    copy: { label: "Some loans made during the period were repaid, released or written off before the period ended" },
     shownWhen: loansInThisReturn,
     required: false,
     answers: [
@@ -313,6 +365,11 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "participatorLoans.repayments[].releasedOrWrittenOff",
     step: 3,
     control: "select",
+    copy: {
+      label: "What happened",
+      help: ["Repayments, releases or write-offs made AFTER the period end. Those within nine months and a day of it cancel the tax on that amount in this return."],
+      options: { repaid: "Repaid", "written-off": "Released or written off" },
+    },
     shownWhen: { and: [loansInThisReturn, { present: "participatorLoans.repayments" }] },
     required: false,
     answers: [
@@ -327,6 +384,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   sectionToggle(
     "avoidanceSchemes",
     3,
+    {
+      label: "The company has an SRN or PRN to report on CT600J",
+      help: ["Only if HMRC or a promoter has given the company an eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN). CTY does not determine whether an arrangement is reportable — check HMRC's guidance or ask an accountant if unsure."],
+    },
     always,
     (input) => { input.avoidanceSchemes ??= [{ referenceNumber: "", accountingPeriodEnd: "" }]; },
     (input) => { delete input.avoidanceSchemes; },
@@ -339,6 +400,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "balanceSheet.ownsResidentialProperty",
     step: 4,
     control: "checkbox",
+    copy: { label: "The company owns residential property (a house or flat), whether or not it is let" },
     shownWhen: always,
     required: false,
     answers: [
@@ -355,6 +417,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "balanceSheet.prior",
     step: 4,
     control: "checkbox",
+    copy: { label: "The company has filed accounts before — enter last year's balance sheet alongside" },
     shownWhen: {
       or: [
         { not: { or: [{ registerPriorYear: "required" }, { registerPriorYear: "none" }] } },
@@ -410,6 +473,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "company.dormant",
     step: 5,
     control: "checkbox",
+    copy: { label: "The company was dormant — it did not trade and had no income of any kind in this period" },
     shownWhen: { and: [privateCompany, { or: [{ noFigures: true }, { eq: ["company.dormant", true] }] }] },
     required: false,
     answers: [
@@ -427,6 +491,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "eligibility.returnType",
     step: 5,
     control: "checkbox",
+    copy: { label: RETURN_CONFIRMATION },
     shownWhen: privateCompany,
     required: true,
     answers: [

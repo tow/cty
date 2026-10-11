@@ -83,11 +83,25 @@ export interface AnswerContract {
   effects: Effect[];
 }
 
+/**
+ * The words the owner reads to answer a question (D14): the review artefact
+ * the ledger prints, held to the rendered form by test.
+ */
+export interface QuestionCopy {
+  /** The control's label, exactly. */
+  label: string;
+  /** Text shown with the question, each line exactly as it appears on its step. */
+  help?: readonly string[];
+  /** A select's option text, by option value. */
+  options?: Readonly<Record<string, string>>;
+}
+
 export interface QuestionContract {
   /** Model path and `data-field-control` key; `[]` addresses every row. */
   key: string;
   step: number;
   control: "select" | "checkbox";
+  copy: QuestionCopy;
   /** Where the question is shown. */
   shownWhen: Predicate;
   /** Required whenever shown; unanswered gives scope.unanswered.<key>. */

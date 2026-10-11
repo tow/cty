@@ -98,7 +98,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 |---|---|---|---|
 | CT600 submission structures | 17,941 distinct IRenvelope shapes, from 191,446 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~3 min, whenever the filing model changes) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
-| Eligibility questions | 17 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 3,456-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
+| Eligibility questions | 18 contracts (five of them confirmations covering 20 signposted exclusions), four rules, a 3,456-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
 They stay apart because multiplying them adds workload without adding a
 distinct outcome, and each non-multiplication is proved rather than assumed:
@@ -275,7 +275,11 @@ construct it cannot account for, and its committed report must be current.
 the figures, beside the figure that reveals it, as a line in the one "does any
 of this apply?" list, or up front — and a test holds every contract to the
 placement the model chooses for its fact. `npm run questions:ledger` prints
-the outcome; today one prompt before the first figure.
+the outcome; today one prompt before the first figure. Each contract also
+carries the words the owner reads — label, help lines (a confirmation's
+signpost among them) and option text — and the ledger prints them in form
+order as the wording review; `questions.test.ts` holds the rendered form to
+them.
 
 **What the grid proves, exactly.** The grid is eight factors — identity
 (register, answered, unavailable, refused entity, register facts that
