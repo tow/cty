@@ -15,6 +15,7 @@ test-system debts that make the next filing safe, then growth.
 | 1.2 | **SDST recognition scenarios** through TPVS — ask SDSTeam@hmrc.gov.uk for the pack (the eleven feature fixtures and the five test passwords already pass). | — |
 | 1.3 | **Test-in-Live** with the pilot company's real figures. | 1.2 |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |
+| 1.6 | **Confirm provenance on the first public release.** The attest step is gated on the repo being public (`architecture.md` §5); on the first release after it goes public, check the step ran and `gh attestation verify` passes on each downloaded binary. | repo public |
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.4 |
 
 ## 1a. Next after the pilot filing: year two from last year's return

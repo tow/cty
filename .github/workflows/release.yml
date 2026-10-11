@@ -113,8 +113,11 @@ jobs:
           name: cty-release
           path: dist/*
 
+      # GitHub issues attestations for a private repo only under Enterprise
+      # Cloud; on this plan the step would fail and the release below would
+      # never upload. It runs from the first release after the repo is public.
       - name: Attest build provenance
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') && !github.event.repository.private
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/*
