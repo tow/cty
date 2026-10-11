@@ -12,7 +12,7 @@ test-system debts that make the next filing safe, then growth.
 
 | # | Item | Blocked on |
 |---|---|---|
-| 1.2 | **SDST recognition scenarios** and the UTF-8 test passwords through TPVS (the eleven feature fixtures already pass). | — |
+| 1.2 | **SDST recognition scenarios** through TPVS — ask SDSTeam@hmrc.gov.uk for the pack (the eleven feature fixtures and the five test passwords already pass). | — |
 | 1.3 | **Test-in-Live** with the pilot company's real figures. | 1.2 |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.4 |

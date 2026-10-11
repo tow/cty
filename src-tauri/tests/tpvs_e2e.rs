@@ -8,6 +8,10 @@
 //!   cd src-tauri && TPVS_PASSWORD=<an SDST test password> \
 //!     cargo test --features tpvs --test tpvs_e2e -- --ignored --nocapture
 //!
+//! `TPVS_FIXTURE=<substring>` submits only the matching fixtures — enough
+//! when what is under test is the credential, not the return (SDST's five
+//! test passwords, plan 1.2).
+//!
 //! TPVS takes the normal HMRC-CT-CT600 class with GatewayTest=1 (the TIL
 //! class is for the dress rehearsal against the live engine, plan §4).
 
@@ -19,13 +23,16 @@ use cty_lib::govtalk::{self, SubmissionOutcome};
 #[ignore = "talks to HMRC's test service; needs fixtures + credentials"]
 async fn every_fixture_is_accepted_by_tpvs() {
     let dev = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../dev");
+    let only = std::env::var("TPVS_FIXTURE").unwrap_or_default();
     let mut fixtures: Vec<_> = std::fs::read_dir(&dev)
         .expect("dev/ exists")
         .filter_map(|entry| entry.ok().map(|e| e.path()))
         .filter(|path| {
             path.file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| name.starts_with("tpvs-fixture") && name.ends_with(".xml"))
+                .is_some_and(|name| {
+                    name.starts_with("tpvs-fixture") && name.ends_with(".xml") && name.contains(&only)
+                })
         })
         .collect();
     fixtures.sort();

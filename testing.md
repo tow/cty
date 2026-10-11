@@ -62,7 +62,12 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    `inputInventory.ts` as value-only (the corpus is then required to vary
    it), attachment-only or constant.
 7. **TPVS.** Eleven feature fixtures accepted by HMRC's test service on
-   2026-09-13 (`scripts/gen-tpvs-fixture.ts`).
+   2026-09-13 (`scripts/gen-tpvs-fixture.ts`), and again on 2026-10-11.
+   All five of SDST's test passwords authenticate (2026-10-11): up to the
+   128-character maximum, with `£ Д Æ`, spaces and `< > & ' \ $`, against
+   the baseline fixture (`TPVS_FIXTURE=01-baseline`); one wrong character
+   gets Gateway error 1046, so the passes are not a service that ignores
+   the password.
 8. **Test-in-Live.** 9. **A real filing.**
 
 Beside the ladder, and orthogonal to it: the **question contracts** (below),
