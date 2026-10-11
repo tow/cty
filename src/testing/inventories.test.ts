@@ -75,7 +75,11 @@ describe("inventory (b): every leaf of ReturnInput is varied by the universe or 
       for (const leaf of covered) {
         if (varied.has(leaf)) problems.push(`${leaf}: declared ${declaration.disposition} but the universe varies it`);
         if (declaration.disposition === "value-only" && !corpusVaried.has(leaf)) problems.push(`${leaf}: declared value-only but the corpus never varies it`);
-        if (declaration.disposition === "constant" && corpusVaried.has(leaf)) problems.push(`${leaf}: declared constant but the corpus varies it`);
+        if (declaration.disposition === "constant" && corpusVaried.has(leaf)) {
+          if (!declaration.tracks) problems.push(`${leaf}: declared constant but the corpus varies it`);
+          else if (!corpusVaried.has(declaration.tracks)) problems.push(`${leaf}: tracks ${declaration.tracks}, which the corpus never varies`);
+        }
+        if (declaration.tracks && !leaves.includes(declaration.tracks)) problems.push(`${leaf}: tracks ${declaration.tracks}, which is not a leaf`);
       }
     }
     expect(problems).toEqual([]);

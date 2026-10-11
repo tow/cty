@@ -24,6 +24,13 @@ export interface DeclaredLeaf {
   path: string;
   disposition: LeafDisposition;
   reason: string;
+  /**
+   * A constant set from another leaf wherever a return is built, so the two
+   * agree (the register's reading of the company, plan 2.12). The corpus
+   * varies it exactly as it varies that leaf; the CT600 is still invariant
+   * to it.
+   */
+  tracks?: string;
 }
 
 export const DECLARED_INPUT_LEAVES: readonly DeclaredLeaf[] = [
@@ -60,9 +67,9 @@ export const DECLARED_INPUT_LEAVES: readonly DeclaredLeaf[] = [
   { path: "eligibility.confirmedNoSituations", disposition: "constant", reason: "Identity or provenance the CT600 carries as text or not at all; the supported declaration is byte-invariant (schema-v9 equivalence test)." },
   { path: "eligibility.identity.registerIncorporated", disposition: "constant", reason: "Register evidence for whether the accounts carry a prior-year column; the CT600 never carries it, and the validator holds the column to it (D14)." },
   { path: "eligibility.identity.registerLastAccountsMadeUpTo", disposition: "constant", reason: "Register evidence for whether the accounts carry a prior-year column; the CT600 never carries it, and the validator holds the column to it (D14)." },
-  { path: "eligibility.identity.registerNumber", disposition: "constant", reason: "Identity or provenance the CT600 carries as text or not at all; the supported declaration is byte-invariant (schema-v9 equivalence test)." },
+  { path: "eligibility.identity.registerNumber", disposition: "constant", tracks: "company.registrationNumber", reason: "The number the register was read for; the validator holds it to the company's own (2.12), and the CT600 never carries it." },
   { path: "eligibility.identity.registerSubtype", disposition: "constant", reason: "Identity or provenance the CT600 carries as text or not at all; the supported declaration is byte-invariant (schema-v9 equivalence test)." },
-  { path: "eligibility.identity.registerType", disposition: "constant", reason: "Identity or provenance the CT600 carries as text or not at all; the supported declaration is byte-invariant (schema-v9 equivalence test)." },
+  { path: "eligibility.identity.registerType", disposition: "constant", tracks: "company.legalForm", reason: "The register's type string; the validator holds the legal form to it (2.12), and the CT600 never carries it." },
   { path: "eligibility.identity.source", disposition: "constant", reason: "Identity or provenance the CT600 carries as text or not at all; the supported declaration is byte-invariant (schema-v9 equivalence test)." },
   { path: "eligibility.legalEntity", disposition: "constant", reason: "Identity or provenance the CT600 carries as text or not at all; the supported declaration is byte-invariant (schema-v9 equivalence test)." },
   { path: "eligibility.returnType", disposition: "constant", reason: "Identity or provenance the CT600 carries as text or not at all; the supported declaration is byte-invariant (schema-v9 equivalence test)." },
