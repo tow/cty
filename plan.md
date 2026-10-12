@@ -12,10 +12,10 @@ test-system debts that make the next filing safe, then growth.
 
 | # | Item | Blocked on |
 |---|---|---|
-| 1.2 | **SDST recognition scenarios** through TPVS — ask SDSTeam@hmrc.gov.uk for the pack (the eleven feature fixtures and the five test passwords already pass). | — |
-| 1.3 | **Test-in-Live** with the pilot company's real figures. | 1.2 |
+| 1.2 | **HMRC recognition.** Email sdsteam@hmrc.gov.uk with the vendor ID for the applicant's pack; submit its test scenarios through TPVS and send SDST the XML produced; decision within about two weeks ([recognition instructions](https://www.gov.uk/government/publications/corporation-tax-generic-technical-specifications/corporation-tax-recognition-instructions-10), June 2025). The eleven feature fixtures and the five test passwords already pass. Recognition is needed only for the listing (1.5), not to file. | — |
+| 1.3 | **Test-in-Live** with the pilot company's real figures. | — |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |
-| 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.4 |
+| 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.2, 1.4 |
 | 1.6 | **Confirm provenance on the first public release.** The attest step is gated on the repo being public (`architecture.md` §5); on the first release after it goes public, check the step ran and `gh attestation verify` passes on each downloaded binary. | repo public |
 
 ## 1a. Next after the pilot filing: year two from last year's return
@@ -206,7 +206,7 @@ Not scheduled; recorded so they are not forgotten.
 
 ## 7. Standing maintenance
 
-Each filing season: check HMRC's accepted taxonomy list and the CT600
+Each year once listed: renew Corporation Tax recognition (request the checklist link from SDST). Each filing season: check HMRC's accepted taxonomy list and the CT600
 schema/business-rule release; re-verify the scope sources dated 2026-09-07 in
 `architecture.md` and D10–D12; rerun the complete filing-universe pass after
 any schema adoption (`testing.md`, change discipline).

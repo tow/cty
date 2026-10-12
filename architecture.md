@@ -147,7 +147,7 @@ Every response, success or failure, lands in the evidence bundle. Resubmission a
 2. The CT technical pack — CT600 schemas, business rules, IRmark spec, taxonomy lists, Transaction Engine protocol — is vendored under `vendor/hmrc/`; the business rules feed the in-app validation (§3.4), not just the shelf
 3. Development runs against the Third Party Validation Service (TPVS), a distinct build (`npx tauri dev --features tpvs`): the endpoint is a compile-time constant, never a runtime switch
 4. Test-in-Live (`HMRC-CT-CT600-TIL`) is full validation against production, with real credentials, without filing — the dress rehearsal every user can run before their real submission, as a first-class button
-5. Live submissions need no further approval. Formal "HMRC recognition" (the public software list) is an optional extra: a set of SDST test scenarios to pass. Being on the government's own list is the best possible advertisement for a free tool (`plan.md`)
+5. Live submissions need no further approval. Formal "HMRC recognition" (the public software list) is an optional extra: SDST send an applicant's pack of test scenarios on request (quoting the vendor ID), the developer submits them through TPVS and sends the XML for review, and recognition is renewed yearly via a checklist ([recognition instructions](https://www.gov.uk/government/publications/corporation-tax-generic-technical-specifications/corporation-tax-recognition-instructions-10)). Being on the government's own list is the best possible advertisement for a free tool (`plan.md`)
 
 ## 5. Legal and trust wrapper
 
