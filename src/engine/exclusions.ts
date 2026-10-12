@@ -36,6 +36,7 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "financialCompany", kind: "company", text: "is an investment, insurance, financial or property-management company" },
   { id: "mutualIncome", kind: "company", text: "is a members' club whose money comes from its own members — subscriptions, bar or catering" },
   { id: "casc", kind: "company", text: "is a Community Amateur Sports Club (CASC) registered with HMRC" },
+  { id: "nonUkResident", kind: "company", text: "has been told by HMRC or another country's tax authority that it is tax-resident outside the UK" },
   // How its accounts are prepared
   { id: "frs102", kind: "accounts", text: "has fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },
   { id: "audited", kind: "accounts", text: "has audited accounts" },
@@ -50,7 +51,6 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
 /** Beside the property income figures. */
 export const PROPERTY_EXCLUSIONS: readonly Exclusion[] = [
   { id: "overseas", text: "Any of the property is outside the UK" },
-  { id: "nonUKResidentLandlord", text: "The company is a non-UK-resident landlord" },
   { id: "furnishedHolidayLetting", text: "The figures include a furnished holiday let from before April 2025" },
   { id: "borrowingInterest", text: "There is interest on borrowing used to buy or improve the property" },
 ];

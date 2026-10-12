@@ -269,7 +269,7 @@ describe("the parity form sections", () => {
     expect(findings().some((f) => f.includes("over £5,200"))).toBe(true);
     gross.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("outside the UK");
-    expect(bodyText()).toContain("non-UK-resident landlord");
+    expect(bodyText()).toContain("Any of the property is outside the UK");
     expect(bodyText()).toContain("furnished holiday let from before April 2025");
     const rerenderedGross = labelInput("Gross property income");
     type(rerenderedGross, "0");

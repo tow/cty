@@ -164,6 +164,9 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "cic", refuses: [], derivable: register("subtype"), jargon: 0, prevalence: 0.02, situation: "It is a community interest company" },
   { id: "charity", refuses: ["scope.status.charity"], jargon: 0, prevalence: 0.01, situation: "It is a registered charity" },
   { id: "casc", refuses: ["scope.status.casc"], jargon: 1, prevalence: 0.002, situation: "It is a Community Amateur Sports Club" },
+  // CTY prepares a UK-resident company's return (D16). Owners cannot decide
+  // treaty residence, so the line names the case they would know of.
+  { id: "nonUkResident", refuses: ["scope.residence.non-uk"], jargon: 1, prevalence: 0.001, situation: "It has been told it is tax-resident outside the UK" },
   // Bodies with their own Corporation Tax rules (housing associations, trade
   // unions, friendly societies, political parties…) are almost all refused by
   // entity type first; the rest file CT600E and have been told so. They share
@@ -187,7 +190,6 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "carDisposal", refuses: ["scope.tax.car-disposal-balancing-treatment"], revealedBy: { figures: [...CARS, "capitalAllowances.disposalProceeds"], share: 0.15 }, jargon: 2, prevalence: 0.002, situation: "It sold a car" },
   { id: "specialRatePool", refuses: ["scope.tax.special-rate-pool"], revealedBy: { figures: [ADDITIONS, "capitalAllowances.mainPoolBroughtForward", "balanceSheet.current.fixedAssets"], share: 0.5 }, jargon: 2, prevalence: 0.01, situation: "Its equipment includes things built into a building" },
   { id: "propertyOverseas", refuses: ["scope.property.overseas"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 0, prevalence: 0.002, situation: "Any of the property is outside the UK" },
-  { id: "propertyNonResident", refuses: ["scope.property.non-uk-resident-landlord"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 1, prevalence: 0.001, situation: "The company is a non-UK-resident landlord" },
   { id: "propertyFhl", refuses: ["scope.property.furnished-holiday-letting"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 2, prevalence: 0.002, situation: "A furnished holiday letting" },
   { id: "propertyBorrowing", refuses: ["scope.property.borrowing-interest"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 1, prevalence: 0.01, situation: "Interest on borrowing for the property" },
   { id: "part3", refuses: ["scope.tax.ct600a-part-3"], revealedBy: { figures: ["participatorLoans"], share: 0.1 }, jargon: 2, prevalence: 0.005, situation: "A Part 3 claim for a loan repaid since an earlier return" },
@@ -208,6 +210,7 @@ export const FACT_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   cic: ["company.status"],
   charity: ["eligibility.confirmedNoSituations"],
   casc: ["eligibility.confirmedNoSituations"],
+  nonUkResident: ["eligibility.confirmedNoSituations"],
   otherSpecialTax: ["eligibility.confirmedNoSituations"],
   mutualIncome: ["eligibility.confirmedNoSituations"],
   audited: ["eligibility.confirmedNoSituations"],
@@ -225,7 +228,6 @@ export const FACT_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   carDisposal: ["taxPath.confirmedNoExclusions"],
   specialRatePool: ["taxPath.confirmedNoExclusions"],
   propertyOverseas: ["property.confirmedIncidental"],
-  propertyNonResident: ["property.confirmedIncidental"],
   propertyFhl: ["property.confirmedIncidental"],
   propertyBorrowing: ["property.confirmedIncidental"],
   part3: ["participatorLoans.confirmedNoPart3Claim"],

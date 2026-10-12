@@ -936,7 +936,26 @@ against 0.03).
 
 ---
 
-## Open questions
+## D16 (2026-10-12) — CTY prepares a UK-resident company's return
+
+**Decision.** CTY computes the return of a UK-resident company: all its
+profits, wherever earned, chargeable in the UK. A company that is
+tax-resident elsewhere under a treaty is chargeable in the UK only on what
+it earns through a UK base and on UK property, which is a different
+return, so it is refused. The refusal is one line on the scope list —
+*has been told by HMRC or another country's tax authority that it is
+tax-resident outside the UK* — and replaces the property list's
+"non-UK-resident landlord" line, which was the same condition seen from
+one corner.
+
+**Why worded as something the owner was told.** A UK-incorporated company
+is UK-resident unless a treaty says otherwise, and that can turn on where
+it is managed — a question an owner, or CTY, cannot settle from a form.
+Overseas owners and directors do not by themselves change it, and almost
+every company with them files an ordinary UK return. Asking "is the
+company UK-resident?" would be a verdict (D14); naming the case the owner
+would know about is a line on the list.
+
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side
 
