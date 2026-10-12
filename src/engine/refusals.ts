@@ -569,7 +569,7 @@ export function validate(input: ReturnInput): Finding[] {
   if (pl && !longPeriod && pl.confirmedNoPart3Claim !== true) {
     err(
       "participatorLoans.confirmedNoPart3Claim",
-      "Tick to confirm the company is not claiming CT600A Part 3 relief.",
+      "Tick to confirm the company isn't claiming back tax on an earlier year's loan.",
       "scope.unanswered.participatorLoans.confirmedNoPart3Claim",
     );
   }

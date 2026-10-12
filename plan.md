@@ -94,10 +94,13 @@ quietly decay.
   search is small (~20 facts, ≤4 placements, coupling only through list
   membership and reveal triggers). Until then the per-fact argmin is exact
   for the model as written, and its judgments are the author's.
-- 2.9 **Question copy review.** Every contract carries its label, help and
-  option text and the ledger prints them (`npm run questions:ledger`);
-  still to do: review that wording once against the D14 standard and apply
-  it.
+- 2.9 done 2026-10-12: every contract carries its label, help and option
+  text, held to the form by test and printed by `npm run questions:ledger`;
+  the D14 review changed the prior-year tick (it misread a first-year
+  company that had already filed at Companies House), the loan, first-return,
+  holiday-let, loss and electric-car wording (D6 amended), folded the CT600J
+  section behind one line, and replaced the non-resident-landlord line with
+  a company-wide residence line (D16).
 
 - 2.11 done 2026-09-15: `property: none | incidental` is a core factor,
   legal alongside a trade on every path that taxes or absorbs the rent

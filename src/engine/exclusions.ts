@@ -58,7 +58,7 @@ export const PROPERTY_EXCLUSIONS: readonly Exclusion[] = [
 /** Beside the equipment and car figures. */
 export const EQUIPMENT_EXCLUSIONS: readonly Exclusion[] = [
   { id: "carOverEmissions", text: "It bought a car emitting more than 50g/km of CO2" },
-  { id: "carDisposal", text: "It sold or scrapped an electric car whose full cost was claimed in the year it was bought" },
+  { id: "carDisposal", text: "It sold or scrapped an electric car it bought new" },
   { id: "specialRatePool", text: "The equipment includes anything built into a building — lifts, air conditioning, wiring or plumbing" },
 ];
 
@@ -67,10 +67,10 @@ export const EQUIPMENT_EXCLUSIONS: readonly Exclusion[] = [
  * a single sentence rather than a list and a separate "none of these" tick.
  */
 export const LOAN_EXCLUSIONS: readonly Exclusion[] = [
-  { id: "part3", text: "It is claiming a tax refund now because a loan reported on an earlier return was later repaid (CT600A Part 3)" },
+  { id: "part3", text: "It is claiming back tax on an earlier year's director's loan that's now been repaid" },
 ];
 export const LOAN_CONFIRMATION =
-  "The company is not claiming a refund now for a loan reported on an earlier return and since repaid (CT600A Part 3 — CTY can't prepare that claim)";
+  "The company isn't claiming back tax on an earlier year's director's loan that's now been repaid";
 
 /** At the point of filing; one item, confirmed as a single sentence. */
 export const RETURN_EXCLUSIONS: readonly Exclusion[] = [

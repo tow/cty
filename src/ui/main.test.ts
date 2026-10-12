@@ -159,7 +159,7 @@ describe("inline validation", () => {
     type(other, "5000");
     other.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("more than 50g/km");
-    expect(bodyText()).toContain("full cost was claimed");
+    expect(bodyText()).toContain("an electric car it bought new");
     expect(bodyText()).toContain("built into a building");
     const reset = labelInput("Other cars");
     type(reset, "0");
@@ -322,7 +322,7 @@ describe("the parity form sections", () => {
 
   it("keeps CT600J gated, explains the limit, and adds repeatable rows", () => {
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("CTY does not determine whether an arrangement is reportable");
+    expect(bodyText()).toContain("Been given a scheme reference number to put on the return (CT600J)?");
     expect(bodyText()).not.toContain("Eight-digit SRN or PRN");
     tickCheckbox("The company has an SRN or PRN to report");
     expect(bodyText()).toContain("Eight-digit SRN or PRN");

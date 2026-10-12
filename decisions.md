@@ -365,6 +365,14 @@ Cars card hard-refuses a disposal of a car previously relieved in full,
 because the required separate disposal value and possible balancing charge
 are not modelled.
 
+*Amended 2026-10-12 (plan 2.9):* the owner-facing line asks whether the
+company sold or scrapped an electric car *it bought new*, not one "whose
+full cost was claimed in the year it was bought" — which is the
+allowance's name for it, not something an owner can check. New is the
+condition for the first-year allowance and claiming it is the default, so
+the plainer line refuses the same cases plus the rare new car on which the
+allowance was not taken.
+
 **Deliberately left open.**
 
 - *The special rate pool itself.* Refusing is the answer for now, not a

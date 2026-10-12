@@ -1043,8 +1043,8 @@ function renderAllowances(): HTMLElement {
     renderCars(),
     renderLosses(),
     renderParticipatorLoans(),
-    renderAvoidanceSchemes(),
     renderRepayment(),
+    renderAvoidanceSchemes(),
   );
 }
 
@@ -1312,16 +1312,19 @@ function renderParticipatorLoans(): HTMLElement {
  * default and intentionally advisory: whether an arrangement is reportable
  * is a legal/tax question that cannot be derived from the return figures.
  */
+let avoidanceDisclosureOpen = false;
+
 function renderAvoidanceSchemes(): HTMLElement {
   const on = state.avoidanceSchemes !== undefined;
-  const card = h("div", { class: "card" },
-    h("h2", {}, "Tax avoidance arrangements (CT600J)"),
+  // Rare enough to stay folded away (2.9): the owners it concerns were sent
+  // a number to put on the return and look for exactly that.
+  const card = h("details", { class: "card rare", ...(on || avoidanceDisclosureOpen ? { open: "" } : {}) },
+    h("summary", {}, "Been given a scheme reference number to put on the return (CT600J)?"),
     h("p", { class: "muted" },
-      "Only if HMRC or a promoter has given the company an eight-digit Scheme Reference Number " +
-        "(SRN) or Promoter Reference Number (PRN). CTY does not determine whether an arrangement " +
-        "is reportable — check HMRC's guidance or ask an accountant if unsure."),
+      "An eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), " +
+        "sent by HMRC or a scheme's promoter for a tax avoidance arrangement."),
     checkbox("has-avoidance-schemes",
-      "The company has an SRN or PRN to report on CT600J",
+      "The company has an SRN or PRN to report",
       () => on,
       (v) => {
         if (v) {
@@ -1332,6 +1335,7 @@ function renderAvoidanceSchemes(): HTMLElement {
       },
       "avoidanceSchemes"),
   );
+  card.addEventListener("toggle", () => { avoidanceDisclosureOpen = (card as HTMLDetailsElement).open; });
   const schemes = state.avoidanceSchemes;
   if (!schemes) return card;
 
