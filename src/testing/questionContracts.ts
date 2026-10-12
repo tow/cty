@@ -267,7 +267,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     step: 3,
     control: "checkbox",
     copy: {
-      label: "Set it against this period's other income (bank interest and similar) first",
+      label: "Set it against this period's other income, such as bank interest",
       help: ["Unclaimed, it carries forward automatically against future profits. You can instead use it now:"],
     },
     // Offered when there is non-trading profit for the loss to use; an
@@ -417,7 +417,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "balanceSheet.prior",
     step: 4,
     control: "checkbox",
-    copy: { label: "The company has filed accounts before — enter last year's balance sheet alongside" },
+    copy: { label: "This isn't the company's first year of accounts — enter last year's balance sheet alongside" },
     shownWhen: {
       or: [
         { not: { or: [{ registerPriorYear: "required" }, { registerPriorYear: "none" }] } },

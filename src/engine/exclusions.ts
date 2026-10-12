@@ -51,7 +51,7 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
 export const PROPERTY_EXCLUSIONS: readonly Exclusion[] = [
   { id: "overseas", text: "Any of the property is outside the UK" },
   { id: "nonUKResidentLandlord", text: "The company is a non-UK-resident landlord" },
-  { id: "furnishedHolidayLetting", text: "The figures include a furnished holiday letting from before its special treatment ended" },
+  { id: "furnishedHolidayLetting", text: "The figures include a furnished holiday let from before April 2025" },
   { id: "borrowingInterest", text: "There is interest on borrowing used to buy or improve the property" },
 ];
 
@@ -77,4 +77,4 @@ export const RETURN_EXCLUSIONS: readonly Exclusion[] = [
   { id: "amended", text: "This return replaces one already filed for the period" },
 ];
 export const RETURN_CONFIRMATION =
-  "This is the first Corporation Tax return filed for this period (CTY can't file one that replaces a return already filed)";
+  "No Corporation Tax return has been filed for this period yet";

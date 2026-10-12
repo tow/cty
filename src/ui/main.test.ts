@@ -97,9 +97,9 @@ describe("inline validation", () => {
 
   it("confirms the first return at the review step and cannot offer document generation until then", () => {
     goToStep("Review & file");
-    expect(bodyText()).toContain("replaces a return already filed");
+    expect(bodyText()).toContain("No Corporation Tax return has been filed for this period yet");
     expect(bodyText()).not.toContain("Generate documents");
-    tick("first Corporation Tax return filed for this period", true);
+    tick("No Corporation Tax return has been filed for this period yet", true);
     goToStep("Your company");
   });
 
@@ -270,7 +270,7 @@ describe("the parity form sections", () => {
     gross.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("outside the UK");
     expect(bodyText()).toContain("non-UK-resident landlord");
-    expect(bodyText()).toContain("furnished holiday letting");
+    expect(bodyText()).toContain("furnished holiday let from before April 2025");
     const rerenderedGross = labelInput("Gross property income");
     type(rerenderedGross, "0");
     expect(findings().some((f) => f.includes("over £5,200"))).toBe(false);

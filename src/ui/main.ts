@@ -1111,7 +1111,7 @@ function renderLosses(): HTMLElement {
   }
   if (nonTradingProfits > 0 || claiming) {
     card.append(checkbox("loss-same-period",
-      "Set it against this period's other income (bank interest and similar) first",
+      "Set it against this period's other income, such as bank interest",
       () => !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack,
       (v) => {
         state.losses.claimAgainstSamePeriod = v;
@@ -1447,7 +1447,7 @@ function renderBalanceSheet(): HTMLElement {
   // refused, while the stored column disagrees with it.
   const toggle = registerPriorYear(state) !== undefined && !priorYearContradictsRegister(state)
     ? h("span", {})
-    : checkbox("has-prior-year", "The company has filed accounts before — enter last year's balance sheet alongside",
+    : checkbox("has-prior-year", "This isn't the company's first year of accounts — enter last year's balance sheet alongside",
         () => hasPrior,
         (v) => {
           if (v) state.balanceSheet.prior ??= emptyPriorColumn();
@@ -2087,7 +2087,7 @@ function renderHelp(): HTMLElement {
       "If a director or shareholder owed the company money at the year end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
 
     section("Balance sheet",
-      "Enter the year-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this year's profit after tax and any dividends. If the company has filed accounts before, last year's column is entered alongside."),
+      "Enter the year-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this year's profit after tax and any dividends. If this isn't the company's first year of accounts, last year's column is entered alongside."),
 
     section("Review & file",
       "Every CT600 box is shown by number, with the accounts and computations CTY has produced. Check them. Nothing is sent until you tick the declarations and press submit.",
