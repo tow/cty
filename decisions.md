@@ -1000,10 +1000,15 @@ a tip for CTY, never a donation (Stripe support, "Requirements for accepting
 tips or donations"). Merchant-of-record platforms are out: Lemon Squeezy
 prohibits payments with no product behind them. The amount is preset, not
 fixed, because a payment whose amount the giver sets, for something already
-free whatever they do, is no consideration for a supply (CJEU C-16/93
-*Tolsma*; HMRC VATSC06110): it is outside VAT, so no VAT is charged or
+free whatever they do, is no consideration for a supply (HMRC VATSC06110,
+following CJEU C-16/93 *Tolsma*): it is outside VAT, so no VAT is charged or
 invoiced, and it is ordinary taxable income of Datamediate Oy. A fixed price
-would look like a sale. On Stripe's Finland pricing a £20 gift from a UK
+would look like a sale. The VAT at stake is the UK's: were the gift
+consideration, it would pay for a digital service to a UK consumer, taxed
+where the consumer is, and a non-UK business has no UK registration
+threshold. Finnish VAT never reaches it (a B2C digital service to a non-EU
+customer is outside Finland's scope either way), so HMRC's view, not a
+Finnish accountant's, is the one to confirm. On Stripe's Finland pricing a £20 gift from a UK
 card costs about £1.10 (2.5% + €0.25, plus 2% currency conversion).
 
 **Relation to D1/D4.** This is D1's "donation link alongside": goodwill,

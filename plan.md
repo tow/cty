@@ -183,7 +183,7 @@ rankable before it matters more than a launch-day splash.
   repository variable `CTY_DONATION_URL`
   (`gh variable set CTY_DONATION_URL -R tow/cty --body <link>`); the release
   workflow bakes it in, and until then release builds show no ask. Tell the
-  accountant the receipts are outside-scope tips (D17).
+  accountant the receipts are tips outside the scope of UK VAT (D17).
 
 ## 5. The agent interface (D2)
 
