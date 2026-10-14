@@ -982,14 +982,29 @@ an ask before the return is filed reads as a toll on a legal duty, the
 optics D1 exists to avoid. About is where anyone who wants to give looks.
 A filing happens once a year, so the ask is seen about once a year.
 
-**How it works.** The payment page is a merchant's (a fixed-£20 payment link
-is the intended shape); CTY runs no server and holds no payment details.
+**How it works.** The payment page is a merchant's; CTY runs no server and
+holds no payment details.
 The page's address is fixed at compile time by `CTY_DONATION_URL`, read by
 the Rust core, which opens it in the user's browser on request — the
 webview names no URL, so it cannot use this to open anything else, and no
 shell or opener capability is granted. A build with no address (developer
 builds, forks that set none) shows no ask at all. If the browser cannot be
 opened, the address is shown to copy.
+
+**The payment page (settled 2026-10-15).** A Stripe Payment Link on
+Datamediate Oy's account, priced *customers choose what to pay* in GBP with
+£20 preset. Stripe accepts a business's *tips*, given "for a good or service
+that has been provided", but a *donation* only when it is tied to a
+charitable purpose, which Datamediate cannot commit to; so to Stripe this is
+a tip for CTY, never a donation (Stripe support, "Requirements for accepting
+tips or donations"). Merchant-of-record platforms are out: Lemon Squeezy
+prohibits payments with no product behind them. The amount is preset, not
+fixed, because a payment whose amount the giver sets, for something already
+free whatever they do, is no consideration for a supply (CJEU C-16/93
+*Tolsma*; HMRC VATSC06110): it is outside VAT, so no VAT is charged or
+invoiced, and it is ordinary taxable income of Datamediate Oy. A fixed price
+would look like a sale. On Stripe's Finland pricing a £20 gift from a UK
+card costs about £1.10 (2.5% + €0.25, plus 2% currency conversion).
 
 **Relation to D1/D4.** This is D1's "donation link alongside": goodwill,
 not a revenue plan, and not the paid tier, which stays open. The README's
