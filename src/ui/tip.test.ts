@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from "vitest";
-import { SUPPORT_COPY, askAfterFiling } from "./support.ts";
+import { TIP_COPY, askAfterFiling } from "./tip.ts";
 
-/** The donation ask (D17): after a real accepted filing and on the About, nowhere else. */
+/** The tip ask (D17): after a real accepted filing and on the About, nowhere else. */
 
 const accepted = { outcome: { state: "accepted" } };
 const rejected = { outcome: { state: "rejected" } };
 
-describe("when CTY asks for support after filing", () => {
+describe("when CTY asks for a tip after filing", () => {
   it("asks once every return HMRC was sent has been accepted for real", () => {
     expect(askAfterFiling(false, [accepted], 1)).toBe(true);
     expect(askAfterFiling(false, [accepted, accepted], 2)).toBe(true);
@@ -25,8 +25,8 @@ describe("when CTY asks for support after filing", () => {
 
 interface TestApi {
   view: (name: "help" | "about" | "notice") => HTMLElement;
-  setDonationUrl: (url: string | null) => void;
-  support: (where: "about" | "afterFiling") => HTMLElement | null;
+  setTipUrl: (url: string | null) => void;
+  tip: (where: "about" | "afterFiling") => HTMLElement | null;
 }
 
 let api: TestApi;
@@ -39,25 +39,26 @@ beforeAll(async () => {
 });
 
 describe("the ask on screen", () => {
-  it("is absent from a build with no donation page", () => {
-    api.setDonationUrl(null);
-    expect(api.support("afterFiling")).toBeNull();
-    expect(api.view("about").textContent).not.toContain(SUPPORT_COPY.heading);
+  it("is absent from a build with no tip page", () => {
+    api.setTipUrl(null);
+    expect(api.tip("afterFiling")).toBeNull();
+    expect(api.view("about").textContent).not.toContain(TIP_COPY.heading);
   });
 
   it("shows on the About, and never on the help or the first-run notice", () => {
-    api.setDonationUrl("https://example.com/give");
-    expect(api.view("about").textContent).toContain(SUPPORT_COPY.button);
-    expect(api.view("help").textContent).not.toContain(SUPPORT_COPY.button);
-    expect(api.view("notice").textContent).not.toContain(SUPPORT_COPY.button);
-    api.setDonationUrl(null);
+    api.setTipUrl("https://example.com/tip");
+    expect(api.view("about").textContent).toContain(TIP_COPY.button);
+    expect(api.view("help").textContent).not.toContain(TIP_COPY.button);
+    expect(api.view("notice").textContent).not.toContain(TIP_COPY.button);
+    api.setTipUrl(null);
   });
 
-  it("asks for £20 and says giving changes nothing", () => {
-    api.setDonationUrl("https://example.com/give");
-    const text = api.support("afterFiling")!.textContent!;
-    expect(text).toContain("£20");
+  it("suggests £20, leaves the amount to the owner, and says a tip changes nothing", () => {
+    api.setTipUrl("https://example.com/tip");
+    const text = api.tip("afterFiling")!.textContent!;
+    expect(text).toContain("£20 is suggested");
+    expect(text).toContain("you choose the amount");
     expect(text).toContain("changes nothing in CTY");
-    api.setDonationUrl(null);
+    api.setTipUrl(null);
   });
 });

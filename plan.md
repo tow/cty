@@ -175,13 +175,13 @@ rankable before it matters more than a launch-day splash.
 - **Story venues, once:** The Register; Guardian/Times Money small-business
   desks; Show HN.
 
-- **The donation page (D17).** In Datamediate Oy's Stripe account: Payment
+- **The tip page (D17).** In Datamediate Oy's Stripe account: Payment
   Links → New → *Customers choose what to pay*, currency GBP, preset £20,
   minimum £1; product "A tip for CTY"; collect no address or phone. Where
   Stripe asks what the business sells, say tips from users of CTY, free
   open-source software it publishes, never "donations". Set the link as the
-  repository variable `CTY_DONATION_URL`
-  (`gh variable set CTY_DONATION_URL -R tow/cty --body <link>`); the release
+  repository variable `CTY_TIP_URL`
+  (`gh variable set CTY_TIP_URL -R tow/cty --body <link>`); the release
   workflow bakes it in, and until then release builds show no ask. Tell the
   accountant the receipts are tips outside the scope of UK VAT (D17).
 

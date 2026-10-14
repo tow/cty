@@ -60,26 +60,26 @@ async fn companies_house_officers(crn: String) -> Result<ch::ChPage, String> {
     ch::fetch_officers_page(&client, &crn).await
 }
 
-/// Where a donation goes, fixed at compile time (`CTY_DONATION_URL`). Absent
+/// Where a tip goes, fixed at compile time (`CTY_TIP_URL`). Absent
 /// in developer builds and forks that set none: the app then asks for nothing.
-const DONATION_URL: Option<&str> = option_env!("CTY_DONATION_URL");
+const TIP_URL: Option<&str> = option_env!("CTY_TIP_URL");
 
-/// The donation page, so the UI can offer the ask only when there is one.
+/// The tip page, so the UI can offer the ask only when there is one.
 #[tauri::command]
-fn donation_url() -> Option<String> {
-    DONATION_URL.filter(|url| url.starts_with("https://")).map(str::to_string)
+fn tip_url() -> Option<String> {
+    TIP_URL.filter(|url| url.starts_with("https://")).map(str::to_string)
 }
 
 /// How long to wait for the system opener to report before assuming the
 /// browser opened (some `xdg-open` fallbacks stay running with the browser).
 const OPENER_REPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// Open the compile-time donation page in the user's browser. The webview
+/// Open the compile-time tip page in the user's browser. The webview
 /// names no URL: it cannot use this to open anything else. An opener that
 /// fails, or exits non-zero, is an error, so the UI shows the address instead.
 #[tauri::command]
-async fn open_donation_page() -> Result<(), String> {
-    let url = donation_url().ok_or("No donation page in this build")?;
+async fn open_tip_page() -> Result<(), String> {
+    let url = tip_url().ok_or("No tip page in this build")?;
     #[cfg(target_os = "macos")]
     let mut cmd = std::process::Command::new("open");
     #[cfg(target_os = "windows")]
@@ -161,8 +161,8 @@ pub fn run() {
             endpoint_info,
             companies_house_page,
             companies_house_officers,
-            donation_url,
-            open_donation_page
+            tip_url,
+            open_tip_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running application");

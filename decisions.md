@@ -966,54 +966,59 @@ would know about is a line on the list.
 
 ---
 
-## D17 (2026-10-14) — CTY is donationware: £20, asked twice, after it has helped
+## D17 (2026-10-14) — CTY takes tips: £20 suggested, asked twice, after it has helped
 
-**Decision.** CTY asks an owner it has helped to give £20, and asks in two
-places only: a *Support CTY* section on the About, and a card under HMRC's
-acceptance once every return in a real filing has been accepted. Giving is
-optional and changes nothing: no feature, check or reminder depends on it,
-nothing is unlocked, and CTY records nothing about whether anyone gave.
+**Decision.** CTY asks an owner it has helped to leave a tip, £20 suggested
+and the amount theirs to choose, and asks in two places only: a *Leave a
+tip* section on the About, and a card under HMRC's acceptance once every
+return in a real filing has been accepted. A tip is optional and changes
+nothing: no feature, check or reminder depends on it, nothing is unlocked,
+and CTY records nothing about whether anyone tipped.
+
+**A tip, not a donation.** A tip is given for what CTY has already done; a
+donation is given towards a purpose. Stripe accepts a business's tips, given
+"for a good or service that has been provided", but a donation only when it
+is tied to a charitable purpose the business commits to (Stripe support,
+"Requirements for accepting tips or donations"), and Datamediate Oy commits
+to none. So the copy names no purpose (not "towards keeping it up to date")
+and the code, build variable and Stripe account all say *tip*.
 
 **Where, and why there.** After acceptance is the one moment the owner has
 had everything CTY is for and has nothing left to do, so the ask competes
 with no task. It never appears before filing, in Test in Live, after a
 rejection or a half-filed long period, on the form or the first-run notice:
 an ask before the return is filed reads as a toll on a legal duty, the
-optics D1 exists to avoid. About is where anyone who wants to give looks.
+optics D1 exists to avoid. About is where anyone who wants to tip looks.
 A filing happens once a year, so the ask is seen about once a year.
 
 **How it works.** The payment page is a merchant's; CTY runs no server and
-holds no payment details.
-The page's address is fixed at compile time by `CTY_DONATION_URL`, read by
-the Rust core, which opens it in the user's browser on request — the
-webview names no URL, so it cannot use this to open anything else, and no
-shell or opener capability is granted. A build with no address (developer
-builds, forks that set none) shows no ask at all. If the browser cannot be
-opened, the address is shown to copy.
+holds no payment details. The page's address is fixed at compile time by
+`CTY_TIP_URL`, read by the Rust core, which opens it in the user's browser
+on request — the webview names no URL, so it cannot use this to open
+anything else, and no shell or opener capability is granted. A build with
+no address (developer builds, forks that set none) shows no ask at all. If
+the browser cannot be opened, the address is shown to copy.
 
 **The payment page (settled 2026-10-15).** A Stripe Payment Link on
 Datamediate Oy's account, priced *customers choose what to pay* in GBP with
-£20 preset. Stripe accepts a business's *tips*, given "for a good or service
-that has been provided", but a *donation* only when it is tied to a
-charitable purpose, which Datamediate cannot commit to; so to Stripe this is
-a tip for CTY, never a donation (Stripe support, "Requirements for accepting
-tips or donations"). Merchant-of-record platforms are out: Lemon Squeezy
-prohibits payments with no product behind them. The amount is preset, not
-fixed, because a payment whose amount the giver sets, for something already
+£20 preset. Merchant-of-record platforms are out: Lemon Squeezy prohibits
+payments with no product behind them. The amount is the tipper's, not
+fixed, because a payment whose amount the payer sets, for something already
 free whatever they do, is no consideration for a supply (HMRC VATSC06110,
-following CJEU C-16/93 *Tolsma*): it is outside VAT, so no VAT is charged or
-invoiced, and it is ordinary taxable income of Datamediate Oy. A fixed price
-would look like a sale. The VAT at stake is the UK's: were the gift
+following CJEU C-16/93 *Tolsma*): it is outside VAT, so no VAT is charged
+or invoiced, and it is ordinary taxable income of Datamediate Oy. A fixed
+price would look like a sale. The VAT at stake is the UK's: were the tip
 consideration, it would pay for a digital service to a UK consumer, taxed
 where the consumer is, and a non-UK business has no UK registration
 threshold. Finnish VAT never reaches it (a B2C digital service to a non-EU
 customer is outside Finland's scope either way), so HMRC's view, not a
-Finnish accountant's, is the one to confirm. On Stripe's Finland pricing a £20 gift from a UK
-card costs about £1.10 (2.5% + €0.25, plus 2% currency conversion).
+Finnish accountant's, is the one to confirm. On Stripe's Finland pricing a
+£20 tip from a UK card costs about £1.10 (2.5% + €0.25, plus 2% currency
+conversion).
 
-**Relation to D1/D4.** This is D1's "donation link alongside": goodwill,
-not a revenue plan, and not the paid tier, which stays open. The README's
-"free" stays true without qualification.
+**Relation to D1/D4.** This is D1's "donation link alongside", taken as
+tips: goodwill, not a revenue plan, and not the paid tier, which stays
+open. The README's "free" stays true without qualification.
 
 ---
 
