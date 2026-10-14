@@ -37,7 +37,7 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   question.
 - `filing-universe-methodology.md` — how the 17,941 / 191,446 / 260
   denominators are counted and when to recount.
-- `decisions.md` — D1–D15 and open questions. Every question contract and
+- `decisions.md` — D1–D17 and open questions. Every question contract and
   every scope refusal cites one; a change of product meaning needs an entry.
 - `cato-comparison.md` — sourced record of what CATO did; the parity
   yardstick behind the scope.

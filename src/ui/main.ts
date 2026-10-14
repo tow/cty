@@ -1926,14 +1926,16 @@ function renderSubmission(): HTMLElement {
 
 /** The compile-time donation page, from the Rust core; null asks for nothing. */
 let donationUrl: string | null = null;
-/** Set when the browser could not be opened, so the page address is shown instead. */
+/** Set while the browser could not be opened, so the page address is shown instead. */
 let donationOpenFailed = false;
 
 function renderSupport(lead: string): HTMLElement | null {
   if (!donationUrl) return null;
   const give = h("button", { class: "secondary" }, SUPPORT_COPY.button);
   give.addEventListener("click", () => {
-    invoke("open_donation_page").catch(() => { donationOpenFailed = true; render(); });
+    invoke("open_donation_page").then(
+      () => { if (donationOpenFailed) { donationOpenFailed = false; render(); } },
+      () => { donationOpenFailed = true; render(); });
   });
   const card = h("div", { class: "card support" },
     h("h3", {}, SUPPORT_COPY.heading),
@@ -2351,8 +2353,8 @@ if (import.meta.env.MODE === "test") {
     setDonationUrl: (url: string | null) => {
       donationUrl = url;
     },
-    /** The ask shown after an accepted filing, for the copy rules. */
-    support: () => renderSupport(SUPPORT_COPY.afterFiling),
+    /** The ask on the About or after an accepted filing, for the copy rules. */
+    support: (where: "about" | "afterFiling") => renderSupport(SUPPORT_COPY[where]),
     /** The help, about and first-run notice, rendered for the copy rules. */
     view: (name: "help" | "about" | "notice") =>
       name === "help" ? renderHelp() : name === "about" ? renderAbout() : renderNotice(),

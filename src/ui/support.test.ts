@@ -26,7 +26,7 @@ describe("when CTY asks for support after filing", () => {
 interface TestApi {
   view: (name: "help" | "about" | "notice") => HTMLElement;
   setDonationUrl: (url: string | null) => void;
-  support: () => HTMLElement | null;
+  support: (where: "about" | "afterFiling") => HTMLElement | null;
 }
 
 let api: TestApi;
@@ -41,7 +41,7 @@ beforeAll(async () => {
 describe("the ask on screen", () => {
   it("is absent from a build with no donation page", () => {
     api.setDonationUrl(null);
-    expect(api.support()).toBeNull();
+    expect(api.support("afterFiling")).toBeNull();
     expect(api.view("about").textContent).not.toContain(SUPPORT_COPY.heading);
   });
 
@@ -55,7 +55,7 @@ describe("the ask on screen", () => {
 
   it("asks for £20 and says giving changes nothing", () => {
     api.setDonationUrl("https://example.com/give");
-    const text = api.support()!.textContent!;
+    const text = api.support("afterFiling")!.textContent!;
     expect(text).toContain("£20");
     expect(text).toContain("changes nothing in CTY");
     api.setDonationUrl(null);
