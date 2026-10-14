@@ -60,6 +60,34 @@ async fn companies_house_officers(crn: String) -> Result<ch::ChPage, String> {
     ch::fetch_officers_page(&client, &crn).await
 }
 
+/// Where a donation goes, fixed at compile time (`CTY_DONATION_URL`). Absent
+/// in developer builds and forks that set none: the app then asks for nothing.
+const DONATION_URL: Option<&str> = option_env!("CTY_DONATION_URL");
+
+/// The donation page, so the UI can offer the ask only when there is one.
+#[tauri::command]
+fn donation_url() -> Option<String> {
+    DONATION_URL.filter(|url| url.starts_with("https://")).map(str::to_string)
+}
+
+/// Open the compile-time donation page in the user's browser. The webview
+/// names no URL: it cannot use this to open anything else.
+#[tauri::command]
+fn open_donation_page() -> Result<(), String> {
+    let url = donation_url().ok_or("No donation page in this build")?;
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(&url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -69,7 +97,9 @@ pub fn run() {
             submit_return,
             endpoint_info,
             companies_house_page,
-            companies_house_officers
+            companies_house_officers,
+            donation_url,
+            open_donation_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running application");

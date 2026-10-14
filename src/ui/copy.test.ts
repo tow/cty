@@ -21,6 +21,8 @@ interface TestApi {
   state: () => ReturnInput;
   showStep: (index: number) => void;
   view: (name: "help" | "about" | "notice") => HTMLElement;
+  setDonationUrl: (url: string | null) => void;
+  support: () => HTMLElement | null;
 }
 
 let api: TestApi;
@@ -102,6 +104,10 @@ describe("rule 5: what the owner reads", () => {
     for (const { where, text } of textOf(api.view("notice"), "notice")) for (const v of copyViolations(where, text)) violations.add(v);
     // The About names the protocol modules it credits; otherwise the owner's words.
     for (const { where, text } of textOf(api.view("about"), "about")) for (const v of copyViolations(where, text, { voiceAllowed: true, jargonAllowed: true })) violations.add(v);
+    // The donation ask, wherever it shows.
+    api.setDonationUrl("https://example.com/give");
+    for (const { where, text } of textOf(api.support()!, "support")) for (const v of copyViolations(where, text)) violations.add(v);
+    api.setDonationUrl(null);
     expect([...violations].sort()).toEqual([]);
   }, 120_000);
 

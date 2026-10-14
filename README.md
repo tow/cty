@@ -151,6 +151,15 @@ gh attestation verify CTY_0.3.0_aarch64.dmg --repo tow/cty
 This software prepares and transmits the return **you** construct. You are
 responsible for its accuracy. It is not tax advice.
 
+## Supporting CTY
+
+CTY is free, and filing with it stays free. If it saved you a subscription or
+an accountant's fee, you can give £20 towards keeping it up to date with
+HMRC's yearly changes. The app offers this in two places: on its About page,
+and once HMRC has accepted your return. Giving opens a payment page in your
+browser; CTY sends nothing about you, records nothing, and works exactly the
+same whether you give or not.
+
 ## For developers
 
 ```sh
@@ -178,6 +187,9 @@ npx tauri dev --features tpvs
 Your SDST-issued vendor ID goes in an untracked `.env.local` as
 `VITE_HMRC_VENDOR_ID=<id>`. It is never committed: it identifies one
 registration, so forks register for their own.
+
+The donation page is set at build time with `CTY_DONATION_URL=https://…`;
+a build without it shows no request to give (`decisions.md` D17).
 
 `CLAUDE.md` says which document holds what: scope and architecture in
 `architecture.md`, the test system in `testing.md`, decisions in

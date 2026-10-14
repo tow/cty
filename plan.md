@@ -175,6 +175,11 @@ rankable before it matters more than a launch-day splash.
 - **Story venues, once:** The Register; Guardian/Times Money small-business
   desks; Show HN.
 
+- **The donation page (D17).** Create the £20 payment link (Stripe Payment
+  Link or similar, in Datamediate Oy's name) and set it as the repository
+  variable `CTY_DONATION_URL`; the release workflow bakes it in. Until it is
+  set, release builds show no ask.
+
 ## 5. The agent interface (D2)
 
 `design/mcp.md`. Nothing built. The first milestone is the infrastructure:

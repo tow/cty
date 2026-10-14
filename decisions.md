@@ -964,6 +964,38 @@ every company with them files an ordinary UK return. Asking "is the
 company UK-resident?" would be a verdict (D14); naming the case the owner
 would know about is a line on the list.
 
+---
+
+## D17 (2026-10-14) — CTY is donationware: £20, asked twice, after it has helped
+
+**Decision.** CTY asks an owner it has helped to give £20, and asks in two
+places only: a *Support CTY* section on the About, and a card under HMRC's
+acceptance once every return in a real filing has been accepted. Giving is
+optional and changes nothing: no feature, check or reminder depends on it,
+nothing is unlocked, and CTY records nothing about whether anyone gave.
+
+**Where, and why there.** After acceptance is the one moment the owner has
+had everything CTY is for and has nothing left to do, so the ask competes
+with no task. It never appears before filing, in Test in Live, after a
+rejection or a half-filed long period, on the form or the first-run notice:
+an ask before the return is filed reads as a toll on a legal duty, the
+optics D1 exists to avoid. About is where anyone who wants to give looks.
+A filing happens once a year, so the ask is seen about once a year.
+
+**How it works.** The payment page is a merchant's (a fixed-£20 payment link
+is the intended shape); CTY runs no server and holds no payment details.
+The page's address is fixed at compile time by `CTY_DONATION_URL`, read by
+the Rust core, which opens it in the user's browser on request — the
+webview names no URL, so it cannot use this to open anything else, and no
+shell or opener capability is granted. A build with no address (developer
+builds, forks that set none) shows no ask at all. If the browser cannot be
+opened, the address is shown to copy.
+
+**Relation to D1/D4.** This is D1's "donation link alongside": goodwill,
+not a revenue plan, and not the paid tier, which stays open. The README's
+"free" stays true without qualification.
+
+---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side
 

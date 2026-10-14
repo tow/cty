@@ -43,6 +43,7 @@ import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
+import { SUPPORT_COPY, askAfterFiling } from "./support.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -1914,7 +1915,33 @@ function renderSubmission(): HTMLElement {
     div.append(h("p", { class: "muted" },
       "The remaining return was not submitted. Fix the problem above and submit again — both returns are resubmitted together."));
   }
+  if (!submitting && askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0)) {
+    const ask = renderSupport(SUPPORT_COPY.afterFiling);
+    if (ask) div.append(ask);
+  }
   return div;
+}
+
+// ---------- the donation ask (D17) ----------
+
+/** The compile-time donation page, from the Rust core; null asks for nothing. */
+let donationUrl: string | null = null;
+/** Set when the browser could not be opened, so the page address is shown instead. */
+let donationOpenFailed = false;
+
+function renderSupport(lead: string): HTMLElement | null {
+  if (!donationUrl) return null;
+  const give = h("button", { class: "secondary" }, SUPPORT_COPY.button);
+  give.addEventListener("click", () => {
+    invoke("open_donation_page").catch(() => { donationOpenFailed = true; render(); });
+  });
+  const card = h("div", { class: "card support" },
+    h("h3", {}, SUPPORT_COPY.heading),
+    h("p", {}, lead),
+    give,
+    h("p", { class: "muted" }, SUPPORT_COPY.small));
+  if (donationOpenFailed) card.append(h("p", { class: "muted" }, SUPPORT_COPY.fallback, " ", h("code", {}, donationUrl)));
+  return card;
 }
 
 function renderOutcome(outcome: any): HTMLElement {
@@ -2137,6 +2164,7 @@ function renderAbout(): HTMLElement {
     h("p", {}, "And it cannot prepare the return for a company that:"),
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
     h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
+    ...(donationUrl ? [renderSupport(SUPPORT_COPY.about)!] : []),
     h("h3", {}, "Licence and credits"),
     h("p", {}, "Free, open-source software. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
     h("p", {},
@@ -2293,6 +2321,13 @@ try {
   /* not running under Tauri */
 }
 try {
+  invoke<string | null>("donation_url")
+    .then((url) => { donationUrl = url ?? null; render(); })
+    .catch(() => {});
+} catch {
+  /* not running under Tauri */
+}
+try {
   invoke<[string, boolean]>("endpoint_info")
     .then(([ep, isTest]) => { endpointBanner = ep; endpointIsTest = isTest; render(); })
     .catch(() => render());
@@ -2312,6 +2347,12 @@ if (import.meta.env.MODE === "test") {
       step = index;
       render();
     },
+    /** A build's donation page, as the Rust core would report it. */
+    setDonationUrl: (url: string | null) => {
+      donationUrl = url;
+    },
+    /** The ask shown after an accepted filing, for the copy rules. */
+    support: () => renderSupport(SUPPORT_COPY.afterFiling),
     /** The help, about and first-run notice, rendered for the copy rules. */
     view: (name: "help" | "about" | "notice") =>
       name === "help" ? renderHelp() : name === "about" ? renderAbout() : renderNotice(),
