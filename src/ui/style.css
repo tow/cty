@@ -175,7 +175,7 @@ body.mini .sidebar, body.mini .bar, body.mini .pane-head { display: none; }
 body.mini .content { padding: 0.6rem 0.8rem 1rem; }
 
 /* ---- first-run notice, help, about ---- */
-.notice, .help, .about { max-width: 44rem; }
+.notice, .help, .about, .tip { max-width: 44rem; }
 .help section { margin-top: 1.4rem; }
 details.licence { margin: 0.6rem 0 1rem; }
 details.licence summary { cursor: pointer; color: var(--accent); }

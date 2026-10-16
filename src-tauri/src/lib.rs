@@ -60,6 +60,97 @@ async fn companies_house_officers(crn: String) -> Result<ch::ChPage, String> {
     ch::fetch_officers_page(&client, &crn).await
 }
 
+/// Where a tip goes, fixed at compile time (`CTY_TIP_URL`). Absent
+/// in developer builds and forks that set none: the app then asks for nothing.
+const TIP_URL: Option<&str> = option_env!("CTY_TIP_URL");
+
+/// The tip page, so the UI can offer the ask only when there is one.
+#[tauri::command]
+fn tip_url() -> Option<String> {
+    TIP_URL.filter(|url| url.starts_with("https://")).map(str::to_string)
+}
+
+/// How long to wait for the system opener to report before assuming the
+/// browser opened (some `xdg-open` fallbacks stay running with the browser).
+const OPENER_REPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Open the compile-time tip page in the user's browser. The webview
+/// names no URL: it cannot use this to open anything else. An opener that
+/// fails, or exits non-zero, is an error, so the UI shows the address instead.
+#[tauri::command]
+async fn open_tip_page() -> Result<(), String> {
+    let url = tip_url().ok_or("No tip page in this build")?;
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(&url);
+    tauri::async_runtime::spawn_blocking(move || run_opener(cmd, OPENER_REPORT_WAIT))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Run the system opener. It is always waited on, however long it runs, so
+/// it never lingers as a defunct process; its exit status decides the result
+/// if it comes within `wait`, and an opener still running after that is
+/// taken to have opened the page.
+fn run_opener(mut cmd: std::process::Command, wait: std::time::Duration) -> Result<(), String> {
+    use std::sync::mpsc::RecvTimeoutError;
+    let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(child.wait());
+    });
+    match rx.recv_timeout(wait) {
+        Ok(Ok(status)) if status.success() => Ok(()),
+        Ok(Ok(status)) => Err(format!("The browser opener failed ({status})")),
+        Ok(Err(e)) => Err(e.to_string()),
+        Err(RecvTimeoutError::Timeout) => Ok(()),
+        Err(RecvTimeoutError::Disconnected) => Err("The browser opener could not be waited on".to_string()),
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::run_opener;
+    use std::process::Command;
+    use std::time::{Duration, Instant};
+
+    fn sh(script: &str) -> Command {
+        let mut c = Command::new("sh");
+        c.args(["-c", script]);
+        c
+    }
+
+    #[test]
+    fn an_opener_that_exits_cleanly_succeeds() {
+        assert_eq!(run_opener(sh("exit 0"), Duration::from_secs(5)), Ok(()));
+    }
+
+    #[test]
+    fn an_opener_that_exits_non_zero_fails() {
+        assert!(run_opener(sh("exit 3"), Duration::from_secs(5)).is_err());
+    }
+
+    #[test]
+    fn an_opener_that_cannot_start_fails() {
+        assert!(run_opener(Command::new("/nonexistent/cty-opener"), Duration::from_secs(5)).is_err());
+    }
+
+    #[test]
+    fn an_opener_still_running_after_the_wait_is_taken_as_opened() {
+        let start = Instant::now();
+        assert_eq!(run_opener(sh("sleep 3"), Duration::from_millis(200)), Ok(()));
+        assert!(start.elapsed() < Duration::from_secs(2));
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -69,7 +160,9 @@ pub fn run() {
             submit_return,
             endpoint_info,
             companies_house_page,
-            companies_house_officers
+            companies_house_officers,
+            tip_url,
+            open_tip_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running application");

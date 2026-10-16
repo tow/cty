@@ -43,6 +43,7 @@ import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
+import { TIP_COPY, askAfterFiling } from "./tip.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -1914,7 +1915,35 @@ function renderSubmission(): HTMLElement {
     div.append(h("p", { class: "muted" },
       "The remaining return was not submitted. Fix the problem above and submit again — both returns are resubmitted together."));
   }
+  if (!submitting && askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0)) {
+    const ask = renderTip(TIP_COPY.afterFiling);
+    if (ask) div.append(ask);
+  }
   return div;
+}
+
+// ---------- the tip ask (D17) ----------
+
+/** The compile-time tip page, from the Rust core; null asks for nothing. */
+let tipUrl: string | null = null;
+/** Set while the browser could not be opened, so the page address is shown instead. */
+let tipOpenFailed = false;
+
+function renderTip(lead: string): HTMLElement | null {
+  if (!tipUrl) return null;
+  const give = h("button", { class: "secondary" }, TIP_COPY.button);
+  give.addEventListener("click", () => {
+    invoke("open_tip_page").then(
+      () => { if (tipOpenFailed) { tipOpenFailed = false; render(); } },
+      () => { tipOpenFailed = true; render(); });
+  });
+  const card = h("div", { class: "card tip" },
+    h("h3", {}, TIP_COPY.heading),
+    h("p", {}, lead),
+    give,
+    h("p", { class: "muted" }, TIP_COPY.small));
+  if (tipOpenFailed) card.append(h("p", { class: "muted" }, TIP_COPY.fallback, " ", h("code", {}, tipUrl)));
+  return card;
 }
 
 function renderOutcome(outcome: any): HTMLElement {
@@ -2137,6 +2166,7 @@ function renderAbout(): HTMLElement {
     h("p", {}, "And it cannot prepare the return for a company that:"),
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
     h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
+    ...(tipUrl ? [renderTip(TIP_COPY.about)!] : []),
     h("h3", {}, "Licence and credits"),
     h("p", {}, "Free, open-source software. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
     h("p", {},
@@ -2293,6 +2323,13 @@ try {
   /* not running under Tauri */
 }
 try {
+  invoke<string | null>("tip_url")
+    .then((url) => { tipUrl = url ?? null; render(); })
+    .catch(() => {});
+} catch {
+  /* not running under Tauri */
+}
+try {
   invoke<[string, boolean]>("endpoint_info")
     .then(([ep, isTest]) => { endpointBanner = ep; endpointIsTest = isTest; render(); })
     .catch(() => render());
@@ -2312,6 +2349,12 @@ if (import.meta.env.MODE === "test") {
       step = index;
       render();
     },
+    /** A build's tip page, as the Rust core would report it. */
+    setTipUrl: (url: string | null) => {
+      tipUrl = url;
+    },
+    /** The ask on the About or after an accepted filing, for the copy rules. */
+    tip: (where: "about" | "afterFiling") => renderTip(TIP_COPY[where]),
     /** The help, about and first-run notice, rendered for the copy rules. */
     view: (name: "help" | "about" | "notice") =>
       name === "help" ? renderHelp() : name === "about" ? renderAbout() : renderNotice(),

@@ -21,6 +21,8 @@ jobs:
       # Signing is skipped (build stays unsigned) until the secrets exist.
       HAS_WINDOWS_SIGNING: ${{ secrets.AZURE_CLIENT_SECRET != '' }}
       HAS_MACOS_SIGNING: ${{ secrets.APPLE_CERTIFICATE != '' }}
+      # The tip page (decisions.md D17), baked into the Rust core. Unset: no ask.
+      CTY_TIP_URL: ${{ vars.CTY_TIP_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -151,6 +151,15 @@ gh attestation verify CTY_0.3.0_aarch64.dmg --repo tow/cty
 This software prepares and transmits the return **you** construct. You are
 responsible for its accuracy. It is not tax advice.
 
+## Tipping CTY
+
+CTY is free, and filing with it stays free. If it saved you a subscription
+or an accountant's fee, you can leave a tip: £20 is suggested, and you
+choose the amount. The app offers this in two places: on its About page,
+and once HMRC has accepted your return. Tipping opens a payment page in
+your browser; CTY sends nothing about you, records nothing, and works
+exactly the same whether you tip or not.
+
 ## For developers
 
 ```sh
@@ -178,6 +187,9 @@ npx tauri dev --features tpvs
 Your SDST-issued vendor ID goes in an untracked `.env.local` as
 `VITE_HMRC_VENDOR_ID=<id>`. It is never committed: it identifies one
 registration, so forks register for their own.
+
+The tip page is set at build time with `CTY_TIP_URL=https://…`; a build
+without it asks for no tip (`decisions.md` D17).
 
 `CLAUDE.md` says which document holds what: scope and architecture in
 `architecture.md`, the test system in `testing.md`, decisions in

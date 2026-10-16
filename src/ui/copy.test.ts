@@ -21,6 +21,8 @@ interface TestApi {
   state: () => ReturnInput;
   showStep: (index: number) => void;
   view: (name: "help" | "about" | "notice") => HTMLElement;
+  setTipUrl: (url: string | null) => void;
+  tip: (where: "about" | "afterFiling") => HTMLElement | null;
 }
 
 let api: TestApi;
@@ -102,6 +104,12 @@ describe("rule 5: what the owner reads", () => {
     for (const { where, text } of textOf(api.view("notice"), "notice")) for (const v of copyViolations(where, text)) violations.add(v);
     // The About names the protocol modules it credits; otherwise the owner's words.
     for (const { where, text } of textOf(api.view("about"), "about")) for (const v of copyViolations(where, text, { voiceAllowed: true, jargonAllowed: true })) violations.add(v);
+    // The tip ask, wherever it shows: held to the strict rules even on the About.
+    api.setTipUrl("https://example.com/tip");
+    for (const at of ["about", "afterFiling"] as const) {
+      for (const { where, text } of textOf(api.tip(at)!, `tip (${at})`)) for (const v of copyViolations(where, text)) violations.add(v);
+    }
+    api.setTipUrl(null);
     expect([...violations].sort()).toEqual([]);
   }, 120_000);
 
