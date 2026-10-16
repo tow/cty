@@ -13,11 +13,13 @@ export const SUGGESTED_TIP = "£20";
 export const TIP_COPY = {
   heading: "Leave a tip",
   afterFiling:
-    "CTY is free, and filing with it will stay free. " +
-    `If it saved you a subscription or an accountant's fee, you can leave a tip. ${SUGGESTED_TIP} is suggested, but you choose the amount.`,
+    "An accountant usually charges a few hundred pounds to prepare and file a return like this one. " +
+    "CTY did it for free, and filing with it will stay free. " +
+    `If you would like to say thank you, you can leave a tip. ${SUGGESTED_TIP} is suggested, but you choose the amount.`,
   about:
     "CTY is free, and filing with it will stay free. " +
-    `If it has saved you time or money, you can leave a tip. ${SUGGESTED_TIP} is suggested, but you choose the amount.`,
+    "An accountant usually charges a few hundred pounds a year to prepare and file a company's return. " +
+    `If CTY has saved you that, you can leave a tip. ${SUGGESTED_TIP} is suggested, but you choose the amount.`,
   button: "Leave a tip…",
   small: "It opens a payment page in your browser. A tip is optional and changes nothing in CTY.",
   fallback: "Your browser did not open. The payment page is:",

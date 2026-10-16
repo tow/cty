@@ -153,9 +153,10 @@ responsible for its accuracy. It is not tax advice.
 
 ## Tipping CTY
 
-CTY is free, and filing with it stays free. If it saved you a subscription
-or an accountant's fee, you can leave a tip: £20 is suggested, and you
-choose the amount. The app offers this in two places: on its About page,
+CTY is free, and filing with it stays free. An accountant usually charges
+a few hundred pounds a year to prepare and file a company's return; if CTY
+saved you that, you can leave a tip. £20 is suggested, and you choose the
+amount. The app offers this in two places: on its About page,
 and once HMRC has accepted your return. Tipping opens a payment page in
 your browser; CTY sends nothing about you, records nothing, and works
 exactly the same whether you tip or not.
