@@ -12,7 +12,7 @@ test-system debts that make the next filing safe, then growth.
 
 | # | Item | Blocked on |
 |---|---|---|
-| 1.2 | **HMRC recognition.** Email sdsteam@hmrc.gov.uk with the vendor ID for the applicant's pack; submit its test scenarios through TPVS and send SDST the XML produced; decision within about two weeks ([recognition instructions](https://www.gov.uk/government/publications/corporation-tax-generic-technical-specifications/corporation-tax-recognition-instructions-10), June 2025). The eleven feature fixtures and the five test passwords already pass. Recognition is needed only for the listing (1.5), not to file. | — |
+| 1.2 | **HMRC recognition.** Email sdsteam@hmrc.gov.uk requesting a new applicant's pack, quoting the four-digit vendor ID, then work through whatever the pack asks; SDST aim to decide within two weeks ([recognition instructions](https://www.gov.uk/government/publications/corporation-tax-generic-technical-specifications/corporation-tax-recognition-instructions-10), June 2025, which says nothing about the pack's contents). The eleven feature fixtures and the five test passwords already pass. Recognition is needed only for the listing (1.5), not to file. | — |
 | 1.3 | **Test-in-Live** with the pilot company's real figures. | — |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.2, 1.4 |
