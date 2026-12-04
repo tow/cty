@@ -159,7 +159,10 @@ What runs where:
   the s455 window boundary, and every named value boundary below, at and
   above its limit. Not the committed-report byte comparison.
 - `npm run filing:universe:check`: recomputes everything and fails on any
-  byte of drift in the committed report. About 15 minutes; not in CI.
+  byte of drift in the committed report. About 15 minutes. CI runs it
+  (`filing-universe-drift.yml`) on every push and pull request that touches
+  a path the report depends on, and it is a required check for pull requests
+  into main.
 - `npm run filing:oracles:local`: the release gate. Builds the canonical
   manifest (one deterministic representative per structure), runs 64
   resumable batches through XSD, independent IRmark and Schematron, accepts

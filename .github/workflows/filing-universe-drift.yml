@@ -3,30 +3,15 @@ name: Filing-universe drift
 # Plan 2.1: the committed filing-universe report must match the model. A
 # change to the engine, the emitters, the validator or the universe model
 # without `npm run filing:universe -- --write` used to pass CI green; now it
-# fails here. Path-filtered so the ~20-minute recount runs only when it can
-# have changed. Make this a required check in the branch protection.
+# fails here. It is a required check on main, so it runs on every push and
+# pull request: a path filter on the trigger would leave a required check
+# waiting forever on a change that skips it. The ~20-minute recount itself
+# runs only when one of the paths below changed; otherwise the job passes at
+# once.
 
 on:
   push:
-    paths:
-      - "src/engine/**"
-      - "src/docs/**"
-      - "src/model/**"
-      - "src/testing/filingUniverse.ts"
-      - "src/testing/filing-universe-report.json"
-      - "scripts/report-filing-universe.mjs"
-      - "vendor/hmrc/**"
-      - ".github/workflows/filing-universe-drift.yml"
   pull_request:
-    paths:
-      - "src/engine/**"
-      - "src/docs/**"
-      - "src/model/**"
-      - "src/testing/filingUniverse.ts"
-      - "src/testing/filing-universe-report.json"
-      - "scripts/report-filing-universe.mjs"
-      - "vendor/hmrc/**"
-      - ".github/workflows/filing-universe-drift.yml"
 
 jobs:
   drift:
@@ -34,9 +19,28 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+        with:
+          fetch-depth: 0
+      - name: Did anything the report depends on change?
+        id: changed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths='^(src/engine/|src/docs/|src/model/|src/testing/filingUniverse\.ts$|src/testing/filing-universe-report\.json$|scripts/report-filing-universe\.mjs$|vendor/hmrc/|\.github/workflows/filing-universe-drift\.yml$)'
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"   # new branch or unknown base: recount
+          elif git diff --name-only "$BASE" HEAD | grep -Eq "$paths"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the filing universe depends on changed; no recount needed."
+          fi
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
-      - name: Recount the filing universe and compare with the committed report
+      - if: steps.changed.outputs.run == 'true'
+        run: npm ci
+      - if: steps.changed.outputs.run == 'true'
+        name: Recount the filing universe and compare with the committed report
         run: npm run filing:universe:check

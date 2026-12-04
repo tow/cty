@@ -59,8 +59,9 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   contract in `src/testing/questionContracts.ts` fails the inventory locks —
   in the same commit, citing the decision.
 - Unexplained drift in a committed certificate/report is a failure, not a
-  new baseline. `filing:universe:check` is not in CI (plan 2.1): run it
-  yourself after any change the table names.
+  new baseline. `filing:universe:check` runs in CI and is required for pull
+  requests into main; a direct push to main is checked only after it lands,
+  so run it yourself first after any change the table names.
 - Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
   save format. Pre-release there is no compatibility obligation: the loader
   accepts exactly the current `schemaVersion`; a format change bumps it and

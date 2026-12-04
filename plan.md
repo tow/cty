@@ -42,8 +42,6 @@ These are the parts of the testing design (`testing.md`) that are described
 but not built. None blocks a filing; each closes a way the suite could
 quietly decay.
 
-- 2.1 done 2026-09-15: `filing-universe-drift.yml`, path-filtered. **Still
-  to do by hand:** make it a required check in the branch protection.
 - 2.2 done 2026-09-15 bar the minimiser: `src/testing/regressions/`, five
   cases, each with a liveness check and the oracle that found it; `npm run
   regression -- <case>`. A bounded minimiser for a failing corpus input is
