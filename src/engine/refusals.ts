@@ -829,20 +829,42 @@ export function validate(input: ReturnInput): Finding[] {
     );
   }
 
-  // The balance sheet must balance. A guarantee is contingent and never
+  // The balance sheet must balance, last year's column as much as this
+  // year's: the accounts carry both. A guarantee is contingent and never
   // equity: guarantee-company net assets reconcile to reserves alone.
-  const netAssets =
-    balanceSheetTotal - bs.creditorsDueWithinOneYear - bs.creditorsDueAfterOneYear;
-  const capitalAndReserves = (isGuarantee ? 0 : bs.calledUpShareCapital) + bs.profitAndLossReserve;
-  if (netAssets !== capitalAndReserves) {
-    const diff = netAssets - capitalAndReserves;
+  const imbalance = (col: typeof bs) => {
+    const assets = (col.calledUpShareCapitalNotPaid ?? 0) + col.fixedAssets + col.debtors + col.cashAtBankAndInHand;
+    const netAssets = assets - col.creditorsDueWithinOneYear - col.creditorsDueAfterOneYear;
+    const capitalAndReserves = (isGuarantee ? 0 : col.calledUpShareCapital) + col.profitAndLossReserve;
+    return { netAssets, capitalAndReserves, diff: netAssets - capitalAndReserves };
+  };
+  const imbalanceText = (lead: string, m: ReturnType<typeof imbalance>) =>
+    `${lead}: net assets are ${fmt(m.netAssets)} but ` +
+    `${isGuarantee ? "the profit and loss reserve is" : "called-up share capital plus the profit and loss reserve is"} ` +
+    `${fmt(m.capitalAndReserves)} — a difference of ${fmt(Math.abs(m.diff))}` +
+    `${m.diff > 0 ? " (capital and reserves too low)" : " (capital and reserves too high)"}.`;
+  const thisYear = imbalance(bs);
+  if (thisYear.diff !== 0) {
+    // This year's reserve starts from last year's, so an empty one is the
+    // likeliest cause when the owner has the prior column but left it blank.
+    const emptyOpening = input.balanceSheet.prior !== undefined && input.balanceSheet.prior.profitAndLossReserve === 0;
     err(
       "balanceSheet",
-      `The balance sheet does not balance: net assets are ${fmt(netAssets)} but ` +
-        `${isGuarantee ? "the profit and loss reserve is" : "called-up share capital plus the profit and loss reserve is"} ` +
-        `${fmt(capitalAndReserves)} — a difference of ${fmt(Math.abs(diff))}` +
-        `${diff > 0 ? " (capital and reserves too low)" : " (capital and reserves too high)"}.`,
+      imbalanceText("The balance sheet does not balance", thisYear) +
+        (emptyOpening && thisYear.diff > 0
+          ? " Last year's reserve is £0.00. If the company kept profits from earlier years, copy last year's balance sheet into the Prior year column."
+          : ""),
     );
+  }
+  if (input.balanceSheet.prior) {
+    const lastYear = imbalance(input.balanceSheet.prior);
+    if (lastYear.diff !== 0) {
+      err(
+        "balanceSheet.prior.profitAndLossReserve",
+        imbalanceText("Last year's balance sheet does not balance", lastYear) +
+          " Copy the Prior year column from last year's balance sheet as filed.",
+      );
+    }
   }
 
   if (input.income.otherIncome > 0) {

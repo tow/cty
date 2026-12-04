@@ -275,9 +275,10 @@ function refreshFindings(): void {
   const findings = validate(state).filter((f) => isVisible(f.field));
   // The sheet is checked once the owner has left it: mid-entry, with half
   // the figures in, it cannot balance yet and saying so is noise.
+  const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
   const inSheet = (document.activeElement?.getAttribute("data-field-control") ?? "").startsWith("balanceSheet.");
   for (const [key, slot] of errorSlots) {
-    const own = findings.filter((f) => f.field === key && !(key === "balanceSheet" && inSheet));
+    const own = findings.filter((f) => f.field === key && !(BALANCE_KEYS.has(key) && inSheet));
     slot.replaceChildren(
       ...own.map((f) =>
         h("div", { class: `field-finding ${f.severity}` },
@@ -1145,7 +1146,7 @@ function checkbox(
 function renderLosses(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Losses"),
-    labelled("Losses from earlier years not yet used (£)",
+    labelled("Losses from earlier years not yet used, from last year's tax computation (£)",
       moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)),
       "losses.broughtForward"),
   );
@@ -1514,6 +1515,7 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
     h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, reserveWhyText)),
+    h("div", { class: "row-findings" }, ...(hasPrior ? [fieldErrorSlot("balanceSheet.prior.profitAndLossReserve")] : [])),
   );
   // Whether there is a prior-year column is a fact the register settles when
   // it can (D14); it is asked when the register could not, and shown again,

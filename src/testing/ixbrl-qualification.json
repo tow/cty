@@ -145,7 +145,7 @@
             "creditorsDueWithinOneYear": 0,
             "creditorsDueAfterOneYear": 0,
             "calledUpShareCapital": 100,
-            "profitAndLossReserve": 0
+            "profitAndLossReserve": 100
           }
         }
       }

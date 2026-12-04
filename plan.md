@@ -12,7 +12,7 @@ test-system debts that make the next filing safe, then growth.
 
 | # | Item | Blocked on |
 |---|---|---|
-| 1.2 | **HMRC recognition.** SDST's pack asks software for small companies to pick the most suitable of its three scenarios; for CTY that is Scenario 1 (Small Company), which passed TPVS on 2026-12-04 with the data_request (`testing.md` rung 7). Email its recorded messages from `dev/recognition/` (`1-small-*`, `data_*`) to sdsteam@hmrc.gov.uk as plain XML attachments (a zip is blocked), naming CTY, the version and the vendor ID; decision within about two weeks. Regenerate with `scripts/gen-recognition.ts` and the `recognition` test if SDST asks for changes. Recognition is needed only for the listing (1.5), not to file. | — |
+| 1.2 | **HMRC recognition** (sent, awaiting SDST). SDST's pack asks software for small companies to pick the most suitable of its three scenarios; for CTY that is Scenario 1 (Small Company), which passed TPVS on 2026-12-04 with the data_request (`testing.md` rung 7). Its recorded messages from `dev/recognition/` (`1-small-*`, `data_*`) went to sdsteam@hmrc.gov.uk on 2026-12-04, as plain XML attachments from Toby's Fastmail; SDST's decision is due in about two weeks. Regenerate with `scripts/gen-recognition.ts` and the `recognition` test if SDST asks for changes. Recognition is needed only for the listing (1.5), not to file. | — |
 | 1.3 | **Test-in-Live** with the pilot company's real figures. | — |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.2, 1.4 |

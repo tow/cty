@@ -365,7 +365,8 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
                 calledUpShareCapitalNotPaid: notPaid,
                 fixedAssets: 0,
                 debtors: 0,
-                cashAtBankAndInHand: shareCapital,
+                // The paid part of the capital, so last year's column balances.
+                cashAtBankAndInHand: shareCapital - notPaid,
                 creditorsDueWithinOneYear: 0,
                 creditorsDueAfterOneYear: 0,
                 calledUpShareCapital: shareCapital,

@@ -308,6 +308,29 @@ describe("derived-reserve era checks", () => {
     expect(errors(i).filter((f) => f.message.includes("does not balance"))).toEqual([]);
   });
 
+  it("checks last year's column balances too, under last year's reserve", () => {
+    const i = base();
+    i.balanceSheet.prior = { ...i.balanceSheet.current, profitAndLossReserve: 40_000_00 };
+    const lastYear = () => errors(i).filter((f) => f.field === "balanceSheet.prior.profitAndLossReserve");
+    expect(lastYear()[0]?.message).toMatch(/^Last year's balance sheet does not balance/);
+    const p = i.balanceSheet.prior;
+    // Make the cash whatever balances the column.
+    p.cashAtBankAndInHand = p.calledUpShareCapital + p.profitAndLossReserve + p.creditorsDueWithinOneYear +
+      p.creditorsDueAfterOneYear - p.fixedAssets - p.debtors - (p.calledUpShareCapitalNotPaid ?? 0);
+    expect(lastYear()).toEqual([]);
+  });
+
+  it("points at an empty opening reserve when this year's sheet is short", () => {
+    const i = base();
+    i.balanceSheet.prior = {
+      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+      creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 0, profitAndLossReserve: 0,
+    };
+    i.balanceSheet.current.cashAtBankAndInHand += 5_000_00;
+    const msg = errors(i).find((f) => f.field === "balanceSheet")?.message ?? "";
+    expect(msg).toContain("Last year's reserve is £0.00");
+  });
+
   it("warns on dividends beyond distributable profits", () => {
     const i = base();
     i.dividendsPaid = 80_000_00; // profit after tax is ~£69,900
