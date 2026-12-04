@@ -42,21 +42,22 @@ const step = async (page, i) => { await page.locator(`nav.steps button[data-step
 { const { context, page } = await session("steps", { storage: { ...notice, "cty-return": filled } });
   for (const i of [0, 1, 2, 3, 4, 6]) { await step(page, i); await shot(page, `1${i}-step-${i}`); }
   await step(page, 5); await shot(page, "15a-review-before-generate");
-  await page.getByRole("button", { name: "Generate documents" }).click(); await page.waitForTimeout(2500);
+  await page.getByText("CT600 — every box").waitFor();
   await page.locator(".content").evaluate(e => e.scrollTop = e.scrollHeight); await page.waitForTimeout(200); await shot(page, "15b-review-generated-bottom");
   await page.locator(".utilities button", { hasText: "Help" }).click().catch(() => {}); await page.waitForTimeout(300); await shot(page, "20-help");
   await page.locator(".utilities button", { hasText: "About" }).click().catch(() => {}); await page.waitForTimeout(300); await shot(page, "21-about");
   await context.close(); }
 // Filing outcomes
 for (const kind of ["accepted", "rejected", "gateway", "throw", "noanswer"]) {
-  const { context, page } = await session(kind, { storage: { ...notice, "cty-return": filled }, submit: kind });
-  await step(page, 5); await page.getByRole("button", { name: "Generate documents" }).click(); await page.waitForTimeout(2500);
+  const { context, page } = await session(kind, { storage: { ...notice, "cty-return": filled }, submit: kind,
+    recover: [{ correlation_id: "C1", timestamp: "2026-12-04T14:00:05", outcome: null }] });
+  await step(page, 5); await page.getByText("CT600 — every box").waitFor();
   for (const id of ["confirm-accuracy", "confirm-liability"]) await page.locator("#" + id).check();
   await page.getByLabel(/Government Gateway user ID/).fill("123456789012"); await page.getByLabel(/Government Gateway password/).fill("pw");
   await page.getByRole("button", { name: /^File the return/ }).click(); await page.waitForTimeout(400);
   const sc = () => page.locator(".content").evaluate(e => e.scrollTop = e.scrollHeight);
   if (kind === "accepted") { await sc(); await shot(page, "30-submitting"); }
-  await page.waitForTimeout(2000); await sc(); await page.waitForTimeout(200); await shot(page, `3${["accepted","rejected","gateway","throw","noanswer"].indexOf(kind)+1}-outcome-${kind}`);
+  await page.waitForTimeout(kind === "noanswer" ? 3000 : 2000); await sc(); await page.waitForTimeout(200); await shot(page, `3${["accepted","rejected","gateway","throw","noanswer"].indexOf(kind)+1}-outcome-${kind}`);
   if (kind === "noanswer") { await page.reload(); await page.waitForTimeout(600); await shot(page, "35-reopened-awaiting-reply"); }
   await context.close();
 }

@@ -95,10 +95,10 @@ describe("inline validation", () => {
     expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
   });
 
-  it("confirms the first return at the review step and cannot offer document generation until then", () => {
+  it("confirms the first return at the review step and builds no documents until then", () => {
     goToStep("Review & file");
     expect(bodyText()).toContain("No Corporation Tax return has been filed for this period yet");
-    expect(bodyText()).not.toContain("Generate documents");
+    expect(bodyText()).not.toContain("Building the accounts");
     tick("No Corporation Tax return has been filed for this period yet", true);
     goToStep("Your company");
   });
@@ -534,7 +534,7 @@ describe("a reply HMRC owes", () => {
     localStorage.setItem("cty-awaiting-hmrc", JSON.stringify({ sentAt: "2026-12-04T14:00:00Z", testInLive: false }));
     for (const step of [0, 2, 5]) {
       api().showStep(step);
-      expect(bodyText()).toContain("HMRC's reply has not arrived yet");
+      expect(bodyText()).toContain("HMRC hasn't replied yet");
       expect(bodyText()).toContain("Don't send it again");
       expect(bodyText()).toContain("Get HMRC's reply");
     }
@@ -566,7 +566,6 @@ describe("a filed return", () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     api().load(JSON.stringify({ input: supportedReturnInput() }));
     api().showStep(5);
-    [...document.querySelectorAll("button")].find((b) => b.textContent === "Generate documents")!.click();
     await vi.waitFor(() => expect(buttons()).toContain("File the return"), { timeout: 20000 });
 
     api().setOutcomes([{ label: "", outcome: { state: "accepted", correlation_id: "C1", response_xml: "<r/>" } }]);

@@ -119,7 +119,7 @@ await caption(""); await next();
 await click(page.locator('[data-field-control="eligibility.returnType"]'));
 await caption("The tax computation, line by line.", 3200);
 await caption("Then the documents HMRC needs: accounts, computations and the CT600.");
-await click(page.getByRole("button", { name: "Generate documents" }));
+await page.getByText("CT600 — every box").waitFor();
 await wait(1800);
 await scrollBy(520, 1600);
 await caption("Every CT600 box is shown before anything is sent.", 2000);

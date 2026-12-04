@@ -144,6 +144,9 @@ let outcomes: { label: string; outcome: any }[] = [];
 let submittingPart = "";
 let prepared: PreparedReturn | null = null;
 let preparedInputFingerprint: string | null = null;
+let preparing = false;
+let prepareError: string | null = null;
+let prepareErrorFor: string | null = null;
 
 const STEPS = ["Your company", "Company details", "Income & expenses", "Allowances & losses", "Balance sheet", "Review & file", "Companies House"];
 
@@ -1515,6 +1518,12 @@ function gbp(pence: number): string {
   return pence < 0 ? "−" + amount : amount;
 }
 
+/** A box whose value is a code reads as what the code means. */
+function boxShown(b: { box: string; value: string }): string {
+  if (b.box === "4" && b.value === "0") return "0 (none of HMRC's special company types)";
+  return b.value;
+}
+
 function compRow(label: string, pence: number, cls = ""): HTMLElement {
   return h("tr", { class: cls }, h("td", {}, label), h("td", { class: "num" }, gbp(pence)));
 }
@@ -1632,20 +1641,25 @@ function renderReview(): HTMLElement {
     container.append(h("div", { class: "card" }, h("h2", {}, "Computation"), compTable(compute(state))));
   }
 
-  const prepareBtn = h("button", { class: "primary" }, "Generate documents") as HTMLButtonElement;
-  prepareBtn.addEventListener("click", async () => {
-    prepareBtn.disabled = true;
-    try {
-      prepared = await prepare(state, prepareOptions());
-      preparedInputFingerprint = JSON.stringify(state);
-      sentSubmissions = undefined;
-    } finally {
-      render();
+  // The documents are built on arrival, and rebuilt when a figure has
+  // changed since; a filed return keeps the documents HMRC received.
+  const filedAlready = askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0);
+  const stale = prepared !== null && preparedInputFingerprint !== JSON.stringify(state) && !filedAlready;
+  if (!prepared || stale) {
+    const tried = prepareError !== null && prepareErrorFor === JSON.stringify(state);
+    if (!preparing && !tried) {
+      preparing = true;
+      prepared = null;
+      confirmedAccuracy = false;
+      const fingerprint = JSON.stringify(state);
+      prepare(state, prepareOptions())
+        .then((p) => { prepared = p; preparedInputFingerprint = fingerprint; sentSubmissions = undefined; prepareError = null; })
+        .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; })
+        .finally(() => { preparing = false; render(); });
     }
-  });
-
-  if (!prepared) {
-    container.append(prepareBtn);
+    container.append(h("p", { class: "muted" }, prepareError
+      ? `CTY could not build the documents: ${prepareError}`
+      : "Building the accounts, computations and CT600…"));
     return container;
   }
 
@@ -1670,7 +1684,7 @@ function renderReview(): HTMLElement {
       { class: "comp" },
       h("tr", {}, h("td", { class: "muted" }, "Box"), h("td", { class: "muted" }, ""), h("td", { class: "muted num" }, "Value")),
       ...part.boxes.map((b) =>
-        h("tr", {}, h("td", {}, b.box), h("td", {}, b.label), h("td", { class: "num" }, b.value)),
+        h("tr", {}, h("td", {}, b.box), h("td", {}, b.label), h("td", { class: "num" }, boxShown(b))),
       ),
     );
     docs.append(
@@ -1842,7 +1856,8 @@ const TEST_IN_LIVE_AVAILABLE = import.meta.env.DEV;
 let testInLive = false;
 let senderId = "";
 let recovering = false;
-let recovered: { correlation_id: string; timestamp: string; outcome: any | null }[] | { error: string } | null = null;
+/** The last "Get HMRC's reply": still pending, or it failed. */
+let replyCheck: "answered" | "pending" | "none" | { error: string } | null = null;
 /** The outstanding note a reply was fetched for, kept on screen when HMRC had nothing to give. */
 let recoveredFrom: Awaiting | null = null;
 /** The exact submissions sent, when the documents on screen were rebuilt after a reopen. */
@@ -1861,6 +1876,38 @@ interface Awaiting {
   testInLive: boolean;
   /** The exact submissions sent, so the saved record holds what HMRC received. */
   submissions?: string[];
+  /** HMRC's answers to the parts already answered (the first of two returns). */
+  settled?: unknown[];
+}
+
+type StatusRecord = { correlation_id: string; timestamp: string; outcome: any | null };
+
+/**
+ * Ask HMRC for its answer to a sent return (data_request, then poll and
+ * delete). An answer is put on the filing screen as if CTY had never lost
+ * it: accepted (save and keep) or rejected (fix and file again).
+ */
+async function fetchReply(sent: Awaiting, password: string, final = true): Promise<"answered" | "pending" | "none"> {
+  const list = await invoke<StatusRecord[]>("recover_submissions", {
+    senderId,
+    password,
+    messageClass: sent.testInLive ? "HMRC-CT-CT600-TIL" : "HMRC-CT-CT600",
+  });
+  const answered = list.filter((r) => r.outcome);
+  // Answered, or (when this is the last ask) HMRC holds nothing in progress.
+  if (answered.length > 0 ? list.every((r) => r.outcome) : list.length === 0 && final) setAwaiting(null);
+  if (answered.length === 0) return list.length > 0 ? "pending" : "none";
+  testInLive = sent.testInLive;
+  prepared = await prepare(state, prepareOptions());
+  preparedInputFingerprint = JSON.stringify(state);
+  sentSubmissions = sent.submissions;
+  const parts = prepared.parts;
+  const settled = (sent.settled ?? []).slice(0, parts.length);
+  const replies = [...answered].sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    .slice(-(parts.length - settled.length)).map((r) => r.outcome);
+  outcomes = [...settled, ...replies].map((outcome, i) => ({ label: parts.length > 1 ? parts[i]!.label : "", outcome }));
+  confirmedAccuracy = confirmedNoLiability = true;
+  return "answered";
 }
 function awaiting(): Awaiting | null {
   try { return JSON.parse(localStorage.getItem(AWAITING_KEY) ?? "null"); } catch { return null; }
@@ -1873,15 +1920,15 @@ function setAwaiting(value: Awaiting | null): void {
 function renderAwaitingReply(): HTMLElement | null {
   const sent = awaiting() ?? recoveredFrom;
   if (!sent || submitting) return null;
-  const when = new Date(sent.sentAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
   if (recoveredFrom && !awaiting()) {
     return h("div", { class: "card" }, h("h2", {}, "HMRC has no reply waiting"),
-      h("p", {}, "If you are not sure the return was filed, check your HMRC online account before filing it again."));
+      h("p", {}, "HMRC has no record of an unanswered return. If you are not sure it was filed, check your HMRC online account before filing again."));
   }
-  const card = h("div", { class: "card" }, h("h2", {}, "HMRC's reply has not arrived yet"),
+  const when = new Date(sent.sentAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
+  const card = h("div", { class: "card" }, h("h2", {}, "HMRC hasn't replied yet"),
     h("p", {},
-      `${sent.testInLive ? "The Test in Live check" : "The return"} you sent on ${when} reached HMRC, but CTY closed or lost its connection before HMRC replied. ` +
-      (sent.testInLive ? "Sign in to get the result." : "Don't send it again: sign in to get HMRC's reply first.")));
+      `You sent the return on ${when} and HMRC's reply hasn't arrived. ` +
+      (sent.testInLive ? "Sign in to get the result." : "Don't send it again: sign in to get HMRC's reply.")));
   const user = textInput(() => senderId, (v) => (senderId = v));
   const pass = h("input", { type: "password", autocomplete: "off" }) as HTMLInputElement;
   card.append(labelled("Government Gateway user ID", user), labelled("Government Gateway password", pass));
@@ -1889,36 +1936,14 @@ function renderAwaitingReply(): HTMLElement | null {
   get.disabled = recovering;
   get.addEventListener("click", async () => {
     recovering = true;
-    recovered = null;
+    replyCheck = null;
     render();
     try {
-      recovered = await invoke<{ correlation_id: string; timestamp: string; outcome: any | null }[]>("recover_submissions", {
-        senderId,
-        password: pass.value,
-        messageClass: sent.testInLive ? "HMRC-CT-CT600-TIL" : "HMRC-CT-CT600",
-      });
-      const answered = recovered.filter((r) => r.outcome);
-      // Answered, or HMRC holds nothing still in progress: nothing to wait for.
-      if (recovered.every((r) => r.outcome)) setAwaiting(null);
-      if (answered.length > 0) {
-        // HMRC's answer belongs on the filing screen, with the return it
-        // answers: accepted (save and keep) or rejected (fix and file again).
-        testInLive = sent.testInLive;
-        prepared = await prepare(state, prepareOptions());
-        preparedInputFingerprint = JSON.stringify(state);
-        sentSubmissions = sent.submissions;
-        const replies = [...answered].sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(-prepared.parts.length);
-        outcomes = replies.map((r, i) => ({ label: prepared!.parts.length > 1 ? prepared!.parts[i]!.label : "", outcome: r.outcome }));
-        confirmedAccuracy = confirmedNoLiability = true;
-        recovered = null;
-        recoveredFrom = null;
-        step = 5;
-        auxView = null;
-      } else if (recovered.length === 0) {
-        recoveredFrom = sent;
-      }
+      replyCheck = await fetchReply(sent, pass.value);
+      if (replyCheck === "answered") { replyCheck = null; recoveredFrom = null; step = 5; auxView = null; }
+      else if (replyCheck === "none") recoveredFrom = sent;
     } catch (e) {
-      recovered = { error: String(e) };
+      replyCheck = { error: String(e) };
     } finally {
       pass.value = "";
       recovering = false;
@@ -1927,15 +1952,30 @@ function renderAwaitingReply(): HTMLElement | null {
   });
   card.append(get);
   if (recovering) card.append(h("div", { class: "status" }, "Asking HMRC…"));
-  if (recovered && "error" in recovered) {
-    card.append(h("div", { class: "status gateway-error" }, `Could not reach HMRC: ${recovered.error}`));
-  } else if (recovered) {
-    const pending = recovered.length;
-
-    if (pending > 0) card.append(h("p", {}, "HMRC is still working on it. Try again in a few minutes."));
-    else card.append(h("p", {}, "HMRC has no reply waiting. If you are not sure the return was filed, check your HMRC online account before sending it again."));
+  if (replyCheck && typeof replyCheck === "object") {
+    card.append(h("div", { class: "status gateway-error" }, `Could not reach HMRC: ${replyCheck.error}`));
+  } else if (replyCheck === "pending") {
+    card.append(h("p", {}, "HMRC has the return but hasn't answered yet. Try again in a few minutes."));
   }
   return card;
+}
+
+/** About four minutes of asking, then the reply card takes over. */
+async function waitForReply(sent: Awaiting, password: string): Promise<void> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    submissionState = "HMRC hasn't answered yet. Waiting for its reply, which can take a few minutes";
+    render();
+    await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 10_000 : 30_000));
+    try {
+      const result = await fetchReply(sent, password, attempt >= 2);
+      if (result === "answered") return;
+      // Listed nowhere after a minute or more: HMRC never received it.
+      if (result === "none" && attempt >= 2) {
+        recoveredFrom = sent;
+        return;
+      }
+    } catch { /* no connection this time: keep trying */ }
+  }
 }
 
 function renderSubmission(): HTMLElement {
@@ -1989,7 +2029,11 @@ function renderSubmission(): HTMLElement {
         submissionState = "";
         render();
         let out: any;
-        setAwaiting({ sentAt: new Date().toISOString(), testInLive, submissions: prepared.parts.map((p) => p.submissionXml) });
+        setAwaiting({
+          sentAt: new Date().toISOString(), testInLive,
+          submissions: prepared.parts.map((p) => p.submissionXml),
+          settled: outcomes.map((o) => o.outcome),
+        });
         try {
           out = await invoke("submit_return", {
             submissionXml: part.submissionXml,
@@ -2006,7 +2050,10 @@ function renderSubmission(): HTMLElement {
             setAwaiting(null);
             out = { state: "gateway-error", errors: [{ number: "", kind: "fatal", text: String(e) }] };
           } else {
-            break;
+            // HMRC may have the return. Wait for its answer here, with the
+            // sign-in still in hand, rather than leave the owner guessing.
+            await waitForReply(awaiting()!, pass.value);
+            return;
           }
         }
         outcomes.push({ label: part.label, outcome: out });
@@ -2197,7 +2244,8 @@ async function newReturn(): Promise<void> {
   prepared = null;
   preparedInputFingerprint = null;
   outcomes = [];
-  recovered = null;
+  replyCheck = null;
+  recoveredFrom = null;
   confirmedAccuracy = false;
   confirmedNoLiability = false;
   render();
