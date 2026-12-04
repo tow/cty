@@ -1552,7 +1552,12 @@ function renderReview(): HTMLElement {
     container.append(card);
   }
 
+  // A question asked right here, not yet answered, is the next thing to do,
+  // not an error: the tick box above says it, so it is not repeated below.
+  const askedHere = (f: { code?: string; field: string }) =>
+    (f.code ?? "").startsWith("scope.unanswered.") && (f.field === "eligibility.returnType" || f.field === "company.dormant");
   for (const f of findings) {
+    if (askedHere(f)) continue;
     const item = h("div", { class: `finding ${f.severity}`, "data-field": f.field },
       `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`);
     const target = stepOfField(f.field);
@@ -1564,7 +1569,9 @@ function renderReview(): HTMLElement {
     container.append(item);
   }
   if (errors.length > 0) {
-    container.append(h("p", { class: "muted" }, "Fix the errors above to continue."));
+    container.append(h("p", { class: "muted" }, errors.every(askedHere)
+      ? "Tick the box above to continue."
+      : "Fix the errors above to continue."));
     return container;
   }
 
