@@ -11,6 +11,7 @@ name: Filing-universe drift
 
 on:
   push:
+    branches: ["**"]   # not tags: a release tag adds no code
   pull_request:
 
 jobs:
