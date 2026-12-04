@@ -1,0 +1,21 @@
+# Demo video
+
+Records `CTY-how-to.mp4`: a fictional company (HAWTHORN DESIGN LTD, a stand-in
+Companies House record) walked from its company number to an accepted filing,
+with captions. The Companies House pages and HMRC's answer are stubbed in
+`harness.mjs`; nothing reaches either. Recorded from a release build, so no
+developer-only controls appear.
+
+```sh
+cd scripts/demo-video
+npm init -y >/dev/null && npm i playwright@1 && npx playwright install chromium
+(cd ../.. && npx vite build --outDir scripts/demo-video/dist --emptyOutDir)
+npx vite preview --outDir dist --port 5198 --strictPort &
+node record.mjs
+ffmpeg -ss 0.35 -i raw/*.webm -c:v libx264 -crf 16 -preset slow \
+  -pix_fmt yuv420p -movflags +faststart CTY-how-to.mp4
+```
+
+The `-ss 0.35` trims the blank frames before the title card. When a screen's
+fields or buttons change, update the steps in `record.mjs`; the balance sheet's
+cash figure is the one that makes it balance (the reserve is calculated).
