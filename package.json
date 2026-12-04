@@ -1,6 +1,6 @@
 {
   "name": "cty",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Free, open-source desktop app for preparing and filing UK micro-company Corporation Tax returns (CT600) directly with HMRC.",
