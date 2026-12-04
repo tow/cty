@@ -53,7 +53,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/Library/Caches/Arelle
-          key: arelle-${{ runner.os }}-2.37.75-frs102-2023-ctcomp-2024
+          key: arelle-${{ runner.os }}-2.37.75-frc-2025-ctcomp-2025
       - name: Seed the pinned taxonomy cache
         run: mkdir -p ~/Library/Caches/Arelle && tar -xzf vendor/arelle/taxonomy-cache.tgz -C ~/Library/Caches/Arelle
       - name: Install pinned Arelle UK oracle
