@@ -148,6 +148,30 @@ describe("inline validation", () => {
     goToStep("Company details");
   });
 
+  it("keeps the thing being clicked in place when leaving a figure re-draws the page", async () => {
+    goToStep("Allowances & losses");
+    const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
+    type(additions, "2400");
+    additions.dispatchEvent(new Event("change", { bubbles: true }));
+    const pool = fieldInput("capitalAllowances.mainPoolBroughtForward");
+    type(pool, "1800");
+    const box = () => document.querySelector('[data-field-control="taxPath.confirmedNoExclusions"]');
+    const before = box();
+    expect(before).not.toBeNull();
+    // Pressing on the box takes the focus from the figure: its change fires mid-click.
+    document.dispatchEvent(new Event("pointerdown"));
+    pool.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(box()).toBe(before);
+    document.dispatchEvent(new Event("pointerup"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(box()).not.toBe(before);
+    for (const input of [fieldInput("capitalAllowances.additionsQualifyingForAIA"), fieldInput("capitalAllowances.mainPoolBroughtForward")]) {
+      type(input, "0");
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    goToStep("Company details");
+  });
+
   it("checks the balance sheet balances once the owner leaves it, not while typing", async () => {
     goToStep("Balance sheet");
     const cash = fieldInput("balanceSheet.current.cashAtBankAndInHand");
