@@ -336,6 +336,7 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | a new input leaf on `ReturnInput`, or a new element in `ct600.ts` | `inventories.test.ts` fails until the leaf is a factor's input or declared in `inputInventory.ts`, and until the element is emitted by the universe or listed in `emitterInventory.ts` |
 | a defect found by an oracle (corpus, explore, a real HMRC rejection) | add its exact input to `src/testing/regressions/` with a liveness check in `regressions.test.ts`; it then runs in every `npm test` and in the deterministic corpus |
 | a scope refusal class or a confirmation | `scopeRefusalClasses.ts` and its witness in `eligibility.test.ts`; the filing report is untouched |
+| a taxonomy version an emitter references | its window in `src/engine/taxonomyWindows.ts` from HMRC's accepted-taxonomies page (a test fails until the version matches); rebuild `vendor/arelle/taxonomy-cache.tgz` by its README (CI validates offline and fails otherwise); a TPVS fixture with a period inside the new window and outside the old one |
 | an iXBRL emitter, concept, context, branch or topology | `npm run ixbrl:certificate`; `uncovered: []` and `unknown: []` must hold; a validity failure means the model was incomplete — add the obligation, do not grow a second pile of Arelle documents |
 | the product scope | `README.md` "Who it's for", `architecture.md` §1, `cato-comparison.md`, `src/testing/scopeRefusalClasses.ts` (and a refusal witness) |
 | the deterministic value profiles or a row quotient | the methodology document and the report |

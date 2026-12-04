@@ -208,7 +208,7 @@ Not scheduled; recorded so they are not forgotten.
 
 ## 7. Standing maintenance
 
-Each year once listed: renew Corporation Tax recognition (request the checklist link from SDST). Each filing season: check HMRC's accepted taxonomy list and the CT600
+Each year once listed: renew Corporation Tax recognition (request the checklist link from SDST). Each filing season: check HMRC's accepted taxonomy list (an end date newly set on a version CTY uses goes into `src/engine/taxonomyWindows.ts` at once, and starts the move to the next version) and the CT600
 schema/business-rule release; re-verify the scope sources dated 2026-09-07 in
 `architecture.md` and D10–D12; rerun the complete filing-universe pass after
 any schema adoption (`testing.md`, change discipline).
