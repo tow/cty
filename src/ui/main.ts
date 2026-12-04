@@ -249,8 +249,11 @@ function syncDerivedReserve(): void {
 function refreshFindings(): void {
   syncDerivedReserve();
   const findings = validate(state).filter((f) => isVisible(f.field));
+  // The sheet is checked once the owner has left it: mid-entry, with half
+  // the figures in, it cannot balance yet and saying so is noise.
+  const inSheet = (document.activeElement?.getAttribute("data-field-control") ?? "").startsWith("balanceSheet.");
   for (const [key, slot] of errorSlots) {
-    const own = findings.filter((f) => f.field === key);
+    const own = findings.filter((f) => f.field === key && !(key === "balanceSheet" && inSheet));
     slot.replaceChildren(
       ...own.map((f) =>
         h("div", { class: `field-finding ${f.severity}` },
@@ -2602,5 +2605,7 @@ if (import.meta.env.MODE === "test") {
 
 // Every edit is kept as it happens, after the field's own handler has run.
 for (const type of ["input", "change"]) document.addEventListener(type, () => queueMicrotask(keepReturn));
+// Leaving a field can reveal a check held back while it was being typed in.
+document.addEventListener("focusout", () => setTimeout(() => { if (errorSlots.size > 0) refreshFindings(); }, 0));
 restoreKeptReturn();
 render();

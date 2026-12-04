@@ -148,6 +148,20 @@ describe("inline validation", () => {
     goToStep("Company details");
   });
 
+  it("checks the balance sheet balances once the owner leaves it, not while typing", async () => {
+    goToStep("Balance sheet");
+    const cash = fieldInput("balanceSheet.current.cashAtBankAndInHand");
+    cash.focus();
+    type(cash, "123456");
+    expect(bodyText()).not.toContain("does not balance");
+    cash.blur();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(bodyText()).toContain("does not balance");
+    type(cash, "0");
+    cash.dispatchEvent(new Event("change", { bubbles: true }));
+    goToStep("Company details");
+  });
+
   it("signposts the equipment and car exclusions only once a figure reveals them", () => {
     goToStep("Balance sheet");
     const fixed = fieldInput("balanceSheet.current.fixedAssets");
