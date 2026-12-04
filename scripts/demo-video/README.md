@@ -1,6 +1,6 @@
 # Demo video
 
-Records `CTY-how-to.mp4`: a fictional company (HAWTHORN DESIGN LTD, a stand-in
+Records `CTY-how-to.mp4`: a fictional company (LARKSPINDLE DESIGN LTD, a stand-in
 Companies House record) walked from its company number to an accepted filing,
 with captions. The Companies House pages and HMRC's answer are stubbed in
 `harness.mjs`; nothing reaches either. Recorded from a release build, so no

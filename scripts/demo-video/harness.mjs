@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
-export const CRN = "14692317";
-const company = `<html><body><h1 class="heading-xlarge">HAWTHORN DESIGN LTD</h1>
+export const CRN = "29384756";
+const company = `<html><body><h1 class="heading-xlarge">LARKSPINDLE DESIGN LTD</h1>
 <dd id="company-status">Active</dd><dd id="company-type-value">Private limited Company</dd>
 <span id="sic0">74100 - specialised design activities</span>
 <dd id="company-creation-date">3 May 2021</dd>

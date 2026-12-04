@@ -27,13 +27,16 @@ async function moveTo(loc) {
   await loc.scrollIntoViewIfNeeded(); await wait(150);
   const b = await loc.boundingBox();
   const x = b.x + Math.min(b.width / 2, 60), y = b.y + b.height / 2;
-  await page.mouse.move(x, y, { steps: 22 }); mouse = { x, y };
+  // Constant speed (about 1,100 px/s at ~60 steps/s), so short and long moves look alike.
+  const steps = Math.max(8, Math.round(Math.hypot(x - mouse.x, y - mouse.y) / 18));
+  await page.mouse.move(x, y, { steps }); mouse = { x, y };
 }
 async function click(loc) { await moveTo(loc); await wait(180); await page.mouse.down(); await wait(90); await page.mouse.up(); await wait(350); }
 async function type(sel, text, nth = 0) {
   const loc = page.locator(`[data-field-control="${sel}"]`).nth(nth);
   await click(loc); await loc.fill(""); await page.keyboard.type(String(text), { delay: 55 });
-  await page.keyboard.press("Tab"); await wait(250);
+  // Leave the box without Tab, so the highlight never runs ahead of the pointer.
+  await loc.evaluate((el) => el.blur()); await wait(300);
 }
 async function caption(text, hold = 0) {
   await page.evaluate(t => { const c = document.getElementById("demo-caption"); if (!t) { c.classList.remove("on"); return; } c.textContent = t; c.classList.add("on"); }, text);
@@ -72,7 +75,7 @@ await caption(""); await next();
 
 // ---- 3. Company details
 await caption("Most details are already filled in: period, director, activity.");
-await type("company.utr", "4472918365");
+await type("company.utr", "1111111111");
 await wait(1400); await next();
 
 // ---- 4. Income & expenses
