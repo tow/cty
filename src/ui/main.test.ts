@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
 
 /**
@@ -556,4 +556,26 @@ describe("the return in progress (D19)", () => {
     expect(kept.step).toBe(1);
     expect(localStorage.getItem("cty-return")).not.toMatch(/password/i);
   });
+});
+
+describe("a filed return", () => {
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; setOutcomes: (l: unknown[]) => void };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  const buttons = () => [...document.querySelectorAll("button")].map((b) => b.textContent!.trim());
+  it("offers no way to file it again, and one save with HMRC's reply", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    api().load(JSON.stringify({ input: supportedReturnInput() }));
+    api().showStep(5);
+    [...document.querySelectorAll("button")].find((b) => b.textContent === "Generate documents")!.click();
+    await vi.waitFor(() => expect(buttons()).toContain("File the return"), { timeout: 20000 });
+
+    api().setOutcomes([{ label: "", outcome: { state: "accepted", correlation_id: "C1", response_xml: "<r/>" } }]);
+    expect(buttons()).not.toContain("File the return");
+    expect(buttons()).not.toContain("Save return & submission files…");
+    expect(buttons()).toContain("Save the return and HMRC's reply…");
+    expect(document.body.textContent).not.toContain("Government Gateway password");
+
+    api().setOutcomes([{ label: "", outcome: { state: "rejected", errors: [] } }]);
+    expect(buttons()).toContain("File the return");
+  }, 30000);
 });

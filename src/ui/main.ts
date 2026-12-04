@@ -2515,6 +2515,11 @@ if (import.meta.env.MODE === "test") {
       step = index;
       render();
     },
+    /** HMRC's answers, as a submission would leave them. */
+    setOutcomes: (list: { label: string; outcome: unknown }[]) => {
+      outcomes = list;
+      render();
+    },
     /** A build's tip page, as the Rust core would report it. */
     setTipUrl: (url: string | null) => {
       tipUrl = url;
