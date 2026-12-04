@@ -523,3 +523,24 @@ describe("the register's word on the prior-year column and the company", () => {
     expect(bodyText()).toContain("This is a private limited company");
   });
 });
+
+describe("a reply HMRC owes", () => {
+  const api = () => (globalThis as { __ctyTest?: { showStep: (i: number) => void } }).__ctyTest!;
+  it("is offered on every screen only while a sent return's answer is outstanding", () => {
+    localStorage.removeItem("cty-awaiting-hmrc");
+    api().showStep(2);
+    expect(bodyText()).not.toContain("Get HMRC's reply");
+
+    localStorage.setItem("cty-awaiting-hmrc", JSON.stringify({ sentAt: "2026-12-04T14:00:00Z", testInLive: false }));
+    for (const step of [0, 2, 5]) {
+      api().showStep(step);
+      expect(bodyText()).toContain("HMRC's reply has not arrived yet");
+      expect(bodyText()).toContain("Don't send it again");
+      expect(bodyText()).toContain("Get HMRC's reply");
+    }
+
+    localStorage.removeItem("cty-awaiting-hmrc");
+    api().showStep(2);
+    expect(bodyText()).not.toContain("Get HMRC's reply");
+  });
+});

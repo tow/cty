@@ -117,7 +117,7 @@ Per the Transaction Engine Document Submission Protocol (`src/govtalk/`):
 - `GovTalkMessage` with `Class = HMRC-CT-CT600` (or `HMRC-CT-CT600-TIL` for Test-in-Live), `Qualifier/Function = request/submit`
 - `SenderDetails`: the user's Gateway ID and password, inserted only by the Rust core at submit time
 - `Keys`: the company UTR
-- Lifecycle: submit → acknowledgement with poll interval and correlation ID → poll (`request/poll`) until `response` or `error` → `request/delete` to close. The Rust core automates this loop and saves the response as `response.xml` in the evidence bundle. If the app closes or the connection drops while HMRC is still processing, the answer is not lost: the filing screen's "Check HMRC for an unanswered submission" sends a `data_request` (`request/list`, authenticated like a submission), polls each submission HMRC has finished with for its response, deletes it, and reports any still processing
+- Lifecycle: submit → acknowledgement with poll interval and correlation ID → poll (`request/poll`) until `response` or `error` → `request/delete` to close. The Rust core automates this loop and saves the response as `response.xml` in the evidence bundle. If the app closes or the connection drops while HMRC is still processing, the answer is not lost: CTY notes each return as it goes out and clears the note when HMRC's answer arrives, so a note still there when the app opens means a reply is outstanding. Every screen then says so, tells the owner not to send the return again, and offers one action, "Get HMRC's reply": a `data_request` (`request/list`, authenticated like a submission), a poll for each submission HMRC has finished with, and a delete to close it. Nobody who was not cut off ever sees the option
 
 ### 3.6 IRmark
 
