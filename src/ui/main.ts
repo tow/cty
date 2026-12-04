@@ -1993,7 +1993,15 @@ function renderSubmission(): HTMLElement {
   }
   for (const o of outcomes) {
     if (o.label) div.append(h("h2", {}, o.label));
-    div.append(renderOutcome(o.outcome));
+    div.append(renderOutcome(o.outcome, true));
+  }
+  // Once HMRC has accepted, one save keeps the whole record: the figures,
+  // the documents, the exact submission and HMRC's reply, in one folder.
+  if (!submitting && !testInLive && outcomes.some((o) => o.outcome.state === "accepted")) {
+    div.append(h("p", {}, "Keep the return and HMRC's reply with the company's records. Next year's return starts from this year's saved figures."));
+    const keep = h("button", { class: "primary" }, "Save the return and HMRC's reply…");
+    keep.addEventListener("click", saveBundle);
+    div.append(keep);
   }
   if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
     div.append(h("p", { class: "muted" },
@@ -2030,13 +2038,14 @@ function renderTip(lead: string): HTMLElement | null {
   return card;
 }
 
-function renderOutcome(outcome: any): HTMLElement {
+/** `bundled`: the reply is saved with the return (the filing screen's own save), so no separate button. */
+function renderOutcome(outcome: any, bundled = false): HTMLElement {
   const div = h("div", {});
   if (outcome.state === "accepted") {
     div.append(h("div", { class: "status accepted" },
       testInLive
         ? "Test in Live passed — HMRC validated the return in full. Nothing was filed."
-        : `Return accepted by HMRC. Correlation ID ${outcome.correlation_id}. Save the response as your evidence of filing.`));
+        : `Return accepted by HMRC. Correlation ID ${outcome.correlation_id}.`));
   } else if (outcome.state === "rejected") {
     div.append(h("div", { class: "status rejected" }, "HMRC rejected the return. Nothing was filed. The errors:"));
     for (const err of outcome.errors ?? []) {
@@ -2074,7 +2083,7 @@ function renderOutcome(outcome: any): HTMLElement {
     div.append(h("p", { class: "muted" },
       "Check your Government Gateway user ID and password (the ones used for Corporation Tax online), and that HMRC's service is up."));
   }
-  if (outcome.response_xml) {
+  if (outcome.response_xml && !(bundled && outcome.state === "accepted")) {
     const saveResp = h("button", { class: "secondary" }, "Save HMRC response…");
     saveResp.addEventListener("click", async () => {
       const path = await save({ defaultPath: "response.xml" });
@@ -2092,14 +2101,18 @@ async function saveBundle(): Promise<void> {
   const p = (name: string) => `${dir}/${name}`;
   await writeTextFile(p("return.json"), JSON.stringify({ input: state, computation: prepared.computation }, null, 2));
   if (prepared.accountsHtml !== undefined) await writeTextFile(p("accounts.html"), prepared.accountsHtml);
+  // HMRC's reply to each part, once it has one: the evidence of filing.
+  const reply = (i: number): string | undefined => outcomes[i]?.outcome?.response_xml || undefined;
   if (prepared.parts.length === 1) {
     await writeTextFile(p("submission.xml"), prepared.submissionXml);
     if (prepared.computationsHtml !== undefined) await writeTextFile(p("computations.html"), prepared.computationsHtml);
+    if (reply(0)) await writeTextFile(p("response.xml"), reply(0)!);
   } else {
     for (let i = 0; i < prepared.parts.length; i++) {
       const part = prepared.parts[i]!;
       await writeTextFile(p(`submission-${i + 1}.xml`), part.submissionXml);
       if (part.computationsHtml !== undefined) await writeTextFile(p(`computations-${i + 1}.html`), part.computationsHtml);
+      if (reply(i)) await writeTextFile(p(`response-${i + 1}.xml`), reply(i)!);
     }
   }
 }
