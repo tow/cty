@@ -104,6 +104,14 @@ const cases: Record<string, ReturnInput> = {
     input.capitalAllowances.carAdditionsToMainPool = 12_000_00;
     return input;
   })(),
+  // A period ending after 31 March 2026: HMRC rejected the FRC 2023 and
+  // computational 2024 taxonomies here (3318/3320); the 2025 ones must pass.
+  "11-period-after-march-2026": (() => {
+    const input = base("After March");
+    input.company.periodStart = "2025-07-01";
+    input.company.periodEnd = "2026-06-30";
+    return input;
+  })(),
   "10-long-period": (() => {
     const input = base("Long Period");
     input.company.periodEnd = "2025-09-30";

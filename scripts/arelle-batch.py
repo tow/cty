@@ -34,6 +34,11 @@ def validate(path: str, document_type: str) -> dict[str, object]:
         "--logFormat=%(levelname)s|%(messageCode)s|%(message)s",
         "--internetRecheck=never",
     ]
+    # HMRC publishes the 2025 computations taxonomy only as a package (its
+    # schema URL does not resolve); the vendored copy maps that URL locally.
+    packages = sorted(str(p) for p in (Path(__file__).resolve().parent.parent / "vendor" / "taxonomies").glob("*.zip"))
+    if packages:
+        command.append("--packages=" + "|".join(packages))
     if os.environ.get("ARELLE_OFFLINE") == "1":
         command.append("--internetConnectivity=offline")
     if cache_directory := os.environ.get("ARELLE_CACHE_DIR"):

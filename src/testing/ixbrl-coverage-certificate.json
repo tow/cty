@@ -394,7 +394,7 @@
         }
       },
       "schemas": [
-        "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd"
+        "https://xbrl.frc.org.uk/FRS-102/2025-01-01/FRS-102-2025-01-01.xsd"
       ],
       "valueClasses": [
         "empty-text",
@@ -885,9 +885,9 @@
         }
       },
       "schemas": [
-        "http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd",
-        "https://xbrl.frc.org.uk/dpl/2023-01-01/dpl-2023-01-01.xsd",
-        "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd"
+        "http://www.hmrc.gov.uk/schemas/ct/comp/2025-01-01/ct-comp-2025.xsd",
+        "https://xbrl.frc.org.uk/dpl/2025-01-01/dpl-2025-01-01.xsd",
+        "https://xbrl.frc.org.uk/FRS-102/2025-01-01/FRS-102-2025-01-01.xsd"
       ],
       "valueClasses": [
         "escaped-or-nonascii-text",
@@ -1412,7 +1412,7 @@
     "accounts:prior+not-paid:present+present": [
       "ixbrl-prior-paid-hostile-accounts.html"
     ],
-    "accounts:schema:https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd:present-in-every-document": [
+    "accounts:schema:https://xbrl.frc.org.uk/FRS-102/2025-01-01/FRS-102-2025-01-01.xsd:present-in-every-document": [
       "ixbrl-cic-guarantee-prior-paid-loss-accounts.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-accounts.html",
       "ixbrl-guarantee-first-year-carryback-accounts.html",
@@ -2132,21 +2132,21 @@
     "computation:fact-site:trade.adjusted-profit:present": [
       "ixbrl-prior-paid-hostile-computation.html"
     ],
-    "computation:schema:http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd:present-in-every-document": [
+    "computation:schema:http://www.hmrc.gov.uk/schemas/ct/comp/2025-01-01/ct-comp-2025.xsd:present-in-every-document": [
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-guarantee-first-year-carryback-computation.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
-    "computation:schema:https://xbrl.frc.org.uk/dpl/2023-01-01/dpl-2023-01-01.xsd:present-in-every-document": [
+    "computation:schema:https://xbrl.frc.org.uk/dpl/2025-01-01/dpl-2025-01-01.xsd:present-in-every-document": [
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-guarantee-first-year-carryback-computation.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
-    "computation:schema:https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd:present-in-every-document": [
+    "computation:schema:https://xbrl.frc.org.uk/FRS-102/2025-01-01/FRS-102-2025-01-01.xsd:present-in-every-document": [
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",

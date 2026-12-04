@@ -18,6 +18,7 @@ import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financi
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
 import { figuresEntered, isDormant } from "./dormant.ts";
+import { taxonomyOutsideWindow } from "./taxonomyWindows.ts";
 import { registerContradiction, registerPriorYear } from "./register.ts";
 
 const fmt = (p: number) =>
@@ -289,6 +290,15 @@ export function validate(input: ReturnInput): Finding[] {
       err(
         "company.periodStart",
         `This tool supports accounting periods starting on or after 1 April ${EARLIEST_SUPPORTED_FY}.`,
+      );
+    }
+    const outside = taxonomyOutsideWindow(c.periodStart, c.periodEnd);
+    if (outside) {
+      err(
+        "company.periodEnd",
+        outside.lastPeriodEnd !== null && c.periodEnd > outside.lastPeriodEnd
+          ? `HMRC does not accept this version of CTY's documents for a period ending after ${outside.lastPeriodEnd}. A newer CTY will file it.`
+          : `HMRC does not accept this version of CTY's documents for a period starting before ${outside.firstPeriodStart}.`,
       );
     }
     if (end.getTime() > Date.now()) {

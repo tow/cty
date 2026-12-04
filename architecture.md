@@ -102,7 +102,7 @@ Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, 
 
 ### 3.3 iXBRL computations generator
 
-- Taxonomy: HMRC's Corporation Tax computational taxonomy (2024, pinned)
+- Taxonomy: HMRC's Corporation Tax computational taxonomy (2025, pinned), with the FRC 2025 DPL and FRS 102 entry points; the accounts use FRC 2025
 - The same template approach: profit per accounts → add-backs → capital allowances → trading profit → losses → profits chargeable → tax calculation, mirroring the tax engine's intermediate values one-to-one, plus the UK property hypercube section for incidental property income and the trade-level profit/loss concepts for the final trade result
 
 ### 3.4 CT600 XML
@@ -176,7 +176,7 @@ Publishing open-source software is a well-trodden, low-liability activity, unlik
 
 ## 6. Standing risks
 
-- **Taxonomy churn:** HMRC updates accepted taxonomy versions periodically; versions are pinned and the CT service taxonomy list is checked each filing season
+- **Taxonomy churn:** HMRC accepts each taxonomy version only for a window of accounting periods, and enforces it only in its own services (errors 3318/3320): no schema, business rule or Arelle check sees it. Versions are pinned; `src/engine/taxonomyWindows.ts` holds HMRC's windows for them and the validator refuses a period outside one, and a test holds the windows to the versions the documents reference. The FRC 2023 and computational 2024 taxonomies, accepted only to 31 March 2026, reached a live user on 2026-12-05 and were rejected; both moved to 2025, whose windows are open-ended. HMRC hosts the 2025 computational taxonomy only as a package, vendored under `vendor/taxonomies/` for Arelle. The CT service taxonomy list is checked each filing season
 - **Schema updates:** CT600 boxes change with Finance Acts; scope discipline keeps the delta small
 - **Tax-logic bugs:** the reason for the narrow scope, the exposed computation, the review screen and the test system in `testing.md`
 - **Policy shift:** if HMRC ever restricts developer registration or the XML channel (a Making Tax Digital-style API migration is plausible long-term), the Rust core and GovTalk packaging need rework; the form, tax engine and document generation survive any such change

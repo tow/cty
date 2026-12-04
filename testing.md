@@ -63,6 +63,9 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    it), attachment-only or constant.
 7. **TPVS.** Eleven feature fixtures accepted by HMRC's test service on
    2026-09-13 (`scripts/gen-tpvs-fixture.ts`), and again on 2026-10-11.
+   A twelfth, a period ending 30 June 2026, accepted on 2026-12-05 with the
+   2025 taxonomies; the same return with the FRC 2023 and computational 2024
+   taxonomies was rejected there with 3318 and 3320, as a live user's was.
    All five of SDST's test passwords authenticate (2026-10-11): up to the
    128-character maximum, with `£ Д Æ`, spaces and `< > & ' \ $`, against
    the baseline fixture (`TPVS_FIXTURE=01-baseline`); one wrong character

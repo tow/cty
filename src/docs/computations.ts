@@ -31,18 +31,19 @@ import {
 // Taxonomy vintages matter to ChRIS (both proven on TPVS, error 3321):
 // HMRC's standalone DPL 2021 is only accepted for periods of account to
 // 31 March 2024 — its successor is the DPL inside the FRC suite — and the
-// comp taxonomy must be current (2024 covers periods to 31 March 2026).
+// comp taxonomy must be current: 2024 covered periods only to 31 March 2026
+// (errors 3318/3320 after it). The windows live in engine/taxonomyWindows.ts.
 // The FRC DPL defines only the detail lines, so the FRS-102 entry point
 // supplies the uk-core concepts (turnover, profit, depreciation).
 export const COMPUTATIONS_IXBRL_SCHEMA_REFS = [
-  "http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd",
-  "https://xbrl.frc.org.uk/dpl/2023-01-01/dpl-2023-01-01.xsd",
-  "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd",
+  "http://www.hmrc.gov.uk/schemas/ct/comp/2025-01-01/ct-comp-2025.xsd",
+  "https://xbrl.frc.org.uk/dpl/2025-01-01/dpl-2025-01-01.xsd",
+  "https://xbrl.frc.org.uk/FRS-102/2025-01-01/FRS-102-2025-01-01.xsd",
 ] as const;
 const NAMESPACES = {
-  "xmlns:ct-comp": "http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01",
-  "xmlns:dpl": "http://xbrl.frc.org.uk/dpl/2023-01-01",
-  "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2023-01-01/core",
+  "xmlns:ct-comp": "http://www.hmrc.gov.uk/schemas/ct/comp/2025-01-01",
+  "xmlns:dpl": "http://xbrl.frc.org.uk/dpl/2025-01-01",
+  "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2025-01-01/core",
 };
 
 const DIM_BUSINESS = "ct-comp:BusinessTypeDimension";

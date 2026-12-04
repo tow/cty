@@ -22,12 +22,12 @@ import {
 // Micro-entities have no dedicated FRS-105 entry point; FRS 105 filings
 // reference the FRS 102 entry schema (as accepted filings in the wild do).
 export const ACCOUNTS_IXBRL_SCHEMA_REFS = [
-  "https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd",
+  "https://xbrl.frc.org.uk/FRS-102/2025-01-01/FRS-102-2025-01-01.xsd",
 ] as const;
 const NAMESPACES = {
-  "xmlns:uk-bus": "http://xbrl.frc.org.uk/cd/2023-01-01/business",
-  "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2023-01-01/core",
-  "xmlns:uk-direp": "http://xbrl.frc.org.uk/reports/2023-01-01/direp",
+  "xmlns:uk-bus": "http://xbrl.frc.org.uk/cd/2025-01-01/business",
+  "xmlns:uk-core": "http://xbrl.frc.org.uk/fr/2025-01-01/core",
+  "xmlns:uk-direp": "http://xbrl.frc.org.uk/reports/2025-01-01/direp",
 };
 
 const DIM_MATURITIES = "uk-core:MaturitiesOrExpirationPeriodsDimension";
