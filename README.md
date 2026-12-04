@@ -136,19 +136,10 @@ saved where you choose, on your machine; until you start a new return, CTY
 also keeps the one in progress in its own storage there. The threat model is in
 `architecture.md`.
 
-A credential-handling tax tool is a phishing template. Forks are legitimate,
-but download CTY only from [datamediate.com/cty](https://www.datamediate.com/cty/)
-or this repository's releases, which it links to, and check you have the
-real one. Every release carries a `SHA256SUMS` file; check your download
-against it:
-
-```sh
-shasum -a 256 -c SHA256SUMS --ignore-missing          # macOS
-Get-FileHash .\CTY_*_x64-setup.exe -Algorithm SHA256   # Windows PowerShell: compare with SHA256SUMS
-```
-
-Each binary also carries a build attestation tying it to the public GitHub
-Actions run and commit that produced it. With the GitHub CLI:
+Download CTY from [datamediate.com/cty](https://www.datamediate.com/cty/) or
+this repository's releases. Each file is built by GitHub Actions from this
+repository, with a build attestation that ties it to the run and commit that
+produced it. To check one yourself, with the GitHub CLI:
 
 ```sh
 gh attestation verify CTY_0.5.0_aarch64.dmg --repo tow/cty
