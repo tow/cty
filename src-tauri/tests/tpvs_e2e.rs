@@ -70,3 +70,59 @@ async fn every_fixture_is_accepted_by_tpvs() {
     }
     assert!(failures.is_empty(), "not accepted by TPVS: {failures:?}");
 }
+
+/// HMRC's CT Recognition scenarios (plan 1.2): submits each
+/// `dev/recognition/*-generated.xml` from `scripts/gen-recognition.ts` and
+/// writes every message of the conversation beside it, named as SDST's
+/// instructions name them — the files that are emailed to SDST. A repeated
+/// message (several polls) keeps the last.
+///
+///   set -a; source .env.local; set +a       (repo root; holds TPVS_PASSWORD)
+///   cd src-tauri && cargo test --features tpvs --test tpvs_e2e recognition -- --ignored --nocapture
+#[tokio::test(flavor = "current_thread")]
+#[ignore = "talks to HMRC's test service; needs recognition fixtures + credentials"]
+async fn recognition_scenarios_are_accepted_by_tpvs() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../dev/recognition");
+    let mut requests: Vec<_> = std::fs::read_dir(&dir)
+        .expect("run scripts/gen-recognition.ts first")
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| path.to_string_lossy().ends_with("-generated.xml"))
+        .collect();
+    requests.sort();
+    assert!(!requests.is_empty(), "run scripts/gen-recognition.ts first");
+
+    let sender = std::env::var("TPVS_SENDER_ID").unwrap_or_else(|_| "CTUser100".into());
+    let password = std::env::var("TPVS_PASSWORD").expect("set TPVS_PASSWORD (SDST test password)");
+    let client = reqwest::Client::new();
+
+    let mut failures = Vec::new();
+    for request in &requests {
+        let file = request.file_name().unwrap().to_string_lossy().into_owned();
+        let scenario = file.trim_end_matches("-generated.xml").to_owned();
+        let xml = std::fs::read_to_string(request).expect("readable request");
+        let mut messages: Vec<(&'static str, String)> = Vec::new();
+        let outcome = govtalk::submit_cycle_recorded(
+            &client,
+            &xml,
+            &sender,
+            &password,
+            "HMRC-CT-CT600",
+            |ev| println!("  {scenario}: {} {}", ev.state, ev.detail),
+            |m| messages.push((m.kind, m.xml)),
+        )
+        .await;
+        for (kind, body) in &messages {
+            std::fs::write(dir.join(format!("{scenario}-{kind}.xml")), body).expect("write message");
+        }
+        match outcome {
+            Ok(SubmissionOutcome::Accepted { correlation_id, .. }) => {
+                println!("ACCEPTED {scenario} ({correlation_id})");
+            }
+            other => {
+                println!("NOT ACCEPTED {scenario}: {other:?}");
+                failures.push(scenario);
+            }
+        }
+    }
+    assert!(failures.is_empty(), "not accepted by TPVS: {failures:?}");
+}

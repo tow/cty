@@ -4,4 +4,5 @@ dist/
 src-tauri/target/
 .env.local
 dev/tpvs-fixture*.xml
+dev/recognition/
 .filing-universe-local/

@@ -278,6 +278,17 @@ pub struct ProgressEvent {
     pub detail: String,
 }
 
+/// One message of a submission conversation, as HMRC's recognition pack asks
+/// for a sample of each (plan 1.2). `kind` is the protocol's own name:
+/// submission_request, submission_acknowledgement, submission_poll,
+/// submission_response, delete_request, delete_response, or error_response.
+/// The request carries the sender ID but never the password; responses are
+/// scrubbed of sender details.
+pub struct Exchange {
+    pub kind: &'static str,
+    pub xml: String,
+}
+
 /// Run the full submit → poll → delete cycle. `on_progress` receives state
 /// transitions for the UI's explicit state machine (§3.8).
 pub async fn submit_cycle(
@@ -286,8 +297,28 @@ pub async fn submit_cycle(
     sender_id: &str,
     password: &str,
     message_class: &str,
-    mut on_progress: impl FnMut(ProgressEvent),
+    on_progress: impl FnMut(ProgressEvent),
 ) -> Result<SubmissionOutcome, String> {
+    submit_cycle_recorded(client, submission_xml, sender_id, password, message_class, on_progress, |_| {}).await
+}
+
+/// `submit_cycle`, also handing every message sent and received to
+/// `on_message` — the recognition run's record of the conversation.
+pub async fn submit_cycle_recorded(
+    client: &reqwest::Client,
+    submission_xml: &str,
+    sender_id: &str,
+    password: &str,
+    message_class: &str,
+    mut on_progress: impl FnMut(ProgressEvent),
+    mut on_message: impl FnMut(Exchange),
+) -> Result<SubmissionOutcome, String> {
+    let shown = inject_credentials(submission_xml, sender_id, "")?;
+    on_message(Exchange {
+        kind: "submission_request",
+        xml: String::from_utf8_lossy(&shown).into_owned(),
+    });
+    drop(shown);
     let body = inject_credentials(submission_xml, sender_id, password)?;
 
     on_progress(ProgressEvent { state: "submitting", detail: ENDPOINT.into() });
@@ -304,6 +335,14 @@ pub async fn submit_cycle(
     let mut parsed = parse_response(&xml);
     let mut polls = 0u32;
     loop {
+        on_message(Exchange {
+            kind: match parsed.qualifier.as_str() {
+                "acknowledgement" => "submission_acknowledgement",
+                "response" => "submission_response",
+                _ => "error_response",
+            },
+            xml: scrub_sender_details(&xml),
+        });
         match parsed.qualifier.as_str() {
             "acknowledgement" => {
                 on_progress(ProgressEvent {
@@ -327,6 +366,7 @@ pub async fn submit_cycle(
                     return Err(format!("unexpected poll endpoint: {endpoint}"));
                 }
                 let poll = control_message(message_class, "poll", "submit", &parsed.correlation_id);
+                on_message(Exchange { kind: "submission_poll", xml: poll.clone() });
                 let r = client
                     .post(endpoint)
                     .header("Content-Type", "text/xml")
@@ -340,7 +380,7 @@ pub async fn submit_cycle(
             "response" => {
                 on_progress(ProgressEvent { state: "accepted", detail: String::new() });
                 let corr = parsed.correlation_id.clone();
-                delete_submission(client, message_class, &corr).await;
+                delete_submission(client, message_class, &corr, &mut on_message).await;
                 return Ok(SubmissionOutcome::Accepted {
                     correlation_id: corr,
                     response_xml: scrub_sender_details(&xml),
@@ -356,7 +396,7 @@ pub async fn submit_cycle(
                     on_progress(ProgressEvent { state: "rejected", detail: String::new() });
                     let corr = parsed.correlation_id.clone();
                     if !corr.is_empty() {
-                        delete_submission(client, message_class, &corr).await;
+                        delete_submission(client, message_class, &corr, &mut on_message).await;
                     }
                     return Ok(SubmissionOutcome::Rejected {
                         correlation_id: corr,
@@ -377,15 +417,27 @@ pub async fn submit_cycle(
     }
 }
 
-async fn delete_submission(client: &reqwest::Client, class: &str, correlation_id: &str) {
+async fn delete_submission(
+    client: &reqwest::Client,
+    class: &str,
+    correlation_id: &str,
+    on_message: &mut impl FnMut(Exchange),
+) {
     // Best effort: closing the transaction is a courtesy; failure is harmless.
     let msg = control_message(class, "request", "delete", correlation_id);
-    let _ = client
+    on_message(Exchange { kind: "delete_request", xml: msg.clone() });
+    let Ok(resp) = client
         .post(ENDPOINT)
         .header("Content-Type", "text/xml")
         .body(msg)
         .send()
-        .await;
+        .await
+    else {
+        return;
+    };
+    if let Ok(xml) = resp.text().await {
+        on_message(Exchange { kind: "delete_response", xml: scrub_sender_details(&xml) });
+    }
 }
 
 #[cfg(test)]
