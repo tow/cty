@@ -991,13 +991,16 @@ an ask before the return is filed reads as a toll on a legal duty, the
 optics D1 exists to avoid. About is where anyone who wants to tip looks.
 A filing happens once a year, so the ask is seen about once a year.
 
-**What the ask says.** It names what the owner would otherwise pay: an
-accountant usually charges a few hundred pounds to prepare and file a
-micro company's accounts and return (quotes run from about £150 to £500
-and up; tinytax.co.uk "Accountant vs DIY CT600", accounts-os.com
-"Limited company accountant cost UK", both read 2026-10-16), so a £20 tip
-reads against that. The figure stays "a few hundred pounds" because
-quotes vary too widely for a number. It states a cost, never a debt.
+**What the ask says (revised 2026-12-04).** Why CTY is free: nobody
+should have to pay to file their own company's taxes, so CTY charges
+nothing. Then a thank-you, if it helped. It names no price to compare
+with. The first version named an accountant's "few hundred pounds", but an
+owner filing their own return is choosing between CTY and other software,
+and the cheapest of that is about £40–60 a micro-company return, the
+middle £60–120 (vendor pages via wefile.co.uk and taxley.co.uk
+comparisons, read 2026-12-04); an accountant's fee overstates what CTY
+saves. The ask stays a thank-you for what CTY did, never "support this
+work", for the Stripe reason above.
 
 **How it works.** The payment page is a merchant's; CTY runs no server and
 holds no payment details. The page's address is fixed at compile time by

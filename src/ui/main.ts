@@ -140,6 +140,13 @@ let confirmedAccuracy = false;
 let confirmedNoLiability = false;
 let submitting = false;
 let submissionState = "";
+/** What the gateway's progress means to the owner. */
+function progressText(state: string): string {
+  if (state === "" || state === "submitting") return "Sending the return to HMRC";
+  if (state === "acknowledged") return "HMRC has the return and is checking it";
+  if (state === "accepted" || state === "rejected" || state === "gateway-error") return "HMRC has answered";
+  return state;
+}
 let outcomes: { label: string; outcome: any }[] = [];
 let submittingPart = "";
 let prepared: PreparedReturn | null = null;
@@ -1601,7 +1608,7 @@ function renderReview(): HTMLElement {
     rows.push(
       compRow("Taxable total profits", comp.taxableTotalProfits, "total"),
       ...comp.fyParts.map((p) =>
-        compRow(`FY${p.fy}: ${gbp(p.profits)} at ${(p.rateApplied * 100).toFixed(0)}%`, p.taxBeforeMarginalRelief),
+        compRow(`Tax at ${(p.rateApplied * 100).toFixed(0)}% on ${gbp(p.profits)} (financial year ${p.fy})`, p.taxBeforeMarginalRelief),
       ),
       compRow("Marginal relief", -comp.totalMarginalRelief),
       compRow("Corporation tax due", comp.corporationTaxDue, comp.s455TaxPayable > 0 ? "" : "total"),
@@ -1680,12 +1687,12 @@ function renderReview(): HTMLElement {
   if (prepared.accountsHtml === undefined) {
     docs.append(h("p", { class: "muted" }, "Nothing is attached. The return gives HMRC's reason “Company dormant” for both the accounts and the computation."));
   } else {
-    docs.append(docFrame("Accounts (iXBRL)", prepared.accountsHtml));
+    docs.append(docFrame("Accounts", prepared.accountsHtml));
   }
   const multi = prepared.parts.length > 1;
   for (const part of prepared.parts) {
     const tag = multi ? ` — ${part.label}` : "";
-    if (part.computationsHtml !== undefined) docs.append(docFrame(`Computations (iXBRL)${tag}`, part.computationsHtml));
+    if (part.computationsHtml !== undefined) docs.append(docFrame(`Tax computation${tag}`, part.computationsHtml));
     const boxTable = h(
       "table",
       { class: "comp" },
@@ -1696,10 +1703,8 @@ function renderReview(): HTMLElement {
     );
     docs.append(
       h("details", { class: "doc", ...(multi ? {} : { open: "" }) },
-        h("summary", {}, `CT600${tag} — every box as HMRC will receive it`), boxTable),
+        h("summary", {}, `Tax return (CT600)${tag}: every box as HMRC will receive it`), boxTable),
     );
-    docs.append(h("p", { class: "muted" },
-      `IRmark${tag}: ${part.irmark} — the tamper-evident fingerprint of this submission; HMRC's acceptance will echo it back. It is stamped inside the saved submission file.`));
   }
   container.append(docs);
 
@@ -2055,7 +2060,9 @@ function renderSubmission(): HTMLElement {
           // return, and the reply card (top of every screen) fetches its answer.
           if (/^(could not reach HMRC|bad submission xml|submission xml has no credential)/.test(String(e))) {
             setAwaiting(null);
-            out = { state: "gateway-error", errors: [{ number: "", kind: "fatal", text: String(e) }] };
+            out = String(e).startsWith("could not reach HMRC")
+              ? { state: "gateway-error", errors: [{ number: "", kind: "connection", text: "CTY could not connect to HMRC. Check your internet connection, then file again." }] }
+              : { state: "gateway-error", errors: [{ number: "", kind: "fatal", text: String(e) }] };
           } else {
             // HMRC may have the return. Wait for its answer here, with the
             // sign-in still in hand, rather than leave the owner guessing.
@@ -2078,12 +2085,12 @@ function renderSubmission(): HTMLElement {
   if (!filed) div.append(btn);
 
   if (endpointBanner && !endpointIsTest && !filed) {
-    div.append(h("p", { class: "muted" }, `Sent straight to HMRC at ${new URL(endpointBanner).host}. Your sign-in goes nowhere else.`));
+    div.append(h("p", { class: "muted" }, "The return and your sign-in go straight to HMRC and nowhere else."));
   }
 
   if (submitting) {
     div.append(h("div", { class: "status" },
-      `Status${submittingPart ? ` (return ${submittingPart})` : ""}: ${submissionState || "submitting"}…`));
+      `${submittingPart ? `Return ${submittingPart}: ` : ""}${progressText(submissionState)}…`));
   }
   for (const o of outcomes) {
     if (o.label) div.append(h("h2", {}, o.label));
@@ -2138,7 +2145,7 @@ function renderOutcome(outcome: any): HTMLElement {
     div.append(h("div", { class: "status accepted" },
       testInLive
         ? "Test in Live passed — HMRC validated the return in full. Nothing was filed."
-        : `Return accepted by HMRC. Correlation ID ${outcome.correlation_id}.`));
+        : `HMRC accepted the return: it is filed. HMRC's reference: ${outcome.correlation_id}.`));
   } else if (outcome.state === "rejected") {
     div.append(h("div", { class: "status rejected" }, "HMRC rejected the return. Nothing was filed. The errors:"));
     for (const err of outcome.errors ?? []) {
@@ -2173,7 +2180,8 @@ function renderOutcome(outcome: any): HTMLElement {
       if (ex.guidance) { item.append(h("div", { class: "muted" }, ex.guidance)); explained = true; }
       div.append(item);
     }
-    if (!explained) div.append(h("p", { class: "muted" },
+    const connection = (outcome.errors ?? []).every((e: { kind?: string }) => e.kind === "connection");
+    if (!explained && !connection) div.append(h("p", { class: "muted" },
       "Check your Government Gateway user ID and password (the ones used for Corporation Tax online), and your internet connection, then file again."));
   }
   return div;
@@ -2284,12 +2292,12 @@ function renderNotice(): HTMLElement {
     h("p", {},
       "CTY is free software that helps you prepare and file your own company's " +
         "Corporation Tax return directly with HMRC. Everything runs on this computer. " +
-        "Your figures and credentials are never sent to anyone except HMRC."),
+        "Your figures and your sign-in are never sent to anyone except HMRC."),
     h("p", {},
       "It is not tax advice, and it is not HMRC. You are responsible for the accuracy " +
         "of everything you file, exactly as if you had filled in the forms yourself. " +
-        "If your company's affairs don't fit the straightforward cases this tool " +
-        "supports, it will refuse — take that seriously and speak to an accountant."),
+        "If your company's affairs don't fit the straightforward cases CTY " +
+        "handles, it says so. Take that seriously: use other software or an accountant."),
     h("p", {},
       "CTY is licensed under the GNU General Public License v3. It comes with " +
         "ABSOLUTELY NO WARRANTY: to the extent permitted by law, the authors accept " +
@@ -2353,7 +2361,7 @@ function renderHelp(): HTMLElement {
 
     section("If CTY stops",
       "Where CTY can tell — from Companies House or from your figures — it says so beside the figure and tells you where to go instead. Otherwise it shows a short list of situations it can't prepare a return for, and you confirm that none of them applies. Take a refusal seriously: it means the return would be wrong, not that you did something wrong.",
-      "CTY is open source. Report problems at the project's repository. For tax questions, see GOV.UK or speak to an accountant."),
+      "To report a problem with CTY, write to the project at github.com/tow/cty. For tax questions, see GOV.UK or speak to an accountant."),
   );
 }
 
@@ -2543,7 +2551,7 @@ try {
   listen<[string, string]>("submission-progress", (ev) => {
     submissionState = ev.payload[0];
     const el = app.querySelector(".status:not(.accepted):not(.rejected)");
-    if (el) el.textContent = `Status: ${submissionState}…`;
+    if (el) el.textContent = `${progressText(submissionState)}…`;
   }).catch(() => {});
 } catch {
   /* not running under Tauri */

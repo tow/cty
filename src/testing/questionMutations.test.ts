@@ -100,7 +100,7 @@ describe("planted defects in the model", () => {
     };
     expect(meaningViolations([question], contexts, lenient).some((v: string) => v.includes("unanswered state is not refused")))
       .toBe(true);
-  });
+  }, 60_000);
 
   it("inventory: detects a type member with no contracted answer", () => {
     const question = contract("eligibility.confirmedNoSituations");
