@@ -3,3 +3,5 @@ package*.json
 dist/
 raw/
 *.mp4
+filled.json
+tour/

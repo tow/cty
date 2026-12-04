@@ -150,4 +150,6 @@ await caption("");
 // ---- 9. Close
 await card("CTY", "Free. Your figures and sign-in never leave your computer except to go to HMRC.<br><br>datamediate.com/cty", 4500);
 
+// The filled return, for tour.mjs to start every screen from.
+(await import("node:fs")).writeFileSync(new URL("./filled.json", import.meta.url), await page.evaluate(() => localStorage.getItem("cty-return")));
 await context.close(); await browser.close();

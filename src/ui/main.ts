@@ -1511,7 +1511,8 @@ function renderBalanceSheet(): HTMLElement {
 // ---------- review & submit ----------
 
 function gbp(pence: number): string {
-  return "£" + (pence / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+  const amount = "£" + (Math.abs(pence) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+  return pence < 0 ? "−" + amount : amount;
 }
 
 function compRow(label: string, pence: number, cls = ""): HTMLElement {
@@ -1637,6 +1638,7 @@ function renderReview(): HTMLElement {
     try {
       prepared = await prepare(state, prepareOptions());
       preparedInputFingerprint = JSON.stringify(state);
+      sentSubmissions = undefined;
     } finally {
       render();
     }
@@ -1841,6 +1843,10 @@ let testInLive = false;
 let senderId = "";
 let recovering = false;
 let recovered: { correlation_id: string; timestamp: string; outcome: any | null }[] | { error: string } | null = null;
+/** The outstanding note a reply was fetched for, kept on screen when HMRC had nothing to give. */
+let recoveredFrom: Awaiting | null = null;
+/** The exact submissions sent, when the documents on screen were rebuilt after a reopen. */
+let sentSubmissions: string[] | undefined;
 
 /**
  * A return sent to HMRC whose answer CTY has not yet seen — set when a
@@ -1865,9 +1871,13 @@ function setAwaiting(value: Awaiting | null): void {
 }
 
 function renderAwaitingReply(): HTMLElement | null {
-  const sent = awaiting();
+  const sent = awaiting() ?? recoveredFrom;
   if (!sent || submitting) return null;
   const when = new Date(sent.sentAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
+  if (recoveredFrom && !awaiting()) {
+    return h("div", { class: "card" }, h("h2", {}, "HMRC has no reply waiting"),
+      h("p", {}, "If you are not sure the return was filed, check your HMRC online account before filing it again."));
+  }
   const card = h("div", { class: "card" }, h("h2", {}, "HMRC's reply has not arrived yet"),
     h("p", {},
       `${sent.testInLive ? "The Test in Live check" : "The return"} you sent on ${when} reached HMRC, but CTY closed or lost its connection before HMRC replied. ` +
@@ -1887,8 +1897,26 @@ function renderAwaitingReply(): HTMLElement | null {
         password: pass.value,
         messageClass: sent.testInLive ? "HMRC-CT-CT600-TIL" : "HMRC-CT-CT600",
       });
+      const answered = recovered.filter((r) => r.outcome);
       // Answered, or HMRC holds nothing still in progress: nothing to wait for.
       if (recovered.every((r) => r.outcome)) setAwaiting(null);
+      if (answered.length > 0) {
+        // HMRC's answer belongs on the filing screen, with the return it
+        // answers: accepted (save and keep) or rejected (fix and file again).
+        testInLive = sent.testInLive;
+        prepared = await prepare(state, prepareOptions());
+        preparedInputFingerprint = JSON.stringify(state);
+        sentSubmissions = sent.submissions;
+        const replies = [...answered].sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(-prepared.parts.length);
+        outcomes = replies.map((r, i) => ({ label: prepared!.parts.length > 1 ? prepared!.parts[i]!.label : "", outcome: r.outcome }));
+        confirmedAccuracy = confirmedNoLiability = true;
+        recovered = null;
+        recoveredFrom = null;
+        step = 5;
+        auxView = null;
+      } else if (recovered.length === 0) {
+        recoveredFrom = sent;
+      }
     } catch (e) {
       recovered = { error: String(e) };
     } finally {
@@ -1902,28 +1930,10 @@ function renderAwaitingReply(): HTMLElement | null {
   if (recovered && "error" in recovered) {
     card.append(h("div", { class: "status gateway-error" }, `Could not reach HMRC: ${recovered.error}`));
   } else if (recovered) {
-    const answered = recovered.filter((r) => r.outcome);
-    const pending = recovered.length - answered.length;
-    const wasTest = testInLive;
-    testInLive = sent.testInLive;
-    for (const r of answered) card.append(renderOutcome(r.outcome, !sent.testInLive));
-    testInLive = wasTest;
-    if (!sent.testInLive && answered.some((r) => r.outcome.state === "accepted")) {
-      card.append(h("p", {}, "Keep the return and HMRC's reply with the company's records."));
-      const keep = h("button", { class: "primary" }, "Save the return and HMRC's reply…");
-      keep.addEventListener("click", async () => {
-        // The documents are rebuilt from the kept return; the submissions are
-        // the ones actually sent, and the replies are HMRC's, oldest first.
-        prepared = await prepare(state, prepareOptions());
-        preparedInputFingerprint = JSON.stringify(state);
-        const replies = [...answered].sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(-prepared.parts.length);
-        outcomes = replies.map((r) => ({ label: "", outcome: r.outcome }));
-        await saveBundle(sent.submissions);
-      });
-      card.append(keep);
-    }
+    const pending = recovered.length;
+
     if (pending > 0) card.append(h("p", {}, "HMRC is still working on it. Try again in a few minutes."));
-    else if (answered.length === 0) card.append(h("p", {}, "HMRC has no reply waiting. If you are not sure the return was filed, check your HMRC online account before sending it again."));
+    else card.append(h("p", {}, "HMRC has no reply waiting. If you are not sure the return was filed, check your HMRC online account before sending it again."));
   }
   return card;
 }
@@ -1950,9 +1960,12 @@ function renderSubmission(): HTMLElement {
       ? multi ? "Run Test in Live (both returns)" : "Run Test in Live"
       : multi ? "File both returns" : "File the return") as HTMLButtonElement;
   const bothConfirmed = confirmedAccuracy && confirmedNoLiability;
-  btn.disabled = !bothConfirmed || submitting;
-  if (!bothConfirmed && !filed) {
-    div.append(h("p", { class: "muted" }, "Tick both declarations above to enable submission."));
+  const owed = awaiting() !== null;
+  btn.disabled = !bothConfirmed || submitting || owed;
+  if (owed && !submitting && !filed) {
+    div.append(h("p", { class: "muted" }, "Get HMRC's reply to the return you sent (at the top of this page) before filing again."));
+  } else if (!bothConfirmed && !filed) {
+    div.append(h("p", { class: "muted" }, "Tick both declarations above to file."));
   }
   btn.addEventListener("click", async () => {
     if (!prepared) return;
@@ -1987,10 +2000,14 @@ function renderSubmission(): HTMLElement {
           // An answer, or a refusal at the gateway: nothing is left waiting.
           setAwaiting(null);
         } catch (e) {
-          out = { state: "gateway-error", errors: [{ number: "", kind: "fatal", text: String(e) }] };
-          // Not sent at all: nothing is waiting. Otherwise HMRC has the return
-          // and its reply is still to be fetched.
-          if (/^(could not reach HMRC|bad submission xml|submission xml has no credential)/.test(String(e))) setAwaiting(null);
+          // Not sent at all: nothing is waiting. Otherwise HMRC may have the
+          // return, and the reply card (top of every screen) fetches its answer.
+          if (/^(could not reach HMRC|bad submission xml|submission xml has no credential)/.test(String(e))) {
+            setAwaiting(null);
+            out = { state: "gateway-error", errors: [{ number: "", kind: "fatal", text: String(e) }] };
+          } else {
+            break;
+          }
         }
         outcomes.push({ label: part.label, outcome: out });
         // A failed first return means the figures (or sign-in) need fixing;
@@ -2016,7 +2033,7 @@ function renderSubmission(): HTMLElement {
   }
   for (const o of outcomes) {
     if (o.label) div.append(h("h2", {}, o.label));
-    div.append(renderOutcome(o.outcome, true));
+    div.append(renderOutcome(o.outcome));
   }
   // Once HMRC has accepted, one save keeps the whole record: the figures,
   // the documents, the exact submission and HMRC's reply, in one folder.
@@ -2028,7 +2045,7 @@ function renderSubmission(): HTMLElement {
   }
   if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
     div.append(h("p", { class: "muted" },
-      "The remaining return was not submitted. Fix the problem above and submit again — both returns are resubmitted together."));
+      "The other return was not sent. Fix the problem above and file again: both returns are sent together."));
   }
   if (!submitting && askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0)) {
     const ask = renderTip(TIP_COPY.afterFiling);
@@ -2061,8 +2078,7 @@ function renderTip(lead: string): HTMLElement | null {
   return card;
 }
 
-/** `bundled`: the reply is saved with the return (the filing screen's own save), so no separate button. */
-function renderOutcome(outcome: any, bundled = false): HTMLElement {
+function renderOutcome(outcome: any): HTMLElement {
   const div = h("div", {});
   if (outcome.state === "accepted") {
     div.append(h("div", { class: "status accepted" },
@@ -2084,40 +2100,32 @@ function renderOutcome(outcome: any, bundled = false): HTMLElement {
       if (ex.boxes.length > 0) {
         item.append(h("div", { class: "muted" }, `CT600 box${ex.boxes.length > 1 ? "es" : ""} ${ex.boxes.join(", ")}`));
       }
-      if (ex.step !== undefined && ex.stepLabel) {
+      if (ex.step !== undefined && ex.stepLabel && ex.stepLabel !== STEPS[step]) {
         const target = ex.step;
         const go = h("button", { class: "secondary" }, `Go to ${ex.stepLabel}`);
         go.addEventListener("click", () => { step = target; prepared = null; outcomes = []; render(); });
         item.append(go);
       }
-      if (err.location) item.append(h("div", { class: "loc" }, err.location));
       div.append(item);
     }
-    div.append(h("p", { class: "muted" }, "Fix the inputs and submit again — a rejected return was never received, so resubmitting is safe."));
+    div.append(h("p", { class: "muted" }, "Fix it and file again. A rejected return is not filed, so filing again is safe."));
   } else {
     div.append(h("div", { class: "status gateway-error" },
-      "Could not submit — this is a connection or sign-in problem, not an error in your return."));
+      "The return was not sent. This is a connection or sign-in problem, not an error in your return."));
+    let explained = false;
     for (const err of outcome.errors ?? []) {
       const item = h("div", { class: "error-item" }, `${err.number ? `[${err.number}] ` : ""}${err.text}`);
       const ex = explainError(err);
-      if (ex.guidance) item.append(h("div", { class: "muted" }, ex.guidance));
+      if (ex.guidance) { item.append(h("div", { class: "muted" }, ex.guidance)); explained = true; }
       div.append(item);
     }
-    div.append(h("p", { class: "muted" },
-      "Check your Government Gateway user ID and password (the ones used for Corporation Tax online), and that HMRC's service is up."));
-  }
-  if (outcome.response_xml && !(bundled && outcome.state === "accepted")) {
-    const saveResp = h("button", { class: "secondary" }, "Save HMRC response…");
-    saveResp.addEventListener("click", async () => {
-      const path = await save({ defaultPath: "response.xml" });
-      if (path) await writeTextFile(path, outcome.response_xml);
-    });
-    div.append(saveResp);
+    if (!explained) div.append(h("p", { class: "muted" },
+      "Check your Government Gateway user ID and password (the ones used for Corporation Tax online), and your internet connection, then file again."));
   }
   return div;
 }
 
-async function saveBundle(sent?: string[]): Promise<void> {
+async function saveBundle(sent: string[] | undefined = sentSubmissions): Promise<void> {
   if (!prepared) return;
   const dir = await openDialog({ directory: true, title: "Choose a folder for the return files" });
   if (!dir) return;
@@ -2281,7 +2289,8 @@ function renderHelp(): HTMLElement {
     section("Review & file",
       "Every CT600 box is shown by number, with the accounts and computations CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
       "If HMRC rejects the return, nothing was filed. Each error names the box and the step to fix. Fix it and file again.",
-      "Save the files: your figures, the exact submission, the documents and HMRC's response. Keep them with the company records. Next year's return starts from this year's saved figures."),
+      "Once HMRC accepts the return, save it with HMRC's reply and keep them with the company records. Next year's return starts from this year's saved figures.",
+      "CTY keeps your return as you type, so you can close it and carry on later. New Return starts an empty one."),
 
     section("Companies House",
       "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare.",

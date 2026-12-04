@@ -19,3 +19,12 @@ ffmpeg -ss 0.35 -i raw/*.webm -c:v libx264 -crf 16 -preset slow \
 The `-ss 0.35` trims the blank frames before the title card. To hand the video over, copy it to a new name and `mv` it into place: copying over a file a player has open freezes that player on one frame. When a screen's
 fields or buttons change, update the steps in `record.mjs`; the balance sheet's
 cash figure is the one that makes it balance (the reserve is calculated).
+
+## Screen tour
+
+`node tour.mjs` (after `record.mjs`, which leaves the filled return in
+`filled.json`) screenshots every screen in every state into `tour/`: first
+run, each step, filing, accepted, rejected, a sign-in failure, a send that
+never left, a send HMRC never answered, the reopened app with a reply
+outstanding, and that reply fetched. Read them through after any change to
+the filing flow: the states are hard to reach by hand.

@@ -328,9 +328,9 @@ pub async fn submit_cycle_recorded(
         .body(body.to_vec())
         .send()
         .await
-        .map_err(|e| format!("could not reach HMRC: {e}"))?;
+        .map_err(send_error)?;
     drop(body);
-    let mut xml = resp.text().await.map_err(|e| e.to_string())?;
+    let mut xml = resp.text().await.map_err(|e| format!("no answer from HMRC: {e}"))?;
 
     let mut parsed = parse_response(&xml);
     let mut polls = 0u32;
@@ -442,6 +442,19 @@ async fn delete_submission(
 
 /// One line of HMRC's status report for this sender: a submission the
 /// Gateway still holds, and how far it has got.
+
+/// "could not reach HMRC" only when the request never left: no connection was
+/// made, so HMRC cannot have the return and filing again is safe. Anything
+/// later (a timeout waiting for the answer, a dropped connection) means HMRC
+/// may have it, and the UI keeps its reply outstanding.
+fn send_error(e: reqwest::Error) -> String {
+    if e.is_connect() || e.is_builder() {
+        format!("could not reach HMRC: {e}")
+    } else {
+        format!("no answer from HMRC: {e}")
+    }
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct StatusRecord {
     pub correlation_id: String,
@@ -539,9 +552,9 @@ pub async fn list_submissions_recorded(
         .body(body.to_vec())
         .send()
         .await
-        .map_err(|e| format!("could not reach HMRC: {e}"))?;
+        .map_err(send_error)?;
     drop(body);
-    let xml = resp.text().await.map_err(|e| e.to_string())?;
+    let xml = resp.text().await.map_err(|e| format!("no answer from HMRC: {e}"))?;
     on_message(Exchange { kind: "data_response", xml: scrub_sender_details(&xml) });
     let parsed = parse_response(&xml);
     if parsed.qualifier != "response" {
