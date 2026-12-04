@@ -1680,9 +1680,7 @@ function renderReview(): HTMLElement {
   }
   container.append(docs);
 
-  // Save bundle + declaration + submit
-  const saveBtn = h("button", { class: "secondary" }, "Save return & submission files…");
-  saveBtn.addEventListener("click", () => void saveBundle());
+  // Declaration + submit. The record is saved once HMRC has replied (renderSubmission).
 
   const returnsWord = prepared.parts.length > 1 ? "both returns" : "this return";
   const tick = (id: string, get: () => boolean, set: (v: boolean) => void, text: string) => {
@@ -1697,9 +1695,7 @@ function renderReview(): HTMLElement {
     tick("confirm-liability", () => confirmedNoLiability, (v) => (confirmedNoLiability = v),
       "I understand that this software's authors accept no responsibility for errors in what is submitted."));
 
-  // Filed: the save after HMRC's reply replaces this one, which has no reply in it.
-  const filedNow = !submitting && askAfterFiling(testInLive, outcomes, prepared.parts.length);
-  container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), ...(filedNow ? [] : [saveBtn]), decl, renderSubmission()));
+  container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), decl, renderSubmission()));
   return container;
 }
 
@@ -2456,7 +2452,7 @@ async function installNativeMenu(): Promise<void> {
   const file = await Submenu.new({ text: "File", items: [
     await item("New Return…", () => void newReturn(), "CmdOrCtrl+N"),
     await item("Open Return…", () => void loadReturn(), "CmdOrCtrl+O"),
-    await item("Save Return & Submission Files…", () => void saveReturn(), "CmdOrCtrl+S"),
+    await item("Save Return…", () => void saveReturn(), "CmdOrCtrl+S"),
   ] });
   const edit = await Submenu.new({ text: "Edit", items: [
     await PredefinedMenuItem.new({ item: "Undo" }),
