@@ -35,8 +35,8 @@ async function click(loc) { await moveTo(loc); await wait(180); await page.mouse
 async function type(sel, text, nth = 0) {
   const loc = page.locator(`[data-field-control="${sel}"]`).nth(nth);
   await click(loc); await loc.fill(""); await page.keyboard.type(String(text), { delay: 55 });
-  // Leave the box without Tab, so the highlight never runs ahead of the pointer.
-  await loc.evaluate((el) => el.blur()); await wait(300);
+  // Stay in the box until the pointer clicks the next one, as a person does.
+  await wait(300);
 }
 async function caption(text, hold = 0) {
   await page.evaluate(t => { const c = document.getElementById("demo-caption"); if (!t) { c.classList.remove("on"); return; } c.textContent = t; c.classList.add("on"); }, text);

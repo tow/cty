@@ -314,6 +314,27 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
   return e;
 }
 
+/**
+ * Re-render after leaving a field, but never under a click in progress:
+ * leaving a field by clicking a box or button fires the field's change
+ * between the press and the release, and a re-render there replaces the
+ * thing being clicked, so the click would be lost.
+ */
+let pointerHeld = false;
+let renderOwed = false;
+function renderSoon(): void {
+  if (pointerHeld) renderOwed = true;
+  else render();
+}
+document.addEventListener("pointerdown", () => { pointerHeld = true; }, true);
+for (const type of ["pointerup", "pointercancel"]) {
+  document.addEventListener(type, () => {
+    pointerHeld = false;
+    // After the click itself has been delivered.
+    if (renderOwed) setTimeout(() => { if (renderOwed) { renderOwed = false; render(); } }, 0);
+  }, true);
+}
+
 function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
   const input = h("input", { type: "text", inputmode: "decimal", placeholder: "0.00" }) as HTMLInputElement;
   input.value = poundsToDisplay(get());
@@ -907,7 +928,7 @@ function renderPropertyIncome(): HTMLElement {
     (v) => (property.grossReceipts = v),
   );
   const expenses = moneyInput(() => property.expenses, (v) => (property.expenses = v));
-  for (const input of [gross, expenses]) input.addEventListener("change", render);
+  for (const input of [gross, expenses]) input.addEventListener("change", renderSoon);
   const card = h(
     "div",
     { class: "card" },
@@ -998,7 +1019,7 @@ function renderCars(): HTMLElement {
   const tax = (state.taxPath ??= {});
   const zero = moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v));
   const other = moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v));
-  for (const input of [zero, other]) input.addEventListener("change", render);
+  for (const input of [zero, other]) input.addEventListener("change", renderSoon);
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
     h("p", { class: "muted" },
@@ -1025,7 +1046,7 @@ function renderAllowances(): HTMLElement {
   const broughtForward = moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v));
   const additions = moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v));
   const disposals = moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v));
-  for (const input of [broughtForward, additions, disposals]) input.addEventListener("change", render);
+  for (const input of [broughtForward, additions, disposals]) input.addEventListener("change", renderSoon);
   const equipmentRevealed = ca.additionsQualifyingForAIA !== 0 || ca.mainPoolBroughtForward !== 0
     || ca.disposalProceeds !== 0 || (ca.zeroEmissionCarAdditions ?? 0) !== 0
     || (ca.carAdditionsToMainPool ?? 0) !== 0 || state.balanceSheet.current.fixedAssets !== 0;
@@ -1482,7 +1503,7 @@ function renderBalanceSheet(): HTMLElement {
         },
         "balanceSheet.prior");
   const dividendInput = moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v));
-  if (isCic && !isGuarantee) dividendInput.addEventListener("change", render);
+  if (isCic && !isGuarantee) dividendInput.addEventListener("change", renderSoon);
   const distributions = isCic && isGuarantee
     ? h("p", { class: "muted" }, "A CIC limited by guarantee cannot pay owner distributions, so this amount is fixed at £0.")
     : labelled(
@@ -2417,6 +2438,7 @@ let endpointBanner = "";
 let endpointIsTest = false;
 
 function render(): void {
+  renderOwed = false;
   // Compact keep-on-top mode belongs to the Companies House step only.
   if (miniMode && step !== 6) {
     void setMiniMode(false);
