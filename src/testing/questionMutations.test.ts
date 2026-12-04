@@ -48,7 +48,7 @@ function withExtraFinding(when: (input: ReturnInput) => boolean, finding: { fiel
   };
 }
 
-describe("planted defects in the model", () => {
+describe("planted defects in the model", { timeout: 60_000 }, () => {
   it("rule 2: detects a required question whose answer is ignored (the CIC defect)", () => {
     const question = contract("taxPath.confirmedNoExclusions");
     const violations = meaningViolations([question], contexts, withConstantAnswer(question));
@@ -100,14 +100,14 @@ describe("planted defects in the model", () => {
     };
     expect(meaningViolations([question], contexts, lenient).some((v: string) => v.includes("unanswered state is not refused")))
       .toBe(true);
-  }, 60_000);
+  });
 
   it("inventory: detects a type member with no contracted answer", () => {
     const question = contract("eligibility.confirmedNoSituations");
     const missing = { ...question, answers: question.answers.filter((a) => a.ui !== true) };
     expect(domainViolations([missing], contractDomains([question.key])).some((v: string) => v.includes("do not match its type")))
       .toBe(true);
-  }, 60_000);
+  });
 
   it("inventory: detects a policy reference with no recorded decision", () => {
     expect(policyViolations([{ ...contract("eligibility.returnType"), policy: ["D999"] }], "## D11 (x) — y"))
