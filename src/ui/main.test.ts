@@ -616,3 +616,23 @@ describe("a filed return", () => {
     expect(buttons()).toContain("File the return");
   }, 30000);
 });
+
+/** The reserve can't be typed: the screen says how it is reached and what to change. */
+describe("the reserve explanation", () => {
+  it("names each part, and points at last year's reserve when it is empty", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const api = (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput } }).__ctyTest!;
+    const input = supportedReturnInput();
+    input.balanceSheet.prior = { ...input.balanceSheet.current, profitAndLossReserve: 0 };
+    expect(api.load(JSON.stringify({ input }))).toBe(true);
+    api.showStep(4);
+    const why = () => document.getElementById("derived-reserve-why")?.textContent ?? "";
+    expect(why()).toMatch(/last year's reserve £0\.00 \(in the Prior year column\), plus this year's profit after tax -?£[\d,.]+ \(from Income & expenses\)/);
+    expect(why()).toContain("Last year's reserve is empty");
+    const prior = document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.prior.profitAndLossReserve"]')!;
+    prior.value = "7900.14";
+    prior.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(why()).toContain("last year's reserve £7,900.14");
+    expect(why()).not.toContain("is empty");
+  });
+});

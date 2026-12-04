@@ -232,17 +232,41 @@ function isVisible(field: string): boolean {
  * The closing P&L reserve is derived, never typed: opening reserve +
  * profit after tax − owner distributions. Kept in sync on every input event.
  */
+let reserveWhyText = "";
 function syncDerivedReserve(): void {
+  let why = reserveWhyText;
   try {
     const pat = (stateIsLong() ? computeLongPeriod(state).combined : compute(state)).profitAfterTax;
     const opening = state.balanceSheet.prior?.profitAndLossReserve ?? 0;
-    state.balanceSheet.current.profitAndLossReserve =
-      opening + pat - (state.dividendsPaid ?? 0);
+    const paidOut = state.dividendsPaid ?? 0;
+    state.balanceSheet.current.profitAndLossReserve = opening + pat - paidOut;
+    why = reserveWhy(opening, pat, paidOut);
   } catch {
     /* dates not valid yet; the reserve keeps its last value */
+    why = "";
   }
   const display = document.getElementById("derived-reserve");
   if (display) display.textContent = gbp(state.balanceSheet.current.profitAndLossReserve);
+  reserveWhyText = why;
+  const whyLine = document.getElementById("derived-reserve-why");
+  if (whyLine) whyLine.textContent = why;
+}
+
+/**
+ * How the reserve was reached, so an owner whose sheet won't balance can see
+ * which figure to change: the reserve itself can't be typed.
+ */
+function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): string {
+  const guarantee = state.company.legalForm === "guarantee";
+  const out = guarantee ? "distributions" : "dividends";
+  const parts = `profit after tax ${gbp(profitAfterTax)} (from Income & expenses), minus ${out} ${gbp(paidOut)}`;
+  if (state.balanceSheet.prior === undefined) {
+    return `The reserve is this first year's ${parts}. To change it, change those figures.`;
+  }
+  const line = `The reserve is last year's reserve ${gbp(opening)} (in the Prior year column), plus this year's ${parts}.`;
+  return opening === 0
+    ? `${line} Last year's reserve is empty: copy it, with the rest of the Prior year column, from last year's balance sheet.`
+    : line;
 }
 
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
@@ -1489,6 +1513,7 @@ function renderBalanceSheet(): HTMLElement {
       : "Profit and loss reserve (calculated: opening reserve + profit after tax − dividends)"),
     h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
+    h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, reserveWhyText)),
   );
   // Whether there is a prior-year column is a fact the register settles when
   // it can (D14); it is asked when the register could not, and shown again,
