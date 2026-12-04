@@ -16,6 +16,6 @@ ffmpeg -ss 0.35 -i raw/*.webm -c:v libx264 -crf 16 -preset slow \
   -pix_fmt yuv420p -movflags +faststart CTY-how-to.mp4
 ```
 
-The `-ss 0.35` trims the blank frames before the title card. When a screen's
+The `-ss 0.35` trims the blank frames before the title card. To hand the video over, copy it to a new name and `mv` it into place: copying over a file a player has open freezes that player on one frame. When a screen's
 fields or buttons change, update the steps in `record.mjs`; the balance sheet's
 cash figure is the one that makes it balance (the reserve is calculated).
