@@ -17,6 +17,8 @@ import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { prepare, RefusalError } from "../src/prepare.ts";
 import type { ReturnInput } from "../src/model/types.ts";
 import { supportedReturnInput } from "../src/testing/return.ts";
+// The version HMRC sees is the app's own, as a release build sends it.
+import packageJson from "../package.json" with { type: "json" };
 
 const vendorId = process.env["VITE_HMRC_VENDOR_ID"];
 if (!vendorId || vendorId === "0000") {
@@ -117,7 +119,7 @@ for (const [name, input] of Object.entries(cases)) {
   try {
     const prepared = await prepare(input, {
       mode: "live", gatewayTest: true, vendorId,
-      productName: "CTY", productVersion: "0.0.1",
+      productName: "CTY", productVersion: packageJson.version,
     });
     prepared.parts.forEach((part, index) => {
       const suffix = prepared.parts.length > 1 ? `-part${index + 1}` : "";

@@ -21,6 +21,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { prepare, RefusalError, type PreparedReturn } from "../src/prepare.ts";
 import type { ReturnInput } from "../src/model/types.ts";
 import { supportedReturnInput } from "../src/testing/return.ts";
+// The version HMRC sees is the app's own, as a release build sends it.
+import packageJson from "../package.json" with { type: "json" };
 
 const vendorId = process.env["VITE_HMRC_VENDOR_ID"];
 if (!vendorId || vendorId === "0000") {
@@ -81,7 +83,7 @@ function scenarioInput(s: Scenario, turnover: number): ReturnInput {
   return input;
 }
 
-const options = { mode: "live", gatewayTest: true, vendorId, productName: "CTY", productVersion: "0.0.1" } as const;
+const options = { mode: "live", gatewayTest: true, vendorId, productName: "CTY", productVersion: packageJson.version } as const;
 
 async function solve(s: Scenario): Promise<PreparedReturn> {
   // Box 315 moves pound for pound with turnover inside one rate band, so one
