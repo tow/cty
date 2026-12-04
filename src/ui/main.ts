@@ -1831,6 +1831,8 @@ function renderCompaniesHouse(): HTMLElement {
 
 let testInLive = true;
 let senderId = "";
+let recovering = false;
+let recovered: { correlation_id: string; timestamp: string; outcome: any | null }[] | { error: string } | null = null;
 
 function renderSubmission(): HTMLElement {
   const div = h("div", {});
@@ -1899,6 +1901,43 @@ function renderSubmission(): HTMLElement {
     }
   });
   div.append(btn);
+
+  // data_request: recover an answer CTY never saw because the app closed or
+  // the connection dropped while HMRC was still processing a submission.
+  const recover = h("button", { class: "secondary" }, "Check HMRC for an unanswered submission") as HTMLButtonElement;
+  recover.disabled = submitting || recovering;
+  recover.addEventListener("click", async () => {
+    recovering = true;
+    recovered = null;
+    render();
+    try {
+      recovered = await invoke<{ correlation_id: string; timestamp: string; outcome: any | null }[]>("recover_submissions", {
+        senderId,
+        password: pass.value,
+        messageClass: testInLive ? "HMRC-CT-CT600-TIL" : "HMRC-CT-CT600",
+      });
+    } catch (e) {
+      recovered = { error: String(e) };
+    } finally {
+      pass.value = "";
+      recovering = false;
+      render();
+    }
+  });
+  div.append(recover);
+  if (recovering) div.append(h("div", { class: "status" }, "Asking HMRC…"));
+  if (recovered && "error" in recovered) {
+    div.append(h("div", { class: "status gateway-error" }, `Could not ask HMRC: ${recovered.error}`));
+  } else if (recovered && recovered.length === 0) {
+    div.append(h("p", { class: "muted" }, "HMRC holds no unanswered submissions for this sign-in."));
+  } else if (recovered) {
+    for (const r of recovered) {
+      div.append(h("h2", {}, `Submission sent ${r.timestamp || "earlier"}`));
+      div.append(r.outcome
+        ? renderOutcome(r.outcome)
+        : h("p", { class: "muted" }, "HMRC is still processing it. Check again in a few minutes."));
+    }
+  }
   if (endpointBanner && !endpointIsTest) {
     div.append(h("p", { class: "muted" }, `Sent straight to HMRC at ${new URL(endpointBanner).host}. Your sign-in goes nowhere else.`));
   }

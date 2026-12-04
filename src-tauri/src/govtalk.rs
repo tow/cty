@@ -440,6 +440,169 @@ async fn delete_submission(
     }
 }
 
+/// One line of HMRC's status report for this sender: a submission the
+/// Gateway still holds, and how far it has got.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct StatusRecord {
+    pub correlation_id: String,
+    pub timestamp: String,
+    /// SUBMISSION_ACKNOWLEDGE (still processing), SUBMISSION_RESPONSE
+    /// (accepted) or SUBMISSION_ERROR (rejected), as HMRC spells them
+    /// (seen on the test service, 2026-12-04).
+    pub status: String,
+}
+
+/// The data_request: ask the Gateway which submissions it still holds for
+/// these credentials. Unlike poll and delete it authenticates, so it is
+/// built empty and filled by `inject_credentials` like a submission.
+fn list_message(class: &str) -> String {
+    format!(
+        concat!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>"#,
+            r#"<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">"#,
+            "<EnvelopeVersion>2.0</EnvelopeVersion><Header><MessageDetails>",
+            "<Class>{class}</Class><Qualifier>request</Qualifier><Function>list</Function>",
+            "<TransactionID></TransactionID><CorrelationID></CorrelationID>",
+            "<Transformation>XML</Transformation><GatewayTest>{test}</GatewayTest></MessageDetails>",
+            "<SenderDetails><IDAuthentication><SenderID></SenderID>",
+            "<Authentication><Method>clear</Method><Role>principal</Role><Value></Value></Authentication>",
+            "</IDAuthentication></SenderDetails></Header>",
+            "<GovTalkDetails><Keys></Keys></GovTalkDetails><Body></Body></GovTalkMessage>"
+        ),
+        class = class,
+        test = if cfg!(feature = "tpvs") { "1" } else { "0" },
+    )
+}
+
+fn parse_status_report(xml: &str) -> Vec<StatusRecord> {
+    let mut reader = Reader::from_str(xml);
+    let mut records = Vec::new();
+    let mut current: Option<StatusRecord> = None;
+    let mut field: Option<&'static str> = None;
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) => match e.local_name().as_ref() {
+                b"StatusRecord" => {
+                    current = Some(StatusRecord {
+                        correlation_id: String::new(),
+                        timestamp: String::new(),
+                        status: String::new(),
+                    })
+                }
+                b"CorrelationID" if current.is_some() => field = Some("corr"),
+                b"TimeStamp" if current.is_some() => field = Some("time"),
+                b"Status" if current.is_some() => field = Some("status"),
+                _ => field = None,
+            },
+            Ok(Event::Text(t)) => {
+                if let (Some(f), Some(c)) = (field, current.as_mut()) {
+                    let v = decode_text(&t).trim().to_owned();
+                    match f {
+                        "corr" => c.correlation_id = v,
+                        "time" => c.timestamp = v,
+                        _ => c.status = v,
+                    }
+                }
+            }
+            Ok(Event::End(e)) => {
+                if e.local_name().as_ref() == b"StatusRecord" {
+                    if let Some(c) = current.take() {
+                        records.push(c);
+                    }
+                }
+                field = None;
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+    }
+    records
+}
+
+/// Send a data_request and return the Gateway's status report. Recorded
+/// messages are the request without the password and the scrubbed response.
+pub async fn list_submissions_recorded(
+    client: &reqwest::Client,
+    sender_id: &str,
+    password: &str,
+    message_class: &str,
+    mut on_message: impl FnMut(Exchange),
+) -> Result<Vec<StatusRecord>, String> {
+    let template = list_message(message_class);
+    let shown = inject_credentials(&template, sender_id, "")?;
+    on_message(Exchange { kind: "data_request", xml: String::from_utf8_lossy(&shown).into_owned() });
+    drop(shown);
+    let body = inject_credentials(&template, sender_id, password)?;
+    let resp = client
+        .post(ENDPOINT)
+        .header("Content-Type", "text/xml")
+        .body(body.to_vec())
+        .send()
+        .await
+        .map_err(|e| format!("could not reach HMRC: {e}"))?;
+    drop(body);
+    let xml = resp.text().await.map_err(|e| e.to_string())?;
+    on_message(Exchange { kind: "data_response", xml: scrub_sender_details(&xml) });
+    let parsed = parse_response(&xml);
+    if parsed.qualifier != "response" {
+        let text = parsed.errors.iter().map(|e| format!("[{}] {}", e.number, e.text)).collect::<Vec<_>>().join("; ");
+        return Err(if text.is_empty() { format!("unexpected reply to data_request: {:?}", parsed.qualifier) } else { text });
+    }
+    Ok(parse_status_report(&xml))
+}
+
+/// Recover submissions whose answer CTY never saw — the app closed, or the
+/// connection dropped, while HMRC was still processing. Lists what the
+/// Gateway holds for these credentials, then polls each finished one for
+/// its response (and deletes it, as a normal cycle does). Submissions still
+/// processing are returned as such, to ask again later.
+pub async fn recover_submissions(
+    client: &reqwest::Client,
+    sender_id: &str,
+    password: &str,
+    message_class: &str,
+) -> Result<Vec<(StatusRecord, Option<SubmissionOutcome>)>, String> {
+    let records = list_submissions_recorded(client, sender_id, password, message_class, |_| {}).await?;
+    let mut out = Vec::new();
+    for record in records {
+        let outcome = if !matches!(record.status.as_str(), "SUBMISSION_RESPONSE" | "SUBMISSION_ERROR") || record.correlation_id.is_empty() {
+            None
+        } else {
+            let poll = control_message(message_class, "poll", "submit", &record.correlation_id);
+            let xml = client
+                .post(ENDPOINT)
+                .header("Content-Type", "text/xml")
+                .body(poll)
+                .send()
+                .await
+                .map_err(|e| format!("poll failed: {e}"))?
+                .text()
+                .await
+                .map_err(|e| e.to_string())?;
+            let parsed = parse_response(&xml);
+            let scrubbed = scrub_sender_details(&xml);
+            let outcome = match parsed.qualifier.as_str() {
+                "response" => Some(SubmissionOutcome::Accepted {
+                    correlation_id: record.correlation_id.clone(),
+                    response_xml: scrubbed,
+                }),
+                "error" => Some(SubmissionOutcome::Rejected {
+                    correlation_id: record.correlation_id.clone(),
+                    errors: parsed.errors,
+                    response_xml: scrubbed,
+                }),
+                _ => None,
+            };
+            if outcome.is_some() {
+                delete_submission(client, message_class, &record.correlation_id, &mut |_| {}).await;
+            }
+            outcome
+        };
+        out.push((record, outcome));
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -508,5 +671,36 @@ mod tests {
         assert!(ENDPOINT.starts_with("https://"));
         assert!(ENDPOINT.contains("transaction-engine"));
         assert!(ENDPOINT.ends_with("tax.service.gov.uk/submission"));
+    }
+
+    #[test]
+    fn status_report_records_are_read() {
+        let xml = concat!(
+            r#"<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope"><Header><MessageDetails>"#,
+            "<Qualifier>response</Qualifier><Function>list</Function><CorrelationID></CorrelationID></MessageDetails></Header>",
+            r#"<Body><StatusReport xmlns="http://www.govtalk.gov.uk/CM/StatusReport"><SenderID>x</SenderID>"#,
+            "<StatusRecord><TimeStamp>04/12/2026 14:00:00</TimeStamp><CorrelationID>AA11</CorrelationID>",
+            "<TransactionID></TransactionID><Status>SUBMISSION_RESPONSE</Status></StatusRecord>",
+            "<StatusRecord><TimeStamp>04/12/2026 14:05:00</TimeStamp><CorrelationID>BB22</CorrelationID>",
+            "<TransactionID></TransactionID><Status>SUBMISSION_ACKNOWLEDGE</Status></StatusRecord>",
+            "</StatusReport></Body></GovTalkMessage>"
+        );
+        let records = parse_status_report(xml);
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].correlation_id, "AA11");
+        assert_eq!(records[0].status, "SUBMISSION_RESPONSE");
+        assert_eq!(records[1].status, "SUBMISSION_ACKNOWLEDGE");
+        // The header's empty CorrelationID is outside any record and ignored.
+        assert!(records.iter().all(|r| !r.correlation_id.is_empty()));
+    }
+
+    #[test]
+    fn data_request_carries_credentials_only_where_injected() {
+        let template = list_message("HMRC-CT-CT600");
+        assert!(template.contains("<Function>list</Function>"));
+        let body = inject_credentials(&template, "user", "p<w&d").unwrap();
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.contains("<SenderID>user</SenderID>"));
+        assert!(text.contains("<Value>p&lt;w&amp;d</Value>"));
     }
 }

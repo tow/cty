@@ -117,7 +117,7 @@ Per the Transaction Engine Document Submission Protocol (`src/govtalk/`):
 - `GovTalkMessage` with `Class = HMRC-CT-CT600` (or `HMRC-CT-CT600-TIL` for Test-in-Live), `Qualifier/Function = request/submit`
 - `SenderDetails`: the user's Gateway ID and password, inserted only by the Rust core at submit time
 - `Keys`: the company UTR
-- Lifecycle: submit → acknowledgement with poll interval and correlation ID → poll (`request/poll`) until `response` or `error` → `request/delete` to close. The Rust core automates this loop and saves the response as `response.xml` in the evidence bundle
+- Lifecycle: submit → acknowledgement with poll interval and correlation ID → poll (`request/poll`) until `response` or `error` → `request/delete` to close. The Rust core automates this loop and saves the response as `response.xml` in the evidence bundle. If the app closes or the connection drops while HMRC is still processing, the answer is not lost: the filing screen's "Check HMRC for an unanswered submission" sends a `data_request` (`request/list`, authenticated like a submission), polls each submission HMRC has finished with for its response, deletes it, and reports any still processing
 
 ### 3.6 IRmark
 

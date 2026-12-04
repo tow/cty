@@ -124,5 +124,21 @@ async fn recognition_scenarios_are_accepted_by_tpvs() {
             }
         }
     }
+    // data_request: the Gateway's list of what it holds for this sender.
+    let mut messages: Vec<(&'static str, String)> = Vec::new();
+    let listed = govtalk::list_submissions_recorded(&client, &sender, &password, "HMRC-CT-CT600", |m| {
+        messages.push((m.kind, m.xml))
+    })
+    .await;
+    for (kind, body) in &messages {
+        std::fs::write(dir.join(format!("{kind}.xml")), body).expect("write message");
+    }
+    match listed {
+        Ok(records) => println!("LISTED {} submission(s): {records:#?}", records.len()),
+        Err(error) => {
+            println!("DATA REQUEST FAILED: {error}");
+            failures.push("data_request".into());
+        }
+    }
     assert!(failures.is_empty(), "not accepted by TPVS: {failures:?}");
 }

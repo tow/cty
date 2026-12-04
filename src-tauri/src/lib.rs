@@ -32,6 +32,41 @@ async fn submit_return(
     .await
 }
 
+/// A submission HMRC still holds for these credentials, and its outcome if
+/// HMRC has finished with it (None: still processing).
+#[derive(serde::Serialize)]
+struct Recovered {
+    correlation_id: String,
+    timestamp: String,
+    outcome: Option<SubmissionOutcome>,
+}
+
+/// Ask HMRC (data_request) for submissions whose answer CTY never saw — the
+/// app closed or the connection dropped while HMRC was processing — and
+/// fetch each finished one's outcome. Credentials as for `submit_return`.
+#[tauri::command]
+async fn recover_submissions(
+    sender_id: String,
+    password: String,
+    message_class: String,
+) -> Result<Vec<Recovered>, String> {
+    let password = zeroize::Zeroizing::new(password);
+    let client = reqwest::Client::builder()
+        .user_agent("CTY")
+        .timeout(std::time::Duration::from_secs(120))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let found = govtalk::recover_submissions(&client, &sender_id, &password, &message_class).await?;
+    Ok(found
+        .into_iter()
+        .map(|(record, outcome)| Recovered {
+            correlation_id: record.correlation_id,
+            timestamp: record.timestamp,
+            outcome,
+        })
+        .collect())
+}
+
 /// Which endpoint this build talks to — shown loudly in the UI.
 #[tauri::command]
 fn endpoint_info() -> (String, bool) {
@@ -158,6 +193,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
             submit_return,
+            recover_submissions,
             endpoint_info,
             companies_house_page,
             companies_house_officers,

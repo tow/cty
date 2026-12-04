@@ -4,10 +4,11 @@
  * a 1 Jan – 31 Dec 2025 period, the chargeable profit, no associated
  * companies and no distributions; it asks for everything else the software
  * supports to be filled in as fully as possible. So each scenario is a full
- * return — trading accounts with disallowable costs, capital allowances,
- * a loss brought forward and a charitable donation, plus property income
- * (Medium) and a CT600A participator loan (Large) — with turnover solved so
- * the taxable total profits (box 315) land exactly on SDST's figure.
+ * return — trading accounts with disallowable costs, capital allowances
+ * including a car, a loss brought forward, a charitable donation, bank
+ * interest, incidental UK property income and a CT600A participator loan —
+ * with turnover solved so the taxable total profits (box 315) land exactly on
+ * SDST's figure.
  *
  *   set -a; source .env.local; set +a
  *   npx tsx scripts/gen-recognition.ts
@@ -33,28 +34,12 @@ interface Scenario {
   name: string;
   crn: string;
   chargeableProfit: number;
-  extras?: (input: ReturnInput) => void;
 }
 
 const scenarios: Scenario[] = [
   { file: "1-small", name: "Small Company", crn: "12345678", chargeableProfit: 20_000_00 },
-  {
-    file: "2-medium", name: "Medium Company", crn: "87654321", chargeableProfit: 60_000_00,
-    extras: (input) => {
-      input.property = { grossReceipts: 4_800_00, expenses: 600_00, confirmedIncidental: true };
-    },
-  },
-  {
-    file: "3-large", name: "Large Company", crn: "12873465", chargeableProfit: 200_000_00,
-    extras: (input) => {
-      input.participatorLoans = {
-        loans: [{ name: "Jane Doe", amount: 10_000_00 }],
-        repayments: [{ name: "Jane Doe", amount: 4_000_00, date: "2026-06-30" }],
-        outstandingFromEarlierPeriods: 0,
-        confirmedNoPart3Claim: true,
-      };
-    },
-  },
+  { file: "2-medium", name: "Medium Company", crn: "87654321", chargeableProfit: 60_000_00 },
+  { file: "3-large", name: "Large Company", crn: "12873465", chargeableProfit: 200_000_00 },
 ];
 
 function scenarioInput(s: Scenario, turnover: number): ReturnInput {
@@ -85,8 +70,14 @@ function scenarioInput(s: Scenario, turnover: number): ReturnInput {
   };
   input.losses = { broughtForward: 1_000_00 };
   input.donations = { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 };
+  input.property = { grossReceipts: 4_800_00, expenses: 600_00, confirmedIncidental: true };
+  input.participatorLoans = {
+    loans: [{ name: "Jane Doe", amount: 10_000_00 }],
+    repayments: [{ name: "Jane Doe", amount: 4_000_00, date: "2026-06-30" }],
+    outstandingFromEarlierPeriods: 0,
+    confirmedNoPart3Claim: true,
+  };
   input.dividendsPaid = 0; // "Distributions: N/A"
-  s.extras?.(input);
   return input;
 }
 

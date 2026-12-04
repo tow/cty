@@ -70,7 +70,10 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    the password.
    SDST's three CT Recognition scenarios (`scripts/gen-recognition.ts`)
    accepted on 2026-12-04, each conversation recorded message by message
-   (`dev/recognition/`, the `recognition` test in `tpvs_e2e.rs`).
+   (`dev/recognition/`, the `recognition` test in `tpvs_e2e.rs`), and a
+   `data_request` answered with the shared test account's status report.
+   Recovery's poll-and-delete is not run there: on the shared account it
+   would delete other developers' finished submissions.
 8. **Test-in-Live.** 9. **A real filing.**
 
 Beside the ladder, and orthogonal to it: the **question contracts** (below),
