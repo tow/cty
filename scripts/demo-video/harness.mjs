@@ -22,6 +22,9 @@ export async function open({ video } = {}) {
         if (cmd === "companies_house_page") { await new Promise(r => setTimeout(r, 600)); return { status: 200, body: company }; }
         if (cmd === "companies_house_officers") return { status: 200, body: officers };
         if (cmd === "submit_return") { await new Promise(r => setTimeout(r, 2500)); return { state: "accepted", correlation_id: "A1B2C3D4E5F60718293A4B5C6D7E8F90", response_xml: "" }; }
+        // A release build carries the tip page (CTY_TIP_URL); the demo shows the ask, never opens it.
+        if (cmd === "tip_url") return "https://buy.stripe.com/demo";
+        if (cmd === "open_tip_page") return null;
         if (cmd === "endpoint_info") return ["https://transaction-engine.tax.service.gov.uk/submission", false];
         throw new Error("not in the demo: " + cmd);
       },

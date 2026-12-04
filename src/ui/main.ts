@@ -1697,7 +1697,9 @@ function renderReview(): HTMLElement {
     tick("confirm-liability", () => confirmedNoLiability, (v) => (confirmedNoLiability = v),
       "I understand that this software's authors accept no responsibility for errors in what is submitted."));
 
-  container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), saveBtn, decl, renderSubmission()));
+  // Filed: the save after HMRC's reply replaces this one, which has no reply in it.
+  const filedNow = !submitting && askAfterFiling(testInLive, outcomes, prepared.parts.length);
+  container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), ...(filedNow ? [] : [saveBtn]), decl, renderSubmission()));
   return container;
 }
 
@@ -1940,9 +1942,11 @@ function renderSubmission(): HTMLElement {
       h("label", { for: "til" }, "Developer build: Test in Live (HMRC validates the return; nothing is filed)")));
   }
 
+  // Once HMRC has accepted, the return is filed: no sign-in, no button to file it twice.
+  const filed = !submitting && askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0);
   const user = textInput(() => senderId, (v) => (senderId = v));
   const pass = h("input", { type: "password", autocomplete: "off" }) as HTMLInputElement;
-  div.append(labelled("Government Gateway user ID", user), labelled("Government Gateway password", pass));
+  if (!filed) div.append(labelled("Government Gateway user ID", user), labelled("Government Gateway password", pass));
 
   const multi = (prepared?.parts.length ?? 1) > 1;
   const btn = h("button", { class: "primary" },
@@ -1951,7 +1955,7 @@ function renderSubmission(): HTMLElement {
       : multi ? "File both returns" : "File the return") as HTMLButtonElement;
   const bothConfirmed = confirmedAccuracy && confirmedNoLiability;
   btn.disabled = !bothConfirmed || submitting;
-  if (!bothConfirmed) {
+  if (!bothConfirmed && !filed) {
     div.append(h("p", { class: "muted" }, "Tick both declarations above to enable submission."));
   }
   btn.addEventListener("click", async () => {
@@ -2004,9 +2008,9 @@ function renderSubmission(): HTMLElement {
       render();
     }
   });
-  div.append(btn);
+  if (!filed) div.append(btn);
 
-  if (endpointBanner && !endpointIsTest) {
+  if (endpointBanner && !endpointIsTest && !filed) {
     div.append(h("p", { class: "muted" }, `Sent straight to HMRC at ${new URL(endpointBanner).host}. Your sign-in goes nowhere else.`));
   }
 

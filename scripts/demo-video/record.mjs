@@ -142,6 +142,9 @@ await caption("Accepted.", 1600);
 const keep = page.getByRole("button", { name: /^Save the return and HMRC's reply/ });
 await keep.scrollIntoViewIfNeeded(); await moveTo(keep);
 await caption("One save keeps the return and HMRC's reply with the company's records.", 3600);
+const tip = page.locator(".card.tip").last();
+await tip.scrollIntoViewIfNeeded(); await moveTo(tip.getByRole("button"));
+await caption("If CTY saved you an accountant's fee, you can leave a tip. Filing stays free.", 3600);
 await caption("");
 
 // ---- 9. Close
