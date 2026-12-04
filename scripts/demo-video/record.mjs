@@ -138,7 +138,10 @@ await caption("File the return. It goes straight to HMRC, and HMRC replies in a 
 await click(page.getByRole("button", { name: /^File the return/ }));
 await wait(3400);
 await page.locator(".status.accepted").scrollIntoViewIfNeeded();
-await caption("Accepted. Save HMRC's reply with the company's records.", 3600);
+await caption("Accepted.", 1600);
+const keep = page.getByRole("button", { name: /^Save the return and HMRC's reply/ });
+await keep.scrollIntoViewIfNeeded(); await moveTo(keep);
+await caption("One save keeps the return and HMRC's reply with the company's records.", 3600);
 await caption("");
 
 // ---- 9. Close

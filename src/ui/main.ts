@@ -6,7 +6,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { save, open as openDialog } from "@tauri-apps/plugin-dialog";
+import { ask, save, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
@@ -66,6 +66,15 @@ const VENDOR_ID: string = import.meta.env.VITE_HMRC_VENDOR_ID ?? "0000";
 const PRODUCT_NAME = "CTY";
 /** One version, from package.json: shown in About and sent to HMRC with each submission. */
 const PRODUCT_VERSION: string = packageJson.version;
+
+function prepareOptions() {
+  return {
+    mode: testInLive ? "test-in-live" : "live",
+    vendorId: VENDOR_ID,
+    productName: PRODUCT_NAME,
+    productVersion: PRODUCT_VERSION,
+  } as const;
+}
 
 function emptyInput(): ReturnInput {
   const zero = () => ({ total: 0, disallowable: 0 });
@@ -1626,12 +1635,7 @@ function renderReview(): HTMLElement {
   prepareBtn.addEventListener("click", async () => {
     prepareBtn.disabled = true;
     try {
-      prepared = await prepare(state, {
-        mode: testInLive ? "test-in-live" : "live",
-        vendorId: VENDOR_ID,
-        productName: PRODUCT_NAME,
-        productVersion: PRODUCT_VERSION,
-      });
+      prepared = await prepare(state, prepareOptions());
       preparedInputFingerprint = JSON.stringify(state);
     } finally {
       render();
@@ -1678,7 +1682,7 @@ function renderReview(): HTMLElement {
 
   // Save bundle + declaration + submit
   const saveBtn = h("button", { class: "secondary" }, "Save return & submission files…");
-  saveBtn.addEventListener("click", saveBundle);
+  saveBtn.addEventListener("click", () => void saveBundle());
 
   const returnsWord = prepared.parts.length > 1 ? "both returns" : "this return";
   const tick = (id: string, get: () => boolean, set: (v: boolean) => void, text: string) => {
@@ -1848,7 +1852,12 @@ let recovered: { correlation_id: string; timestamp: string; outcome: any | null 
  * than left wondering whether to file again.
  */
 const AWAITING_KEY = "cty-awaiting-hmrc";
-interface Awaiting { sentAt: string; testInLive: boolean }
+interface Awaiting {
+  sentAt: string;
+  testInLive: boolean;
+  /** The exact submissions sent, so the saved record holds what HMRC received. */
+  submissions?: string[];
+}
 function awaiting(): Awaiting | null {
   try { return JSON.parse(localStorage.getItem(AWAITING_KEY) ?? "null"); } catch { return null; }
 }
@@ -1899,8 +1908,22 @@ function renderAwaitingReply(): HTMLElement | null {
     const pending = recovered.length - answered.length;
     const wasTest = testInLive;
     testInLive = sent.testInLive;
-    for (const r of answered) card.append(renderOutcome(r.outcome));
+    for (const r of answered) card.append(renderOutcome(r.outcome, !sent.testInLive));
     testInLive = wasTest;
+    if (!sent.testInLive && answered.some((r) => r.outcome.state === "accepted")) {
+      card.append(h("p", {}, "Keep the return and HMRC's reply with the company's records."));
+      const keep = h("button", { class: "primary" }, "Save the return and HMRC's reply…");
+      keep.addEventListener("click", async () => {
+        // The documents are rebuilt from the kept return; the submissions are
+        // the ones actually sent, and the replies are HMRC's, oldest first.
+        prepared = await prepare(state, prepareOptions());
+        preparedInputFingerprint = JSON.stringify(state);
+        const replies = [...answered].sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(-prepared.parts.length);
+        outcomes = replies.map((r) => ({ label: "", outcome: r.outcome }));
+        await saveBundle(sent.submissions);
+      });
+      card.append(keep);
+    }
     if (pending > 0) card.append(h("p", {}, "HMRC is still working on it. Try again in a few minutes."));
     else if (answered.length === 0) card.append(h("p", {}, "HMRC has no reply waiting. If you are not sure the return was filed, check your HMRC online account before sending it again."));
   }
@@ -1953,7 +1976,7 @@ function renderSubmission(): HTMLElement {
         submissionState = "";
         render();
         let out: any;
-        setAwaiting({ sentAt: new Date().toISOString(), testInLive });
+        setAwaiting({ sentAt: new Date().toISOString(), testInLive, submissions: prepared.parts.map((p) => p.submissionXml) });
         try {
           out = await invoke("submit_return", {
             submissionXml: part.submissionXml,
@@ -2000,7 +2023,7 @@ function renderSubmission(): HTMLElement {
   if (!submitting && !testInLive && outcomes.some((o) => o.outcome.state === "accepted")) {
     div.append(h("p", {}, "Keep the return and HMRC's reply with the company's records. Next year's return starts from this year's saved figures."));
     const keep = h("button", { class: "primary" }, "Save the return and HMRC's reply…");
-    keep.addEventListener("click", saveBundle);
+    keep.addEventListener("click", () => void saveBundle());
     div.append(keep);
   }
   if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
@@ -2094,7 +2117,7 @@ function renderOutcome(outcome: any, bundled = false): HTMLElement {
   return div;
 }
 
-async function saveBundle(): Promise<void> {
+async function saveBundle(sent?: string[]): Promise<void> {
   if (!prepared) return;
   const dir = await openDialog({ directory: true, title: "Choose a folder for the return files" });
   if (!dir) return;
@@ -2104,13 +2127,13 @@ async function saveBundle(): Promise<void> {
   // HMRC's reply to each part, once it has one: the evidence of filing.
   const reply = (i: number): string | undefined => outcomes[i]?.outcome?.response_xml || undefined;
   if (prepared.parts.length === 1) {
-    await writeTextFile(p("submission.xml"), prepared.submissionXml);
+    await writeTextFile(p("submission.xml"), sent?.[0] ?? prepared.submissionXml);
     if (prepared.computationsHtml !== undefined) await writeTextFile(p("computations.html"), prepared.computationsHtml);
     if (reply(0)) await writeTextFile(p("response.xml"), reply(0)!);
   } else {
     for (let i = 0; i < prepared.parts.length; i++) {
       const part = prepared.parts[i]!;
-      await writeTextFile(p(`submission-${i + 1}.xml`), part.submissionXml);
+      await writeTextFile(p(`submission-${i + 1}.xml`), sent?.[i] ?? part.submissionXml);
       if (part.computationsHtml !== undefined) await writeTextFile(p(`computations-${i + 1}.html`), part.computationsHtml);
       if (reply(i)) await writeTextFile(p(`response-${i + 1}.xml`), reply(i)!);
     }
@@ -2134,6 +2157,42 @@ async function loadReturn(): Promise<void> {
   if (!adoptSavedReturn(await readTextFile(path))) {
     alert("This file was saved by an incompatible version.");
   }
+}
+
+/**
+ * The return in progress is kept in CTY's own storage as it is typed, and
+ * the app reopens on it (D19). The Gateway password is never part of it.
+ */
+const KEPT_KEY = "cty-return";
+function keepReturn(): void {
+  try { localStorage.setItem(KEPT_KEY, JSON.stringify({ input: state, step })); } catch { /* storage full or refused: the file save still works */ }
+}
+function restoreKeptReturn(): void {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEPT_KEY) ?? "null");
+    const input = kept && readReturnInput(kept.input);
+    if (!input) return;
+    state = input;
+    if (Number.isInteger(kept.step) && kept.step >= 0 && kept.step < STEPS.length) step = kept.step;
+  } catch { /* a kept return from another version is not read */ }
+}
+
+async function newReturn(): Promise<void> {
+  const ok = await ask(
+    "CTY clears the return it is keeping and starts an empty one. To keep a copy, save it first.",
+    { title: "Start a new return?", kind: "warning", okLabel: "Start a new return", cancelLabel: "Cancel" },
+  );
+  if (!ok) return;
+  state = emptyInput();
+  step = 0;
+  auxView = null;
+  prepared = null;
+  preparedInputFingerprint = null;
+  outcomes = [];
+  recovered = null;
+  confirmedAccuracy = false;
+  confirmedNoLiability = false;
+  render();
 }
 
 /** The shared load path: parse, migrate and adopt a saved return. */
@@ -2294,6 +2353,7 @@ function render(): void {
   const previousScroll = sameView ? (app.querySelector<HTMLElement>(".content")?.scrollTop ?? 0) : 0;
   const focusedKey = sameView ? document.activeElement?.getAttribute("data-field-control") ?? null : null;
   renderedView = `${step}/${auxView}/${noticeAccepted}`;
+  keepReturn();
   errorSlots.clear();
   app.replaceChildren();
 
@@ -2311,16 +2371,18 @@ function render(): void {
     h("div", { class: "brand" }, h("img", { src: logoUrl, alt: "" }), h("span", {}, "CTY")),
     nav);
   if (!nativeMenu && noticeAccepted) {
+    const newBtn = h("button", { class: "utility" }, "New…") as HTMLButtonElement;
+    newBtn.addEventListener("click", () => void newReturn());
     const saveBtn = h("button", { class: "utility" }, "Save…") as HTMLButtonElement;
     saveBtn.addEventListener("click", saveReturn);
     const loadBtn = h("button", { class: "utility" }, "Open…") as HTMLButtonElement;
     loadBtn.addEventListener("click", loadReturn);
-    saveBtn.disabled = loadBtn.disabled = submitting;
+    newBtn.disabled = saveBtn.disabled = loadBtn.disabled = submitting;
     const helpBtn = h("button", { class: `utility${auxView === "help" ? " active" : ""}` }, "Help");
     helpBtn.addEventListener("click", () => { auxView = auxView === "help" ? null : "help"; render(); });
     const aboutBtn = h("button", { class: `utility${auxView === "about" ? " active" : ""}` }, "About");
     aboutBtn.addEventListener("click", () => { auxView = auxView === "about" ? null : "about"; render(); });
-    sidebar.append(h("div", { class: "utilities" }, saveBtn, loadBtn, helpBtn, aboutBtn));
+    sidebar.append(h("div", { class: "utilities" }, newBtn, saveBtn, loadBtn, helpBtn, aboutBtn));
   }
 
   // ---- pane: title, content, status bar ----
@@ -2388,6 +2450,7 @@ async function installNativeMenu(): Promise<void> {
     await PredefinedMenuItem.new({ item: "Quit", text: "Quit CTY" }),
   ] });
   const file = await Submenu.new({ text: "File", items: [
+    await item("New Return…", () => void newReturn(), "CmdOrCtrl+N"),
     await item("Open Return…", () => void loadReturn(), "CmdOrCtrl+O"),
     await item("Save Return & Submission Files…", () => void saveReturn(), "CmdOrCtrl+S"),
   ] });
@@ -2460,4 +2523,7 @@ if (import.meta.env.MODE === "test") {
   };
 }
 
+// Every edit is kept as it happens, after the field's own handler has run.
+for (const type of ["input", "change"]) document.addEventListener(type, () => queueMicrotask(keepReturn));
+restoreKeptReturn();
 render();

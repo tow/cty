@@ -1047,6 +1047,25 @@ that is real sits before filing: the review of every figure and box, and
 the validator. This reverses the Test in Live line of D1's parity list as a
 user feature; the endpoint and message class are unchanged.
 
+## D19 (2026-12-04) — CTY keeps the return in progress
+
+**Decision.** The return is kept in CTY's own storage on the computer as
+it is typed, with the step the owner is on, and the app reopens on it. A
+return going to HMRC keeps the exact submissions with the note that a
+reply is outstanding, so a return cut off mid-filing can still be saved
+with HMRC's reply. *New Return* clears the kept return, after asking. The
+Government Gateway password is never kept. The owner's chosen save is
+unchanged: it is the record kept with the company's papers, and next
+year's return starts from it.
+
+**Why.** An owner copies a year's figures in over an evening or two; a
+crash, a closed window or a flat battery lost all of it, and the only
+protection was a Save button they had to remember. Keeping the return in
+the app's own storage adds no new place the data goes: it stays on the
+same computer, in the app's own data folder, read by no one else. It does
+mean the figures sit on disk before the owner chooses a place for them,
+which the README says.
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

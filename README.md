@@ -94,17 +94,19 @@ before.
 5. **Balance sheet.** The year-end figures. The profit and loss reserve is
    worked out for you.
 6. **Review & file.** Every CT600 box by number, the accounts and the
-   computation CTY has produced, and the working behind the tax. Run **Test
-   in Live** first: HMRC checks the whole return without filing it. Then file.
+   computation CTY has produced, and the working behind the tax. Check
+   every figure, then file.
 7. **Companies House.** The accounts also need filing there. CTY lays your
    figures out in WebFiling's order to copy from, with your usual sign-in.
    A community interest company files through the CIC service instead, with
    form CIC34, which CTY does not prepare.
 
-Errors sit beside the field they concern. Nothing is sent until you tick the
-declarations and press submit. Afterwards CTY saves your figures, the exact
-submission, the documents and HMRC's response for the company's records.
-Next year's return starts from this year's file.
+CTY keeps your return as you type, so closing the app loses nothing: it
+reopens where you were. Errors sit beside the field they concern. Nothing
+is sent until you tick the declarations and press **File the return**. Once
+HMRC accepts it, one save keeps your figures, the exact submission, the
+documents and HMRC's reply together for the company's records. Next year's
+return starts from this year's file.
 
 ## What it checks
 
@@ -130,7 +132,8 @@ Nowhere but HMRC. The Government Gateway sign-in goes from the form in front
 of you to HMRC and is never written to disk. The HMRC address is fixed when
 CTY is built and cannot be redirected by any setting. Companies House is read
 from its public pages, with no account or key. Your figures and documents are
-saved where you choose, on your machine. The threat model is in
+saved where you choose, on your machine; until you start a new return, CTY
+also keeps the one in progress in its own storage there. The threat model is in
 `architecture.md`.
 
 A credential-handling tax tool is a phishing template. Forks are legitimate,

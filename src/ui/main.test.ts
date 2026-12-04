@@ -544,3 +544,16 @@ describe("a reply HMRC owes", () => {
     expect(bodyText()).not.toContain("Get HMRC's reply");
   });
 });
+
+describe("the return in progress (D19)", () => {
+  const api = () => (globalThis as { __ctyTest?: { showStep: (i: number) => void } }).__ctyTest!;
+  it("is kept as it is typed, with the step, and never the Gateway password", async () => {
+    api().showStep(1);
+    type(labelInput("Unique Taxpayer Reference"), "1111111111");
+    await Promise.resolve();
+    const kept = JSON.parse(localStorage.getItem("cty-return")!);
+    expect(kept.input.company.utr).toBe("1111111111");
+    expect(kept.step).toBe(1);
+    expect(localStorage.getItem("cty-return")).not.toMatch(/password/i);
+  });
+});
