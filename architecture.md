@@ -21,7 +21,7 @@ Deliberately narrow — what CATO covered for a micro-entity, and what keeps the
 - Core CT600 (version 3) boxes: trading profits, capital allowances (AIA, main-pool WDA, the zero-emission-car first-year allowance and main-pool cars), losses brought forward and used, marginal relief for the 19%/25% bands, standard payment computation
 - **The CATO-parity cases** (D3, D5, D8): close-company loans to participators (CT600A / s455), trading-loss relief against the same period and carried back to the previous one (s37), qualifying charitable and grassroots sport donations, gross UK property income up to £5,200 with expenses no greater than income alongside the trade, and CT600J disclosure of 1–10 eight-digit Scheme Reference Numbers (SRNs) or Promoter Reference Numbers (PRNs)
 - iXBRL micro-entity accounts (the full members' set: P&L, balance sheet, minimal notes) and iXBRL computations
-- Submission to HMRC's live endpoint, with Test-in-Live rehearsal
+- Submission to HMRC's live endpoint; Test-in-Live only in developer builds (D18)
 - A **WebFiling co-pilot** for the Companies House accounts filing: the reviewed figures laid out in WebFiling's screen order, the user files with their own sign-in. CICs are routed to the CIC accounts/package service with the CIC34 reminder, because WebFiling does not accept CIC accounts. Direct software submission to Companies House is future work: `design/companies-house.md`
 
 **Refused, with a named message:**
@@ -146,7 +146,7 @@ Every response, success or failure, lands in the evidence bundle. Resubmission a
 1. Software-developer registration with HMRC is free, via the "Basic guide for XML software developers" page on GOV.UK → SDST (SDSTeam@hmrc.gov.uk), who issue a 4-digit vendor ID and test credentials. CTY holds a registration; the vendor ID lives in an untracked `.env.local` as `VITE_HMRC_VENDOR_ID` and is never committed — it identifies one registration, so forks register for their own
 2. The CT technical pack — CT600 schemas, business rules, IRmark spec, taxonomy lists, Transaction Engine protocol — is vendored under `vendor/hmrc/`; the business rules feed the in-app validation (§3.4), not just the shelf
 3. Development runs against the Third Party Validation Service (TPVS), a distinct build (`npx tauri dev --features tpvs`): the endpoint is a compile-time constant, never a runtime switch
-4. Test-in-Live (`HMRC-CT-CT600-TIL`) is full validation against production, with real credentials, without filing — the dress rehearsal every user can run before their real submission, as a first-class button
+4. Test-in-Live (`HMRC-CT-CT600-TIL`) is full validation against production, with real credentials, without filing. Owners are not offered it (D18): a rejected live submission files nothing, so it would add a step without adding safety. Developer builds keep it, for the pilot dress rehearsal (plan 1.3)
 5. Live submissions need no further approval. Formal "HMRC recognition" (the public software list) is an optional extra: a developer requests an applicant's pack from SDST (quoting the vendor ID), SDST review the application and aim to decide within two weeks, and recognition is renewed yearly via a checklist ([recognition instructions](https://www.gov.uk/government/publications/corporation-tax-generic-technical-specifications/corporation-tax-recognition-instructions-10)). Being on the government's own list is the best possible advertisement for a free tool (`plan.md`)
 
 ## 5. Legal and trust wrapper
@@ -178,7 +178,7 @@ Publishing open-source software is a well-trodden, low-liability activity, unlik
 
 - **Taxonomy churn:** HMRC updates accepted taxonomy versions periodically; versions are pinned and the CT service taxonomy list is checked each filing season
 - **Schema updates:** CT600 boxes change with Finance Acts; scope discipline keeps the delta small
-- **Tax-logic bugs:** the reason for the narrow scope, the exposed computation, the review screen, Test-in-Live and the test system in `testing.md`
+- **Tax-logic bugs:** the reason for the narrow scope, the exposed computation, the review screen and the test system in `testing.md`
 - **Policy shift:** if HMRC ever restricts developer registration or the XML channel (a Making Tax Digital-style API migration is plausible long-term), the Rust core and GovTalk packaging need rework; the form, tax engine and document generation survive any such change
 
 ## 7. Prior art

@@ -8,9 +8,10 @@ anyone but HMRC.
 
 > **Status: 0.5.0, pre-release.** CTY passes HMRC's published schema and
 > business rules over every return shape it can produce, but it has not yet
-> made a live filing. Until it has, treat it as something to try with Test in
-> Live, not something to rely on. Download it only from this repository's
-> releases.
+> made a live filing. Until it has, check every figure on the review screen
+> before you file, as you would with any new tool. Download it from
+> [datamediate.com/cty](https://www.datamediate.com/cty/), which links to
+> this repository's releases, and from nowhere else.
 
 ## Why it exists
 
@@ -119,8 +120,9 @@ Next year's return starts from this year's file.
   that have not ended or run over 18 months, and disallowable amounts that
   exceed their category.
 
-Errors block filing. Checks ask you to look again. And Test in Live is
-always there: HMRC's own validation of the actual return, filing nothing.
+Errors block filing. Checks ask you to look again. If HMRC still rejects
+the return, nothing is filed: CTY shows each error against the box and step
+to fix, and you file again.
 
 ## Where your data goes
 
@@ -132,7 +134,8 @@ saved where you choose, on your machine. The threat model is in
 `architecture.md`.
 
 A credential-handling tax tool is a phishing template. Forks are legitimate,
-but download CTY only from this repository's releases and check you have the
+but download CTY only from [datamediate.com/cty](https://www.datamediate.com/cty/)
+or this repository's releases, which it links to, and check you have the
 real one. Every release carries a `SHA256SUMS` file; check your download
 against it:
 

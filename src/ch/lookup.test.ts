@@ -73,7 +73,7 @@ describe("compareWithInput", () => {
     );
     const warn = notes.find((n) => n.message.includes("Companies House expects"));
     expect(warn?.level).toBe("warning");
-    expect(warn?.message).toContain("Test in Live");
+    expect(warn?.message).toContain("HMRC checks it against its records");
   });
 
   it("warns when the period starts before incorporation", () => {

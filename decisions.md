@@ -1028,6 +1028,25 @@ conversion).
 tips: goodwill, not a revenue plan, and not the paid tier, which stays
 open. The README's "free" stays true without qualification.
 
+## D18 (2026-12-04) — Owners file; they are not offered a Test in Live rehearsal
+
+**Decision.** The filing screen has one action, *File the return*. Test in
+Live (`HMRC-CT-CT600-TIL`) is not offered to owners; developer builds keep
+it, for the pilot's dress rehearsal (plan 1.3).
+
+**Why.** A rehearsal protects against nothing a live submission doesn't
+already handle: HMRC rejects a return that breaks its rules without filing
+it, and CTY shows each error against the box and the step to fix, so the
+owner fixes it and files again. What a rehearsal cannot catch is the thing
+an owner would hope it does — wrong figures, which HMRC accepts as readily
+as right ones — so a pass read as "this is correct" is false comfort. The
+switch it needed (a tick box that turned the same button from rehearsal to
+filing, filing by unticking) asked the owner a question they cannot judge
+and put the one irreversible act behind removing a tick. The protection
+that is real sits before filing: the review of every figure and box, and
+the validator. This reverses the Test in Live line of D1's parity list as a
+user feature; the endpoint and message class are unchanged.
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

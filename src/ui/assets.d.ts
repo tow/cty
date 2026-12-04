@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_HMRC_VENDOR_ID?: string;
   /** Vite/Vitest mode; "test" only under the test runner. */
   readonly MODE: string;
+  /** True in `vite` dev (and `tauri dev`), false in release builds. */
+  readonly DEV: boolean;
 }
 
 interface ImportMeta {

@@ -1829,7 +1829,13 @@ function renderCompaniesHouse(): HTMLElement {
   return container;
 }
 
-let testInLive = true;
+/**
+ * Test in Live (HMRC-CT-CT600-TIL) is not offered to owners (D18): a live
+ * rejection files nothing, so a rehearsal adds a step without adding safety.
+ * Developer builds keep the switch for the pilot dress rehearsal (plan 1.3).
+ */
+const TEST_IN_LIVE_AVAILABLE = import.meta.env.DEV;
+let testInLive = false;
 let senderId = "";
 let recovering = false;
 let recovered: { correlation_id: string; timestamp: string; outcome: any | null }[] | { error: string } | null = null;
@@ -1903,11 +1909,13 @@ function renderAwaitingReply(): HTMLElement | null {
 
 function renderSubmission(): HTMLElement {
   const div = h("div", {});
-  const modeToggle = h("input", { type: "checkbox", id: "til", "data-non-return": "mode" }) as HTMLInputElement;
-  modeToggle.checked = testInLive;
-  modeToggle.addEventListener("change", () => { testInLive = modeToggle.checked; prepared = null; outcomes = []; render(); });
-  div.append(h("div", { class: "confirm" }, modeToggle,
-    h("label", { for: "til" }, "Test in Live first (full HMRC validation, nothing is filed) — recommended before the real submission")));
+  if (TEST_IN_LIVE_AVAILABLE) {
+    const modeToggle = h("input", { type: "checkbox", id: "til", "data-non-return": "mode" }) as HTMLInputElement;
+    modeToggle.checked = testInLive;
+    modeToggle.addEventListener("change", () => { testInLive = modeToggle.checked; prepared = null; outcomes = []; render(); });
+    div.append(h("div", { class: "confirm" }, modeToggle,
+      h("label", { for: "til" }, "Developer build: Test in Live (HMRC validates the return; nothing is filed)")));
+  }
 
   const user = textInput(() => senderId, (v) => (senderId = v));
   const pass = h("input", { type: "password", autocomplete: "off" }) as HTMLInputElement;
@@ -1917,7 +1925,7 @@ function renderSubmission(): HTMLElement {
   const btn = h("button", { class: "primary" },
     testInLive
       ? multi ? "Run Test in Live (both returns)" : "Run Test in Live"
-      : multi ? "Submit both returns" : "Submit the return") as HTMLButtonElement;
+      : multi ? "File both returns" : "File the return") as HTMLButtonElement;
   const bothConfirmed = confirmedAccuracy && confirmedNoLiability;
   btn.disabled = !bothConfirmed || submitting;
   if (!bothConfirmed) {
@@ -2027,7 +2035,7 @@ function renderOutcome(outcome: any): HTMLElement {
   if (outcome.state === "accepted") {
     div.append(h("div", { class: "status accepted" },
       testInLive
-        ? "Test in Live passed — HMRC validated the return in full. Untick Test in Live to file it."
+        ? "Test in Live passed — HMRC validated the return in full. Nothing was filed."
         : `Return accepted by HMRC. Correlation ID ${outcome.correlation_id}. Save the response as your evidence of filing.`));
   } else if (outcome.state === "rejected") {
     div.append(h("div", { class: "status rejected" }, "HMRC rejected the return. Nothing was filed. The errors:"));
@@ -2199,8 +2207,8 @@ function renderHelp(): HTMLElement {
       "Enter the year-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this year's profit after tax and any dividends. If this isn't the company's first year of accounts, last year's column is entered alongside."),
 
     section("Review & file",
-      "Every CT600 box is shown by number, with the accounts and computations CTY has produced. Check them. Nothing is sent until you tick the declarations and press submit.",
-      "Leave Test in Live ticked the first time: HMRC checks the whole return without filing it. When it passes, untick it and file for real. If HMRC rejects the return, nothing was filed — each error names the box and the step to fix, then submit again.",
+      "Every CT600 box is shown by number, with the accounts and computations CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
+      "If HMRC rejects the return, nothing was filed. Each error names the box and the step to fix. Fix it and file again.",
       "Save the files: your figures, the exact submission, the documents and HMRC's response. Keep them with the company records. Next year's return starts from this year's saved figures."),
 
     section("Companies House",

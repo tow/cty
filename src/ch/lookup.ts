@@ -277,7 +277,7 @@ export function compareWithInput(
         message:
           `Companies House expects the next accounts made up to ${profile.nextAccountsMadeUpTo}; ` +
           `your period ends ${input.periodEnd}. These can differ legitimately (HMRC's Corporation Tax ` +
-          `period is what matters here, and Test in Live checks it against HMRC's records) — but if ` +
+          `period is what matters here, and HMRC checks it against its records when you file) — but if ` +
           `you expected them to match, double-check your dates.`,
       });
     }
