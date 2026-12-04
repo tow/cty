@@ -12,7 +12,7 @@ test-system debts that make the next filing safe, then growth.
 
 | # | Item | Blocked on |
 |---|---|---|
-| 1.2 | **HMRC recognition.** SDST's pack arrived 2026-12-04: three scenarios (Small/Medium/Large Company, 1 Jan – 31 Dec 2025, chargeable profit £20k/£60k/£200k) and one sample of each Gateway message from a successful conversation. `scripts/gen-recognition.ts` builds them as full returns; the `recognition` test in `src-tauri/tests/tpvs_e2e.rs` submits them and writes each message to `dev/recognition/`. Then email those files to sdsteam@hmrc.gov.uk, naming the product (CTY) and vendor ID and stating that data_request is not supported; decision within about two weeks ([recognition instructions](https://www.gov.uk/government/publications/corporation-tax-generic-technical-specifications/corporation-tax-recognition-instructions-10)). Recognition is needed only for the listing (1.5), not to file. | — |
+| 1.2 | **HMRC recognition.** SDST's three scenarios passed TPVS on 2026-12-04 (`testing.md` rung 7). Email the recorded messages to sdsteam@hmrc.gov.uk, naming CTY and the vendor ID and saying data_request is not supported; decision within about two weeks. Regenerate with `scripts/gen-recognition.ts` and the `recognition` test if SDST asks for changes. Recognition is needed only for the listing (1.5), not to file. | — |
 | 1.3 | **Test-in-Live** with the pilot company's real figures. | — |
 | 1.4 | **The pilot filing**, supervised. Calibrate the WebFiling co-pilot's label wording against the real walkthrough at the same time (`design/companies-house.md`). | 1.3 |
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.2, 1.4 |

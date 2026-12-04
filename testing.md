@@ -68,6 +68,9 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    the baseline fixture (`TPVS_FIXTURE=01-baseline`); one wrong character
    gets Gateway error 1046, so the passes are not a service that ignores
    the password.
+   SDST's three CT Recognition scenarios (`scripts/gen-recognition.ts`)
+   accepted on 2026-12-04, each conversation recorded message by message
+   (`dev/recognition/`, the `recognition` test in `tpvs_e2e.rs`).
 8. **Test-in-Live.** 9. **A real filing.**
 
 Beside the ladder, and orthogonal to it: the **question contracts** (below),
