@@ -20,6 +20,11 @@ The `-ss 0.35` trims the blank frames before the title card. To hand the video o
 fields or buttons change, update the steps in `record.mjs`; the balance sheet's
 cash figure is the one that makes it balance (the reserve is calculated).
 
+The published copy is on YouTube (https://youtu.be/CKsS761bCyU), embedded on
+datamediate.com/cty by that ID; the video file is not committed to either
+repo. A re-recording goes up as a new YouTube upload and the ID in the
+`datamediate` repo's `cty/index.html` changes with it.
+
 ## Screen tour
 
 `node tour.mjs` (after `record.mjs`, which leaves the filled return in
