@@ -22,6 +22,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 quick-xml = "0.37"
 zeroize = "1"
 tokio = { version = "1", features = ["time"] }
+tauri-plugin-updater = "2"
 
 [features]
 # TPVS (developer test service) endpoint; never enabled in release builds.

@@ -200,3 +200,4 @@ details.licence pre { white-space: pre-wrap; font-size: 0.78rem; line-height: 1.
 @media (prefers-reduced-motion: no-preference) {
   nav.steps button, button.primary, button.secondary { transition: background-color 120ms ease, border-color 120ms ease; }
 }
+.update { max-width: 44rem; }

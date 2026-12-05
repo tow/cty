@@ -152,14 +152,13 @@ service or opening its API to software:
   evidence bundle, a loud warning if figures changed since the HMRC filing.
 - 3.5 In-app upload with the user's own CH account the day the API allows it.
 
-**Next: in-app updates.** CTY cannot tell a user a new version exists, so
-a fix such as 0.5.2's taxonomy move reaches only users who ask. Tauri's
-updater (signed `latest.json` on the GitHub release, checked at startup) also
-runs the Windows installer in update mode, which skips the "Already
-installed: uninstall before installing?" page; that page's uninstaller offers
-to delete the app data, the return in progress with it. Until then the
-download page tells Windows users to choose "Do not uninstall". The startup
-check shows GitHub the user's IP: say so in the privacy policy.
+**In-app updates (D20): built, not yet released.** The release key comes
+first: `scripts/setup-updater-key.sh`, run once by Toby (it creates the key,
+keeps it in his keychain and sets the GitHub secrets), then commit the public
+key it writes into `tauri.conf.json`. The first updater release (0.5.3) must
+be installed by hand; the policy text on the site changes with it. Each
+release after: copy the release's `latest.json` to `datamediate.com/cty/`,
+with its notes line filled in, when the release is published.
 
 ## 4. Launch
 

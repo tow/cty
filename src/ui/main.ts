@@ -2166,6 +2166,51 @@ function renderSubmission(): HTMLElement {
   return div;
 }
 
+// ---------- updates ----------
+
+/** A newer CTY the Rust core found, signed by the release key; null when none. */
+let update: { version: string; notes?: string | null } | null = null;
+/** Set while the update downloads and installs; CTY restarts when it is done. */
+let updating = false;
+/** Why the last install failed, shown with the download page to fall back on. */
+let updateError = "";
+
+export const UPDATE_COPY = {
+  available: (v: string) => `CTY ${v} is available.`,
+  button: "Install and restart",
+  installing: "Downloading and installing the update. CTY will restart.",
+  kept: "Your return in progress is kept.",
+  failed: "The update could not be installed:",
+  fallback: "Download it from datamediate.com/cty instead.",
+};
+
+function renderUpdate(): HTMLElement | null {
+  if (!update) return null;
+  const card = h("div", { class: "card update" }, h("p", {}, h("strong", {}, UPDATE_COPY.available(update.version))));
+  if (update.notes) card.append(h("p", {}, update.notes));
+  if (updating) {
+    card.append(h("p", { class: "muted" }, UPDATE_COPY.installing));
+    return card;
+  }
+  const install = h("button", { class: "secondary" }, UPDATE_COPY.button) as HTMLButtonElement;
+  // Not mid-submission: a restart then would cut HMRC's conversation short.
+  install.disabled = submitting;
+  install.addEventListener("click", () => {
+    keepReturn();
+    updating = true;
+    updateError = "";
+    render();
+    invoke("install_update").catch((e) => {
+      updating = false;
+      updateError = String(e);
+      render();
+    });
+  });
+  card.append(install, h("span", { class: "muted" }, " ", UPDATE_COPY.kept));
+  if (updateError) card.append(h("p", { class: "muted" }, UPDATE_COPY.failed, " ", updateError, " ", UPDATE_COPY.fallback));
+  return card;
+}
+
 // ---------- the tip ask (D17) ----------
 
 /** The compile-time tip page, from the Rust core; null asks for nothing. */
@@ -2526,6 +2571,8 @@ function render(): void {
     back.addEventListener("click", () => { auxView = null; render(); });
     bar.append(back);
   } else {
+    const offer = renderUpdate();
+    if (offer) content.append(offer);
     const waiting = renderAwaitingReply();
     if (waiting) content.append(waiting);
     content.append(RENDERERS[step]!());
@@ -2616,6 +2663,13 @@ try {
   /* not running under Tauri */
 }
 try {
+  invoke<{ version: string; notes?: string | null } | null>("update_available")
+    .then((found) => { if (found) { update = found; render(); } })
+    .catch(() => {});
+} catch {
+  /* not running under Tauri */
+}
+try {
   invoke<[string, boolean]>("endpoint_info")
     .then(([ep, isTest]) => { endpointBanner = ep; endpointIsTest = isTest; render(); })
     .catch(() => render());
@@ -2638,6 +2692,11 @@ if (import.meta.env.MODE === "test") {
     /** HMRC's answers, as a submission would leave them. */
     setOutcomes: (list: { label: string; outcome: unknown }[]) => {
       outcomes = list;
+      render();
+    },
+    /** An update, as the Rust core would report it. */
+    setUpdate: (found: { version: string; notes?: string | null } | null) => {
+      update = found;
       render();
     },
     /** A build's tip page, as the Rust core would report it. */

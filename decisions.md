@@ -1069,6 +1069,27 @@ same computer, in the app's own data folder, read by no one else. It does
 mean the figures sit on disk before the owner chooses a place for them,
 which the README says.
 
+## D20 (2026-12-05) — CTY checks for a newer version when it opens
+
+**Decision.** When it opens, a release build of CTY reads a small update
+manifest from datamediate.com. If a newer version exists it says so on
+every step, with an *Install and restart* button; nothing installs until
+the owner presses it, and never while a return is being sent. The update
+is downloaded from the GitHub release and installed only if it is signed
+by CTY's release key, whose public half is compiled in. Developer, TPVS
+and mock builds never check.
+
+**Why.** A fix reached only owners who asked for it: 0.5.2's taxonomy move
+was the difference between HMRC accepting and rejecting a return for every
+period ending after March 2026, and CTY had no way to say so. The Windows
+installer's own reinstall page also recommends an uninstall whose last
+step offers to delete the app data, the return in progress with it (D19);
+an installed update runs in update mode and skips that page. The check
+sends nothing about the owner or the return: the request reveals the
+computer's IP address to GitHub Pages, which hosts datamediate.com, and an
+install fetches the update from GitHub. The privacy policy says so. It is
+not telemetry: nothing is counted or reported back.
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

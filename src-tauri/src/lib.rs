@@ -186,11 +186,57 @@ mod tests {
     }
 }
 
+/// A newer CTY, as the signed update manifest on datamediate.com describes it.
+#[derive(serde::Serialize)]
+struct UpdateInfo {
+    version: String,
+    notes: Option<String>,
+}
+
+/// Builds that never offer an update: developer builds, and the TPVS and
+/// mock builds, which must not be replaced by a release talking to HMRC live.
+const UPDATES_OFF: bool = cfg!(any(debug_assertions, feature = "tpvs", feature = "mock"));
+
+/// Whether a newer CTY exists. The manifest's address and the key that must
+/// have signed the update are compiled in (`tauri.conf.json`); the webview
+/// can only ask. Any failure (offline, manifest missing) is reported, and
+/// the UI says nothing.
+#[tauri::command]
+async fn update_available(app: tauri::AppHandle) -> Result<Option<UpdateInfo>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    if UPDATES_OFF {
+        return Ok(None);
+    }
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    Ok(update.map(|u| UpdateInfo { version: u.version, notes: u.body }))
+}
+
+/// Download the update, verify its signature, install it and restart. On
+/// Windows the installer runs in update mode, without the reinstall page
+/// whose uninstaller can delete the app data.
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_updater::UpdaterExt;
+    if UPDATES_OFF {
+        return Err("This build does not update itself".into());
+    }
+    let update = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or("No update is available")?;
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    app.restart()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             submit_return,
             recover_submissions,
@@ -198,7 +244,9 @@ pub fn run() {
             companies_house_page,
             companies_house_officers,
             tip_url,
-            open_tip_page
+            open_tip_page,
+            update_available,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running application");

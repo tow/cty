@@ -636,3 +636,28 @@ describe("the reserve explanation", () => {
     expect(why()).not.toContain("is empty");
   });
 });
+
+describe("an update", () => {
+  type Api = { showStep: (i: number) => void; setUpdate: (u: { version: string; notes?: string | null } | null) => void };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  it("is offered on every step, and a failed install points to the download page", async () => {
+    api().setUpdate(null);
+    api().showStep(2);
+    expect(bodyText()).not.toContain("is available");
+
+    api().setUpdate({ version: "9.9.9", notes: "Fixes a rejection." });
+    for (const step of [0, 3, 5]) {
+      api().showStep(step);
+      expect(bodyText()).toContain("CTY 9.9.9 is available.");
+      expect(bodyText()).toContain("Fixes a rejection.");
+      expect(bodyText()).toContain("Your return in progress is kept.");
+    }
+    const install = [...document.querySelectorAll("button")].find((b) => b.textContent === "Install and restart")!;
+    install.click();
+    // Outside Tauri the install call fails, as an offline download would.
+    await new Promise((r) => setTimeout(r, 0));
+    expect(bodyText()).toContain("The update could not be installed:");
+    expect(bodyText()).toContain("Download it from datamediate.com/cty instead.");
+    api().setUpdate(null);
+  });
+});

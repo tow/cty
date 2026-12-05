@@ -38,5 +38,16 @@
     ],
     "licenseFile": "../LICENSE",
     "copyright": "Copyright © 2026 Datamediate Oy"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "UPDATER_PUBKEY_NOT_SET",
+      "endpoints": [
+        "https://www.datamediate.com/cty/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
