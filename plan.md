@@ -217,6 +217,11 @@ Not scheduled; recorded so they are not forgotten.
 - **The paid tier** (D1/D4): mechanism, price and support boundary all open.
 - **Non-charitable guarantee companies' distributions**: CTY does not assume
   what the articles permit; a positive distribution warns.
+- **Error reports (D22): built, waiting on the Sentry project.** Toby creates
+  it (EU region, JavaScript, "Prevent Storing of IP Addresses" on, which the
+  privacy policy states) and gives the DSN; then `gh variable set
+  CTY_SENTRY_DSN -R tow/cty`, send one test report, and release. The
+  site's privacy-policy commit naming Sentry is held until that release.
 - **Usage analytics** (raised 2026-12-05). Not until there are enough users
   to learn from a funnel, and then opt-in; error reports are D22.
 
