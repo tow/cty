@@ -6,7 +6,7 @@ you every figure, and files them with HMRC using the company's own Government
 Gateway sign-in. No subscription, no third-party servers, no account with
 anyone but HMRC.
 
-> **Status: 0.5.2, pre-release.** CTY passes HMRC's published schema and
+> **Status: 0.5.3, pre-release.** CTY passes HMRC's published schema and
 > business rules over every return shape it can produce, but it has not yet
 > made a live filing. Until it has, check every figure on the review screen
 > before you file, as you would with any new tool. Download it from
@@ -142,7 +142,7 @@ repository, with a build attestation that ties it to the run and commit that
 produced it. To check one yourself, with the GitHub CLI:
 
 ```sh
-gh attestation verify CTY_0.5.2_aarch64.dmg --repo tow/cty
+gh attestation verify CTY_0.5.3_aarch64.dmg --repo tow/cty
 ```
 
 This software prepares and transmits the return **you** construct. You are
