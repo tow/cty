@@ -1104,17 +1104,24 @@ not telemetry: nothing is counted or reported back.
 the filing with the return: the date, HMRC's reference, and the files as
 filed (the readable CT600, accounts and computations, the exact
 submissions and HMRC's replies). A filed return reopens as filed: its
-figures are locked, there is no File button, and *Save the filed return*
-writes those files to a new folder named for the company and period, in
-Documents unless the owner picks elsewhere, then says where it went. A
-return filed before CTY kept this record, or filed another way, can be
-recorded by the owner with the date it was filed; that record says it is
-the company's own and carries no acknowledgment, and it can be undone.
-The CT600 is also a page a person can read: HMRC's boxes in the paper
-form's sections, with box numbers and labels. It is the review screen's
-CT600 view, the draft copies offered before filing ("Draft — not filed")
-and the filed copy ("Filed with HMRC on …"). The sidebar says the return
-is kept as it is typed.
+figures are locked and there is no File button. A return filed before CTY
+kept this record, or filed another way, can be recorded by the owner with
+the date it was filed; that record says it is the company's own and
+carries no acknowledgment, and it can be undone.
+
+The model the owner sees: **CTY keeps the return; Export makes copies.**
+There is no Save. The return is kept as it is typed (D19), and the sidebar
+says so. *Export* is the one way out: a new folder, named in words for the
+company and period, in Documents unless the owner picks elsewhere, with
+the return itself (`return.cty`, which Open reads back, on this computer
+or another), the readable CT600, accounts and computations once the
+return is complete, and once filed the files as filed with HMRC's
+acknowledgment. Every page carries the return's state: "Draft — not
+filed" or "Filed with HMRC on …". Open and New replace the kept return, so
+they ask first. The CT600 is a page a person can read: HMRC's boxes in the
+paper form's sections, with box numbers and labels, the same page the
+review screen shows. Keeping past returns inside CTY waits for year two
+(plan §1a).
 
 **Why.** User feedback asked whether the return could be saved. The
 figures were kept (D19) but the filing was not: HMRC's acceptance lived in
@@ -1124,7 +1131,9 @@ collected and HMRC offers software no way to ask whether a return was
 filed. Closing CTY first lost the acknowledgment and left the return
 looking unfiled, ready to be sent again. The only readable documents were
 the accounts and computations; the CT600 was saved as XML. Owners expect
-the company's copy of the return to look like the form.
+the company's copy of the return to look like the form. Four buttons
+called "save" had grown up, each meaning something else; one word for
+copies, and none for keeping, gives the owner nothing to remember.
 
 ---
 

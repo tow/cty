@@ -104,9 +104,10 @@ before.
 CTY keeps your return as you type, so closing the app loses nothing: it
 reopens where you were. Errors sit beside the field they concern. Nothing
 is sent until you tick the declarations and press **File the return**. Once
-HMRC accepts it, one save keeps your figures, the exact submission, the
-documents and HMRC's reply together for the company's records. Next year's
-return starts from this year's file.
+HMRC accepts it, the return is kept as filed. **Export** puts it in a folder
+for the company's records: the CT600, accounts and computations as pages
+anyone can open or print, HMRC's acknowledgment, and the return itself,
+which CTY can open again.
 
 ## What it checks
 
@@ -132,8 +133,8 @@ Nowhere but HMRC. The Government Gateway sign-in goes from the form in front
 of you to HMRC and is never written to disk. The HMRC address is fixed when
 CTY is built and cannot be redirected by any setting. Companies House is read
 from its public pages, with no account or key. Your figures and documents are
-saved where you choose, on your machine; until you start a new return, CTY
-also keeps the one in progress in its own storage there. The threat model is in
+exported where you choose, on your machine; until you start a new return,
+CTY also keeps the current one in its own storage there. The threat model is in
 `architecture.md`.
 
 Download CTY from [datamediate.com/cty](https://www.datamediate.com/cty/) or

@@ -379,8 +379,8 @@ export interface ReturnInput {
     references?: string[];
     /** The filing record's files as they were at acceptance: file name → content. */
     files?: Record<string, string>;
-    /** The folder the record was last saved to. */
-    savedTo?: string;
+    /** The folder the return was last exported to. */
+    exportedTo?: string;
   };
   /** Record of the Companies House accounts filing, once the user marks it done. */
   companiesHouse?: {
