@@ -16,6 +16,7 @@ const ROOT = process.cwd();
 export const NON_QUESTIONS: NonQuestions = {
   modelLeaves: {
     "eligibility.identity.source": "Provenance of the identity facts: register, answered, or unavailable — set by the lookup or by answering a fallback question (D14).",
+    "hmrcFiling.source": "Provenance of the filing record: HMRC's acceptance, or the owner's record of a return filed before CTY kept one. Set on acceptance or by Record as filed, after the return is complete (D21).",
   },
   findingFields: {
     eligibility: "The whole declaration is missing (a raw document); not a question.",

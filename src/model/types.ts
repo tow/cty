@@ -366,6 +366,22 @@ export interface ReturnInput {
    * kept in sync by the UI.
    */
   dividendsPaid?: Pence;
+  /**
+   * Record of the HMRC filing (D21). Kept the moment HMRC accepts, so a
+   * restart cannot lose it, or recorded by the owner for a return filed
+   * before CTY kept one. Its presence locks the figures.
+   */
+  hmrcFiling?: {
+    filedOn: ISODate;
+    /** "hmrc": CTY received HMRC's acceptance; "owner": the owner's record, without HMRC's acknowledgment. */
+    source: "hmrc" | "owner";
+    /** HMRC's reference for each return filed (two for a long period). */
+    references?: string[];
+    /** The filing record's files as they were at acceptance: file name → content. */
+    files?: Record<string, string>;
+    /** The folder the record was last saved to. */
+    savedTo?: string;
+  };
   /** Record of the Companies House accounts filing, once the user marks it done. */
   companiesHouse?: {
     accountsFiledOn: ISODate;

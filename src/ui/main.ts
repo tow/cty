@@ -7,7 +7,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ask, save, open as openDialog } from "@tauri-apps/plugin-dialog";
-import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { documentDir } from "@tauri-apps/api/path";
 import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
 import LICENSE_TEXT from "../../LICENSE?raw";
@@ -44,6 +45,7 @@ import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
+import { boxShown, ct600Html } from "../docs/ct600Readable.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -1590,11 +1592,6 @@ function gbp(pence: number): string {
 }
 
 /** A box whose value is a code reads as what the code means. */
-function boxShown(b: { box: string; value: string }): string {
-  if (b.box === "4" && b.value === "0") return "0 (none of HMRC's special company types)";
-  return b.value;
-}
-
 function compRow(label: string, pence: number, cls = ""): HTMLElement {
   return h("tr", { class: cls }, h("td", {}, label), h("td", { class: "num" }, gbp(pence)));
 }
@@ -1722,7 +1719,7 @@ function renderReview(): HTMLElement {
   // The documents are built on arrival, and rebuilt when a figure has
   // changed since; a filed return keeps the documents HMRC received.
   const filedAlready = askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0);
-  const stale = prepared !== null && preparedInputFingerprint !== JSON.stringify(state) && !filedAlready;
+  const stale = prepared !== null && preparedInputFingerprint !== JSON.stringify(state) && !filedAlready && !state.hmrcFiling;
   if (!prepared || stale) {
     const tried = prepareError !== null && prepareErrorFor === JSON.stringify(state);
     if (!preparing && !tried) {
@@ -1757,20 +1754,27 @@ function renderReview(): HTMLElement {
   for (const part of prepared.parts) {
     const tag = multi ? ` — ${part.label}` : "";
     if (part.computationsHtml !== undefined) docs.append(docFrame(`Tax computation${tag}`, part.computationsHtml));
-    const boxTable = h(
-      "table",
-      { class: "comp" },
-      h("tr", {}, h("td", { class: "muted" }, "Box"), h("td", { class: "muted" }, ""), h("td", { class: "muted num" }, "Value")),
-      ...part.boxes.map((b) =>
-        h("tr", {}, h("td", {}, b.box), h("td", {}, b.label), h("td", { class: "num" }, boxShown(b))),
-      ),
-    );
+    const frame = h("iframe", { sandbox: "", class: "ct600" }) as HTMLIFrameElement;
+    frame.srcdoc = ct600Html(part.boxes, documentStatus(), part.label);
     docs.append(
       h("details", { class: "doc", ...(multi ? {} : { open: "" }) },
-        h("summary", {}, `Tax return (CT600)${tag}: every box as HMRC will receive it`), boxTable),
+        h("summary", {}, `Tax return (CT600)${tag}: every box as HMRC will receive it`), frame),
     );
   }
+  if (!state.hmrcFiling) {
+    const copies = h("button", { class: "secondary" }, "Save copies to read or print…") as HTMLButtonElement;
+    copies.addEventListener("click", () => void saveDraftCopies());
+    docs.append(
+      h("p", { class: "muted" }, "Each copy opens in any web browser and is marked as a draft. Use it to check the return or show it to someone."),
+      copies);
+    if (draftSavedTo) docs.append(renderSavedTo(draftSavedTo));
+  }
   container.append(docs);
+
+  if (state.hmrcFiling) {
+    container.append(renderFiled());
+    return container;
+  }
 
   // Declaration + submit. The record is saved once HMRC has replied (renderSubmission).
 
@@ -1788,6 +1792,7 @@ function renderReview(): HTMLElement {
       "I understand that this software's authors accept no responsibility for errors in what is submitted."));
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), decl, renderSubmission()));
+  if (!submitting && outcomes.length === 0 && awaiting() === null) container.append(renderRecordFiled());
   return container;
 }
 
@@ -1983,6 +1988,7 @@ async function fetchReply(sent: Awaiting, password: string, final = true): Promi
     .slice(-(parts.length - settled.length)).map((r) => r.outcome);
   outcomes = [...settled, ...replies].map((outcome, i) => ({ label: parts.length > 1 ? parts[i]!.label : "", outcome }));
   confirmedAccuracy = confirmedNoLiability = true;
+  recordAcceptance();
   return "answered";
 }
 function awaiting(): Awaiting | null {
@@ -2143,6 +2149,7 @@ function renderSubmission(): HTMLElement {
       pass.value = "";
       submitting = false;
       submittingPart = "";
+      recordAcceptance();
       render();
     }
   });
@@ -2159,14 +2166,6 @@ function renderSubmission(): HTMLElement {
   for (const o of outcomes) {
     if (o.label) div.append(h("h2", {}, o.label));
     div.append(renderOutcome(o.outcome));
-  }
-  // Once HMRC has accepted, one save keeps the whole record: the figures,
-  // the documents, the exact submission and HMRC's reply, in one folder.
-  if (!submitting && !testInLive && outcomes.some((o) => o.outcome.state === "accepted")) {
-    div.append(h("p", {}, "Keep the return and HMRC's reply with the company's records. Next year's return starts from this year's saved figures."));
-    const keep = h("button", { class: "primary" }, "Save the return and HMRC's reply…");
-    keep.addEventListener("click", () => void saveBundle());
-    div.append(keep);
   }
   if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
     div.append(h("p", { class: "muted" },
@@ -2296,27 +2295,190 @@ function renderOutcome(outcome: any): HTMLElement {
   return div;
 }
 
-async function saveBundle(sent: string[] | undefined = sentSubmissions): Promise<void> {
-  if (!prepared) return;
-  const dir = await openDialog({ directory: true, title: "Choose a folder for the return files" });
-  if (!dir) return;
-  const p = (name: string) => `${dir}/${name}`;
-  await writeTextFile(p("return.json"), JSON.stringify({ input: state, computation: prepared.computation }, null, 2));
-  if (prepared.accountsHtml !== undefined) await writeTextFile(p("accounts.html"), prepared.accountsHtml);
-  // HMRC's reply to each part, once it has one: the evidence of filing.
-  const reply = (i: number): string | undefined => outcomes[i]?.outcome?.response_xml || undefined;
-  if (prepared.parts.length === 1) {
-    await writeTextFile(p("submission.xml"), sent?.[0] ?? prepared.submissionXml);
-    if (prepared.computationsHtml !== undefined) await writeTextFile(p("computations.html"), prepared.computationsHtml);
-    if (reply(0)) await writeTextFile(p("response.xml"), reply(0)!);
-  } else {
-    for (let i = 0; i < prepared.parts.length; i++) {
-      const part = prepared.parts[i]!;
-      await writeTextFile(p(`submission-${i + 1}.xml`), sent?.[i] ?? part.submissionXml);
-      if (part.computationsHtml !== undefined) await writeTextFile(p(`computations-${i + 1}.html`), part.computationsHtml);
-      if (reply(i)) await writeTextFile(p(`response-${i + 1}.xml`), reply(i)!);
-    }
+// ---------- the filing record (D21) ----------
+
+/** Where the last draft copies went, shown under the button. */
+let draftSavedTo: string | null = null;
+/** Why the last attempt to show a folder failed. */
+let showFolderError = "";
+/** Test build only: the folder the picker "returns", and what a save wrote. */
+let testSaveFolder: string | null = null;
+let testWritten: Record<string, string> = {};
+
+function longDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** The status line at the top of every document: draft, or filed and how we know. */
+function documentStatus(): string {
+  const filing = state.hmrcFiling;
+  if (!filing) return "Draft — not filed.";
+  if (filing.source === "hmrc") {
+    const refs = filing.references ?? [];
+    return `Filed with HMRC on ${longDate(filing.filedOn)}.${refs.length ? ` HMRC's reference: ${refs.join(", ")}.` : ""}`;
   }
+  return `Filed with HMRC on ${longDate(filing.filedOn)}, as recorded by the company. HMRC's acknowledgment is in the company's HMRC online account.`;
+}
+
+/**
+ * The readable documents, and with HMRC's acceptance the exact submissions
+ * and replies, named as the saved folder holds them.
+ */
+function recordFiles(evidence?: { sent: string[]; replies: (string | undefined)[] }): Record<string, string> {
+  const files: Record<string, string> = {};
+  if (!prepared) return files;
+  files["return.json"] = JSON.stringify({ input: state, computation: prepared.computation }, null, 2);
+  if (prepared.accountsHtml !== undefined) files["accounts.html"] = prepared.accountsHtml;
+  const multi = prepared.parts.length > 1;
+  prepared.parts.forEach((part, i) => {
+    const suffix = multi ? `-${i + 1}` : "";
+    files[`ct600${suffix}.html`] = ct600Html(part.boxes, documentStatus(), part.label);
+    if (part.computationsHtml !== undefined) files[`computations${suffix}.html`] = part.computationsHtml;
+    if (evidence) {
+      files[`submission${suffix}.xml`] = evidence.sent[i] ?? part.submissionXml;
+      const reply = evidence.replies[i];
+      if (reply) files[`response${suffix}.xml`] = reply;
+    }
+  });
+  return files;
+}
+
+/**
+ * HMRC has accepted every return: keep the filing at once, with the files
+ * as filed, so closing CTY cannot lose it and the return cannot be sent twice.
+ */
+function recordAcceptance(): void {
+  if (state.hmrcFiling || testInLive || !prepared) return;
+  if (outcomes.length !== prepared.parts.length || !outcomes.every((o) => o.outcome?.state === "accepted")) return;
+  const references = outcomes.map((o) => String(o.outcome.correlation_id ?? "")).filter(Boolean);
+  state.hmrcFiling = { filedOn: new Date().toISOString().slice(0, 10), source: "hmrc", references };
+  state.hmrcFiling.files = recordFiles({
+    sent: sentSubmissions ?? prepared.parts.map((p) => p.submissionXml),
+    replies: outcomes.map((o) => o.outcome.response_xml || undefined),
+  });
+  preparedInputFingerprint = JSON.stringify(state);
+  keepReturn();
+}
+
+/** A folder name from the company and period, safe on macOS and Windows. */
+function folderName(suffix: string): string {
+  const name = (state.company.name || "Company").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  return `${name} CT600 ${state.company.periodEnd || ""}${suffix}`.trim();
+}
+
+/**
+ * Ask where to put the folder (Documents by default), then make a new
+ * folder there named for the return, so the files never land loose.
+ */
+async function newFolder(suffix: string): Promise<string | null> {
+  let parent: string | null;
+  if (import.meta.env.MODE === "test") {
+    parent = testSaveFolder;
+  } else {
+    let start: string | undefined;
+    try { start = await documentDir(); } catch { start = undefined; }
+    const picked = await openDialog({ directory: true, title: "Choose where to put the return's folder", ...(start ? { defaultPath: start } : {}) });
+    parent = typeof picked === "string" ? picked : null;
+  }
+  if (!parent) return null;
+  const base = `${parent}/${folderName(suffix)}`;
+  if (import.meta.env.MODE === "test") return base;
+  let dir = base;
+  for (let n = 2; await exists(dir); n++) dir = `${base} (${n})`;
+  await mkdir(dir, { recursive: true });
+  return dir;
+}
+
+async function writeFiles(dir: string, files: Record<string, string>): Promise<void> {
+  if (import.meta.env.MODE === "test") {
+    testWritten = Object.fromEntries(Object.entries(files).map(([name, text]) => [`${dir}/${name}`, text]));
+    return;
+  }
+  for (const [name, text] of Object.entries(files)) await writeTextFile(`${dir}/${name}`, text);
+}
+
+async function saveDraftCopies(): Promise<void> {
+  if (!prepared) return;
+  const dir = await newFolder(" draft");
+  if (!dir) return;
+  const files = recordFiles();
+  delete files["return.json"];
+  await writeFiles(dir, files);
+  draftSavedTo = dir;
+  render();
+}
+
+/** The filed return's folder: the files as filed, or rebuilt for a return the owner recorded. */
+async function saveFiledRecord(): Promise<void> {
+  const filing = state.hmrcFiling;
+  if (!filing) return;
+  const files = filing.files ?? recordFiles();
+  if (Object.keys(files).length === 0) return;
+  const dir = await newFolder("");
+  if (!dir) return;
+  await writeFiles(dir, files);
+  filing.savedTo = dir;
+  keepReturn();
+  render();
+}
+
+function renderSavedTo(dir: string): HTMLElement {
+  const show = h("button", { class: "secondary" }, "Show the folder") as HTMLButtonElement;
+  show.addEventListener("click", () => {
+    invoke("show_folder", { path: dir })
+      .then(() => { showFolderError = ""; })
+      .catch((e) => { showFolderError = String(e); render(); });
+  });
+  const line = h("div", { class: "saved-to" }, h("p", {}, `Saved to ${dir}`), show);
+  if (showFolderError) line.append(h("p", { class: "muted" }, `The folder could not be shown: ${showFolderError}`));
+  return line;
+}
+
+function renderFiled(): HTMLElement {
+  const filing = state.hmrcFiling!;
+  const card = h("div", { class: "card" }, h("h2", {}, "Filed with HMRC"),
+    h("div", { class: "status accepted" }, documentStatus()));
+  card.append(h("p", {}, filing.source === "hmrc"
+    ? "Save the return's folder and keep it with the company's records. It holds the CT600, the accounts, the computations and HMRC's acknowledgment."
+    : "Save the return's folder and keep it with the company's records. It holds the CT600, the accounts and the computations."));
+  const keep = h("button", { class: filing.savedTo ? "secondary" : "primary" }, "Save the filed return…") as HTMLButtonElement;
+  keep.addEventListener("click", () => void saveFiledRecord());
+  card.append(keep);
+  if (filing.savedTo) card.append(renderSavedTo(filing.savedTo));
+  if (filing.source === "owner") {
+    const undo = h("button", { class: "secondary" }, "This return was not filed") as HTMLButtonElement;
+    undo.addEventListener("click", () => { delete state.hmrcFiling; render(); });
+    card.append(h("p", { class: "muted" }, "Recorded as filed by mistake? Undo it to file the return."), undo);
+  }
+  if (!submitting && askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0)) {
+    const tip = renderTip(TIP_COPY.afterFiling);
+    if (tip) card.append(tip);
+  }
+  return card;
+}
+
+/** For a return filed before CTY kept a record, or filed another way. */
+function renderRecordFiled(): HTMLElement {
+  const date = h("input", { type: "date", value: new Date().toISOString().slice(0, 10), "data-non-return": "filing-record" }) as HTMLInputElement;
+  const record = h("button", { class: "secondary" }, "Record as filed") as HTMLButtonElement;
+  record.addEventListener("click", () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return;
+    state.hmrcFiling = { filedOn: date.value, source: "owner" };
+    render();
+  });
+  return h("details", { class: "card record-filed" },
+    h("summary", {}, "Already filed this return with HMRC?"),
+    h("p", {}, "Record the date it was filed. CTY then keeps the figures as filed and lets you save the return's folder."),
+    labelled("Date filed", date), record);
+}
+
+function renderLockedNotice(): HTMLElement {
+  const filing = state.hmrcFiling!;
+  const go = h("button", { class: "secondary" }, "Go to Review & file") as HTMLButtonElement;
+  go.addEventListener("click", () => { step = STEPS.indexOf("Review & file"); render(); });
+  return h("div", { class: "card filed-notice" },
+    h("p", {}, `This return was filed with HMRC on ${longDate(filing.filedOn)}. Its figures are kept as filed. To start another return, choose New Return.`),
+    go);
 }
 
 // ---------- save / load ----------
@@ -2357,8 +2519,11 @@ function restoreKeptReturn(): void {
 }
 
 async function newReturn(): Promise<void> {
+  const unsaved = state.hmrcFiling && !state.hmrcFiling.savedTo;
   const ok = await ask(
-    "CTY clears the return it is keeping and starts an empty one. To keep a copy, save it first.",
+    unsaved
+      ? "This return is filed, but its record has not been saved to a folder. CTY clears it and starts an empty return. To keep the record, choose Cancel, then Save the filed return on Review & file."
+      : "CTY clears the return it is keeping and starts an empty one. To keep a copy, save it first.",
     { title: "Start a new return?", kind: "warning", okLabel: "Start a new return", cancelLabel: "Cancel" },
   );
   if (!ok) return;
@@ -2372,6 +2537,7 @@ async function newReturn(): Promise<void> {
   recoveredFrom = null;
   confirmedAccuracy = false;
   confirmedNoLiability = false;
+  draftSavedTo = null;
   render();
 }
 
@@ -2383,6 +2549,12 @@ function adoptSavedReturn(text: string): boolean {
   state = input;
   prepared = null;
   preparedInputFingerprint = null;
+  // Another return's answers, ticks and copies never carry over to this one.
+  outcomes = [];
+  sentSubmissions = undefined;
+  confirmedAccuracy = false;
+  confirmedNoLiability = false;
+  draftSavedTo = null;
   render();
   return true;
 }
@@ -2460,8 +2632,10 @@ function renderHelp(): HTMLElement {
 
     section("Review & file",
       "Every CT600 box is shown by number, with the accounts and computations CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
+      "Save copies to read or print puts the CT600, accounts and computations in a new folder, marked as drafts. They open in any web browser.",
       "If HMRC rejects the return, nothing was filed. Each error names the box and the step to fix. Fix it and file again.",
-      "Once HMRC accepts the return, save it with HMRC's reply and keep them with the company records. Next year's return starts from this year's saved figures.",
+      "Once HMRC accepts the return, CTY keeps the filing and its figures as filed, even if you close it. Save the filed return to put the CT600, accounts, computations and HMRC's acknowledgment in a folder for the company's records. Next year's return starts from this year's saved figures.",
+      "Filed a return before CTY kept a record of it? Record it on Review & file with the date it was filed, then save its folder.",
       "CTY keeps your return as you type, so you can close it and carry on later. New Return starts an empty one."),
 
     section("Companies House",
@@ -2552,6 +2726,7 @@ function render(): void {
   const sidebar = h("aside", { class: "sidebar" },
     h("div", { class: "brand" }, h("img", { src: logoUrl, alt: "" }), h("span", {}, "CTY")),
     nav);
+  if (noticeAccepted) sidebar.append(h("p", { class: "kept-note" }, "Your return is kept on this computer as you go."));
   if (!nativeMenu && noticeAccepted) {
     const newBtn = h("button", { class: "utility" }, "New…") as HTMLButtonElement;
     newBtn.addEventListener("click", () => void newReturn());
@@ -2588,7 +2763,12 @@ function render(): void {
     if (offer) content.append(offer);
     const waiting = renderAwaitingReply();
     if (waiting) content.append(waiting);
-    content.append(RENDERERS[step]!());
+    if (state.hmrcFiling && step < STEPS.indexOf("Review & file")) {
+      const locked = h("fieldset", { class: "locked", disabled: "" }, RENDERERS[step]!());
+      content.append(renderLockedNotice(), locked);
+    } else {
+      content.append(RENDERERS[step]!());
+    }
     if (step > 0) {
       const back = h("button", { class: "secondary" }, "Back");
       back.addEventListener("click", () => { step--; render(); });
@@ -2705,8 +2885,15 @@ if (import.meta.env.MODE === "test") {
     /** HMRC's answers, as a submission would leave them. */
     setOutcomes: (list: { label: string; outcome: unknown }[]) => {
       outcomes = list;
+      recordAcceptance();
       render();
     },
+    /** The folder the next save goes to, as the folder picker would return it. */
+    setSaveFolder: (dir: string | null) => {
+      testSaveFolder = dir;
+    },
+    /** Files the last save wrote: path → content. */
+    written: () => testWritten,
     /** An update, as the Rust core would report it. */
     setUpdate: (found: { version: string; notes?: string | null } | null) => {
       update = found;

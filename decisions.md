@@ -1090,6 +1090,34 @@ computer's IP address to GitHub Pages, which hosts datamediate.com, and an
 install fetches the update from GitHub. The privacy policy says so. It is
 not telemetry: nothing is counted or reported back.
 
+## D21 (2026-12-05) — CTY keeps the filing, and a readable copy of the return
+
+**Decision.** The moment HMRC accepts every return, CTY keeps a record of
+the filing with the return: the date, HMRC's reference, and the files as
+filed (the readable CT600, accounts and computations, the exact
+submissions and HMRC's replies). A filed return reopens as filed: its
+figures are locked, there is no File button, and *Save the filed return*
+writes those files to a new folder named for the company and period, in
+Documents unless the owner picks elsewhere, then says where it went. A
+return filed before CTY kept this record, or filed another way, can be
+recorded by the owner with the date it was filed; that record says it is
+the company's own and carries no acknowledgment, and it can be undone.
+The CT600 is also a page a person can read: HMRC's boxes in the paper
+form's sections, with box numbers and labels. It is the review screen's
+CT600 view, the draft copies offered before filing ("Draft — not filed")
+and the filed copy ("Filed with HMRC on …"). The sidebar says the return
+is kept as it is typed.
+
+**Why.** User feedback asked whether the return could be saved. The
+figures were kept (D19) but the filing was not: HMRC's acceptance lived in
+memory until the owner pressed one save button, and HMRC's filing service
+cannot give it back, because the protocol deletes each answer once
+collected and HMRC offers software no way to ask whether a return was
+filed. Closing CTY first lost the acknowledgment and left the return
+looking unfiled, ready to be sent again. The only readable documents were
+the accounts and computations; the CT600 was saved as XML. Owners expect
+the company's copy of the return to look like the form.
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

@@ -596,24 +596,96 @@ describe("the return in progress (D19)", () => {
   });
 });
 
-describe("a filed return", () => {
-  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; setOutcomes: (l: unknown[]) => void };
+describe("a filed return (D21)", () => {
+  type Api = {
+    load: (t: string) => boolean; showStep: (i: number) => void; setOutcomes: (l: unknown[]) => void;
+    state: () => ReturnInput; setSaveFolder: (d: string | null) => void; written: () => Record<string, string>;
+  };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
   const buttons = () => [...document.querySelectorAll("button")].map((b) => b.textContent!.trim());
-  it("offers no way to file it again, and one save with HMRC's reply", async () => {
+  const press = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.trim() === text)!.click();
+  const freshReturn = async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
-    api().load(JSON.stringify({ input: supportedReturnInput() }));
+    const input = supportedReturnInput();
+    api().load(JSON.stringify({ input }));
     api().showStep(5);
     await vi.waitFor(() => expect(buttons()).toContain("File the return"), { timeout: 20000 });
+    return input;
+  };
+  const folder = (input: ReturnInput, suffix = "") => `/Users/owner/Documents/${input.company.name} CT600 ${input.company.periodEnd}${suffix}`;
 
+  it("is kept the moment HMRC accepts, survives a restart, offers no way to file it again, and saves to a named folder", async () => {
+    const input = await freshReturn();
     api().setOutcomes([{ label: "", outcome: { state: "accepted", correlation_id: "C1", response_xml: "<r/>" } }]);
-    expect(buttons()).not.toContain("File the return");
-    expect(buttons()).not.toContain("Save return & submission files…");
-    expect(buttons()).toContain("Save the return and HMRC's reply…");
-    expect(document.body.textContent).not.toContain("Government Gateway password");
+    const filing = api().state().hmrcFiling!;
+    expect(filing.source).toBe("hmrc");
+    expect(filing.references).toEqual(["C1"]);
+    expect(filing.files!["response.xml"]).toBe("<r/>");
+    expect(filing.files!["submission.xml"]).toContain("IRenvelope");
+    expect(filing.files!["ct600.html"]).toContain("Filed with HMRC on");
+    expect(filing.files!["ct600.html"]).toContain("HMRC's reference: C1");
+    expect(JSON.parse(localStorage.getItem("cty-return")!).input.hmrcFiling.source).toBe("hmrc");
 
+    // A restart: HMRC's answers are gone from memory, the record is not.
+    api().setOutcomes([]);
+    expect(buttons()).not.toContain("File the return");
+    expect(buttons()).toContain("Save the filed return…");
+    expect(document.body.textContent).not.toContain("Government Gateway password");
+    expect(document.body.textContent).not.toContain("Already filed this return with HMRC?");
+
+    // The figures are kept as filed.
+    api().showStep(2);
+    expect(document.querySelector<HTMLFieldSetElement>("fieldset.locked")?.disabled).toBe(true);
+    expect(document.body.textContent).toContain("Its figures are kept as filed");
+
+    api().showStep(5);
+    api().setSaveFolder("/Users/owner/Documents");
+    press("Save the filed return…");
+    await vi.waitFor(() => expect(Object.keys(api().written())).toContain(`${folder(input)}/response.xml`));
+    expect(Object.keys(api().written()).sort()).toEqual(
+      ["accounts.html", "computations.html", "ct600.html", "response.xml", "return.json", "submission.xml"].map((f) => `${folder(input)}/${f}`));
+    expect(api().state().hmrcFiling!.savedTo).toBe(folder(input));
+    await vi.waitFor(() => expect(document.body.textContent).toContain(`Saved to ${folder(input)}`));
+    expect(buttons()).toContain("Show the folder");
+  }, 40000);
+
+  it("is not recorded when HMRC rejects the return", async () => {
+    await freshReturn();
     api().setOutcomes([{ label: "", outcome: { state: "rejected", errors: [] } }]);
+    expect(api().state().hmrcFiling).toBeUndefined();
     expect(buttons()).toContain("File the return");
+  }, 30000);
+
+  it("can be recorded by the owner for a return filed before CTY kept a record, and undone", async () => {
+    const input = await freshReturn();
+    const date = document.querySelector<HTMLInputElement>('.record-filed input[type="date"]')!;
+    date.value = "2026-11-20";
+    press("Record as filed");
+    expect(api().state().hmrcFiling).toEqual({ filedOn: "2026-11-20", source: "owner" });
+    expect(buttons()).not.toContain("File the return");
+    expect(document.body.textContent).toContain("Filed with HMRC on 20 November 2026, as recorded by the company");
+
+    api().setSaveFolder("/Users/owner/Documents");
+    press("Save the filed return…");
+    await vi.waitFor(() => expect(Object.keys(api().written())).toContain(`${folder(input)}/ct600.html`));
+    expect(Object.keys(api().written()).sort()).toEqual(
+      ["accounts.html", "computations.html", "ct600.html", "return.json"].map((f) => `${folder(input)}/${f}`));
+    expect(api().written()[`${folder(input)}/ct600.html`]).toContain("as recorded by the company");
+
+    press("This return was not filed");
+    expect(api().state().hmrcFiling).toBeUndefined();
+    await vi.waitFor(() => expect(buttons()).toContain("File the return"), { timeout: 20000 });
+  }, 40000);
+
+  it("offers draft copies before filing, marked as drafts", async () => {
+    const input = await freshReturn();
+    api().setSaveFolder("/Users/owner/Documents");
+    press("Save copies to read or print…");
+    await vi.waitFor(() => expect(Object.keys(api().written())).toContain(`${folder(input, " draft")}/ct600.html`));
+    const written = api().written();
+    expect(written[`${folder(input, " draft")}/ct600.html`]).toContain("Draft — not filed.");
+    expect(Object.keys(written).some((f) => f.endsWith("return.json") || f.endsWith(".xml"))).toBe(false);
+    await vi.waitFor(() => expect(document.body.textContent).toContain(`Saved to ${folder(input, " draft")}`));
   }, 30000);
 });
 

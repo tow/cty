@@ -131,6 +131,40 @@ async fn open_tip_page() -> Result<(), String> {
         .map_err(|e| e.to_string())?
 }
 
+/// Show a saved folder in Finder or Explorer. It reveals the folder (selects
+/// it in its parent) rather than opening it, so a path that is an app bundle
+/// is shown, never launched. Only an existing directory is accepted.
+#[tauri::command]
+async fn show_folder(path: String) -> Result<(), String> {
+    let dir = std::path::PathBuf::from(&path);
+    if !dir.is_absolute() || !dir.is_dir() {
+        return Err("That folder is no longer there".to_string());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let mut cmd = std::process::Command::new("open");
+        cmd.arg("-R").arg(&dir);
+        tauri::async_runtime::spawn_blocking(move || run_opener(cmd, OPENER_REPORT_WAIT))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(target_os = "windows")]
+    {
+        // Explorer exits non-zero even when it opens, so only a failure to start counts.
+        let mut select = std::ffi::OsString::from("/select,");
+        select.push(dir.as_os_str());
+        std::process::Command::new("explorer").arg(select).spawn().map(|_| ()).map_err(|e| e.to_string())
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let mut cmd = std::process::Command::new("xdg-open");
+        cmd.arg(dir.parent().unwrap_or(&dir));
+        tauri::async_runtime::spawn_blocking(move || run_opener(cmd, OPENER_REPORT_WAIT))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+}
+
 /// Run the system opener. It is always waited on, however long it runs, so
 /// it never lingers as a defunct process; its exit status decides the result
 /// if it comes within `wait`, and an opener still running after that is
@@ -244,6 +278,7 @@ pub fn run() {
             companies_house_page,
             companies_house_officers,
             tip_url,
+            show_folder,
             open_tip_page,
             update_available,
             install_update
