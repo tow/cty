@@ -152,6 +152,15 @@ service or opening its API to software:
   evidence bundle, a loud warning if figures changed since the HMRC filing.
 - 3.5 In-app upload with the user's own CH account the day the API allows it.
 
+**Next: in-app updates.** CTY cannot tell a user a new version exists, so
+a fix such as 0.5.2's taxonomy move reaches only users who ask. Tauri's
+updater (signed `latest.json` on the GitHub release, checked at startup) also
+runs the Windows installer in update mode, which skips the "Already
+installed: uninstall before installing?" page; that page's uninstaller offers
+to delete the app data, the return in progress with it. Until then the
+download page tells Windows users to choose "Do not uninstall". The startup
+check shows GitHub the user's IP: say so in the privacy policy.
+
 ## 4. Launch
 
 The download page is live (datamediate.com/cty, with the how-to video
