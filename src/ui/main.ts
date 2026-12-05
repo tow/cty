@@ -928,6 +928,19 @@ function renderIncome(): HTMLElement {
     depreciation,
     h("span", { class: "muted" }, "always disallowable"),
   );
+  // The running total, kept current as each figure is typed.
+  const totalCell = h("span", { class: "grid-total", "data-total": "expenses" });
+  const disallowableCell = h("span", { class: "grid-total", "data-total": "disallowable" });
+  const showTotals = (): void => {
+    const rows = EXPENSE_ROWS.map(([key]) => state.expenses[key] as { total: number; disallowable: number });
+    const depreciationPence = state.expenses.depreciationAndDisposalLosses;
+    totalCell.textContent = gbp(rows.reduce((sum, r) => sum + r.total, 0) + depreciationPence);
+    disallowableCell.textContent = gbp(rows.reduce((sum, r) => sum + r.disallowable, 0) + depreciationPence);
+  };
+  showTotals();
+  grid.addEventListener("input", showTotals);
+  grid.addEventListener("change", showTotals);
+  grid.append(h("span", { class: "row-label grid-total" }, "Total expenses"), totalCell, disallowableCell);
   return h(
     "div",
     {},

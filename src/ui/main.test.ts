@@ -637,6 +637,27 @@ describe("the reserve explanation", () => {
   });
 });
 
+describe("the expenses total", () => {
+  it("adds the categories and depreciation as figures are typed", () => {
+    goToStep("Income & expenses");
+    const inputs = [...document.querySelectorAll<HTMLInputElement>(".grid input")];
+    for (const input of inputs) type(input, "0"); // earlier tests leave figures behind
+    // Rows are total, disallowable; the last input is depreciation.
+    const [firstTotal, firstDisallowable, secondTotal] = inputs as [HTMLInputElement, HTMLInputElement, HTMLInputElement];
+    const depreciation = inputs.at(-1)!;
+    type(firstTotal, "1000");
+    type(firstDisallowable, "100");
+    type(secondTotal, "250.50");
+    type(depreciation, "49.50");
+    const total = document.querySelector('[data-total="expenses"]')!.textContent;
+    const disallowable = document.querySelector('[data-total="disallowable"]')!.textContent;
+    expect(total).toBe("£1,300.00");
+    expect(disallowable).toBe("£149.50");
+    for (const input of [firstTotal, firstDisallowable, secondTotal, depreciation]) type(input, "0");
+    expect(document.querySelector('[data-total="expenses"]')!.textContent).toBe("£0.00");
+  });
+});
+
 describe("an update", () => {
   type Api = { showStep: (i: number) => void; setUpdate: (u: { version: string; notes?: string | null } | null) => void };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
