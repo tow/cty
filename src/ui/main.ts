@@ -45,7 +45,8 @@ import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
-import { boxShown, ct600Html } from "../docs/ct600Readable.ts";
+import { ct600Html } from "../docs/ct600Readable.ts";
+import { buildEvent, newEventId, osName } from "./errorReport.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -1729,7 +1730,7 @@ function renderReview(): HTMLElement {
       const fingerprint = JSON.stringify(state);
       prepare(state, prepareOptions())
         .then((p) => { prepared = p; preparedInputFingerprint = fingerprint; sentSubmissions = undefined; prepareError = null; })
-        .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; })
+        .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; reportError(e); })
         .finally(() => { preparing = false; render(); });
     }
     container.append(h("p", { class: "muted" }, prepareError
@@ -2178,6 +2179,71 @@ function renderSubmission(): HTMLElement {
   return div;
 }
 
+// ---------- error reports (D22) ----------
+
+/** True only in a build with a report destination (`CTY_SENTRY_DSN`). */
+let errorReportsOn = false;
+/** The report on screen, waiting for Send or Don't send. */
+let pendingReport: Record<string, unknown> | null = null;
+let reportStatus: "" | "sending" | "sent" | { error: string } = "";
+/** Errors already asked about this session, so one fault asks once. */
+const reportedErrors = new Set<string>();
+
+function reportError(error: unknown): void {
+  if (!errorReportsOn || pendingReport || reportStatus === "sending") return;
+  const event = buildEvent(error, {
+    version: packageJson.version,
+    os: osName(navigator.userAgent),
+    screen: auxView ?? STEPS[step] ?? "",
+  }, newEventId());
+  const values = (event.exception as { values: { type: string; value: string }[] }).values[0]!;
+  const key = `${values.type}: ${values.value}`;
+  if (reportedErrors.has(key)) return;
+  reportedErrors.add(key);
+  pendingReport = event;
+  reportStatus = "";
+  setTimeout(render, 0);
+}
+
+function renderErrorReport(): HTMLElement | null {
+  if (!pendingReport && !reportStatus) return null;
+  const card = h("div", { class: "card error-report" });
+  const done = () => { pendingReport = null; reportStatus = ""; render(); };
+  if (reportStatus === "sent" || typeof reportStatus === "object") {
+    card.append(h("p", {}, reportStatus === "sent" ? "Report sent. Thank you." : `The report could not be sent: ${reportStatus.error}`));
+    const ok = h("button", { class: "secondary" }, "Done");
+    ok.addEventListener("click", done);
+    card.append(ok);
+    return card;
+  }
+  card.append(
+    h("h2", {}, "Something went wrong"),
+    h("p", {}, "Send an error report so it can be fixed? It contains the error and where in CTY it happened, not the return."),
+    h("details", {}, h("summary", {}, "What the report contains"),
+      h("pre", { class: "report-json" }, JSON.stringify(pendingReport, null, 2))));
+  const send = h("button", { class: "primary" }, reportStatus === "sending" ? "Sending…" : "Send report") as HTMLButtonElement;
+  send.disabled = reportStatus === "sending";
+  send.addEventListener("click", () => {
+    const event = pendingReport;
+    if (!event) return;
+    reportStatus = "sending";
+    render();
+    Promise.resolve()
+      .then(() => invoke("send_error_report", { event }))
+      .then(() => { reportStatus = "sent"; pendingReport = null; })
+      .catch((e) => { reportStatus = { error: String(e) }; pendingReport = null; })
+      .finally(render);
+  });
+  const skip = h("button", { class: "secondary" }, "Don't send") as HTMLButtonElement;
+  skip.disabled = reportStatus === "sending";
+  skip.addEventListener("click", done);
+  card.append(h("div", { class: "step-actions" }, send, skip));
+  return card;
+}
+
+window.addEventListener("error", (ev) => reportError(ev.error ?? ev.message));
+window.addEventListener("unhandledrejection", (ev) => reportError(ev.reason));
+
 // ---------- updates ----------
 
 /** A newer CTY the Rust core found, signed by the release key; null when none. */
@@ -2434,6 +2500,7 @@ async function exportReturn(): Promise<void> {
     keepReturn();
   } catch (e) {
     exportError = `The return could not be exported: ${String(e)}`;
+    reportError(e);
   } finally {
     exporting = false;
     render();
@@ -2800,6 +2867,8 @@ function render(): void {
     back.addEventListener("click", () => { auxView = null; render(); });
     bar.append(back);
   } else {
+    const report = renderErrorReport();
+    if (report) content.append(report);
     const offer = renderUpdate();
     if (offer) content.append(offer);
     const exported = renderExported();
@@ -2899,6 +2968,13 @@ try {
   /* not running under Tauri */
 }
 try {
+  invoke<boolean>("error_reports_enabled")
+    .then((on) => { errorReportsOn = on === true; })
+    .catch(() => {});
+} catch {
+  /* not running under Tauri */
+}
+try {
   invoke<{ version: string; notes?: string | null } | null>("update_available")
     .then((found) => { if (found) { update = found; render(); } })
     .catch(() => {});
@@ -2931,6 +3007,12 @@ if (import.meta.env.MODE === "test") {
       recordAcceptance();
       render();
     },
+    /** Error reports on or off, as the Rust core would report for a build with or without a DSN. */
+    setErrorReports: (on: boolean) => {
+      errorReportsOn = on;
+    },
+    /** An error, as if it had been thrown. */
+    reportError: (e: unknown) => reportError(e),
     /** The folder the next save goes to, as the folder picker would return it. */
     setSaveFolder: (dir: string | null) => {
       testSaveFolder = dir;

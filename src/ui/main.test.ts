@@ -752,6 +752,45 @@ describe("the expenses total", () => {
   });
 });
 
+describe("an error report (D22)", () => {
+  type Api = { setErrorReports: (on: boolean) => void; reportError: (e: unknown) => void; showStep: (i: number) => void };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  const press = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.trim() === text)!.click();
+
+  it("is never offered in a build without a report destination", async () => {
+    api().setErrorReports(false);
+    api().reportError(new Error("off"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(bodyText()).not.toContain("Something went wrong");
+  });
+
+  it("is shown, scrubbed, before anything is sent, asks once per fault, and sends only on Send", async () => {
+    api().setErrorReports(true);
+    api().showStep(2);
+    api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
+    await vi.waitFor(() => expect(bodyText()).toContain("Something went wrong"));
+    const shown = document.querySelector(".report-json")!.textContent!;
+    expect(shown).toContain("Turnover # for '…' failed");
+    expect(shown).not.toMatch(/98765|Acme/);
+    expect(shown).toContain('"screen": "Income & expenses"');
+
+    press("Don't send");
+    expect(bodyText()).not.toContain("Something went wrong");
+    api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(bodyText()).not.toContain("Something went wrong");
+
+    // With no Tauri backend the send fails, and says so.
+    api().reportError(new Error("another fault"));
+    await vi.waitFor(() => expect(bodyText()).toContain("Something went wrong"));
+    press("Send report");
+    await vi.waitFor(() => expect(bodyText()).toContain("The report could not be sent"));
+    press("Done");
+    expect(bodyText()).not.toContain("could not be sent");
+    api().setErrorReports(false);
+  });
+});
+
 describe("an update", () => {
   type Api = { showStep: (i: number) => void; setUpdate: (u: { version: string; notes?: string | null } | null) => void };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;

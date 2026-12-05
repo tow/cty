@@ -1135,6 +1135,27 @@ the company's copy of the return to look like the form. Four buttons
 called "save" had grown up, each meaning something else; one word for
 copies, and none for keeping, gives the owner nothing to remember.
 
+## D22 (2026-12-06) — Error reports, sent only when the owner chooses
+
+**Decision.** When something goes wrong in CTY (an uncaught error, the
+documents failing to build, an export failing), a release build offers to
+send an error report to Sentry. The owner sees the report, in full, before
+choosing *Send report* or *Don't send*; one fault asks once per session.
+The report is built from the error alone: its type, its message with every
+number and quoted text removed, the code locations from the stack, the
+screen, CTY's version and macOS or Windows. It never holds the return, a
+figure, a name, a reference or the sign-in, and no identifier for the
+computer or person. The webview cannot reach the network (CSP), so the
+Rust core sends it, to a Sentry project fixed at build time
+(`CTY_SENTRY_DSN`, EU region, set not to store IP addresses). Developer
+builds and forks without a DSN never offer one. Usage analytics are not
+part of this.
+
+**Why.** A fault on an owner's computer was invisible unless they wrote
+in, and most do not. Asking each time, and showing what goes, keeps the
+promise D20 made: nothing is counted or reported back without the owner's
+say. The privacy policy names Sentry and what a report contains.
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

@@ -1,5 +1,6 @@
 pub mod ch;
 pub mod govtalk;
+pub mod reports;
 
 use govtalk::{submit_cycle, SubmissionOutcome};
 use tauri::Emitter;
@@ -279,6 +280,8 @@ pub fn run() {
             companies_house_officers,
             tip_url,
             show_folder,
+            reports::error_reports_enabled,
+            reports::send_error_report,
             open_tip_page,
             update_available,
             install_update
