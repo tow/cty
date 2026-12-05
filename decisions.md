@@ -818,6 +818,14 @@ established about their company. An explanation belongs after an answer, in
 the refusal or a disclosure, never in front of a control. This applies to the
 whole form, not only the scope questions.
 
+**Say what to do, not why it is wise (2026-12-05).** Every screen, the filing
+and filed screens included, says what to do and what happens. It adds no
+aside, warning or reassurance the owner did not ask for: "Your computer is
+not the only place it should be", "it's a good idea to", "don't forget to".
+Such lines add nothing the instruction does not already carry, and they
+leave this audience wondering what danger they have missed. A real risk the
+owner must act on is stated as that consequence, once.
+
 **Mechanism.** Each question contract carries its exact label and help text
 and names the fact in the model it settles; a test asserts the contract's
 placement (where it is shown) is the model's placement for that fact, so the

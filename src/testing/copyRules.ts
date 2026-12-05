@@ -49,6 +49,19 @@ export const IMPLEMENTER_VOICE: readonly string[] = [
   "CTY records",
 ];
 
+/** Asides on why an action is wise: the instruction alone carries it (D14, 2026-12-05). */
+export const ASIDES: readonly string[] = [
+  "the only place",
+  "it's a good idea",
+  "it is a good idea",
+  "don't forget",
+  "do not forget",
+  "remember to",
+  "to be safe",
+  "just in case",
+  "for peace of mind",
+];
+
 /** A pointer to a place that has a precise name on the form. */
 export const VAGUE_POINTERS: readonly string[] = [
   "put it under expenses",
@@ -84,6 +97,9 @@ export function copyViolations(where: string, text: string, options: { jargonAll
     for (const phrase of IMPLEMENTER_VOICE) {
       if (flat.toLowerCase().includes(phrase.toLowerCase())) violations.push(`${where}: implementer voice "${phrase}" in: ${flat.slice(0, 90)}`);
     }
+  }
+  for (const aside of ASIDES) {
+    if (flat.toLowerCase().includes(aside)) violations.push(`${where}: aside "${aside}" in: ${flat.slice(0, 90)}`);
   }
   for (const pointer of VAGUE_POINTERS) {
     if (flat.toLowerCase().includes(pointer.toLowerCase())) violations.push(`${where}: vague pointer "${pointer}" in: ${flat.slice(0, 90)}`);
