@@ -217,6 +217,13 @@ Not scheduled; recorded so they are not forgotten.
 - **The paid tier** (D1/D4): mechanism, price and support boundary all open.
 - **Non-charitable guarantee companies' distributions**: CTY does not assume
   what the articles permit; a positive distribution warns.
+- **Crash reports and usage analytics** (raised 2026-12-05). Recommended:
+  Sentry crash reports only, asked per report ("Send this error report?",
+  showing what goes), scrubbed of figures, names, UTR and company number,
+  EU region; PostHog not until there are enough users to learn from a
+  funnel, and then opt-in. Either one reverses "no telemetry" in
+  `architecture.md` §5, the privacy policy and D20's wording, so it needs a
+  decision entry and the site's policy changed in the same release.
 
 ## 7. Standing maintenance
 
