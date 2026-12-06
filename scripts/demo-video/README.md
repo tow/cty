@@ -33,3 +33,10 @@ run, each step, filing, accepted, rejected, a sign-in failure, a send that
 never left, a send HMRC never answered, the reopened app with a reply
 outstanding, and that reply fetched. Read them through after any change to
 the filing flow: the states are hard to reach by hand.
+
+## Microsoft Store screenshots
+
+`node store.mjs` (after `record.mjs`, with the preview server up) writes the
+four listing screenshots into `store/` at 2732×1536: the eligibility check,
+a figures screen, the review and the filed return. Retake them when those
+screens change; `design/microsoft-store.md` says where they go.

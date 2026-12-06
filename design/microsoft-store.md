@@ -61,9 +61,10 @@ no purchases, no location); expect 3+.
 
 **Pricing:** Free. No in-app purchases (the tip link opens the browser).
 
-**Screenshots:** from the release build at 1920×1080: the eligibility
-check, a question screen, the review screen with figures, the filing
-confirmation. Use the sample company, never a real return.
+**Screenshots:** `scripts/demo-video/store.mjs` makes them from the
+fictional sample company (LARKSPINDLE DESIGN LTD), never a real return: the
+eligibility check, a figures screen, the review, the filed return, at
+2732×1536 (1366×768 doubled).
 
 ## Privacy answers
 
