@@ -18,8 +18,9 @@ needs a sandboxed build without the updater and App Review each release).
 | Privacy policy URL | https://www.datamediate.com/cty/privacy.html |
 
 Publisher: Datamediate Oy, as on the certificate. A company developer
-account in Partner Center is needed; check the current registration fee
-there when signing up.
+account is needed: free since May 2026 (sign up at
+storedeveloper.microsoft.com with a work account; the legacy Partner Center
+flow may still ask for $99).
 
 ## Listing
 
