@@ -1,15 +1,27 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { supportedReturnInput } from "../testing/return.ts";
+import { validate } from "../engine/refusals.ts";
 import { readReturnInput } from "./migrate.ts";
 import { SCHEMA_VERSION } from "./types.ts";
 
 describe("reading a saved return", () => {
-  it("accepts exactly the current schema version, unchanged", () => {
+  it("accepts the current schema version, unchanged", () => {
     const current = supportedReturnInput();
     expect(readReturnInput(current)).toEqual(current);
   });
 
-  it("rejects every other version and anything malformed — there is nothing to migrate from", () => {
+  // From 1.0 an update never strands a kept return: every released save opens and still prepares.
+  const saves = readdirSync(new URL("./saves/", import.meta.url)).filter((f) => f.endsWith(".json"));
+  it.each(saves)("opens a save made by CTY %s", (file) => {
+    const saved = JSON.parse(readFileSync(new URL(`./saves/${file}`, import.meta.url), "utf8")) as { input: unknown };
+    const input = readReturnInput(saved.input);
+    expect(input).not.toBeNull();
+    expect(input!.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(validate(input!).filter((f) => f.severity === "error")).toEqual([]);
+  });
+
+  it("rejects a save from a newer CTY and anything malformed", () => {
     expect(readReturnInput(null)).toBeNull();
     expect(readReturnInput("x")).toBeNull();
     expect(readReturnInput({})).toBeNull();

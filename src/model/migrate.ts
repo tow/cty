@@ -1,13 +1,27 @@
 import { SCHEMA_VERSION, type ReturnInput } from "./types.ts";
 
 /**
- * Read a saved return. Pre-release there is no compatibility obligation: a
- * document is accepted only at exactly the current schema version, and a
- * format change bumps the version and regenerates the fixtures rather than
- * carrying a migration for saves nobody holds.
+ * Read a saved return. From 1.0 an update never strands a kept return: a
+ * save at any earlier schema version is brought forward one step at a time
+ * to the current one, and a format change adds a step here (with a saved
+ * file from the release before it in `saves/`) instead of dropping the old
+ * version. A save from a newer CTY, or anything malformed, is not read.
  */
+const MIGRATIONS: Readonly<Record<number, (raw: Record<string, unknown>) => Record<string, unknown>>> = {
+  // n: (raw) => ({ ...raw, schemaVersion: n + 1, ... }) — schema n to n + 1.
+};
+
 export function readReturnInput(raw: unknown): ReturnInput | null {
   if (!raw || typeof raw !== "object") return null;
-  if ((raw as { schemaVersion?: unknown }).schemaVersion !== SCHEMA_VERSION) return null;
-  return structuredClone(raw) as ReturnInput;
+  let doc = structuredClone(raw) as Record<string, unknown>;
+  const stored = doc["schemaVersion"];
+  if (typeof stored !== "number" || !Number.isInteger(stored) || stored < 1 || stored > SCHEMA_VERSION) return null;
+  let version: number = stored;
+  while (version < SCHEMA_VERSION) {
+    const step = MIGRATIONS[version];
+    if (!step) return null;
+    doc = step(doc);
+    version = doc["schemaVersion"] as number;
+  }
+  return doc as unknown as ReturnInput;
 }

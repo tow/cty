@@ -63,9 +63,11 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   requests into main; a direct push to main is checked only after it lands,
   so run it yourself first after any change the table names.
 - Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
-  save format. Pre-release there is no compatibility obligation: the loader
-  accepts exactly the current `schemaVersion`; a format change bumps it and
-  regenerates the fixtures. Don't write migrations for saves nobody holds.
+  save format. From 1.0 an update never strands a kept return: a format
+  change bumps `schemaVersion` and adds a migration step in
+  `src/model/migrate.ts`, with a save from the last release in
+  `src/model/saves/`; no earlier version is ever dropped. Adding an optional
+  field that old saves simply lack needs no bump.
 - HMRC endpoint and vendor ID are compile-time; the vendor ID is never
   committed (`.env.local`: `VITE_HMRC_VENDOR_ID`).
 - Error reports carry nothing from the return or the sign-in (D22).

@@ -7,9 +7,9 @@
  */
 
 /**
- * The save format's version. Pre-release there is no compatibility
- * obligation: the loader accepts exactly this version and rejects anything
- * else, and a format change bumps it and regenerates the fixtures.
+ * The save format's version. From 1.0 a format change bumps it and adds a
+ * migration from the previous version (`migrate.ts`), with a save from the
+ * release before it in `src/model/saves/`; no earlier version is dropped.
  */
 export const SCHEMA_VERSION = 1;
 

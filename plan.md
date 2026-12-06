@@ -20,15 +20,11 @@ test-system debts that make the next filing safe, then growth.
 ## 1b. The next release is 1.0
 
 Decided 2026-12-07: the next release is 1.0, and it drops "pre-release". It
-ships CASCs (D24) and the tax-owed line. Cutting it:
+ships CASCs (D24) and the tax-owed line, and save compatibility, already
+built: the loader brings any earlier schema forward through `migrate.ts`'s
+chain, and every release's save in `src/model/saves/` must open and
+validate. Cutting it:
 
-- **Save compatibility starts.** From 1.0 an update must never strand a
-  kept return: the loader (`src/model/migrate.ts`) reads every earlier
-  schema version through a chain of migrations, and a format change adds a
-  step instead of dropping the old version. `CLAUDE.md`'s compatibility rule
-  and the comments in `types.ts` and `migrate.ts` change with it, and a test
-  loads a 0.5.4 save. Schema 1 is unchanged since 0.5.x (CASC added only
-  optional fields), so every kept return today opens in 1.0.
 - **The updater proven.** A 0.5.4 install on each platform takes 1.0 (§3:
   0.5.3 → 0.5.4 is still unconfirmed). An install that can't update never
   reaches 1.0 except by a fresh download.
