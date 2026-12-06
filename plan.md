@@ -217,6 +217,17 @@ Not scheduled; recorded so they are not forgotten.
 - **The paid tier** (D1/D4): mechanism, price and support boundary all open.
 - **Non-charitable guarantee companies' distributions**: CTY does not assume
   what the articles permit; a positive distribution warns.
+- **Sentry's server-side scrubbing (D22), being set by Toby.** Project
+  `datamediate/cty` (EU), settings → Security & Privacy: Data Scrubber,
+  default scrubbers and IP prevention on; sensitive fields password,
+  senderId, sender_id, utr, crn, registrationNumber, companyNumber,
+  companyName, company_name, directorName, principalActivity, participator,
+  gateway (not `name`: it would blank `filename`); advanced rules Remove
+  anything from `$user.**`, `$http.**`, `$breadcrumb.**`, `extra.**`,
+  `$frame.vars`; Replace `\d+` with `#` in `$error.value || $message`; Mask
+  emails and Remove user paths in `$string`. Once saved, send one test
+  report holding a number, an email and a `/Users/…` path and confirm they
+  arrive blanked; then this moves to `architecture.md` §5.
 - **Usage analytics** (raised 2026-12-05). Not until there are enough users
   to learn from a funnel, and then opt-in; error reports are D22.
 
