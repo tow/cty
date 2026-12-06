@@ -50,6 +50,8 @@ import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
 import { ct600Html } from "../docs/ct600Readable.ts";
+import { filingPlan } from "../docs/filingPlan.ts";
+import { taxToPayLine } from "../engine/payment.ts";
 import { buildEvent, newEventId, osName, withoutKnown } from "./errorReport.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
@@ -1771,6 +1773,8 @@ function renderReview(): HTMLElement {
     return h("table", { class: "comp" }, ...rows);
   };
 
+  container.append(renderTaxToPay());
+
   if (stateIsLong()) {
     const lp = computeLongPeriod(state);
     const card = h("div", { class: "card" }, h("h2", {}, "Computation"),
@@ -1833,7 +1837,7 @@ function renderReview(): HTMLElement {
         ...part.explanationText.map((p) => h("p", {}, p))));
     }
     const frame = h("iframe", { sandbox: "", class: "ct600" }) as HTMLIFrameElement;
-    frame.srcdoc = ct600Html(part.boxes, documentStatus(), part.label);
+    frame.srcdoc = ct600Html(part.boxes, documentStatus(), part.label, taxToPayLine(part.computation.totalTaxPayable, part.periodEnd));
     docs.append(
       h("details", { class: "doc", ...(multi ? {} : { open: "" }) },
         h("summary", {}, `Tax return (CT600)${tag}: every box as HMRC will receive it`), frame),
@@ -2507,7 +2511,7 @@ function recordFiles(evidence?: { sent: string[]; replies: (string | undefined)[
   const multi = prepared.parts.length > 1;
   prepared.parts.forEach((part, i) => {
     const suffix = multi ? `-${i + 1}` : "";
-    files[`ct600${suffix}.html`] = ct600Html(part.boxes, documentStatus(), part.label);
+    files[`ct600${suffix}.html`] = ct600Html(part.boxes, documentStatus(), part.label, taxToPayLine(part.computation.totalTaxPayable, part.periodEnd));
     if (part.computationsHtml !== undefined) files[`computations${suffix}.html`] = part.computationsHtml;
     if (part.explanationText !== undefined) files[`note-in-place-of-computation${suffix}.txt`] = part.explanationText.join("\n\n") + "\n";
     if (evidence) {
@@ -2639,10 +2643,24 @@ function renderExported(): HTMLElement | null {
   return card;
 }
 
+/**
+ * What the company owes, and by when, one line per return (plan 1.8): a long
+ * period's two returns each have their own date.
+ */
+function taxToPayLines(): HTMLElement[] {
+  const parts = filingPlan(state).parts;
+  return parts.map((part) => h("p", { class: "to-pay" },
+    `${parts.length > 1 ? `${part.label}: ` : ""}${taxToPayLine(part.computation.totalTaxPayable, part.input.company.periodEnd)}`));
+}
+
+function renderTaxToPay(): HTMLElement {
+  return h("div", { class: "card" }, ...taxToPayLines());
+}
+
 function renderFiled(): HTMLElement {
   const filing = state.hmrcFiling!;
   const card = h("div", { class: "card" }, h("h2", {}, "Filed with HMRC"),
-    h("div", { class: "status accepted" }, documentStatus()));
+    h("div", { class: "status accepted" }, documentStatus()), ...taxToPayLines());
   card.append(h("p", {}, "Export the return for the company's records."));
   const exportBtn = h("button", { class: filing.exportedTo ? "secondary" : "primary" }, "Export…") as HTMLButtonElement;
   exportBtn.disabled = exporting;
