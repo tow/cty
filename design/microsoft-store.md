@@ -17,9 +17,9 @@ needs a sandboxed build without the updater and App Review each release).
 | The app updates itself; the Store does not update EXE/MSI apps | The D20 updater does this |
 | Privacy policy URL | https://www.datamediate.com/cty/privacy.html |
 
-Publisher: Datamediate Oy, as on the certificate. D-U-N-S 369276150;
-business ID 3581888-1. Enter the name and address exactly as D&B holds them
-(the address is the one in the Finnish business register). A company developer
+Publisher: Datamediate Oy, as on the certificate. The sign-up asks for the
+D-U-N-S number: it and the other company details are in the `datamediate`
+repo's `company.md`. A company developer
 account is needed: free since May 2026 (sign up at
 storedeveloper.microsoft.com with a work account; the legacy Partner Center
 flow may still ask for $99).

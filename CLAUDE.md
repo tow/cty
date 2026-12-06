@@ -72,5 +72,9 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   Widening what a report holds — a field in `ALLOWED_FIELDS`
   (`reports.rs`), a looser `scrubText`, or Sentry's own SDK — needs a D22
   amendment and a privacy-page update in the same change.
+- This repo is public and holds the product only. Datamediate's company
+  details (business ID, D-U-N-S, accounts) live in the `datamediate` repo's
+  `company.md`; never commit them, or anyone's address, phone or personal
+  email, here.
 - This repo is personal work outside the ArcticRex task store
   (`.no-veloci`): action items go in `plan.md`, not Veloci.
