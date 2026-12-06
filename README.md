@@ -3,8 +3,8 @@
 Free, open-source Corporation Tax filing for UK micro-companies. CTY prepares
 the CT600, the accounts and the tax computation on your own computer, shows
 you every figure, and files them with HMRC using the company's own Government
-Gateway sign-in. No subscription, no third-party servers, no account with
-anyone but HMRC.
+Gateway sign-in. No subscription, no account with anyone but HMRC,
+and your figures go to nobody else.
 
 > **Status: 0.5.4, pre-release.** CTY passes HMRC's published schema and
 > business rules over every return shape it can produce. It is still new: check every figure on
