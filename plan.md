@@ -174,7 +174,7 @@ The download page is live (datamediate.com/cty, with the how-to video
 embedded from YouTube), with `robots.txt` welcoming AI crawlers, a sitemap,
 `llms.txt`, the page as Markdown (`cty/index.md`) and structured data; Bing
 is told of changes by IndexNow (key file at the site root; POST the sitemap's
-URLs to api.indexnow.org). Each release updates the site's download links,
+URLs to api.indexnow.org). Each release updates the site's download links (from the next release the Mac file is `CTY_<version>_universal.dmg` and its button reads just "macOS"),
 notice, `softwareVersion` and `index.md` version, then pings IndexNow. The outreach below waits for 1.4–1.5, because the
 story venues get used once. The crunch is
 December (31 March year-ends) into the January–March wave; being listed and
