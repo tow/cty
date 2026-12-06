@@ -226,8 +226,9 @@ accountant-in-a-box and its paid tier — is D4, undecided; no work until it is.
 Not scheduled; recorded so they are not forgotten.
 
 - **CT600E and the non-company organisation types** (decisions Q3): CASCs
-  and members' clubs were CATO users and are refused by name. Serving them
-  means CT600E and a different tax path.
+  and members' clubs were CATO users and are refused by name. CASCs are
+  planned in `design/casc.md` (milestone 1: the all-exempt club filing on
+  HMRC's notice); members' clubs remain undecided.
 - **The special rate pool** (D6): refused; if built, the over-50g/km question
   becomes a figure.
 - **Long-period allocation** for loans to participators (D8/D9 territory),

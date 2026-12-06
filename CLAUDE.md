@@ -43,7 +43,7 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   yardstick behind the scope.
 - `plan.md` — everything remaining, ordered; `design/` holds the design
   material for the larger unbuilt items (MCP, Companies House package route,
-  the un-chosen property build).
+  the un-chosen property build, CASCs).
 
 ## Load-bearing rules
 
