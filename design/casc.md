@@ -49,11 +49,17 @@ A notice arrives; the club's income is subscriptions, bar and events below
   micro-entity accounts as now (FRS 105 suits a small guarantee company);
   an unincorporated club's own accounts attached as PDF, which is a new
   attachment route.
-- **To confirm before building.** The CT600 box 4 company-type codes for a
-  CASC company and an unincorporated club (HMRC's CT600 guide); whether an
-  all-exempt E20 return needs a computation; HMRC's Schematron rules on the
-  `CTE` elements; whether HMRC's live service accepts PDF accounts from
-  third-party software, and which CompanyType unlocks it.
+- **Checked (6 Dec 2026).** HMRC's Schematron has few rules on the
+  `CTE` page: E90 equals the sum of the income boxes, E125 the sum of the
+  expenditure boxes, and trading turnover (E50) and property income (E60)
+  must exceed 0 where their costs are given. Box 4 has no CASC code: a CASC
+  company is 0; code 6 is "Members' club or voluntary association", the
+  likely code for an unincorporated club. Box 90 is where a return explains
+  why accounts or computations are not attached.
+- **Still to confirm.** Whether an all-exempt E20 return needs a
+  computation or a box 90 explanation suffices; whether HMRC's live service
+  accepts PDF accounts from third-party software (COM60040 says clubs may
+  file them) and that box 4 = 6 is what unlocks it; a TPVS run settles both.
 
 ## Milestone 2: the partly taxable CASC (box E25)
 
