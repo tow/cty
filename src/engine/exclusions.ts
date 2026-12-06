@@ -68,7 +68,7 @@ export const LOAN_EXCLUSIONS: readonly Exclusion[] = [
   // s455 is charged at 35.75% on a loan made from 6 April 2026 (FA 2026);
   // CTY charges 33.75%, and HMRC's rules accept only that until CT600
   // V1.995 (plan 1.7, D23).
-  { id: "loanFromApril2026", text: "A loan still owed at the end of the period was made on or after 6 April 2026" },
+  { id: "loanFromApril2026", text: "A loan still owed at the end of the period was made on or after 6 April 2026 (HMRC accepts these from 6 April 2027, before any such return is due; CTY will too)" },
 ];
 export const LOAN_SIGNPOST = "CTY can't prepare the return if any of these apply to the loans:";
 

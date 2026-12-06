@@ -1179,7 +1179,11 @@ and does not record when a loan was made, and HMRC's rule 9466 accepts only
 33.75% until CT600 V1.995 goes live on 6 April 2027. A loan-date input and
 the second rate come with V1.995 (plan 1.7). Until then the case is a valid
 return CTY does not prepare, named where the loans are entered; for a
-period ending before 6 April 2026 the line cannot apply.
+period ending before 6 April 2026 the line cannot apply. No one is forced to
+file such a return before then: a period ending on or after 6 April 2026
+is due no earlier than 6 April 2027, which is when HMRC accepts the new
+rate. Adopting V1.995 before that date replaces this refusal with support
+(HMRC's advice to anyone filing earlier is to amend after it).
 
 ---
 
