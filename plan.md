@@ -231,7 +231,8 @@ Not scheduled; recorded so they are not forgotten.
   HMRC's notice); members' clubs remain undecided.
 - **Residents' management companies** (flat freehold and right-to-manage
   companies). Refused today by the "property-management company" line,
-  which CATO drew at *commercial* management companies. Service charges
+  a new market: CATO excluded commercial management companies and mutual
+  concerns, and required a single UK trade. Service charges
   held on trust under s42 Landlord and Tenant Act 1987 are outside
   Corporation Tax, and HMRC normally treats a company whose only
   transactions are those charges as dormant (PIM1075); interest on the
