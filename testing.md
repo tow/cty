@@ -77,7 +77,9 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    `data_request` answered with the shared test account's status report.
    Recovery's poll-and-delete is not run there: on the shared account it
    would delete other developers' finished submissions.
-8. **Test-in-Live.** 9. **A real filing.**
+8. **Test-in-Live.**
+9. **A real filing.** Reached in December 2026: a user's own company
+   return, filed through CTY, accepted by HMRC.
 
 Beside the ladder, and orthogonal to it: the **question contracts** (below),
 which prove the eligibility questions mean what they claim.
