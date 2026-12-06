@@ -1,6 +1,6 @@
 [package]
 name = "cty"
-version = "0.5.3"
+version = "0.5.4"
 description = "Prepare and file UK micro-company CT600 returns directly with HMRC"
 edition = "2021"
 license = "GPL-3.0-only"
