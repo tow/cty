@@ -72,6 +72,8 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   Widening what a report holds — a field in `ALLOWED_FIELDS`
   (`reports.rs`), a looser `scrubText`, or Sentry's own SDK — needs a D22
   amendment and a privacy-page update in the same change.
+- A change to what CTY does or sends updates the `datamediate` repo's
+  `cty/index.html`, `cty/index.md` and `cty/privacy.html` in the same piece of work.
 - This repo is public and holds the product only. Datamediate's company
   details (business ID, D-U-N-S, accounts) live in the private
   `datamediate-context` repo's `company.md`; never commit them, or anyone's address, phone or personal
