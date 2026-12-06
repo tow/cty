@@ -87,6 +87,8 @@ Non-qualifying expenditure and chargeable gains stay refused here.
 
 Around 8,000 clubs are registered as CASCs (press reports when HMRC opened
 online filing to them), and most file only when asked, so the market is
-small. The case for it is CATO parity and that commercial
-software rarely serves them. Milestone 1 is roughly a week, including the
+small. The case for it is CATO parity. Against it: WeFile
+files CASC returns for £25 (reported by The Scotsman, 2026), identifying a
+club by its HMRC reference, so a working cheap option already exists. Build
+only if clubs ask. Milestone 1 is roughly a week, including the
 universe work; milestone 2 roughly another.
