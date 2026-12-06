@@ -175,6 +175,11 @@ rankable before it matters more than a launch-day splash.
 - **The surface everything points at:** the download page, rewritten against
   the searches — "CATO replacement", "file CT600 for free", "corporation tax
   filing without an accountant".
+- **Microsoft Store:** list the existing signed Windows installer, so Store
+  installs skip SmartScreen and carry a reviewed privacy declaration. Needs a
+  Partner Center company account (Toby); listing text, privacy answers and the
+  per-release step are in `design/microsoft-store.md`. The Mac App Store waits
+  for HMRC listing.
 - **Official:** the GOV.UK commercial-software list via SDST; HMRC Community
   Forums threads asking "CATO has gone, how do I file?".
 - **Existing CATO-closure threads** (answer, don't start): UK Business
