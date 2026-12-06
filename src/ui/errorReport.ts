@@ -23,15 +23,46 @@ export interface Frame {
 const MAX_MESSAGE = 300;
 const MAX_FRAMES = 30;
 
-/** Numbers and quoted text go: they are where a figure, a name or a reference would be. */
+/** Capitalised words kept mid-message: names of things in CTY's code and the services it talks to. */
+const KNOWN_WORDS = new Set(["HMRC", "JSON", "XML", "HTML", "URL", "HTTP", "HTTPS", "API", "CTY", "IRmark", "GovTalk", "iXBRL", "Tauri", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "NaN"]);
+
+/**
+ * What survives of an error message: the plain lower-case words of the
+ * fault. Gone are quoted text, any word holding a digit (a figure, a
+ * reference, a company number, a user ID), anything like a path, link or
+ * email address, and capitalised words after the first (a name, a
+ * company), bar the few in KNOWN_WORDS.
+ */
 export function scrubText(text: string): string {
-  return text
-    .replace(/'[^']*'|"[^"]*"|“[^”]*”|‘[^’]*’|`[^`]*`/g, "'…'")
-    .replace(/[^\s@]+@[^\s@]+/g, "…")
-    .replace(/\d+/g, "#")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, MAX_MESSAGE);
+  const unquoted = text.replace(/'[^']*'|"[^"]*"|“[^”]*”|‘[^’]*’|`[^`]*`|«[^»]*»/g, " '…' ");
+  const words = unquoted.split(/\s+/).filter(Boolean).map((word, i) => {
+    if (word === "'…'") return word;
+    if (/[\/\\@]/.test(word)) return "…";
+    if (/\d/.test(word)) return "#";
+    const bare = word.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
+    if (i > 0 && /^\p{Lu}/u.test(bare) && !KNOWN_WORDS.has(bare)) return "…";
+    if (/[^\x20-\x7e]/.test(word)) return "…";
+    return word;
+  });
+  return words.join(" ").slice(0, MAX_MESSAGE);
+}
+
+/** Common words a company or personal name may hold; matching them would blank every message. */
+const COMMON = new Set(["the", "and", "ltd", "limited", "plc", "llp", "company", "services", "for", "of", "uk", "group", "holdings", "trading", "cic"]);
+
+/**
+ * The last check before a report is shown or sent: if its message or type
+ * holds any word of the return's names or the sign-in (passed in by the
+ * caller), the message goes entirely. Code locations stay; they are CTY's.
+ */
+export function withoutKnown(event: Record<string, unknown>, known: readonly string[]): Record<string, unknown> {
+  const words = new Set(known.flatMap((k) => k.toLowerCase().split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length >= 3 && !COMMON.has(w)));
+  const exception = event.exception as { values: { type: string; value: string; stacktrace: unknown }[] };
+  const values = exception.values.map((v) => {
+    const said = `${v.type} ${v.value}`.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+    return said.some((w) => words.has(w)) ? { ...v, type: "Error", value: "(removed)" } : v;
+  });
+  return { ...event, exception: { values } };
 }
 
 /** The file's own name, without folders or query: the app's bundled code, nothing of the computer's. */

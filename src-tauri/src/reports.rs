@@ -29,8 +29,29 @@ pub fn parse_dsn(dsn: &str) -> Option<Dsn> {
     Some(Dsn { key: key.to_string(), host: host.to_string(), project: project.to_string() })
 }
 
+/// The only fields a report may carry: what `src/ui/errorReport.ts` builds.
+/// Anything else (a user, a request, extra context) is refused, so no later
+/// change in the webview can widen what leaves the computer.
+const ALLOWED_FIELDS: &[&str] = &["event_id", "timestamp", "platform", "level", "release", "environment", "tags", "exception"];
+const ALLOWED_TAGS: &[&str] = &["os", "screen"];
+
+fn only_allowed_fields(event: &serde_json::Value) -> Result<(), String> {
+    let fields = event.as_object().ok_or("The report is not an object")?;
+    if let Some(extra) = fields.keys().find(|k| !ALLOWED_FIELDS.contains(&k.as_str())) {
+        return Err(format!("The report has a field it may not carry: {extra}"));
+    }
+    if let Some(tags) = fields.get("tags") {
+        let tags = tags.as_object().ok_or("The report's tags are not an object")?;
+        if let Some(extra) = tags.keys().find(|k| !ALLOWED_TAGS.contains(&k.as_str())) {
+            return Err(format!("The report has a tag it may not carry: {extra}"));
+        }
+    }
+    Ok(())
+}
+
 /// Sentry's envelope: a header line naming the event, an item header, the event.
 pub fn envelope(event: &serde_json::Value) -> Result<String, String> {
+    only_allowed_fields(event)?;
     let id = event
         .get("event_id")
         .and_then(|v| v.as_str())
@@ -113,9 +134,17 @@ mod tests {
     }
 
     #[test]
+    fn a_field_or_tag_beyond_the_known_set_is_refused() {
+        let id = "0123456789abcdef0123456789abcdef";
+        assert!(envelope(&serde_json::json!({ "event_id": id, "user": { "id": "x" } })).is_err());
+        assert!(envelope(&serde_json::json!({ "event_id": id, "tags": { "company": "x" } })).is_err());
+        assert!(envelope(&serde_json::json!({ "event_id": id, "tags": { "os": "macOS", "screen": "Review" } })).is_ok());
+    }
+
+    #[test]
     fn a_bad_id_or_an_oversized_report_is_refused() {
         assert!(envelope(&serde_json::json!({ "event_id": "nope" })).is_err());
         let big = "x".repeat(MAX_EVENT_BYTES);
-        assert!(envelope(&serde_json::json!({ "event_id": "0123456789abcdef0123456789abcdef", "pad": big })).is_err());
+        assert!(envelope(&serde_json::json!({ "event_id": "0123456789abcdef0123456789abcdef", "exception": big })).is_err());
     }
 }

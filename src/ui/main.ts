@@ -46,7 +46,7 @@ import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
 import { ct600Html } from "../docs/ct600Readable.ts";
-import { buildEvent, newEventId, osName } from "./errorReport.ts";
+import { buildEvent, newEventId, osName, withoutKnown } from "./errorReport.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -2207,13 +2207,27 @@ function setReportsChoice(choice: "on" | "off"): void {
 /** Sent without asking, but only once the owner has chosen to send reports. */
 function reportError(error: unknown): void {
   if (!errorReportsOn || reportsChoice !== "on") return;
-  const event = buildEvent(error, reportContext(), newEventId());
+  const event = withoutKnown(buildEvent(error, reportContext(), newEventId()), knownToTheReturn());
   const values = (event.exception as { values: { type: string; value: string }[] }).values[0]!;
   const key = `${values.type}: ${values.value}`;
   if (reportedErrors.has(key)) return;
   reportedErrors.add(key);
   if (import.meta.env.MODE === "test") testSentReports.push(event);
   Promise.resolve().then(() => invoke("send_error_report", { event })).catch(() => {});
+}
+
+/** Every name and identifier the owner has typed, and the sign-in on screen: none may reach a report. */
+function knownToTheReturn(): string[] {
+  const c = state.company;
+  const loans = state.participatorLoans;
+  return [
+    c.name, c.registrationNumber, c.utr, c.directorName, c.principalActivity, senderId,
+    ...[...document.querySelectorAll<HTMLInputElement>("input[type=password]")].map((i) => i.value),
+    ...(loans?.loans ?? []).map((l) => l.name),
+    ...(loans?.repayments ?? []).map((r) => r.name),
+    state.hmrcFiling?.exportedTo ?? "",
+    lastExport?.dir ?? "",
+  ].filter((v): v is string => typeof v === "string" && v !== "");
 }
 
 const REPORTS_COPY = {

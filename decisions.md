@@ -1146,12 +1146,15 @@ build, an export failing), once per fault per session, without asking
 again. About shows the choice and changes it. (Asking at every error was
 built first and replaced the same day: Toby asked for one choice at the
 start.)
-The report is built from the error alone: its type, its message with every
-number and quoted text removed, the code locations from the stack, the
+The report is built from the error alone: its type, its message reduced to plain
+lower-case words (every number, quoted text, path, link and capitalised
+name removed, and the whole message dropped if it holds any word of the
+company's name, number, UTR, director, loan participators, export folder
+or the Gateway user ID and password), the code locations from the stack, the
 screen, CTY's version and macOS or Windows. It never holds the return, a
 figure, a name, a reference or the sign-in, and no identifier for the
 computer or person. The webview cannot reach the network (CSP), so the
-Rust core sends it, to a Sentry project fixed at build time
+Rust core sends it, refusing any field beyond that set, to a Sentry project fixed at build time
 (`CTY_SENTRY_DSN`, EU region, set not to store IP addresses). Developer
 builds and forks without a DSN never ask. Usage analytics are not
 part of this.
