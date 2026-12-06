@@ -20,7 +20,9 @@ interface TestApi {
   load: (text: string) => boolean;
   state: () => ReturnInput;
   showStep: (index: number) => void;
-  view: (name: "help" | "about" | "notice") => HTMLElement;
+  view: (name: "help" | "about" | "notice" | "reports") => HTMLElement;
+  setErrorReports: (on: boolean) => void;
+  clearReportsChoice: () => void;
   setTipUrl: (url: string | null) => void;
   tip: (where: "about" | "afterFiling") => HTMLElement | null;
   setUpdate: (u: { version: string; notes?: string | null } | null) => void;
@@ -105,6 +107,14 @@ describe("rule 5: what the owner reads", () => {
     for (const { where, text } of textOf(api.view("notice"), "notice")) for (const v of copyViolations(where, text)) violations.add(v);
     // The About names the protocol modules it credits; otherwise the owner's words.
     for (const { where, text } of textOf(api.view("about"), "about")) for (const v of copyViolations(where, text, { voiceAllowed: true, jargonAllowed: true })) violations.add(v);
+    // The error-report question, and the same choice in the About (strict rules there too).
+    api.setErrorReports(true);
+    api.clearReportsChoice();
+    for (const { where, text } of textOf(api.view("reports"), "error reports")) for (const v of copyViolations(where, text)) violations.add(v);
+    for (const { where, text } of textOf(api.view("about"), "about")) {
+      if (text.includes("rror report")) for (const v of copyViolations(where, text)) violations.add(v);
+    }
+    api.setErrorReports(false);
     // The tip ask, wherever it shows: held to the strict rules even on the About.
     api.setTipUrl("https://example.com/tip");
     for (const at of ["about", "afterFiling"] as const) {

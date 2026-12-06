@@ -2183,62 +2183,79 @@ function renderSubmission(): HTMLElement {
 
 /** True only in a build with a report destination (`CTY_SENTRY_DSN`). */
 let errorReportsOn = false;
-/** The report on screen, waiting for Send or Don't send. */
-let pendingReport: Record<string, unknown> | null = null;
-let reportStatus: "" | "sending" | "sent" | { error: string } = "";
-/** Errors already asked about this session, so one fault asks once. */
+const REPORTS_KEY = "cty-error-reports";
+/** The owner's one choice, asked once: "on", "off", or null until asked. */
+let reportsChoice: "on" | "off" | null = (() => {
+  const v = localStorage.getItem(REPORTS_KEY);
+  return v === "on" || v === "off" ? v : null;
+})();
+/** Errors already reported this session, so one fault sends once. */
 const reportedErrors = new Set<string>();
+/** Reports handed to the Rust core, for the tests. */
+const testSentReports: Record<string, unknown>[] = [];
 
+function reportContext(): { version: string; os: string; screen: string } {
+  return { version: packageJson.version, os: osName(navigator.userAgent), screen: auxView ?? STEPS[step] ?? "" };
+}
+
+function setReportsChoice(choice: "on" | "off"): void {
+  reportsChoice = choice;
+  try { localStorage.setItem(REPORTS_KEY, choice); } catch { /* refused: asked again next time */ }
+  render();
+}
+
+/** Sent without asking, but only once the owner has chosen to send reports. */
 function reportError(error: unknown): void {
-  if (!errorReportsOn || pendingReport || reportStatus === "sending") return;
-  const event = buildEvent(error, {
-    version: packageJson.version,
-    os: osName(navigator.userAgent),
-    screen: auxView ?? STEPS[step] ?? "",
-  }, newEventId());
+  if (!errorReportsOn || reportsChoice !== "on") return;
+  const event = buildEvent(error, reportContext(), newEventId());
   const values = (event.exception as { values: { type: string; value: string }[] }).values[0]!;
   const key = `${values.type}: ${values.value}`;
   if (reportedErrors.has(key)) return;
   reportedErrors.add(key);
-  pendingReport = event;
-  reportStatus = "";
-  setTimeout(render, 0);
+  if (import.meta.env.MODE === "test") testSentReports.push(event);
+  Promise.resolve().then(() => invoke("send_error_report", { event })).catch(() => {});
 }
 
-function renderErrorReport(): HTMLElement | null {
-  if (!pendingReport && !reportStatus) return null;
-  const card = h("div", { class: "card error-report" });
-  const done = () => { pendingReport = null; reportStatus = ""; render(); };
-  if (reportStatus === "sent" || typeof reportStatus === "object") {
-    card.append(h("p", {}, reportStatus === "sent" ? "Report sent. Thank you." : `The report could not be sent: ${reportStatus.error}`));
-    const ok = h("button", { class: "secondary" }, "Done");
-    ok.addEventListener("click", done);
-    card.append(ok);
-    return card;
-  }
-  card.append(
-    h("h2", {}, "Something went wrong"),
-    h("p", {}, "Send an error report so it can be fixed? It contains the error and where in CTY it happened, not the return."),
-    h("details", {}, h("summary", {}, "What the report contains"),
-      h("pre", { class: "report-json" }, JSON.stringify(pendingReport, null, 2))));
-  const send = h("button", { class: "primary" }, reportStatus === "sending" ? "Sending…" : "Send report") as HTMLButtonElement;
-  send.disabled = reportStatus === "sending";
-  send.addEventListener("click", () => {
-    const event = pendingReport;
-    if (!event) return;
-    reportStatus = "sending";
-    render();
-    Promise.resolve()
-      .then(() => invoke("send_error_report", { event }))
-      .then(() => { reportStatus = "sent"; pendingReport = null; })
-      .catch((e) => { reportStatus = { error: String(e) }; pendingReport = null; })
-      .finally(render);
-  });
-  const skip = h("button", { class: "secondary" }, "Don't send") as HTMLButtonElement;
-  skip.disabled = reportStatus === "sending";
-  skip.addEventListener("click", done);
-  card.append(h("div", { class: "step-actions" }, send, skip));
-  return card;
+const REPORTS_COPY = {
+  what: "A report contains the error and where in CTY it happened, never your return.",
+  on: "CTY sends an error report when something goes wrong.",
+  off: "CTY does not send error reports.",
+};
+
+function reportExample(): HTMLElement {
+  const example = buildEvent(new Error("The documents could not be built"), reportContext(), "0".repeat(32));
+  return h("details", {}, h("summary", {}, "An example report"),
+    h("pre", { class: "report-json" }, JSON.stringify(example, null, 2)));
+}
+
+/** Asked once, on the first screen after the notice, in a build that can send. */
+function renderReportsAsk(): HTMLElement | null {
+  if (!errorReportsOn || reportsChoice !== null) return null;
+  const yes = h("button", { class: "primary" }, "Send error reports");
+  yes.addEventListener("click", () => setReportsChoice("on"));
+  const no = h("button", { class: "secondary" }, "Don't send");
+  no.addEventListener("click", () => setReportsChoice("off"));
+  return h("div", { class: "card error-report" },
+    h("h2", {}, "Error reports"),
+    h("p", {}, `If something goes wrong in CTY, it can send an error report so the fault can be fixed. ${REPORTS_COPY.what}`),
+    reportExample(),
+    h("p", {}, "You can change this later in About."),
+    h("div", { class: "step-actions" }, yes, no));
+}
+
+/** The same choice in About, to change it. */
+function renderReportsSetting(): HTMLElement[] {
+  if (!errorReportsOn) return [];
+  const on = reportsChoice === "on";
+  const toggle = h("button", { class: "secondary" }, on ? "Stop sending error reports" : "Send error reports");
+  toggle.addEventListener("click", () => setReportsChoice(on ? "off" : "on"));
+  return [
+    h("h3", {}, "Error reports"),
+    h("div", { class: "error-report" },
+      h("p", {}, `${on ? REPORTS_COPY.on : REPORTS_COPY.off} ${REPORTS_COPY.what}`),
+      reportExample(),
+      toggle),
+  ];
 }
 
 window.addEventListener("error", (ev) => reportError(ev.error ?? ev.message));
@@ -2786,6 +2803,7 @@ function renderAbout(): HTMLElement {
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
     h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
     ...(tipUrl ? [renderTip(TIP_COPY.about)!] : []),
+    ...renderReportsSetting(),
     h("h3", {}, "Licence and credits"),
     h("p", {}, "Free, open-source software. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
     h("p", {},
@@ -2867,8 +2885,8 @@ function render(): void {
     back.addEventListener("click", () => { auxView = null; render(); });
     bar.append(back);
   } else {
-    const report = renderErrorReport();
-    if (report) content.append(report);
+    const ask = renderReportsAsk();
+    if (ask) content.append(ask);
     const offer = renderUpdate();
     if (offer) content.append(offer);
     const exported = renderExported();
@@ -2969,7 +2987,7 @@ try {
 }
 try {
   invoke<boolean>("error_reports_enabled")
-    .then((on) => { errorReportsOn = on === true; })
+    .then((on) => { errorReportsOn = on === true; if (errorReportsOn) render(); })
     .catch(() => {});
 } catch {
   /* not running under Tauri */
@@ -3010,9 +3028,18 @@ if (import.meta.env.MODE === "test") {
     /** Error reports on or off, as the Rust core would report for a build with or without a DSN. */
     setErrorReports: (on: boolean) => {
       errorReportsOn = on;
+      render();
+    },
+    /** Forget the owner's choice, as on a first run. */
+    clearReportsChoice: () => {
+      reportsChoice = null;
+      localStorage.removeItem(REPORTS_KEY);
+      render();
     },
     /** An error, as if it had been thrown. */
     reportError: (e: unknown) => reportError(e),
+    /** Reports handed to the Rust core to send. */
+    sentReports: () => testSentReports,
     /** The folder the next save goes to, as the folder picker would return it. */
     setSaveFolder: (dir: string | null) => {
       testSaveFolder = dir;
@@ -3031,8 +3058,8 @@ if (import.meta.env.MODE === "test") {
     /** The ask on the About or after an accepted filing, for the copy rules. */
     tip: (where: "about" | "afterFiling") => renderTip(TIP_COPY[where]),
     /** The help, about and first-run notice, rendered for the copy rules. */
-    view: (name: "help" | "about" | "notice") =>
-      name === "help" ? renderHelp() : name === "about" ? renderAbout() : renderNotice(),
+    view: (name: "help" | "about" | "notice" | "reports") =>
+      name === "help" ? renderHelp() : name === "about" ? renderAbout() : name === "reports" ? (renderReportsAsk() ?? h("div", {})) : renderNotice(),
   };
 }
 

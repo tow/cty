@@ -129,10 +129,10 @@ to fix, and you file again.
 
 ## Where your data goes
 
-Nowhere but HMRC. If something goes wrong in CTY, it can offer to send an
-error report; it shows you the report first and sends it only if you press
-Send. The report holds the error and where in CTY it happened, never the
-return. The Government Gateway sign-in goes from the form in front
+Nowhere but HMRC. The one exception is error reports, which CTY asks
+about once, when you start: if you choose to send them, CTY sends a
+report when something goes wrong. A report holds the error and where in
+CTY it happened, never the return. You can change the choice in About. The Government Gateway sign-in goes from the form in front
 of you to HMRC and is never written to disk. The HMRC address is fixed when
 CTY is built and cannot be redirected by any setting. Companies House is read
 from its public pages, with no account or key. Your figures and documents are

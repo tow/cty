@@ -752,41 +752,69 @@ describe("the expenses total", () => {
   });
 });
 
-describe("an error report (D22)", () => {
-  type Api = { setErrorReports: (on: boolean) => void; reportError: (e: unknown) => void; showStep: (i: number) => void };
+describe("error reports (D22)", () => {
+  type Api = {
+    setErrorReports: (on: boolean) => void;
+    clearReportsChoice: () => void;
+    reportError: (e: unknown) => void;
+    sentReports: () => Record<string, unknown>[];
+    showStep: (i: number) => void;
+    view: (name: "about") => HTMLElement;
+  };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
   const press = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.trim() === text)!.click();
+  const sent = () => api().sentReports().length;
 
-  it("is never offered in a build without a report destination", async () => {
+  it("are never offered or sent in a build without a report destination", () => {
     api().setErrorReports(false);
+    api().clearReportsChoice();
+    expect(bodyText()).not.toContain("Error reports");
+    const before = sent();
     api().reportError(new Error("off"));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(bodyText()).not.toContain("Something went wrong");
+    expect(sent()).toBe(before);
   });
 
-  it("is shown, scrubbed, before anything is sent, asks once per fault, and sends only on Send", async () => {
+  it("are asked about once, and nothing is sent before the owner says yes", () => {
     api().setErrorReports(true);
+    api().clearReportsChoice();
     api().showStep(2);
-    api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
-    await vi.waitFor(() => expect(bodyText()).toContain("Something went wrong"));
-    const shown = document.querySelector(".report-json")!.textContent!;
-    expect(shown).toContain("Turnover # for '…' failed");
-    expect(shown).not.toMatch(/98765|Acme/);
-    expect(shown).toContain('"screen": "Income & expenses"');
+    expect(bodyText()).toContain("Error reports");
+    const before = sent();
+    api().reportError(new Error("before the answer"));
+    expect(sent()).toBe(before);
 
     press("Don't send");
-    expect(bodyText()).not.toContain("Something went wrong");
-    api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(bodyText()).not.toContain("Something went wrong");
+    expect(bodyText()).not.toContain("Error reports");
+    expect(localStorage.getItem("cty-error-reports")).toBe("off");
+    api().reportError(new Error("after no"));
+    expect(sent()).toBe(before);
+    api().showStep(3);
+    expect(bodyText()).not.toContain("Error reports");
+  });
 
-    // With no Tauri backend the send fails, and says so.
-    api().reportError(new Error("another fault"));
-    await vi.waitFor(() => expect(bodyText()).toContain("Something went wrong"));
-    press("Send report");
-    await vi.waitFor(() => expect(bodyText()).toContain("The report could not be sent"));
-    press("Done");
-    expect(bodyText()).not.toContain("could not be sent");
+  it("once chosen, send scrubbed reports without asking, one per fault, and can be stopped in About", () => {
+    api().setErrorReports(true);
+    api().clearReportsChoice();
+    api().showStep(2);
+    press("Send error reports");
+    expect(bodyText()).not.toContain("Error reports");
+    const before = sent();
+    api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
+    api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
+    expect(sent()).toBe(before + 1);
+    const shown = JSON.stringify(api().sentReports().at(-1));
+    expect(shown).toContain("Turnover # for '…' failed");
+    expect(shown).not.toMatch(/98765|Acme/);
+    expect(shown).toContain('"screen":"Income & expenses"');
+
+    const about = api().view("about");
+    expect(about.textContent).toContain("CTY sends an error report when something goes wrong.");
+    document.body.append(about);
+    [...about.querySelectorAll("button")].find((b) => b.textContent === "Stop sending error reports")!.click();
+    about.remove();
+    expect(localStorage.getItem("cty-error-reports")).toBe("off");
+    api().reportError(new Error("after stopping"));
+    expect(sent()).toBe(before + 1);
     api().setErrorReports(false);
   });
 });
