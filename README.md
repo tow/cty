@@ -7,8 +7,7 @@ Gateway sign-in. No subscription, no third-party servers, no account with
 anyone but HMRC.
 
 > **Status: 0.5.4, pre-release.** CTY passes HMRC's published schema and
-> business rules over every return shape it can produce, and its first live
-> filing has been accepted by HMRC. It is still new: check every figure on
+> business rules over every return shape it can produce. It is still new: check every figure on
 > the review screen before you file, as you would with any new tool. Download it from
 > [datamediate.com/cty](https://www.datamediate.com/cty/), which links to
 > this repository's releases, and from nowhere else.
