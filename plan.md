@@ -179,7 +179,10 @@ rankable before it matters more than a launch-day splash.
   installs skip SmartScreen and carry a reviewed privacy declaration. Needs a
   Partner Center company account (Toby); listing text, privacy answers and the
   per-release step are in `design/microsoft-store.md`. The Mac App Store waits
-  for HMRC listing.
+  for HMRC listing: the dmg is already notarised, so the Store adds reach,
+  not trust; it needs a sandboxed build without the updater and App Review
+  each release; and Apple's 5.1.1(ix) lets a reviewer ask what entitles
+  Datamediate to file taxes, which HMRC recognition answers.
 - **Official:** the GOV.UK commercial-software list via SDST; HMRC Community
   Forums threads asking "CATO has gone, how do I file?".
 - **Existing CATO-closure threads** (answer, don't start): UK Business
