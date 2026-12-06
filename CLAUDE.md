@@ -68,5 +68,9 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   regenerates the fixtures. Don't write migrations for saves nobody holds.
 - HMRC endpoint and vendor ID are compile-time; the vendor ID is never
   committed (`.env.local`: `VITE_HMRC_VENDOR_ID`).
+- Error reports carry nothing from the return or the sign-in (D22).
+  Widening what a report holds — a field in `ALLOWED_FIELDS`
+  (`reports.rs`), a looser `scrubText`, or Sentry's own SDK — needs a D22
+  amendment and a privacy-page update in the same change.
 - This repo is personal work outside the ArcticRex task store
   (`.no-veloci`): action items go in `plan.md`, not Veloci.
