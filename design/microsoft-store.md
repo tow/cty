@@ -18,8 +18,8 @@ needs a sandboxed build without the updater and App Review each release).
 | Privacy policy URL | https://www.datamediate.com/cty/privacy.html |
 
 Publisher: Datamediate Oy, as on the certificate. D-U-N-S 369276150;
-business ID 3581888-1; registered address c/o Toby White, Otakallio 2 B 19,
-02150 Espoo (enter name and address as D&B holds them). A company developer
+business ID 3581888-1. Enter the name and address exactly as D&B holds them
+(the address is the one in the Finnish business register). A company developer
 account is needed: free since May 2026 (sign up at
 storedeveloper.microsoft.com with a work account; the legacy Partner Center
 flow may still ask for $99).
