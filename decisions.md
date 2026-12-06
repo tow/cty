@@ -1165,6 +1165,22 @@ letting About change the answer keeps the promise D20 made: nothing is
 reported back without the owner's say. Asking at every error interrupted
 the owner at the worst moment for the same answer each time. The privacy policy names Sentry and what a report contains.
 
+## D23 (2026-12-06) — A loan made from 6 April 2026 is refused
+
+**Decision.** The loans section's confirmation becomes a list of two, with
+one "None of these apply" tick (the D14 pattern of the property and
+equipment lists): the Part 3 claim as before, and "A loan still owed at the
+end of the period was made on or after 6 April 2026". The stored answer
+keeps its key, `participatorLoans.confirmedNoPart3Claim`.
+
+**Why.** Finance Act 2026 raised the dividend upper rate, and with it the
+s455 rate, to 35.75% for loans made from 6 April 2026. CTY charges 33.75%
+and does not record when a loan was made, and HMRC's rule 9466 accepts only
+33.75% until CT600 V1.995 goes live on 6 April 2027. A loan-date input and
+the second rate come with V1.995 (plan 1.7). Until then the case is a valid
+return CTY does not prepare, named where the loans are entered; for a
+period ending before 6 April 2026 the line cannot apply.
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

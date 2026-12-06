@@ -9,7 +9,8 @@ import {
 } from "./questionChecks.ts";
 import {
   EQUIPMENT_EXCLUSIONS,
-  LOAN_CONFIRMATION,
+  LOAN_EXCLUSIONS,
+  LOAN_SIGNPOST,
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
   SITUATION_EXCLUSIONS,
@@ -347,7 +348,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     ],
     ["D3"],
   ),
-  confirmation("participatorLoans.confirmedNoPart3Claim", 3, { label: LOAN_CONFIRMATION }, loansInThisReturn, ["D3", "D14"]),
+  confirmation("participatorLoans.confirmedNoPart3Claim", 3, {
+    label: "None of these apply",
+    help: signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
+  }, loansInThisReturn, ["D3", "D14", "D23"]),
   {
     key: "participatorLoans.repaidBeforePeriodEnd",
     step: 3,

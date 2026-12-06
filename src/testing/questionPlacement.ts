@@ -193,6 +193,8 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "propertyFhl", refuses: ["scope.property.furnished-holiday-letting"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 2, prevalence: 0.002, situation: "A furnished holiday letting" },
   { id: "propertyBorrowing", refuses: ["scope.property.borrowing-interest"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 1, prevalence: 0.01, situation: "Interest on borrowing for the property" },
   { id: "part3", refuses: ["scope.tax.ct600a-part-3"], revealedBy: { figures: ["participatorLoans"], share: 0.1 }, jargon: 2, prevalence: 0.005, situation: "A Part 3 claim for a loan repaid since an earlier return" },
+  // D23: s455 at 35.75% on a loan made from 6 April 2026; CTY charges 33.75%.
+  { id: "loanFromApril2026", refuses: ["scope.tax.s455-rate-2026"], revealedBy: { figures: ["participatorLoans"], share: 0.3 }, jargon: 0, prevalence: 0.01, situation: "A loan still owed was made on or after 6 April 2026" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -231,6 +233,7 @@ export const FACT_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   propertyFhl: ["property.confirmedIncidental"],
   propertyBorrowing: ["property.confirmedIncidental"],
   part3: ["participatorLoans.confirmedNoPart3Claim"],
+  loanFromApril2026: ["participatorLoans.confirmedNoPart3Claim"],
 };
 
 const IDENTITY_SOURCE = "eligibility.identity.source";

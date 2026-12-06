@@ -62,15 +62,15 @@ export const EQUIPMENT_EXCLUSIONS: readonly Exclusion[] = [
   { id: "specialRatePool", text: "The equipment includes anything built into a building — lifts, air conditioning, wiring or plumbing" },
 ];
 
-/**
- * Inside the loans-to-participators section. One item, so it is confirmed as
- * a single sentence rather than a list and a separate "none of these" tick.
- */
+/** Inside the loans-to-participators section. */
 export const LOAN_EXCLUSIONS: readonly Exclusion[] = [
   { id: "part3", text: "It is claiming back tax on an earlier year's director's loan that's now been repaid" },
+  // s455 is charged at 35.75% on a loan made from 6 April 2026 (FA 2026);
+  // CTY charges 33.75%, and HMRC's rules accept only that until CT600
+  // V1.995 (plan 1.7, D23).
+  { id: "loanFromApril2026", text: "A loan still owed at the end of the period was made on or after 6 April 2026" },
 ];
-export const LOAN_CONFIRMATION =
-  "The company isn't claiming back tax on an earlier year's director's loan that's now been repaid";
+export const LOAN_SIGNPOST = "CTY can't prepare the return if any of these apply to the loans:";
 
 /** At the point of filing; one item, confirmed as a single sentence. */
 export const RETURN_EXCLUSIONS: readonly Exclusion[] = [

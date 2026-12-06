@@ -281,7 +281,7 @@ export interface ParticipatorLoansInput {
   repayments: ParticipatorRepayment[];
   /** Loans from EARLIER periods still outstanding at this period end (feeds box A75) */
   outstandingFromEarlierPeriods?: Pence;
-  /** No CT600A Part 3 (s458) claim for a repayment from an earlier return (D14). */
+  /** None of LOAN_EXCLUSIONS applies: no Part 3 (s458) claim, no loan made from 6 April 2026 (D14, D23). */
   confirmedNoPart3Claim?: true;
 }
 

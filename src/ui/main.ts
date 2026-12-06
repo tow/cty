@@ -19,7 +19,8 @@ import { isDormant, noFiguresEntered } from "../engine/dormant.ts";
 import { priorYearContradictsRegister, registerPriorYear } from "../engine/register.ts";
 import {
   EQUIPMENT_EXCLUSIONS,
-  LOAN_CONFIRMATION,
+  LOAN_EXCLUSIONS,
+  LOAN_SIGNPOST,
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
   SITUATION_EXCLUSIONS,
@@ -1315,7 +1316,8 @@ function renderParticipatorLoans(): HTMLElement {
   }
 
   card.append(
-    checkbox("loans-no-part3", LOAN_CONFIRMATION,
+    ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
+    checkbox("loans-no-part3", "None of these apply",
       () => pl.confirmedNoPart3Claim === true,
       (v) => { if (v) pl.confirmedNoPart3Claim = true; else delete pl.confirmedNoPart3Claim; },
       "participatorLoans.confirmedNoPart3Claim"),

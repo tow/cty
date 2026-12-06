@@ -26,9 +26,9 @@ import { parseISO } from "./dates.ts";
 
 /**
  * s455(2): the rate is the dividend upper rate (s8(2) ITA 2007) for the tax
- * year the loan is made in — 33.75% since 6 April 2022. Every supported
- * accounting period starts on or after 1 April 2023, so all loans in scope
- * carry this rate.
+ * year the loan is made in: 33.75% from 6 April 2022, 35.75% from 6 April
+ * 2026 (FA 2026). A loan made from 6 April 2026 is refused by the loan
+ * confirmation (D23), so every loan CTY files carries 33.75%.
  */
 export const S455_RATE = 0.3375;
 
