@@ -153,8 +153,8 @@ service or opening its API to software:
 - 3.5 In-app upload with the user's own CH account the day the API allows it.
 
 **In-app updates (D20): released in 0.5.3 (2026-12-05), not yet proven.**
-The install path runs for the first time when 0.5.4 is offered to a 0.5.3
-install: check it on both platforms then (Mac: the app swaps in place;
+0.5.4 has been offered to 0.5.3 installs since 2026-12-06; the install path is
+unproven until a 0.5.3 install takes it: check both platforms (Mac: the app swaps in place;
 Windows: the passive installer, no reinstall page). Each release: check the update
 signatures (`scripts/verify-update-signatures.py`, run in the downloaded
 release), then copy the release's `latest.json` to `datamediate.com/cty/`, with its notes line
