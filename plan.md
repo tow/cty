@@ -191,6 +191,12 @@ rankable before it matters more than a launch-day splash.
   not trust; it needs a sandboxed build without the updater and App Review
   each release; and Apple's 5.1.1(ix) lets a reviewer ask what entitles
   Datamediate to file taxes, which HMRC recognition answers.
+- **An email list.** An optional "Tell me about updates" signup on
+  datamediate.com/cty, linked from the app's About and tip screens; the app
+  itself sends nothing (the privacy promise). Needs a list service (MailerLite
+  suggested: EU, free to 1,000) set up by Toby, then the form and a privacy
+  policy section. The Stripe tip link already asks the same question
+  (`datamediate-context` `company.md`); its "yes" answers join the list.
 - **Official:** the GOV.UK commercial-software list via SDST; HMRC Community
   Forums threads asking "CATO has gone, how do I file?".
 - **Existing CATO-closure threads** (answer, don't start): UK Business
