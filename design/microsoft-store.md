@@ -19,10 +19,8 @@ needs a sandboxed build without the updater and App Review each release).
 
 Publisher: Datamediate Oy, as on the certificate. The sign-up asks for the
 D-U-N-S number: it and the other company details are in the private
-`datamediate-context` repo's `company.md`. A company developer
-account is needed: free since May 2026 (sign up at
-storedeveloper.microsoft.com with a work account; the legacy Partner Center
-flow may still ask for $99).
+`datamediate-context` repo's `company.md`. The company developer
+account was created on 2026-12-07.
 
 ## Listing
 
