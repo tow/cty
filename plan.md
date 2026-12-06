@@ -18,6 +18,16 @@ test-system debts that make the next filing safe, then growth.
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). | 1.2, 1.4 |
 | 1.7 | **Adopt CT600 V1.995** (RIM artefacts on GOV.UK's CT RIM page; SDST's changes document, 2026-10-16). TPVS 2026-12-21, live 2027-04-06. In scope: new 40% first-year allowance boxes 696/739 (main-rate expenditure from 2026-01-01; a micro company's spend sits inside the £1m AIA, so likely a refusal or never reached); car and charge-point FYA rules 8006/9388/8010/9391 removed, after which a 2026-27 car claim can go back to box 726; s455 at 35.75% for loans made from 6 April 2026, if the dividend upper rate rise was enacted (s455(2) follows it): the engine charges 33.75% throughout (`S455_RATE`) and does not record when a loan was made, so this needs a loan-date input, a D entry and the CT600A contract. Until V1.995 is live, HMRC's rule 9466 accepts only 33.75%; the only returns caught in between are periods ending April 2026–March 2027 with a still-unpaid loan from after 5 April 2026, filed before 6 April 2027 — refuse those rather than build for them. Out of scope: the CT600E/L/P rule changes. Then the §7 schema-adoption reruns. | TPVS 2026-12-21 |
 
+## 1b. What 1.0 waits for
+
+1.0 drops "pre-release". It waits for: HMRC recognition (1.2); the updater
+proven by a 0.5.3 install taking 0.5.4 on each platform (§3); accepted live
+filings beyond the first, across a loss, a CT600A loan, a dormant year and a
+CIC; and the loader reading older save formats, since an update must never
+strand a kept return (the `CLAUDE.md` compatibility rule changes at 1.0).
+Before it too, if cheap: refuse the post-5-April-2026 unpaid loan case
+(1.7), and a universal macOS build so Intel Macs are served.
+
 ## 1a. Next after the pilot filing: year two from last year's return
 
 **Open last year's CTY return and start this year's from it.** `return.json`
