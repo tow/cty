@@ -17,13 +17,29 @@ test-system debts that make the next filing safe, then growth.
 | 1.5 | **HMRC recognition listing** (GOV.UK commercial-software list) — optional, but it is the launch in the meaningful sense (§4). On a yes, "Recognised by HMRC" goes in the CTY page's opening lines. | 1.2 |
 | 1.7 | **Adopt CT600 V1.995** (RIM artefacts on GOV.UK's CT RIM page; SDST's changes document, 2026-10-16). TPVS 2026-12-21, live 2027-04-06. In scope: new 40% first-year allowance boxes 696/739 (main-rate expenditure from 2026-01-01; a micro company's spend sits inside the £1m AIA, so likely a refusal or never reached); car and charge-point FYA rules 8006/9388/8010/9391 removed, after which a 2026-27 car claim can go back to box 726; s455 at 35.75% for loans made from 6 April 2026, if the dividend upper rate rise was enacted (s455(2) follows it): the engine charges 33.75% throughout (`S455_RATE`) and does not record when a loan was made, so this needs a loan-date input, a D entry and the CT600A contract. The rate rise was enacted (FA 2026). Until V1.995 is live, HMRC's rule 9466 accepts only 33.75%, so a still-unpaid loan made from 6 April 2026 is refused by the loan confirmation (D23); adopting V1.995 lifts that refusal. Out of scope: the CT600L/P rule changes. The CT600E changes are in scope now that an exempt CASC files one (D24). Then the §7 schema-adoption reruns. | TPVS 2026-12-21 |
 
-## 1b. What 1.0 waits for
+## 1b. The next release is 1.0
 
-1.0 drops "pre-release". It waits for: HMRC recognition (1.2); the updater
-proven by a 0.5.3 install taking 0.5.4 on each platform (§3); accepted live
-filings beyond the first, across a loss, a CT600A loan, a dormant year and a
-CIC; and the loader reading older save formats, since an update must never
-strand a kept return (the `CLAUDE.md` compatibility rule changes at 1.0).
+Decided 2026-12-07: the next release is 1.0, and it drops "pre-release". It
+ships CASCs (D24) and the tax-owed line. Cutting it:
+
+- **Save compatibility starts.** From 1.0 an update must never strand a
+  kept return: the loader (`src/model/migrate.ts`) reads every earlier
+  schema version through a chain of migrations, and a format change adds a
+  step instead of dropping the old version. `CLAUDE.md`'s compatibility rule
+  and the comments in `types.ts` and `migrate.ts` change with it, and a test
+  loads a 0.5.4 save. Schema 1 is unchanged since 0.5.x (CASC added only
+  optional fields), so every kept return today opens in 1.0.
+- **The updater proven.** A 0.5.4 install on each platform takes 1.0 (§3:
+  0.5.3 → 0.5.4 is still unconfirmed). An install that can't update never
+  reaches 1.0 except by a fresh download.
+- **"Pre-release" goes** from the README status line, the site's download
+  section and `index.md`, with the version.
+- **The release steps in §4,** including the two held-back `datamediate`
+  commits and the Microsoft Store submission.
+
+What this list asked before, and 1.0 no longer waits for: HMRC recognition
+(1.2) and accepted live filings across a loss, a CT600A loan, a dormant year
+and a CIC. Recognition still brings the listing (1.5).
 
 ## 1a. Next after the pilot filing: year two from last year's return
 
