@@ -208,6 +208,7 @@ product.
 | Trading loss carry-back (the captured flow has previous-against-current and current-against-previous pages) [MAP] | s37 claims: the loss against this period's other income, and the remainder carried back to the previous period, with the repayment estimated at that period's own rates |
 | Charitable donations relief and grassroots sports relief [MAP] | Qualifying donations at box 305, with the £2,500 direct-grassroots cap and the rule that donations cannot create a loss |
 | CT600J disclosure of tax-avoidance references [ELIG] | A gated 1–10-row CT600J for either an eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), with the earliest expected-advantage accounting-period end. CTY states that it does not decide reportability [CT600J] |
+| CT600E for community amateur sports clubs (CATO served CASCs; `decisions.md` Q3) | The incorporated CASC whose income and gains are all exempt: a nil CT600 with box 115, the CT600E claiming exemption on everything (E15, E20), its accounts, and a PDF note in place of a computation (HMRC needs none then, COM60040). The partly taxed club (E25) and the unincorporated club remain refused (`decisions.md` D24, `design/casc.md`) |
 
 **Still refused, and named as such:**
 

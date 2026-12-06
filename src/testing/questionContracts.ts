@@ -7,7 +7,10 @@ import {
   type QuestionContract,
   type QuestionCopy,
 } from "./questionChecks.ts";
+import { clearTaxOnlyFigures, CASC_TAX_ONLY_PATHS, emptyCasc } from "../engine/casc.ts";
 import {
+  CASC_EXCLUSIONS,
+  CASC_SIGNPOST,
   EQUIPMENT_EXCLUSIONS,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
@@ -38,7 +41,10 @@ const notRegister: Predicate = {
   or: [{ eq: ["eligibility.identity.source", "unavailable"] }, { eq: ["eligibility.identity.source", "answered"] }],
 };
 const notLong: Predicate = { not: { longPeriod: true } };
-const loansInThisReturn: Predicate = { and: [{ present: "participatorLoans" }, notLong] };
+/** An exempt CASC (D24): its tax-only questions are off screen and inert. */
+const cascReturn: Predicate = { and: [privateCompany, { eq: ["company.casc", true] }] };
+const notCasc: Predicate = { not: cascReturn };
+const loansInThisReturn: Predicate = { and: [{ present: "participatorLoans" }, notLong, notCasc] };
 
 function stored(key: string, ui: string | boolean, value: unknown, effects: Effect[], extra: Partial<AnswerContract> = {}): AnswerContract {
   return { ui, stored: { value }, write: (input) => writePath(input, key, value), effects, ...extra };
@@ -75,6 +81,7 @@ function sectionToggle(
   close: (input: ReturnInput) => void,
   effects: Effect[],
   policy: string[],
+  sectionShownWhen?: Predicate,
 ): QuestionContract {
   return {
     key,
@@ -82,6 +89,7 @@ function sectionToggle(
     control: "checkbox",
     copy,
     shownWhen,
+    ...(sectionShownWhen === undefined ? {} : { sectionShownWhen }),
     required: false,
     answers: [
       { ui: false, stored: { present: false }, write: close, effects: ["accepted"] },
@@ -241,25 +249,77 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     ],
   }, privateCompany, ["D14"]),
 
+  // ---- Step 0: the exempt CASC (D24) ----
+  // Ticked, the club's CT600E replaces the tax figures: the UI takes out
+  // what only a taxed company has, and a saved return still holding such a
+  // figure is refused beside the tick.
+  {
+    key: "company.casc",
+    step: 0,
+    control: "checkbox",
+    copy: { label: "It's a Community Amateur Sports Club (CASC) registered with HMRC" },
+    shownWhen: privateCompany,
+    required: false,
+    clear: (input) => {
+      delete input.company.casc;
+      delete input.casc;
+    },
+    answers: [
+      {
+        ui: false,
+        stored: { value: undefined },
+        write: (input) => {
+          delete input.company.casc;
+          delete input.casc;
+        },
+        effects: ["accepted"],
+      },
+      {
+        ui: true,
+        stored: { value: true },
+        write: (input) => {
+          input.company.casc = true;
+          input.casc ??= emptyCasc();
+        },
+        uiAlso: clearTaxOnlyFigures,
+        effects: [
+          { reveals: ["casc.confirmedAllExempt"] },
+          { when: { eq: ["company.status", "cic"] }, then: [{ refuses: "scope.status.casc-cic" }] },
+          { when: { longPeriod: true }, then: [{ refuses: "scope.period.casc-long" }] },
+          { when: { or: CASC_TAX_ONLY_PATHS.map((path) => ({ nonzero: path })) }, then: [{ refuses: "input.casc-with-tax-figures" }] },
+        ],
+      },
+    ],
+    policy: ["D24"],
+  },
+
+  // ---- Step 2: the CASC exclusions, inside the CT600E figures (D14, D24) ----
+  confirmation("casc.confirmedAllExempt", 2, {
+    label: "None of these apply",
+    help: signpost(CASC_SIGNPOST, CASC_EXCLUSIONS),
+  }, { and: [cascReturn, { present: "casc" }] }, ["D14", "D24"]),
+
   // ---- Step 2: the property exclusions, beside the property figures (D5, D14) ----
   confirmation("property.confirmedIncidental", 2, {
     label: "None of these apply",
     help: signpost("CTY can't prepare the return if any of these apply to the property income:", PROPERTY_EXCLUSIONS),
-  }, { or: [{ nonzero: "property.grossReceipts" }, { nonzero: "property.expenses" }] }, ["D5", "D14"]),
+  }, { and: [notCasc, { or: [{ nonzero: "property.grossReceipts" }, { nonzero: "property.expenses" }] }] }, ["D5", "D14"]),
 
   // ---- Step 3: the equipment and car exclusions, beside the figures that reveal them (D6, D14) ----
   confirmation("taxPath.confirmedNoExclusions", 3, {
     label: "None of these apply",
     help: signpost("CTY can't prepare the return if any of these apply to the company's equipment or cars:", EQUIPMENT_EXCLUSIONS),
   }, {
-    or: [
-      { nonzero: "capitalAllowances.additionsQualifyingForAIA" },
-      { nonzero: "capitalAllowances.mainPoolBroughtForward" },
-      { nonzero: "capitalAllowances.disposalProceeds" },
-      { nonzero: "capitalAllowances.zeroEmissionCarAdditions" },
-      { nonzero: "capitalAllowances.carAdditionsToMainPool" },
-      { nonzero: "balanceSheet.current.fixedAssets" },
-    ],
+    and: [notCasc, {
+      or: [
+        { nonzero: "capitalAllowances.additionsQualifyingForAIA" },
+        { nonzero: "capitalAllowances.mainPoolBroughtForward" },
+        { nonzero: "capitalAllowances.disposalProceeds" },
+        { nonzero: "capitalAllowances.zeroEmissionCarAdditions" },
+        { nonzero: "capitalAllowances.carAdditionsToMainPool" },
+        { nonzero: "balanceSheet.current.fixedAssets" },
+      ],
+    }],
   }, ["D6", "D14"]),
 
   // ---- Step 3: losses (D3) ----
@@ -274,11 +334,13 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     // Offered when there is non-trading profit for the loss to use; an
     // existing claim (or a carry-back, which makes it) stays on screen.
     shownWhen: {
-      or: [
-        { and: [{ tradingLoss: true }, { nonTradingProfits: true }] },
-        { eq: ["losses.claimAgainstSamePeriod", true] },
-        { present: "losses.carryBack" },
-      ],
+      and: [notCasc, {
+        or: [
+          { and: [{ tradingLoss: true }, { nonTradingProfits: true }] },
+          { eq: ["losses.claimAgainstSamePeriod", true] },
+          { present: "losses.carryBack" },
+        ],
+      }],
     },
     required: false,
     answers: [
@@ -304,6 +366,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     // An existing claim stays on screen, including in a long period where it is refused.
     {
       and: [
+        notCasc,
         { or: [{ tradingLoss: true }, { eq: ["losses.claimAgainstSamePeriod", true] }, { present: "losses.carryBack" }] },
         { or: [notLong, { present: "losses.carryBack" }] },
       ],
@@ -319,16 +382,18 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     (input) => { delete input.losses.carryBack; },
     [{ when: { longPeriod: true }, then: [{ refuses: "scope.long-period.carry-back" }] }],
     ["D3"],
+    notCasc,
   ),
   sectionToggle(
     "repayment",
     3,
     { label: "Give the company's bank details for any repayment (recommended — otherwise HMRC sends a cheque)" },
-    always,
+    notCasc,
     (input) => { input.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" }; },
     (input) => { delete input.repayment; },
     [],
     ["D3"],
+    notCasc,
   ),
 
   // ---- Step 3: loans to participators, CT600A (D3) ----
@@ -339,7 +404,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       label: "The company lent money to a director, shareholder or their family",
       help: ["This covers a loan to a director or shareholder, or an overdrawn loan account, still owed at the end of the period. The company pays tax on it at 33.75%, refunded when it is repaid."],
     },
-    always,
+    notCasc,
     (input) => { input.participatorLoans ??= { loans: [], repayments: [] }; },
     (input) => { delete input.participatorLoans; },
     [
@@ -347,6 +412,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       { when: { and: [{ longPeriod: true }, { present: "participatorLoans.loans" }] }, then: [{ refuses: "scope.long-period.ct600a" }] },
     ],
     ["D3"],
+    notCasc,
   ),
   confirmation("participatorLoans.confirmedNoPart3Claim", 3, {
     label: "None of these apply",
@@ -395,11 +461,12 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
         "An eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), sent by HMRC or a scheme's promoter for a tax avoidance arrangement.",
       ],
     },
-    always,
+    notCasc,
     (input) => { input.avoidanceSchemes ??= [{ referenceNumber: "", accountingPeriodEnd: "" }]; },
     (input) => { delete input.avoidanceSchemes; },
     [{ when: { longPeriod: true }, then: [{ refuses: "scope.long-period.ct600j" }] }],
     ["D8"],
+    notCasc,
   ),
 
   // ---- Step 4: residential property and ATED (D7) ----
@@ -481,7 +548,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     step: 5,
     control: "checkbox",
     copy: { label: "The company was dormant — it did not trade and had no income of any kind in this period" },
-    shownWhen: { and: [privateCompany, { or: [{ noFigures: true }, { eq: ["company.dormant", true] }] }] },
+    shownWhen: { and: [privateCompany, notCasc, { or: [{ noFigures: true }, { eq: ["company.dormant", true] }] }] },
     required: false,
     answers: [
       { ui: false, stored: { value: undefined }, write: (input) => { delete input.company.dormant; }, effects: ["accepted"] },

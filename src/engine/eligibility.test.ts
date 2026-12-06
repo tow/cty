@@ -8,6 +8,7 @@ import { prepare, RefusalError } from "../prepare.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { validate } from "./refusals.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { clearTaxOnlyFigures, emptyCasc } from "./casc.ts";
 import {
   SCOPE_COMPLETENESS_CLASS_IDS,
   SCOPE_REFUSAL_CLASS_IDS,
@@ -102,6 +103,27 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       input.dividendsPaid = 100;
     },
   },
+  {
+    id: "scope.status.casc-cic",
+    mutate: (input) => {
+      Object.assign(input, supportedReturnInput("cic", "guarantee"));
+      makeCasc(input);
+    },
+  },
+  {
+    id: "scope.period.casc-long",
+    mutate: (input) => {
+      makeCasc(input);
+      makeLong(input);
+    },
+  },
+  {
+    id: "scope.tax.casc-property-limit",
+    mutate: (input) => {
+      makeCasc(input);
+      input.casc!.income.property = 30_000_01;
+    },
+  },
 ] as const;
 
 const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
@@ -160,7 +182,22 @@ const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
       delete input.company.cic!.dividendsSubjectToCap;
     },
   },
+  {
+    id: "scope.unanswered.casc.confirmedAllExempt",
+    mutate: (input) => {
+      makeCasc(input);
+      delete input.casc!.confirmedAllExempt;
+    },
+  },
 ];
+
+/** An exempt CASC (D24): the tick, its CT600E, and nothing only a taxed company has. */
+function makeCasc(input: ReturnInput): void {
+  input.company.casc = true;
+  input.casc = { ...emptyCasc(), confirmedAllExempt: true };
+  clearTaxOnlyFigures(input);
+  delete input.taxPath;
+}
 
 function answeredProperty(grossReceipts: number, expenses: number): NonNullable<ReturnInput["property"]> {
   return { grossReceipts, expenses, confirmedIncidental: true };

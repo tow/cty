@@ -13,7 +13,8 @@
  * box 329 (StartingOrSmallCompaniesRate) set to "yes".
  */
 
-import type { AvoidanceSchemeInput, ParticipatorLoansInput, RepaymentBankDetails, ReturnInput } from "../model/types.ts";
+import type { AvoidanceSchemeInput, CascInput, ParticipatorLoansInput, RepaymentBankDetails, ReturnInput } from "../model/types.ts";
+import { ct600eFigures, isCasc } from "../engine/casc.ts";
 import type { Computation } from "../engine/compute.ts";
 import { ZERO_EMISSION_CAR_OTHER_ALLOWANCES_FROM } from "../engine/financialYears.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
@@ -56,7 +57,12 @@ export interface Attachments {
   computationsBase64?: string;
   /** Base64-encoded iXBRL accounts document; absent on a second return and on a dormant return */
   accountsBase64?: string;
+  /** Base64-encoded PDF note standing in for the computations; an exempt CASC's only (D24) */
+  explanationPdfBase64?: string;
 }
+
+/** The exempt CASC's note: a PDF of type "other", named for what it is. */
+export const EXPLANATION_PDF_FILENAME = "No computation required - CASC exempt.pdf";
 
 /**
  * Per-return variations for the two-returns-one-accounts case (long first
@@ -74,8 +80,11 @@ export interface ReturnOptions {
    * dormant: no accounts, with HMRC's "Company dormant" reason (D15).
    */
   accounts?: "this-period" | "different-period" | "with-accompanying-return" | "dormant";
-  /** this-period: computations attached; dormant: none, with HMRC's reason. */
-  computations?: "this-period" | "dormant";
+  /**
+   * this-period: computations attached; dormant: none, with HMRC's reason;
+   * exempt: none, an exempt CASC's PDF note in their place (D24).
+   */
+  computations?: "this-period" | "dormant" | "exempt";
 }
 
 export function buildIRheader(input: ReturnInput, irmark?: string): XmlElement {
@@ -120,7 +129,9 @@ export function buildCT600(
     wp.lossSetAgainstSamePeriod > 0 || wp.lossesUsedAgainstOtherProfits > 0;
   const pl = comp.participatorLoans;
   const filesCT600A = pl !== undefined;
-  const filesCT600J = input.avoidanceSchemes !== undefined;
+  const filesCT600E = isCasc(input) && input.casc !== undefined;
+  // A CASC's schemes and repayment details are inert (D24): never on screen, never filed.
+  const filesCT600J = input.avoidanceSchemes !== undefined && !filesCT600E;
 
   return ct(
     "CompanyTaxReturn",
@@ -161,18 +172,22 @@ export function buildCT600(
         {},
         computationsMode === "dormant"
           ? ct("NoComputationsReason", {}, "Company dormant")
-          : ct("ThisPeriodComputations", {}, "yes"),
+          : computationsMode === "exempt"
+            ? ct("NoComputationsReason", {}, "Other - PDF attached with explanation")
+            : ct("ThisPeriodComputations", {}, "yes"),
       ),
-      filesCT600A || filesCT600J
+      filesCT600A || filesCT600E || filesCT600J
         ? ct(
             "SupplementaryPages",
             {},
             filesCT600A ? ct("CT600A", {}, "yes") : undefined,
+            filesCT600E ? ct("CT600E", {}, "yes") : undefined,
             filesCT600J ? ct("CT600J", {}, "yes") : undefined,
           )
         : undefined,
     ),
-    ct("Turnover", {}, ct("Total", {}, pounds(comp.turnover))),
+    // Box 145 is turnover from a taxed trade; an exempt CASC's goes on the CT600E (E50).
+    ct("Turnover", {}, ct("Total", {}, pounds(filesCT600E ? 0 : comp.turnover))),
     ct(
       "CompanyTaxCalculation",
       {},
@@ -335,7 +350,7 @@ export function buildCT600(
           ),
         )
       : undefined,
-    input.repayment ? buildRepayment(input.repayment) : undefined,
+    input.repayment && !filesCT600E ? buildRepayment(input.repayment) : undefined,
     ct(
       "Declaration",
       {},
@@ -344,6 +359,7 @@ export function buildCT600(
       ct("Status", {}, "Director"),
     ),
     filesCT600A ? buildCT600A(input.participatorLoans!, pl) : undefined,
+    filesCT600E ? buildCT600E(input.casc!) : undefined,
     filesCT600J ? buildCT600J(input.avoidanceSchemes!) : undefined,
     // A dormant return attaches nothing: the reasons above stand in for both.
     attachments.computationsBase64 !== undefined || attachments.accountsBase64 !== undefined
@@ -376,8 +392,74 @@ export function buildCT600(
                 )
               : undefined,
           ),
+          attachments.explanationPdfBase64 !== undefined
+            ? ct(
+                "Attachment",
+                { Filename: EXPLANATION_PDF_FILENAME, Format: "pdf", Type: "other" },
+                attachments.explanationPdfBase64,
+              )
+            : undefined,
         )
       : undefined,
+  );
+}
+
+/**
+ * CT600E (Charity, XSD type CTE) for an exempt CASC (D24): exemption
+ * claimed on all income and gains (E15, E20), then the income, expenditure
+ * and tangible-asset boxes the club has. E90 and E125 are always stated,
+ * as the schema requires, and are the sums of the boxes filed (rules 9614,
+ * 9615). No repayment reference (E5) or charity registration (E10): a
+ * CASC has neither on the register CTY reads.
+ */
+function buildCT600E(casc: CascInput): XmlElement {
+  // E135's meaning moves with the period start (CT600E_ASSETS_ADDED_FROM); its element does not.
+  const f = ct600eFigures(casc);
+  const box = (name: string, pence: number) => (pence > 0 ? ct(name, {}, wholePounds(pence)) : undefined);
+  const assets = f.tangibleDisposals > 0 || f.tangibleAddedOrHeld > 0;
+  return ct(
+    "Charity",
+    {},
+    ct(
+      "ClaimExemption",
+      {},
+      ct("Status", {}, ct("ClaimingExemptionAllOrPart", {}, "yes"), ct("AllCharitable", {}, ct("AllExempt", {}, "yes"))),
+    ),
+    ct(
+      "InformationRequired",
+      {},
+      ct(
+        "Income",
+        {},
+        box("TotalTurnover", f.income.trading),
+        box("InvestmentIncome", f.income.investment),
+        box("UKlandBuildings", f.income.property),
+        box("GiftAid", f.income.giftAid),
+        box("OtherSources", f.income.otherSources),
+        ct("Total", {}, wholePounds(f.incomeTotal)),
+      ),
+      ct(
+        "Expenditure",
+        {},
+        box("TradingCosts", f.expenditure.trading),
+        box("UKlandBuildings", f.expenditure.property),
+        box("GeneralAdminCosts", f.expenditure.generalAdmin),
+        box("OtherExpenditure", f.expenditure.other),
+        ct("Total", {}, wholePounds(f.expenditureTotal)),
+      ),
+      assets
+        ? ct(
+            "Assets",
+            {},
+            ct(
+              "TangibleFixed",
+              {},
+              box("Disposals", f.tangibleDisposals),
+              box("Held", f.tangibleAddedOrHeld),
+            ),
+          )
+        : undefined,
+    ),
   );
 }
 

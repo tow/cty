@@ -12,6 +12,7 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
+import { isCasc } from "./casc.ts";
 
 /** Every figure or section that is a trade, an income, a claim or a loan. */
 export const DORMANT_FIGURE_PATHS: readonly string[] = [
@@ -53,8 +54,8 @@ function read(input: ReturnInput, path: string): unknown {
 }
 
 /** The figure paths that hold something: non-zero numbers, or a section present. */
-export function figuresEntered(input: ReturnInput): string[] {
-  return DORMANT_FIGURE_PATHS.filter((path) => {
+export function figuresEntered(input: ReturnInput, paths: readonly string[] = DORMANT_FIGURE_PATHS): string[] {
+  return paths.filter((path) => {
     const value = read(input, path);
     if (typeof value === "number") return value !== 0;
     if (Array.isArray(value)) return value.length > 0;
@@ -67,7 +68,11 @@ export function noFiguresEntered(input: ReturnInput): boolean {
   return figuresEntered(input).length === 0;
 }
 
-/** The stored answer. A tick alongside figures is a contradiction the validator refuses (D15). */
+/**
+ * The stored answer. A tick alongside figures is a contradiction the
+ * validator refuses (D15). An exempt CASC files its accounts, and its
+ * dormant box is off screen and inert (D24).
+ */
 export function isDormant(input: ReturnInput): boolean {
-  return input.company.dormant === true;
+  return input.company.dormant === true && !isCasc(input);
 }

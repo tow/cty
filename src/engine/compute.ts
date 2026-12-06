@@ -5,6 +5,7 @@
  * happens only where noted. Whole-pound box rounding is the renderer's job.
  */
 
+import { isCasc } from "./casc.ts";
 import type { Pence, ReturnInput, ExpensesInput } from "../model/types.ts";
 import { fyParams } from "./financialYears.ts";
 import { daysInclusive, fySlices } from "./dates.ts";
@@ -336,7 +337,10 @@ export function compute(input: ReturnInput): Computation {
     aiaClaimed + zeroEmissionCarFyaClaimed + wdaClaimed - balancingCharge;
 
   // --- Trading result ---
-  const tradingResult = tradingProfitBeforeCapitalAllowances - totalCapitalAllowances;
+  // An exempt CASC (D24) is taxed on nothing: the accounts keep their
+  // figures and every profit the CT600 reports is nil.
+  const exempt = isCasc(input);
+  const tradingResult = exempt ? 0 : tradingProfitBeforeCapitalAllowances - totalCapitalAllowances;
   const tradingProfit = Math.max(0, tradingResult);
   const tradingLossArising = Math.max(0, -tradingResult);
 
@@ -344,7 +348,7 @@ export function compute(input: ReturnInput): Computation {
   // Brought-forward trading losses (post-2017 rules: usable against total
   // profits; deductions allowance is far above micro scale). Set against
   // trading profits first (box 160), then other profits (box 285).
-  const nonTradingProfits = otherIncome + propertyBusinessProfit;
+  const nonTradingProfits = exempt ? 0 : otherIncome + propertyBusinessProfit;
   const lossesBroughtForward = input.losses.broughtForward;
   const lossesUsedAgainstTrading = Math.min(lossesBroughtForward, tradingProfit);
 
@@ -408,8 +412,8 @@ export function compute(input: ReturnInput): Computation {
   const wpTradingProfit = floorToPounds(tradingProfit);
   const wpLossesAgainstTrading = Math.min(floorToPounds(lossesUsedAgainstTrading), wpTradingProfit);
   const wpNetTrading = wpTradingProfit - wpLossesAgainstTrading;
-  const wpNonTradingLoan = floorToPounds(otherIncome);
-  const wpPropertyBusiness = floorToPounds(propertyBusinessProfit);
+  const wpNonTradingLoan = exempt ? 0 : floorToPounds(otherIncome);
+  const wpPropertyBusiness = exempt ? 0 : floorToPounds(propertyBusinessProfit);
   const wpNonTrading = wpNonTradingLoan + wpPropertyBusiness;
   const wpProfitsBeforeDeductions = wpNetTrading + wpNonTrading;
   const wpLossSamePeriod = Math.min(floorToPounds(lossSetAgainstSamePeriod), wpProfitsBeforeDeductions);
@@ -452,7 +456,7 @@ export function compute(input: ReturnInput): Computation {
   );
 
   // --- Loans to participators (CT600A) ---
-  const participatorLoans = hasParticipatorLoans(input)
+  const participatorLoans = hasParticipatorLoans(input) && !exempt
     ? computeParticipatorLoans(input.participatorLoans!, periodEnd)
     : undefined;
   const s455TaxPayable = participatorLoans?.taxPayable ?? 0;

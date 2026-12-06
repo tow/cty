@@ -1185,6 +1185,54 @@ is due no earlier than 6 April 2027, which is when HMRC accepts the new
 rate. Adopting V1.995 before that date replaces this refusal with support
 (HMRC's advice to anyone filing earlier is to amend after it).
 
+## D24 (2026-12-07) — An exempt CASC files its CT600E
+
+**Decision.** A Community Amateur Sports Club registered with HMRC, incorporated
+as a private company, whose income and gains are all exempt, is served
+(`design/casc.md` milestone 1). It moves off the step-0 list of companies CTY
+can't prepare for onto its own optional tick, "It's a Community Amateur Sports
+Club (CASC) registered with HMRC"; the members'-club line now excludes CASCs.
+Ticked, the return is:
+
+- a nil CT600 (box 145 and every profit box nil; the CASC's turnover is
+  exempt and goes on the CT600E), box 115 ticked;
+- a CT600E claiming exemption on all income and gains (E15, E20), with the
+  income (E50, E55, E60, E65, E85), expenditure (E95, E100, E105, E120) and
+  tangible-asset (E130, E135) boxes the club enters, E90 and E125 their sums;
+- the club's micro-entity accounts, as for any company;
+- in place of a computation, HMRC's reason "Other - PDF attached with
+  explanation" and a one-page PDF saying none is required: HMRC's manual
+  says "no computation is required at all where the CT600E … confirms that
+  all income and gains of the charity are exempt from tax and have been or
+  will be applied for charitable purposes" (COM60040).
+
+The tax-only figures (property, allowances, losses brought forward,
+donations) are refused beside the tick when entered, and taken out by the
+form when it is ticked; the tax-only sections (loss claims, repayment
+details, loans to participators, avoidance schemes) are off screen and inert,
+neither checked nor filed. Inside the CT600E figures a list of three, with
+one "None of these apply" tick (D14), names what would make some income
+taxable: non-member trading over £50,000, spending on something other than
+the club, gains not kept for the club. Property income over £30,000 (pro
+rata for a short period) is refused from the figure. A long period and a CIC
+that is also a CASC are refused by name. The dormant box is off screen for a
+CASC, and one kept from before is inert: a CASC files its accounts.
+
+**Why.** CATO served CASCs (Q3); they were the one CATO group CTY did not, and
+the all-exempt club is the common case: it files only when HMRC sends a
+notice, with nothing to pay. E135 meant assets held at the end of the period
+until HMRC changed it to assets added in the period for periods starting on
+or after 1 April 2026; the box is the same element, so the form asks the
+question that matches the period. An unincorporated club stays refused as an
+unincorporated organisation: it has no Companies House number and would need
+PDF accounts, which is a different route. A partly taxed CASC (E25) is
+milestone 2.
+
+**Proved.** HMRC's schema and published rules accept the return (the CT600E
+has few rules: 9614 and 9615 on the totals, 9611 and 9612 on costs without
+income, 9125 and 9309 tying box 115 to the page), and HMRC's test service
+accepted it, PDF note and all, on 2026-12-07 (`testing.md` rung 7).
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side
@@ -1297,9 +1345,10 @@ property line and retained named refusals for everything beyond it.
 
 ### Q3 (2026-08-24) — Three parity items the CATO eligibility page surfaced
 
-**Low emission cars — the first bullet — resolved by D6 (2026-08-24), and
-CT600J resolved by D8 (2026-09-06). CT600E and the organisation types remain
-open, so the original question is retained below:**
+**Low emission cars — the first bullet — resolved by D6 (2026-08-24),
+CT600J by D8 (2026-09-06), and CT600E for the incorporated, all-exempt CASC by
+D24 (2026-12-07). Members' clubs, the partly taxed CASC and the unincorporated
+organisation types remain open, so the original question is retained below:**
 
 Sourcing [ELIG] for Q2 produced a definitive list of what CATO could
 report, and three items on it are not answered anywhere in CTY's scope:

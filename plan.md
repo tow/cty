@@ -133,8 +133,8 @@ quietly decay.
   shows the whole core coupled by HMRC's own sum rules on the tax totals —
   in a long period, apportionment lets every trade-fed factor move them — so
   property income's +7,576 structures are justified, not transitive slack.
-  The per-rule count now exists alongside the structures: 378 rule-input
-  class combinations over the 139 reachable asserts, with every single-state
+  The per-rule count now exists alongside the structures: 394 rule-input
+  class combinations over the 145 reachable asserts, with every single-state
   assert explained (`ruleClassCoverage.ts`). Replacing the structural
   denominator by it would need a definition of the reachable combinations
   HMRC would accept, which the rules alone do not give; left as the
@@ -175,7 +175,7 @@ embedded from YouTube), with `robots.txt` welcoming AI crawlers, a sitemap,
 `llms.txt`, the page as Markdown (`cty/index.md`) and structured data; Bing
 is told of changes by IndexNow (key file at the site root; POST the sitemap's
 URLs to api.indexnow.org). Each release updates the site's download links (from the next release the Mac file is `CTY_<version>_universal.dmg` and its button reads just "macOS"),
-notice, `softwareVersion` and `index.md` version, then pings IndexNow. The outreach below waits for 1.5 (recognition and the listing), because the
+notice, `softwareVersion` and `index.md` version, then pings IndexNow. The release that first ships CASCs (D24) also pushes the `datamediate` commit that lists them as covered, already made and held back until then. The outreach below waits for 1.5 (recognition and the listing), because the
 story venues get used once. The crunch is
 December (31 March year-ends) into the January–March wave; being listed and
 rankable before it matters more than a launch-day splash.
@@ -230,10 +230,10 @@ accountant-in-a-box and its paid tier — is D4, undecided; no work until it is.
 
 Not scheduled; recorded so they are not forgotten.
 
-- **CT600E and the non-company organisation types** (decisions Q3): CASCs
-  and members' clubs were CATO users and are refused by name. CASCs are
-  planned in `design/casc.md` (milestone 1: the all-exempt club filing on
-  HMRC's notice); members' clubs remain undecided.
+- **The rest of CT600E and the non-company organisation types** (decisions
+  Q3): the incorporated all-exempt CASC is served (D24). The partly taxed
+  CASC (E25), the unincorporated club with PDF accounts, and members' clubs
+  remain undecided; `design/casc.md` has the plan for the first two.
 - **Residents' management companies** (flat freehold and right-to-manage
   companies). Refused today by the "property-management company" line,
   a new market: CATO excluded commercial management companies and mutual

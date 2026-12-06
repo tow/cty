@@ -1,7 +1,7 @@
 # CASCs: community amateur sports clubs
 
-CATO served CASCs; CTY refuses them by name (`scope.status.casc`, decisions
-Q3). This is the plan for serving them. Nothing is built. Sources: GOV.UK
+CATO served CASCs. Milestone 1, the incorporated all-exempt club, is built
+(`decisions.md` D24); the unincorporated club and milestone 2 are the plan. Sources: GOV.UK
 "Work out taxable income for a CASC" (updated 23 Oct 2025), "Running a CASC:
 paying tax", the CASC detailed guidance Annex 1 (updated 16 Nov 2026), the
 CT600E guidance (updated 6 Apr 2026), and the `CTE` structure in
@@ -28,38 +28,34 @@ CT600E guidance (updated 6 Apr 2026), and the `CTE` structure in
 So the common case is a club whose income is all exempt, filing a nil return
 because HMRC sent a notice. That is the first milestone.
 
-## Milestone 1: the all-exempt CASC (CT600E box E20)
+## Milestone 1: the all-exempt CASC (CT600E box E20) — built for companies
 
 A notice arrives; the club's income is subscriptions, bar and events below
 £50,000, rent below £30,000, interest and Gift Aid, all spent on the club.
+What was built, and how it settled the open questions (D24):
 
-- **Who.** Both forms. A company is read from the register as now. An
-  unincorporated club has no registration number: its name and the
-  treasurer are typed, and the Companies House step does not apply.
-- **What is asked.** CASC confirmation (HMRC CASC registration), the period
-  (12 months at most; a long period stays refused), income by CT600E line:
-  trading turnover, property, interest, Gift Aid, gifts of shares or
-  property, other; expenditure by CT600E line; asset disposals and
-  additions; one confirmation that all income and gains were spent on
-  qualifying purposes and the limits were not passed. Anything else is the
-  milestone-2 path, refused until built.
-- **What is filed.** CT600 with no tax (as the dormant path files a nil
-  return, D15), CT600E with E15 and E20 ticked, the income, expenditure and
-  asset boxes, and the treasurer as signatory (E35). Accounts: a company's
-  micro-entity accounts as now (FRS 105 suits a small guarantee company);
-  an unincorporated club's own accounts attached as PDF, which is a new
-  attachment route.
-- **Checked (6 Dec 2026).** HMRC's Schematron has few rules on the
-  `CTE` page: E90 equals the sum of the income boxes, E125 the sum of the
-  expenditure boxes, and trading turnover (E50) and property income (E60)
-  must exceed 0 where their costs are given. Box 4 has no CASC code: a CASC
-  company is 0; code 6 is "Members' club or voluntary association", the
-  likely code for an unincorporated club. Box 90 is where a return explains
-  why accounts or computations are not attached.
-- **Still to confirm.** Whether an all-exempt E20 return needs a
-  computation or a box 90 explanation suffices; whether HMRC's live service
-  accepts PDF accounts from third-party software (COM60040 says clubs may
-  file them) and that box 4 = 6 is what unlocks it; a TPVS run settles both.
+- **Who.** The incorporated club only, read from the register as any
+  company. The unincorporated club stays refused as an unincorporated
+  organisation: it has no registration number and would need PDF accounts,
+  a new attachment route.
+- **Computation.** None is attached. HMRC's reason "Other - PDF attached
+  with explanation" with a one-page PDF (type "other") citing COM60040,
+  which says no computation is required where the CT600E confirms all
+  income and gains are exempt. A PDF of type "computations" would conflict
+  with rule 9117.
+- **Box 145** is nil: the club's turnover is exempt and goes in E50. The
+  accounts keep their own figures; only the tax computation is nil.
+- **Taxed-company inputs.** Allowances, losses, donations and property
+  figures are refused beside the tick and taken out when it is ticked; loss
+  claims, repayment details, loans and avoidance schemes are off screen and
+  inert. The dormant box is off screen too: a CASC files its accounts.
+- **E135** asks for assets held at the period end, or for a period starting
+  on or after 1 April 2026, assets added in it (HMRC changed the box's
+  meaning; the element is the same).
+- **Filing universe.** The CASC is the trade factor's third value, not a
+  side section: box 115 and box 145 couple it to the core return. 8
+  assignments, 4 structures; rules 9125, 9309 and 9611–9615 reached.
+- **TPVS accepted** the return, PDF note included, on 2026-12-07.
 
 ## Milestone 2: the partly taxable CASC (box E25)
 
@@ -70,18 +66,14 @@ non-members. That needs member and non-member figures, an apportionment
 input, CT600 computations in iXBRL, and the exempt remainder on CT600E.
 Non-qualifying expenditure and chargeable gains stay refused here.
 
-## Testing and decisions
+## For milestone 2 and the unincorporated club
 
-- A decision entry (D24) moves CASCs from refused to served, citing this
-  file; Q3 narrows to members' clubs and other organisation types.
-- CT600E is a side section related to the rest of the return only through
-  totals, so it should enter the filing universe as plan 2.10's side
-  sections did, once per position; prove that before relying on it.
-- New question contracts for the CASC path; the `scope.status.casc`
-  refusal and its witness change in the same commit.
+- Member and non-member figures, an apportionment input and iXBRL
+  computations for the taxable part; the exempt remainder on CT600E (E25).
 - PDF accounts change the attachment topology: the iXBRL universe gains a
-  "no accounts document" branch for unincorporated clubs.
-- A TPVS run with a CASC return before release.
+  "no accounts document" branch for unincorporated clubs, and box 4 = 6
+  ("Members' club or voluntary association") is the likely code; a TPVS run
+  settles whether live accepts it.
 
 ## Size
 

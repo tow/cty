@@ -4,17 +4,17 @@
   "method": "TypeScript AST: finding arguments plus transitive local initialisers and enclosing control predicates; tuple question loops statically unrolled; opaque whole-input helper calls rejected",
   "summary": {
     "behaviourCount": 8,
-    "maximumStaticArityUpperBound": 7,
-    "meanStaticArityUpperBound": 2.5,
+    "maximumStaticArityUpperBound": 9,
+    "meanStaticArityUpperBound": 3,
     "medianStaticArityUpperBound": 2,
     "arityHistogram": {
       "1": 2,
       "2": 4,
-      "3": 1,
-      "7": 1
+      "5": 1,
+      "9": 1
     },
-    "distinctDependencyPathCount": 16,
-    "largestConnectedDependencyComponent": 7
+    "distinctDependencyPathCount": 17,
+    "largestConnectedDependencyComponent": 16
   },
   "dependencyComponents": [
     [
@@ -24,19 +24,16 @@
       "capitalAllowances.disposalProceeds",
       "capitalAllowances.mainPoolBroughtForward",
       "capitalAllowances.zeroEmissionCarAdditions",
-      "taxPath.confirmedNoExclusions"
-    ],
-    [
+      "company.casc",
       "company.status",
       "eligibility.confirmedNoSituations",
       "eligibility.legalEntity",
       "eligibility.returnType",
-      "expenses.bankChargesAndInterest.total"
-    ],
-    [
+      "expenses.bankChargesAndInterest.total",
       "property.confirmedIncidental",
       "property.expenses",
-      "property.grossReceipts"
+      "property.grossReceipts",
+      "taxPath.confirmedNoExclusions"
     ]
   ],
   "behaviours": [
@@ -111,11 +108,13 @@
         "unanswered"
       ],
       "dependencies": [
+        "company.casc",
+        "eligibility.legalEntity",
         "property.confirmedIncidental",
         "property.expenses",
         "property.grossReceipts"
       ],
-      "staticArityUpperBound": 3
+      "staticArityUpperBound": 5
     },
     {
       "field": "taxPath.confirmedNoExclusions",
@@ -129,9 +128,11 @@
         "capitalAllowances.disposalProceeds",
         "capitalAllowances.mainPoolBroughtForward",
         "capitalAllowances.zeroEmissionCarAdditions",
+        "company.casc",
+        "eligibility.legalEntity",
         "taxPath.confirmedNoExclusions"
       ],
-      "staticArityUpperBound": 7
+      "staticArityUpperBound": 9
     }
   ]
 }

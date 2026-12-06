@@ -18,6 +18,13 @@ import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financi
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
 import { figuresEntered, isDormant } from "./dormant.ts";
+import {
+  CASC_EXPENDITURE_BOXES,
+  CASC_INCOME_BOXES,
+  CASC_PROPERTY_LIMIT,
+  CASC_TAX_ONLY_PATHS,
+  proratedCascLimit,
+} from "./casc.ts";
 import { taxonomyOutsideWindow } from "./taxonomyWindows.ts";
 import { registerContradiction, registerPriorYear } from "./register.ts";
 
@@ -248,13 +255,67 @@ export function validate(input: ReturnInput): Finding[] {
   // contradiction, refused where the tick is rather than quietly reread (D15).
   // Judged once the entity is settled as a private company: that is when the
   // box is on screen, and an unsettled or refused entity is refused upstream.
-  if (privateCompany && c.dormant === true && figuresEntered(input).length > 0) {
+  if (privateCompany && c.dormant === true && c.casc !== true && figuresEntered(input).length > 0) {
     err(
       "company.dormant",
       "The company is marked dormant, but figures have been entered. A dormant company has no trade " +
         "and no income of any kind: untick this, or take the figures out.",
       "input.dormant-with-figures",
     );
+  }
+  // An exempt CASC (D24): a private company, ordinary, single-period, with
+  // its CT600E figures and nothing that only a taxed company has.
+  if (privateCompany && (c.casc === true) !== (input.casc !== undefined)) {
+    err(
+      "company.casc",
+      c.casc === true
+        ? "The saved return is missing the club's CT600E figures. Untick and tick the CASC box again on the first step."
+        : "The saved return has CT600E figures but is not marked as a CASC. Tick the CASC box on the first step, or start the return again.",
+      "input.casc-section-mismatch",
+    );
+  }
+  if (privateCompany && c.casc === true) {
+    if (isCic) {
+      err("company.casc", "CTY can't prepare the return of a community interest company that is also registered as a CASC. " +
+        "Use other Corporation Tax software or get professional advice.", "scope.status.casc-cic");
+    }
+    if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
+      err("company.casc", "CTY can't prepare a CASC's return for a period longer than 12 months, which HMRC splits into two. " +
+        "Use other Corporation Tax software or get professional advice.", "scope.period.casc-long");
+    }
+    const taxOnly = figuresEntered(input, CASC_TAX_ONLY_PATHS);
+    if (taxOnly.length > 0) {
+      err("company.casc", "This return has figures only a taxed company has — allowances, losses, donations, property income or " +
+        "director's loans. A CASC claiming exemption pays no Corporation Tax: untick the CASC box, take them out, and tick it again.",
+        "input.casc-with-tax-figures");
+    }
+    const casc = input.casc;
+    if (casc !== undefined) {
+      const figures = [
+        ...CASC_INCOME_BOXES.map(([k]) => [`casc.income.${k}`, casc.income?.[k]] as const),
+        ...CASC_EXPENDITURE_BOXES.map(([k]) => [`casc.expenditure.${k}`, casc.expenditure?.[k]] as const),
+        ["casc.assets.tangibleDisposals", casc.assets?.tangibleDisposals] as const,
+        ["casc.assets.tangibleAddedOrHeld", casc.assets?.tangibleAddedOrHeld] as const,
+      ];
+      for (const [field, value] of figures) {
+        if (!Number.isInteger(value) || (value as number) < 0) err(field, "Enter an amount of zero or more.");
+      }
+      let propertyLimit: number | undefined;
+      try {
+        propertyLimit = proratedCascLimit(CASC_PROPERTY_LIMIT, c.periodStart, c.periodEnd);
+      } catch {
+        propertyLimit = undefined;
+      }
+      if (propertyLimit !== undefined && (casc.income?.property ?? 0) > propertyLimit) {
+        err("casc.income.property", `A CASC's property income is exempt only up to ${fmt(propertyLimit)} for this period; ` +
+          "over that, all of it is taxed. CTY can't prepare a partly taxed CASC's return. " +
+          "Use other Corporation Tax software or get professional advice.", "scope.tax.casc-property-limit");
+      }
+      if (casc.confirmedAllExempt !== true) {
+        err("casc.confirmedAllExempt", "Tick to confirm that none of these applies to the club.",
+          "scope.unanswered.casc.confirmedAllExempt");
+      }
+    }
   }
   // No accounts are attached for a dormant company, so nothing needs the activity.
   if ((c.principalActivity ?? "").trim() === "" && !isDormant(input)) {
@@ -509,7 +570,10 @@ export function validate(input: ReturnInput): Finding[] {
   }
 
   // --- Loss relief claims (same period and carry-back) ---
-  const cb = input.losses.carryBack;
+  // An exempt CASC's loss claims, repayment details, loans and schemes are
+  // not on screen and not filed (D24): inert, like a dormant tick with figures.
+  const cascReturn = privateCompany && c.casc === true;
+  const cb = cascReturn ? undefined : input.losses.carryBack;
   if (cb) {
     if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err(
@@ -549,7 +613,7 @@ export function validate(input: ReturnInput): Finding[] {
       err("losses.carryBack", "Enter valid dates for the previous period (YYYY-MM-DD).");
     }
   }
-  const rep = input.repayment;
+  const rep = cascReturn ? undefined : input.repayment;
   if (rep) {
     if (rep.bankName.trim().length < 2) err("repayment.bankName", "Enter the bank or building society name.");
     nameCharacters("repayment.bankName", rep.bankName);
@@ -572,7 +636,7 @@ export function validate(input: ReturnInput): Finding[] {
   }
 
   // --- Loans to participators (CT600A) ---
-  const pl = input.participatorLoans;
+  const pl = cascReturn ? undefined : input.participatorLoans;
   const longPeriod = longPeriodOrFalse(c.periodStart, c.periodEnd);
   // Part 3 is asked whenever the loans section is open, except in a long
   // period, where loans are refused outright and the question is not shown.
@@ -704,7 +768,7 @@ export function validate(input: ReturnInput): Finding[] {
   }
 
   // --- Disclosure of tax avoidance schemes (CT600J) ---
-  const avoidanceSchemes = input.avoidanceSchemes;
+  const avoidanceSchemes = cascReturn ? undefined : input.avoidanceSchemes;
   if (avoidanceSchemes !== undefined) {
     if (avoidanceSchemes.length < 1 || avoidanceSchemes.length > 10) {
       err(
@@ -968,7 +1032,7 @@ export function validate(input: ReturnInput): Finding[] {
         );
       }
       // Loss-relief claims that don't match the figures.
-      if (input.losses.claimAgainstSamePeriod && comp.tradingLossArising === 0 && !cb) {
+      if (input.losses.claimAgainstSamePeriod && comp.tradingLossArising === 0 && !cb && !cascReturn) {
         warn(
           "losses.claimAgainstSamePeriod",
           "A same-period loss claim is ticked but these figures show no trading loss — the " +

@@ -37,7 +37,8 @@ export const UNREACHABLE_RULE_CONTEXTS: readonly UnreachableRules[] = [
   ...each([`${R}/EnergyProfitsLevy`, `${R}/CalculationOfTaxOutstandingOrOverpaid/EGLpayable`, `${R}/CalculationOfTaxOutstandingOrOverpaid/EOGPLpayable`],
     "Energy profits and electricity generator levies: oil, gas and generation companies only."),
   ...each([`${R}/TonnageTax`, `${CALC}/Income/TonnageTaxProfits`], "Tonnage tax: shipping companies only."),
-  { prefix: `${R}/Charity`, reason: "Charities are refused (situations list); CT600E is not prepared." },
+  ...each([`${R}/Charity/InformationRequired/Assets/InvestmentsOrLoans`, `${R}/Charity/InformationRequired/Assets/LegacyPayments`, `${R}/Charity/InformationRequired/Income/LegacyIncome`],
+    "Charities are refused (situations list). CT600E is prepared only for an exempt CASC (D24), which records no legacies and no qualifying investments or loans: those are a charity's boxes."),
   ...each([`${R}/ControlledForeignCompanies`, `${R}/CalculationOfTaxOutstandingOrOverpaid/CFCtaxPayable`, `${R}/CalculationOfTaxOutstandingOrOverpaid/CFCandBankLevyTotal`],
     "Controlled foreign companies and the bank levy: groups and banks, outside scope."),
   { prefix: `${R}/Freeports`, reason: "Freeport and investment-zone allowances: not offered; the equipment path is AIA." },
@@ -54,7 +55,7 @@ export const UNREACHABLE_RULE_CONTEXTS: readonly UnreachableRules[] = [
   { prefix: `${R}/ReturnInfoSummary/TransferPricing`, reason: "Transfer pricing: micro-entities are SME-exempt and CTY does not ask." },
 
   // ---- Other supplementary pages ----
-  ...each(["B", "C", "D", "E", "F", "G", "H", "I", "K", "L", "M", "N", "P"].map((page) => `${R}/ReturnInfoSummary/SupplementaryPages/CT600${page}`),
+  ...each(["B", "C", "D", "F", "G", "H", "I", "K", "L", "M", "N", "P"].map((page) => `${R}/ReturnInfoSummary/SupplementaryPages/CT600${page}`),
     "Only CT600A and CT600J are prepared; every other supplementary page is refused by name (extra pages)."),
 
   // ---- Capital allowances beyond AIA, WDA and the zero-emission car ----
@@ -88,5 +89,5 @@ export const UNREACHABLE_RULE_CONTEXTS: readonly UnreachableRules[] = [
   // ---- Repayments and attachments ----
   { prefix: `${R}/OverpaymentsAndRepayments`, reason: "Repayment goes to the company's own account; no nominee, no surrendered refund, no R&D, creative, land-remediation or first-year credits." },
   ...each([`${R}/AttachedFiles/Attachment`, `${R}/AttachedFiles/XBRLsubmission/Accounts/Extension`, `${R}/AttachedFiles/XBRLsubmission/Computation/Extension`, `${R}/AttachedFiles/XBRLsubmission/Accounts/Instance/InlineXBRLDocument`, `${R}/AttachedFiles/XBRLsubmission/Computation/Instance/InlineXBRLDocument`],
-    "Attachments are the two base64-encoded iXBRL documents only: no PDFs, no taxonomy extensions, no un-encoded inline documents."),
+    "Attachments are the two base64-encoded iXBRL documents, and for an exempt CASC one PDF note of type \"other\" (D24): no taxonomy extensions, no un-encoded inline documents, no other PDF."),
 ];

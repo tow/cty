@@ -4,10 +4,10 @@
   "modelStatus": "audited",
   "sourceStateModel": {
     "meaning": "Legal assignments in the symbolic input/computation factor model; not distinct documents",
-    "assignments": 191446,
-    "ordinaryAssignments": 12856,
+    "assignments": 191454,
+    "ordinaryAssignments": 12864,
     "longAssignments": 178590,
-    "generatedDocumentInstances": 370036,
+    "generatedDocumentInstances": 370044,
     "countProof": {
       "ordinary": {
         "periodTopologies": 4,
@@ -18,6 +18,7 @@
         "calculationCapitalTurnoverStates": 1598,
         "associatedCompanyStates": 2,
         "dormantCases": 8,
+        "cascCases": 8,
         "sideSections": {
           "baselines": 2,
           "loanStates": 28,
@@ -25,9 +26,9 @@
           "repaymentBankStates": 1,
           "cases": 64
         },
-        "structuralCases": 12856,
+        "structuralCases": 12864,
         "documentsPerCase": 1,
-        "documents": 12856
+        "documents": 12864
       },
       "long": {
         "periodTopologies": 3,
@@ -42,25 +43,25 @@
         "documentsPerCase": 2,
         "documents": 357180
       },
-      "structuralCases": 191446,
-      "documents": 370036
+      "structuralCases": 191454,
+      "documents": 370044
     },
     "dimensionCounts": {
       "period": {
-        "short-one-fy": 3198,
-        "short-two-fy": 3198,
-        "ordinary-one-fy": 3262,
-        "ordinary-two-fy": 3198,
+        "short-one-fy": 3200,
+        "short-two-fy": 3200,
+        "ordinary-one-fy": 3264,
+        "ordinary-two-fy": 3200,
         "long-one-one-fy": 59530,
         "long-two-one-fy": 59530,
         "long-two-two-fy": 59530
       },
       "turnover": {
         "zero": 25110,
-        "positive": 166336
+        "positive": 166344
       },
       "profitPath": {
-        "nil": 758,
+        "nil": 766,
         "loss-unclaimed": 1344,
         "loss-unclaimed-with-other-income": 34848,
         "loss-same-period": 2016,
@@ -77,25 +78,25 @@
         "profit-brought-forward-against-trade-and-other-income": 23232
       },
       "rateBand": {
-        "none": 16310,
+        "none": 16318,
         "small": 58400,
         "marginal": 58368,
         "main": 58368
       },
       "donationRelief": {
-        "absent": 37846,
+        "absent": 37854,
         "exact": 66048,
         "partial": 87552
       },
       "donations": {
-        "absent": 37846,
+        "absent": 37854,
         "single": 6144,
         "both": 36864,
         "first": 55296,
         "second": 55296
       },
       "pool": {
-        "none": 34108,
+        "none": 34116,
         "balancing-single": 4264,
         "wda": 34016,
         "balancing-first": 29766,
@@ -104,21 +105,21 @@
         "wda-second": 29760
       },
       "aia": {
-        "absent": 51142,
+        "absent": 51150,
         "single": 6384,
         "first": 44640,
         "second": 44640,
         "both": 44640
       },
       "zeroEmissionCar": {
-        "absent": 51142,
+        "absent": 51150,
         "single": 6384,
         "first": 44640,
         "second": 44640,
         "both": 44640
       },
       "loans": {
-        "absent": 191390,
+        "absent": 191398,
         "earlier-only": 4,
         "current-one": 4,
         "current-many": 4,
@@ -135,37 +136,38 @@
         "current-many-same-name": 4
       },
       "loansBeforeEnd": {
-        "no": 191418,
+        "no": 191426,
         "yes": 28
       },
       "avoidanceSchemes": {
-        "absent": 191440,
+        "absent": 191448,
         "one": 2,
         "many": 2,
         "maximum": 2
       },
       "repaymentBank": {
-        "absent": 191444,
+        "absent": 191452,
         "present": 2
       },
       "associatedCompanies": {
-        "zero": 95755,
-        "positive": 95691
+        "zero": 95759,
+        "positive": 95695
       },
       "trade": {
         "trading": 191432,
-        "dormant": 14
+        "dormant": 14,
+        "casc": 8
       },
       "property": {
-        "none": 108982,
+        "none": 108990,
         "incidental": 82464
       }
     }
   },
   "submissionStructureModel": {
     "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
-    "individualShapes": 17941,
-    "ordinaryShapes": 6060,
+    "individualShapes": 17945,
+    "ordinaryShapes": 6064,
     "longShapes": 11881,
     "longFirstShapes": 6452,
     "longSecondShapes": 5433,
@@ -193,12 +195,12 @@
   },
   "packageStructureDiagnostic": {
     "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
-    "shapes": 152876,
+    "shapes": 152880,
     "largestSourceAssignmentEquivalenceClass": 6
   },
   "mappedBoxOnlyDiagnostic": {
     "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
-    "shapes": 17937
+    "shapes": 17941
   },
   "valuedLayer": {
     "penceProfiles": [
@@ -210,9 +212,9 @@
       99
     ],
     "exhaustiveOverValues": false,
-    "submissionShapeProfileWitnesses": 107646,
-    "sourceAssignmentProfileInputs": 1148676,
-    "sourceAssignmentProfileDocumentInstances": 2220216
+    "submissionShapeProfileWitnesses": 107670,
+    "sourceAssignmentProfileInputs": 1148724,
+    "sourceAssignmentProfileDocumentInstances": 2220264
   },
   "rowMultiplicityEquivalences": {
     "ct600a": {
@@ -408,8 +410,8 @@
         "movedNotDeclared": []
       },
       "trade": {
-        "declared": 13,
-        "observed": 13,
+        "declared": 41,
+        "observed": 41,
         "declaredNotMoved": [],
         "movedNotDeclared": []
       },
@@ -674,8 +676,8 @@
   },
   "ruleClassCoverage": {
     "meaning": "For every reachable HMRC assert, the combinations of sign classes of the boxes it reads (context and references) that the universe's documents have shown it; the count closest to what HMRC checks",
-    "asserts": 139,
-    "combinationsExercised": 378,
+    "asserts": 145,
+    "combinationsExercised": 394,
     "singleState": 19,
     "perAssert": [
       {
@@ -912,10 +914,11 @@
           "CompanyTaxReturn/AttachedFiles",
           "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
         ],
-        "combinations": 2,
+        "combinations": 3,
         "tuples": [
           "absent|text",
-          "present|absent"
+          "present|absent",
+          "present|text"
         ],
         "message": "Computations in PDF format are attached so a reason for no Computations must not be completed"
       },
@@ -958,9 +961,10 @@
           "CompanyTaxReturn/ReturnInfoSummary/Computations",
           "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
         ],
-        "combinations": 2,
+        "combinations": 3,
         "tuples": [
           "absent|absent|present|text",
+          "present|absent|present|text",
           "present|present|present|absent"
         ],
         "message": "You must provide a Tax Computation with the return unless you provide a valid reason not to supply it"
@@ -975,9 +979,10 @@
           "CompanyTaxReturn/ReturnInfoSummary/Computations",
           "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
         ],
-        "combinations": 2,
+        "combinations": 3,
         "tuples": [
           "absent|absent|present|text",
+          "present|absent|present|text",
           "present|present|present|absent"
         ],
         "message": "You cannot provide both iXBRL and PDF Tax Computations with the return"
@@ -996,6 +1001,21 @@
           "present|present"
         ],
         "message": "Supplementary form CT600A must be present if Box 95 is completed and the return type is New"
+      },
+      {
+        "context": "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600E",
+        "id": "a_N034.0",
+        "code": "9125",
+        "boxes": [
+          "CompanyTaxReturn/Charity",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600E"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "Supplementary form CT600E must be present if Box 115 is completed and the return type is New"
       },
       {
         "context": "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
@@ -2797,6 +2817,88 @@
         "message": "Supplementary form CT600A is present so Box 95 must be completed"
       },
       {
+        "context": "CompanyTaxReturn/Charity/InformationRequired/Income/Total",
+        "id": "a_SE043.0",
+        "code": "9614",
+        "boxes": [
+          "CompanyTaxReturn/Charity/InformationRequired/Income/GiftAid",
+          "CompanyTaxReturn/Charity/InformationRequired/Income/InvestmentIncome",
+          "CompanyTaxReturn/Charity/InformationRequired/Income/OtherSources",
+          "CompanyTaxReturn/Charity/InformationRequired/Income/Total",
+          "CompanyTaxReturn/Charity/InformationRequired/Income/TotalTurnover",
+          "CompanyTaxReturn/Charity/InformationRequired/Income/UKlandBuildings"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent|absent|absent|absent|absent",
+          "positive|positive|positive|positive|positive|positive"
+        ],
+        "message": "Box E90 must equal the sum of Boxes E50, E55, E60, E65, E70, E75, E80, E85 and E88"
+      },
+      {
+        "context": "CompanyTaxReturn/Charity/InformationRequired/Expenditure/TradingCosts",
+        "id": "a_SE023.0",
+        "code": "9611",
+        "boxes": [
+          "CompanyTaxReturn/Charity/InformationRequired/Expenditure/TradingCosts",
+          "CompanyTaxReturn/Charity/InformationRequired/Income/TotalTurnover"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "positive|positive"
+        ],
+        "message": "Box E50 must be greater than 0 (zero) if Box E95 is completed"
+      },
+      {
+        "context": "CompanyTaxReturn/Charity/InformationRequired/Expenditure/UKlandBuildings",
+        "id": "a_SE024.0",
+        "code": "9612",
+        "boxes": [
+          "CompanyTaxReturn/Charity/InformationRequired/Expenditure/UKlandBuildings",
+          "CompanyTaxReturn/Charity/InformationRequired/Income/UKlandBuildings"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "positive|positive"
+        ],
+        "message": "Box E60 must be greater than 0 (zero) if Box E100 is completed"
+      },
+      {
+        "context": "CompanyTaxReturn/Charity/InformationRequired/Expenditure/Total",
+        "id": "a_SE044.0",
+        "code": "9615",
+        "boxes": [
+          "CompanyTaxReturn/Charity/InformationRequired/Expenditure/GeneralAdminCosts",
+          "CompanyTaxReturn/Charity/InformationRequired/Expenditure/OtherExpenditure",
+          "CompanyTaxReturn/Charity/InformationRequired/Expenditure/Total",
+          "CompanyTaxReturn/Charity/InformationRequired/Expenditure/TradingCosts",
+          "CompanyTaxReturn/Charity/InformationRequired/Expenditure/UKlandBuildings"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent|absent|absent|absent",
+          "positive|positive|positive|positive|positive"
+        ],
+        "message": "Box E125 must equal the sum of Boxes E95, E100, E105, E110, E115 and E120"
+      },
+      {
+        "context": "CompanyTaxReturn/Charity",
+        "id": "a_N099.0",
+        "code": "9309",
+        "boxes": [
+          "CompanyTaxReturn/Charity",
+          "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600E"
+        ],
+        "combinations": 2,
+        "tuples": [
+          "absent|absent",
+          "present|present"
+        ],
+        "message": "Supplementary form CT600E is present so Box 115 must be completed"
+      },
+      {
         "context": "CompanyTaxReturn/TaxAvoidanceSchemes",
         "id": "a_N104.0",
         "code": "9314",
@@ -2923,9 +3025,10 @@
           "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Computation",
           "CompanyTaxReturn/ReturnInfoSummary/Computations/NoComputationsReason"
         ],
-        "combinations": 2,
+        "combinations": 3,
         "tuples": [
           "absent|absent|text",
+          "present|absent|text",
           "present|present|absent"
         ],
         "message": "If Box 90 'No computations reason' is absent then computations must be attached"
@@ -2950,7 +3053,7 @@
   },
   "inputCoverage": {
     "meaning": "Leaves of ReturnInput the universe's materialised inputs vary (some factor moves them) or hold constant; inputInventory.ts accounts for every leaf the type declares that is not varied",
-    "inputs": 191446,
+    "inputs": 191454,
     "varied": [
       "avoidanceSchemes.length",
       "avoidanceSchemes[].referenceNumber",
@@ -2966,7 +3069,20 @@
       "capitalAllowances.mainPoolBroughtForward",
       "capitalAllowances.zeroEmissionCarAdditions",
       "capitalAllowances.zeroEmissionCarsInSecondPeriod",
+      "casc.assets.tangibleAddedOrHeld",
+      "casc.assets.tangibleDisposals",
+      "casc.confirmedAllExempt",
+      "casc.expenditure.generalAdmin",
+      "casc.expenditure.other",
+      "casc.expenditure.property",
+      "casc.expenditure.trading",
+      "casc.income.giftAid",
+      "casc.income.investment",
+      "casc.income.otherSources",
+      "casc.income.property",
+      "casc.income.trading",
       "company.associatedCompanies",
+      "company.casc",
       "company.dormant",
       "company.periodEnd",
       "company.periodStart",
@@ -3308,9 +3424,9 @@
     "source": "vendor/hmrc/CT-2014-v1-994.sch",
     "sourceSha256": "cf17b3d06b3029b1450cda14a3c7c2bf768dcb352a820927168c18b4f4f3304d",
     "ruleContexts": 620,
-    "reachable": 66,
-    "unreachable": 554,
-    "emittedElementPaths": 126,
+    "reachable": 72,
+    "unreachable": 548,
+    "emittedElementPaths": 152,
     "unreachableContexts": [
       "CompanyTaxReturn/AllowancesAndCharges/BusinessPremisesRenovationIncluded",
       "CompanyTaxReturn/AllowancesAndCharges/ElectricChargePoints",
@@ -3336,17 +3452,12 @@
       "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/RestitutionTax",
       "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/SupplementaryCharge",
       "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayableIncludingRestitutionTax",
-      "CompanyTaxReturn/Charity",
       "CompanyTaxReturn/Charity/InformationRequired/Assets/InvestmentsOrLoans/Qualifying",
       "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment",
       "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Date",
       "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Payment/Overseas",
       "CompanyTaxReturn/Charity/InformationRequired/Assets/LegacyPayments/Total",
-      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/Total",
-      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/TradingCosts",
-      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/UKlandBuildings",
       "CompanyTaxReturn/Charity/InformationRequired/Income/LegacyIncome",
-      "CompanyTaxReturn/Charity/InformationRequired/Income/Total",
       "CompanyTaxReturn/CompanyInformation/NorthernIreland",
       "CompanyTaxReturn/CompanyInformation/NorthernIreland/NIemployer",
       "CompanyTaxReturn/CompanyInformation/NorthernIreland/SpecialCircumstances",
@@ -3782,7 +3893,6 @@
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600B",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600C",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600D",
-      "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600E",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600F",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600G",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600H",
@@ -3877,6 +3987,7 @@
       "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
       "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances",
       "CompanyTaxReturn/AttachedFiles",
+      "CompanyTaxReturn/AttachedFiles/Attachment",
       "CompanyTaxReturn/AttachedFiles/XBRLsubmission",
       "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts",
       "CompanyTaxReturn/AttachedFiles/XBRLsubmission/Accounts/Instance",
@@ -3889,6 +4000,30 @@
       "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/NetCorporationTaxLiability",
       "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxChargeable",
       "CompanyTaxReturn/CalculationOfTaxOutstandingOrOverpaid/TaxPayable",
+      "CompanyTaxReturn/Charity",
+      "CompanyTaxReturn/Charity/ClaimExemption",
+      "CompanyTaxReturn/Charity/ClaimExemption/Status",
+      "CompanyTaxReturn/Charity/ClaimExemption/Status/AllCharitable",
+      "CompanyTaxReturn/Charity/ClaimExemption/Status/AllCharitable/AllExempt",
+      "CompanyTaxReturn/Charity/ClaimExemption/Status/ClaimingExemptionAllOrPart",
+      "CompanyTaxReturn/Charity/InformationRequired",
+      "CompanyTaxReturn/Charity/InformationRequired/Assets",
+      "CompanyTaxReturn/Charity/InformationRequired/Assets/TangibleFixed",
+      "CompanyTaxReturn/Charity/InformationRequired/Assets/TangibleFixed/Disposals",
+      "CompanyTaxReturn/Charity/InformationRequired/Assets/TangibleFixed/Held",
+      "CompanyTaxReturn/Charity/InformationRequired/Expenditure",
+      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/GeneralAdminCosts",
+      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/OtherExpenditure",
+      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/Total",
+      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/TradingCosts",
+      "CompanyTaxReturn/Charity/InformationRequired/Expenditure/UKlandBuildings",
+      "CompanyTaxReturn/Charity/InformationRequired/Income",
+      "CompanyTaxReturn/Charity/InformationRequired/Income/GiftAid",
+      "CompanyTaxReturn/Charity/InformationRequired/Income/InvestmentIncome",
+      "CompanyTaxReturn/Charity/InformationRequired/Income/OtherSources",
+      "CompanyTaxReturn/Charity/InformationRequired/Income/Total",
+      "CompanyTaxReturn/Charity/InformationRequired/Income/TotalTurnover",
+      "CompanyTaxReturn/Charity/InformationRequired/Income/UKlandBuildings",
       "CompanyTaxReturn/CompanyInformation",
       "CompanyTaxReturn/CompanyInformation/CompanyName",
       "CompanyTaxReturn/CompanyInformation/CompanyType",
@@ -3982,6 +4117,7 @@
       "CompanyTaxReturn/ReturnInfoSummary/RegisteredAvoidanceScheme",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600A",
+      "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600E",
       "CompanyTaxReturn/ReturnInfoSummary/SupplementaryPages/CT600J",
       "CompanyTaxReturn/TaxAvoidanceSchemes",
       "CompanyTaxReturn/TaxAvoidanceSchemes/AvoidanceSchemes",

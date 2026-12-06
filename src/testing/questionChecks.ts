@@ -5,16 +5,14 @@ import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { buildAccounts } from "../docs/accounts.ts";
 import { buildComputations } from "../docs/computations.ts";
 import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
-import { filingPlan, type AttachmentSet } from "../docs/filingPlan.ts";
+import { filingPlan, placeholderAttachments } from "../docs/filingPlan.ts";
 import { DORMANT_FIGURE_PATHS, noFiguresEntered } from "../engine/dormant.ts";
 import { withinNineMonths } from "../engine/participatorLoans.ts";
 import { registerPriorYear } from "../engine/register.ts";
 import { serializeDocument } from "../xml/builder.ts";
 
 /** Empty stand-ins: the fingerprint is the CT600's shape, not the documents' bytes twice over. */
-function placeholderAttachments(set: AttachmentSet): Attachments {
-  return set === "none" ? {} : set === "computations" ? { computationsBase64: "" } : { computationsBase64: "", accountsBase64: "" };
-}
+
 
 
 /**
@@ -109,6 +107,12 @@ export interface QuestionContract {
   /** Removes a compound answer; defaults to deleting the key. */
   clear?: (input: ReturnInput) => void;
   answers: AnswerContract[];
+  /**
+   * Where an opened section is on screen. By default wherever it is
+   * present; a step that is not rendered at all (an exempt CASC's tax
+   * step, D24) keeps its sections off screen.
+   */
+  sectionShownWhen?: Predicate;
   /** Members of the field's type no control offers, with the reason (e.g. register-derived only). */
   notOffered?: { values: readonly (string | boolean)[]; reason: string };
   /** decisions.md entries (e.g. "D12") or sources quoted in decisions.md. */
@@ -223,8 +227,8 @@ export function documentFingerprint(input: ReturnInput): string {
     return JSON.stringify([
       plan.accounts ? buildAccounts(input, plan.wholePeriod) : null,
       plan.parts.map((part) => [
-        part.attachments === "none" ? null : buildComputations(part.input, part.computation),
-        serializeDocument(buildIRenvelope(part.input, part.computation, placeholderAttachments(part.attachments), undefined, part.options)),
+        part.attachments === "none" || part.attachments === "accounts-and-exemption-note" ? null : buildComputations(part.input, part.computation),
+        serializeDocument(buildIRenvelope(part.input, part.computation, placeholderAttachments(part.attachments, ""), undefined, part.options)),
       ]),
     ]);
   } catch (error) {
@@ -238,7 +242,8 @@ export function modelObserver(contracts: readonly QuestionContract[]): Observer 
     let output: string | undefined;
     const questions = contracts.filter((c) => shown(c, input)).map((c) => c.key);
     const sections = contracts
-      .filter((c) => c.answers.some((a) => "present" in a.stored) && holds({ present: c.key }, input))
+      .filter((c) => c.answers.some((a) => "present" in a.stored) && holds({ present: c.key }, input)
+        && (c.sectionShownWhen === undefined || holds(c.sectionShownWhen, input)))
       .map((c) => `section:${c.key}`);
     return {
       findings: all.map((f) => `${f.severity}|${f.field}|${f.code ?? f.message}`).sort(),

@@ -9,6 +9,8 @@ import type { Computation } from "./engine/compute.ts";
 import { validate, type Finding } from "./engine/refusals.ts";
 import { buildAccounts } from "./docs/accounts.ts";
 import { buildComputations } from "./docs/computations.ts";
+import { bytesToBase64, textPdf } from "./docs/pdf.ts";
+import { exemptionNote } from "./engine/casc.ts";
 import { buildIRenvelope, type Attachments } from "./docs/ct600.ts";
 import { filingPlan } from "./docs/filingPlan.ts";
 import { extractBoxes, type BoxValue } from "./docs/boxes.ts";
@@ -28,8 +30,11 @@ export interface PreparedPart {
   periodStart: ISODate;
   periodEnd: ISODate;
   computation: Computation;
-  /** iXBRL computations for this return; absent on a dormant return (D15) */
+  /** iXBRL computations for this return; absent on a dormant return (D15) and an exempt CASC's (D24) */
   computationsHtml?: string;
+  /** The exempt CASC's note filed in place of computations, as PDF and as its paragraphs (D24) */
+  explanationPdf?: Uint8Array;
+  explanationText?: string[];
   /** Every populated CT600 box, in form order, for the review screen */
   boxes: BoxValue[];
   /** The CT600 IRenvelope alone (for review), without IRmark */
@@ -122,10 +127,15 @@ export async function prepare(
 
   const parts: PreparedPart[] = [];
   for (const spec of plan.parts) {
-    const computationsHtml = spec.attachments === "none" ? undefined : buildComputations(spec.input, spec.computation);
+    const withComputations = spec.attachments === "accounts-and-computations" || spec.attachments === "computations";
+    const computationsHtml = withComputations ? buildComputations(spec.input, spec.computation) : undefined;
+    const explanationText = spec.attachments === "accounts-and-exemption-note" ? exemptionNote(spec.input) : undefined;
+    const explanationPdf = explanationText === undefined ? undefined : textPdf(explanationText);
+    const withAccounts = spec.attachments === "accounts-and-computations" || spec.attachments === "accounts-and-exemption-note";
     const attachments: Attachments = {
       ...(computationsHtml === undefined ? {} : { computationsBase64: toBase64(computationsHtml) }),
-      ...(spec.attachments === "accounts-and-computations" && accountsBase64 !== undefined ? { accountsBase64 } : {}),
+      ...(withAccounts && accountsBase64 !== undefined ? { accountsBase64 } : {}),
+      ...(explanationPdf === undefined ? {} : { explanationPdfBase64: bytesToBase64(explanationPdf) }),
     };
     const submissionXml = await buildSubmissionXml(config, (irmark) =>
       el("Body", {}, buildIRenvelope(spec.input, spec.computation, attachments, irmark, spec.options)),
@@ -138,6 +148,7 @@ export async function prepare(
       periodEnd: spec.input.company.periodEnd,
       computation: spec.computation,
       ...(computationsHtml === undefined ? {} : { computationsHtml }),
+      ...(explanationPdf === undefined || explanationText === undefined ? {} : { explanationPdf, explanationText }),
       boxes: extractBoxes(envelope),
       ct600Xml: serializeDocument({ ...envelope, attrs: { "xmlns:ct": CT_NS } }),
       submissionXml,

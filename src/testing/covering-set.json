@@ -1,8 +1,8 @@
 {
   "meaning": "The structures the deterministic corpus prepares and puts through HMRC's rules: a small set reaching every rule-input class combination and every factor value the universe reaches",
   "targets": {
-    "ruleInputCombinations": 378,
-    "factorValues": 82
+    "ruleInputCombinations": 394,
+    "factorValues": 83
   },
   "cases": [
     {
@@ -842,6 +842,27 @@
         "repaymentBank": "absent",
         "associatedCompanies": "zero",
         "trade": "trading",
+        "property": "none"
+      }
+    },
+    {
+      "id": "short-one-fy__turnover-positive__nil__none__don-absent-absent__pool-none__aia-absent__zec-absent__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero__casc",
+      "signature": {
+        "period": "short-one-fy",
+        "turnover": "positive",
+        "profitPath": "nil",
+        "rateBand": "none",
+        "donationRelief": "absent",
+        "donations": "absent",
+        "pool": "none",
+        "aia": "absent",
+        "zeroEmissionCar": "absent",
+        "loans": "absent",
+        "loansBeforeEnd": "no",
+        "avoidanceSchemes": "absent",
+        "repaymentBank": "absent",
+        "associatedCompanies": "zero",
+        "trade": "casc",
         "property": "none"
       }
     },

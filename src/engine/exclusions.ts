@@ -34,8 +34,7 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "group", kind: "company", text: "is a parent or subsidiary — owns more than half of another company, or is more than half owned by one" },
   { id: "charity", kind: "company", text: "is a registered charity" },
   { id: "financialCompany", kind: "company", text: "is an investment, insurance, financial or property-management company" },
-  { id: "mutualIncome", kind: "company", text: "is a members' club whose money comes from its own members — subscriptions, bar or catering" },
-  { id: "casc", kind: "company", text: "is a Community Amateur Sports Club (CASC) registered with HMRC" },
+  { id: "mutualIncome", kind: "company", text: "is a members' club, other than a CASC, whose money comes from its own members — subscriptions, bar or catering" },
   { id: "nonUkResident", kind: "company", text: "has been told by HMRC or another country's tax authority that it is tax-resident outside the UK" },
   // How its accounts are prepared
   { id: "frs102", kind: "accounts", text: "has fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },
@@ -68,7 +67,7 @@ export const LOAN_EXCLUSIONS: readonly Exclusion[] = [
   // s455 is charged at 35.75% on a loan made from 6 April 2026 (FA 2026);
   // CTY charges 33.75%, and HMRC's rules accept only that until CT600
   // V1.995 (plan 1.7, D23).
-  { id: "loanFromApril2026", text: "A loan still owed at the end of the period was made on or after 6 April 2026 (HMRC accepts these from 6 April 2027, before any such return is due; CTY will too)" },
+  { id: "loanFromApril2026", text: "A loan still owed at the end of the period was made on or after 6 April 2026. HMRC accepts these from 6 April 2027, and so will CTY" },
 ];
 export const LOAN_SIGNPOST = "CTY can't prepare the return if any of these apply to the loans:";
 
@@ -78,3 +77,15 @@ export const RETURN_EXCLUSIONS: readonly Exclusion[] = [
 ];
 export const RETURN_CONFIRMATION =
   "No Corporation Tax return has been filed for this period yet";
+
+/**
+ * Inside the CASC section (D24): the cases that make some of a CASC's
+ * income taxable, which CTY does not prepare (design/casc.md, milestone 2).
+ * The property limit is also checked against the figure entered.
+ */
+export const CASC_EXCLUSIONS: readonly Exclusion[] = [
+  { id: "nonMemberTrading", text: "Its sales to people who aren't members — bar, catering, events, sponsorship — came to more than £50,000 (less for a period under 12 months)" },
+  { id: "nonQualifyingSpending", text: "Some of its money was spent on something other than the club and its sport" },
+  { id: "gainsNotApplied", text: "It sold land, buildings or investments and the money wasn't kept for the club" },
+];
+export const CASC_SIGNPOST = "CTY can't prepare the return if any of these apply to the club:";

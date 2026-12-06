@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildIRenvelope, type Attachments } from "./ct600.ts";
-import { filingPlan } from "./filingPlan.ts";
+import { filingPlan, placeholderAttachments } from "./filingPlan.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "../govtalk/envelope.ts";
 import { oraclePython } from "../testing/oracles.ts";
@@ -101,7 +101,7 @@ describe.skipIf(!oracleAvailable)("HMRC's rules enforce every reachable value re
       const input = materializeFilingCase(record);
       const plan = filingPlan(input);
       const spec = plan.parts[part]!;
-      const attachments: Attachments = spec.attachments === "none" ? {} : spec.attachments === "computations" ? { computationsBase64: "eA==" } : { computationsBase64: "eA==", accountsBase64: "eA==" };
+      const attachments: Attachments = placeholderAttachments(spec.attachments, "eA==");
       const probe = findNode(buildIRenvelope(spec.input, spec.computation, attachments, undefined, spec.options), target);
       if (!probe || !movable(probe)) continue;
       leafTargets.push(target);

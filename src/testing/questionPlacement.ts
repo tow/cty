@@ -44,6 +44,11 @@ export type Placement =
   | { kind: "derive"; from: Derivation }
   | { kind: "conditional"; on: readonly string[] }
   | { kind: "list"; line: string }
+  /**
+   * A box an owner it does not apply to passes over unticked, for a path
+   * (not a refusal) too rare to ask everyone: it costs a list line's scan.
+   */
+  | { kind: "optional" }
   | { kind: "upfront" };
 
 /** Model parameters — each a judgment, each reviewable. */
@@ -90,6 +95,7 @@ export function placementCost(fact: ScopeFact, placement: Placement, p = PARAMET
     case "conditional":
       return (fact.revealedBy?.share ?? 1) * askCost(fact, true, p);
     case "list":
+    case "optional":
       return p.listLine + fact.jargon * p.jargonPenalty * 0.5 + (hasTopic(fact) ? p.displacement : 0);
     case "upfront":
       return askCost(fact, false, p);
@@ -103,6 +109,7 @@ export function candidates(fact: ScopeFact): Placement[] {
   // A list line only ever says "no": a fact whose "yes" continues (a path,
   // not a refusal) cannot be a line on a "CTY can't prepare…" list.
   if (fact.refuses.length > 0) options.push({ kind: "list", line: fact.situation });
+  else options.push({ kind: "optional" });
   options.push({ kind: "upfront" });
   return options;
 }
@@ -163,7 +170,8 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "legalForm", refuses: [], derivable: register("type"), jargon: 1, prevalence: 0.1, situation: "It is limited by guarantee" },
   { id: "cic", refuses: [], derivable: register("subtype"), jargon: 0, prevalence: 0.02, situation: "It is a community interest company" },
   { id: "charity", refuses: ["scope.status.charity"], jargon: 0, prevalence: 0.01, situation: "It is a registered charity" },
-  { id: "casc", refuses: ["scope.status.casc"], jargon: 1, prevalence: 0.002, situation: "It is a Community Amateur Sports Club" },
+  // A path, not a refusal (D24): an exempt CASC files its CT600E.
+  { id: "casc", refuses: [], jargon: 1, prevalence: 0.002, situation: "It is a Community Amateur Sports Club" },
   // CTY prepares a UK-resident company's return (D16). Owners cannot decide
   // treaty residence, so the line names the case they would know of.
   { id: "nonUkResident", refuses: ["scope.residence.non-uk"], jargon: 1, prevalence: 0.001, situation: "It has been told it is tax-resident outside the UK" },
@@ -194,6 +202,11 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "propertyBorrowing", refuses: ["scope.property.borrowing-interest"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 1, prevalence: 0.01, situation: "Interest on borrowing for the property" },
   { id: "part3", refuses: ["scope.tax.ct600a-part-3"], revealedBy: { figures: ["participatorLoans"], share: 0.1 }, jargon: 2, prevalence: 0.005, situation: "A Part 3 claim for a loan repaid since an earlier return" },
   // D23: s455 at 35.75% on a loan made from 6 April 2026; CTY charges 33.75%.
+  // The cases that make some of a CASC's income taxable (design/casc.md milestone 2), asked inside its CT600E figures.
+  { id: "cascNonMemberTrading", refuses: ["scope.tax.casc-trading-limit"], revealedBy: { figures: ["casc"], share: 0.002 }, jargon: 1, prevalence: 0.0002, situation: "Its sales to non-members passed £50,000" },
+  { id: "cascNonQualifyingSpending", refuses: ["scope.tax.casc-non-qualifying-expenditure"], revealedBy: { figures: ["casc"], share: 0.002 }, jargon: 1, prevalence: 0.0001, situation: "Some of its money was spent on something other than the club" },
+  { id: "cascGainsNotApplied", refuses: ["scope.tax.casc-gains"], revealedBy: { figures: ["casc"], share: 0.002 }, jargon: 1, prevalence: 0.0001, situation: "It sold land, buildings or investments and the money wasn't kept for the club" },
+  { id: "cascPropertyLimit", refuses: ["scope.tax.casc-property-limit"], derivable: { source: "figures", refusal: "scope.tax.casc-property-limit" }, jargon: 0, prevalence: 0.0001, situation: "Its property income passed £30,000" },
   { id: "loanFromApril2026", refuses: ["scope.tax.s455-rate-2026"], revealedBy: { figures: ["participatorLoans"], share: 0.3 }, jargon: 0, prevalence: 0.01, situation: "A loan still owed was made on or after 6 April 2026" },
 ];
 
@@ -211,7 +224,11 @@ export const FACT_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   legalForm: ["company.legalForm"],
   cic: ["company.status"],
   charity: ["eligibility.confirmedNoSituations"],
-  casc: ["eligibility.confirmedNoSituations"],
+  casc: ["company.casc"],
+  cascNonMemberTrading: ["casc.confirmedAllExempt"],
+  cascNonQualifyingSpending: ["casc.confirmedAllExempt"],
+  cascGainsNotApplied: ["casc.confirmedAllExempt"],
+  cascPropertyLimit: [],
   nonUkResident: ["eligibility.confirmedNoSituations"],
   otherSpecialTax: ["eligibility.confirmedNoSituations"],
   mutualIncome: ["eligibility.confirmedNoSituations"],
@@ -289,6 +306,13 @@ export function placementViolations(contracts: readonly QuestionContract[], resu
           if (key !== LIST_CONFIRMATION) violations.push(`${key}: a list fact is settled by ${LIST_CONFIRMATION}`);
           if (![...paths].every((p) => p === "eligibility.legalEntity")) violations.push(`${key}: the list confirmation is gated only by the entity`);
           if (contract.control !== "checkbox" || contract.step !== 0) violations.push(`${key}: the list confirmation is a step-0 checkbox`);
+          break;
+        case "optional":
+          // Passed over unticked by everyone it does not apply to: an optional step-0 box, gated only by the entity.
+          if (contract.control !== "checkbox" || contract.step !== 0 || contract.required !== false) {
+            violations.push(`${key}: an optional question is an unrequired step-0 checkbox`);
+          }
+          if (![...paths].every((p) => p === "eligibility.legalEntity")) violations.push(`${key}: an optional question is gated only by the entity`);
           break;
         case "upfront":
           if (contract.step !== 0 || contract.required !== true) violations.push(`${key}: an up-front question is a required step-0 question`);

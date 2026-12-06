@@ -24,8 +24,13 @@ export const CONTEXT_FACTORS = {
   period: ["ordinary", "long"],
   property: ["zero-figures", "incidental"],
   loans: ["none", "with-repayment"],
-  /** "dormant-with-figure": the tick alongside a figure — the contradiction D15 refuses. */
-  result: ["profit", "loss", "loss-with-other-income", "loss-carried-back", "dormant", "dormant-with-figure"],
+  /**
+   * "dormant-with-figure": the tick alongside a figure — the contradiction
+   * D15 refuses. "casc": an exempt CASC with its CT600E (D24); beside
+   * property, loans or equipment figures it carries what only a taxed
+   * company has, refused or inert.
+   */
+  result: ["profit", "loss", "loss-with-other-income", "loss-carried-back", "dormant", "dormant-with-figure", "casc"],
   /** Figures that reveal the equipment confirmation. */
   equipment: ["none", "additions", "cars"],
 } as const;
@@ -96,8 +101,17 @@ export function buildContext(factors: ContextFactors): ReturnInput {
     input.expenses.generalAdmin.total = 0;
     if (factors.result === "dormant-with-figure") {
       input.company.dormant = true;
-      input.income.otherIncome = 1_00;
+      // £5, so each half of a long period still has a whole pound of interest.
+      input.income.otherIncome = 5_00;
     }
+  } else if (factors.result === "casc") {
+    input.company.casc = true;
+    input.casc = {
+      income: { trading: 60_000_00, investment: 100_00, property: 2_000_00, giftAid: 500_00, otherSources: 37_400_00 },
+      expenditure: { trading: 4_000_00, property: 0, generalAdmin: 3_000_00, other: 3_000_00 },
+      assets: { tangibleDisposals: 0, tangibleAddedOrHeld: 0 },
+      confirmedAllExempt: true,
+    };
   } else if (factors.result !== "profit") {
     // A £10,000 trading loss, with the reserve reset so the balance sheet agrees.
     input.expenses.generalAdmin.total = 110_000_00;

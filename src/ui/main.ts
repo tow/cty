@@ -16,8 +16,11 @@ import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../mode
 import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
 import { isDormant, noFiguresEntered } from "../engine/dormant.ts";
+import { CASC_PROPERTY_LIMIT, CT600E_ASSETS_ADDED_FROM, clearTaxOnlyFigures, emptyCasc } from "../engine/casc.ts";
 import { priorYearContradictsRegister, registerPriorYear } from "../engine/register.ts";
 import {
+  CASC_EXCLUSIONS,
+  CASC_SIGNPOST,
   EQUIPMENT_EXCLUSIONS,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
@@ -199,7 +202,8 @@ function slotId(key: string): string {
 
 function stepOfField(field: string): number {
   if (field === "eligibility.returnType" || field === "company.dormant") return 5;
-  if (field.startsWith("eligibility") || field === "company.legalForm" || field === "company.status" || field === "company.cic") return 0;
+  if (field.startsWith("eligibility") || field === "company.legalForm" || field === "company.status" || field === "company.cic" || field === "company.casc") return 0;
+  if (field.startsWith("casc")) return 2;
   if (field === "company.name" || field === "company.registrationNumber") return 0;
   if (field === "company.cic.dividendsSubjectToCap") return 4;
   if (field.startsWith("taxPath")) return 3;
@@ -829,6 +833,20 @@ function scopeContent(): Node[] {
       () => e.confirmedNoSituations === true,
       (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
       "eligibility.confirmedNoSituations"),
+    // An exempt CASC is served (D24): ticked, its CT600E replaces the tax figures.
+    checkbox("casc", "It's a Community Amateur Sports Club (CASC) registered with HMRC",
+      () => state.company.casc === true,
+      (v) => {
+        if (v) {
+          state.company.casc = true;
+          state.casc ??= emptyCasc();
+          clearTaxOnlyFigures(state);
+        } else {
+          delete state.company.casc;
+          delete state.casc;
+        }
+      },
+      "company.casc"),
   ];
   if (state.company.status === "cic") {
     nodes.push(h("div", { class: "walk" },
@@ -904,7 +922,13 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
   ["otherExpenses", "Other expenses"],
 ];
 
+/** An exempt CASC's return (D24): a private company with the CASC box ticked. */
+function cascReturn(): boolean {
+  return state.eligibility?.legalEntity === "uk-private-company" && state.company.casc === true;
+}
+
 function renderIncome(): HTMLElement {
+  const casc = cascReturn();
   const grid = h("div", { class: "grid" },
     h("span", { class: "head" }, ""), h("span", { class: "head" }, "Total (£)"), h("span", { class: "head" }, "of which disallowable (£)"),
   );
@@ -951,14 +975,55 @@ function renderIncome(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Income"),
       labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v)), "income.turnover"),
-      labelled("Other income, e.g. bank interest received (£)", moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
+      labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Other income, e.g. bank interest received (£)",
+        moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
       fieldErrorSlot("income"),
     ),
-    renderPropertyIncome(),
+    ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
-      h("p", { class: "muted" }, "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
+      h("p", { class: "muted" }, casc
+        ? "For each category, give the total per your accounts. Leave the disallowable column at zero: nothing of the club's is taxed."
+        : "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
       grid),
-    renderDonations(),
+    ...(casc ? [renderCasc()] : [renderDonations()]),
+  );
+}
+
+/**
+ * The exempt CASC's CT600E (D24): the club's income, spending and assets by
+ * the page's own lines, and the cases that would make some of it taxable.
+ */
+function renderCasc(): HTMLElement {
+  const casc = (state.casc ??= emptyCasc());
+  const money = (label: string, get: () => number, set: (v: number) => void, field: string) =>
+    labelled(label, moneyInput(get, (v) => { set(v); }), field);
+  const assetsAdded = state.company.periodStart >= CT600E_ASSETS_ADDED_FROM;
+  return h("div", { class: "card" },
+    h("h2", {}, "The club's exemption (CT600E)"),
+    h("p", { class: "muted" },
+      "HMRC's page for a CASC asks for the same income and spending as the accounts, sorted its way. " +
+        "Use the figures from the club's accounts. They need not add up to the boxes above."),
+    h("h3", {}, "Income"),
+    money("Bar, catering, events, sponsorship and other trading (£)", () => casc.income.trading, (v) => (casc.income.trading = v), "casc.income.trading"),
+    money("Bank interest and other investment income (£)", () => casc.income.investment, (v) => (casc.income.investment = v), "casc.income.investment"),
+    money(`Rent and other income from land or buildings — up to ${gbp(CASC_PROPERTY_LIMIT)} a year (£)`, () => casc.income.property, (v) => (casc.income.property = v), "casc.income.property"),
+    money("Gift Aid claimed (£)", () => casc.income.giftAid, (v) => (casc.income.giftAid = v), "casc.income.giftAid"),
+    money("Membership subscriptions, grants, donations and anything else (£)", () => casc.income.otherSources, (v) => (casc.income.otherSources = v), "casc.income.otherSources"),
+    h("h3", {}, "Spending"),
+    money("Costs of the bar, catering, events and other trading (£)", () => casc.expenditure.trading, (v) => (casc.expenditure.trading = v), "casc.expenditure.trading"),
+    money("Costs of the land or buildings that earn the rent (£)", () => casc.expenditure.property, (v) => (casc.expenditure.property = v), "casc.expenditure.property"),
+    money("General running and administration costs (£)", () => casc.expenditure.generalAdmin, (v) => (casc.expenditure.generalAdmin = v), "casc.expenditure.generalAdmin"),
+    money("Everything else, including the costs of the sport itself (£)", () => casc.expenditure.other, (v) => (casc.expenditure.other = v), "casc.expenditure.other"),
+    h("h3", {}, "Equipment, buildings and other fixed assets"),
+    money("Received for any sold this period (£)", () => casc.assets.tangibleDisposals, (v) => (casc.assets.tangibleDisposals = v), "casc.assets.tangibleDisposals"),
+    money(assetsAdded ? "Bought or added this period, at their accounts value (£)" : "Held at the end of the period, at their accounts value (£)",
+      () => casc.assets.tangibleAddedOrHeld, (v) => (casc.assets.tangibleAddedOrHeld = v), "casc.assets.tangibleAddedOrHeld"),
+    ...signpost(CASC_SIGNPOST, CASC_EXCLUSIONS),
+    checkbox("casc-none", "None of these apply",
+      () => casc.confirmedAllExempt === true,
+      (v) => { if (v) casc.confirmedAllExempt = true; else delete casc.confirmedAllExempt; },
+      "casc.confirmedAllExempt"),
+    fieldErrorSlot("casc"),
   );
 }
 
@@ -1083,6 +1148,11 @@ function renderCars(): HTMLElement {
 }
 
 function renderAllowances(): HTMLElement {
+  // An exempt CASC pays no tax (D24): nothing on this step applies.
+  if (cascReturn()) {
+    return h("div", { class: "card" },
+      h("p", {}, "A CASC claiming exemption pays no Corporation Tax, so there are no allowances, losses or loans to enter. Go on to the balance sheet."));
+  }
   const ca = state.capitalAllowances;
   const tax = (state.taxPath ??= {});
   const broughtForward = moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v));
@@ -1614,7 +1684,7 @@ function renderReview(): HTMLElement {
     );
     // Dormant (D15): asked once nothing is entered; a tick stays on screen so
     // it can be cleared, and with figures it is refused beside the box.
-    if (noFiguresEntered(state) || isDormant(state)) {
+    if (!cascReturn() && (noFiguresEntered(state) || isDormant(state))) {
       card.append(checkbox("dormant", "The company was dormant — it did not trade and had no income of any kind in this period",
         () => isDormant(state),
         (v) => { if (v) state.company.dormant = true; else delete state.company.dormant; },
@@ -1757,6 +1827,11 @@ function renderReview(): HTMLElement {
   for (const part of prepared.parts) {
     const tag = multi ? ` — ${part.label}` : "";
     if (part.computationsHtml !== undefined) docs.append(docFrame(`Tax computation${tag}`, part.computationsHtml));
+    if (part.explanationText !== undefined) {
+      docs.append(h("details", { class: "doc" },
+        h("summary", {}, "Note filed in place of a tax computation (PDF)"),
+        ...part.explanationText.map((p) => h("p", {}, p))));
+    }
     const frame = h("iframe", { sandbox: "", class: "ct600" }) as HTMLIFrameElement;
     frame.srcdoc = ct600Html(part.boxes, documentStatus(), part.label);
     docs.append(
@@ -2434,6 +2509,7 @@ function recordFiles(evidence?: { sent: string[]; replies: (string | undefined)[
     const suffix = multi ? `-${i + 1}` : "";
     files[`ct600${suffix}.html`] = ct600Html(part.boxes, documentStatus(), part.label);
     if (part.computationsHtml !== undefined) files[`computations${suffix}.html`] = part.computationsHtml;
+    if (part.explanationText !== undefined) files[`note-in-place-of-computation${suffix}.txt`] = part.explanationText.join("\n\n") + "\n";
     if (evidence) {
       files[`submission${suffix}.xml`] = evidence.sent[i] ?? part.submissionXml;
       const reply = evidence.replies[i];

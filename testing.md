@@ -25,22 +25,22 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    technical pack's business rules into `src/govtalk/rejection-map.json`,
    resolve to the field or box each concerns (`src/govtalk/rejections.test.ts`).
    Schematron itself runs in CI (rung 6), not in the app.
-6. **The filing document corpus.** The 17,941 CT600 submission structures
+6. **The filing document corpus.** The 17,945 CT600 submission structures
    through XSD, independent IRmark and Schematron (below).
    Three surfaces run documents through HMRC's schema and business rules:
    `regressions.test.ts` (every `npm test`: one exact input per defect an
    oracle has found, with a liveness check, replayable by `npm run
    regression -- <case>`); `deterministicCorpus.test.ts` (CI: the
-   covering set — the 50 structures the report chose so that every rule-input
+   covering set — the 51 structures the report chose so that every rule-input
    class combination HMRC's reachable asserts can be shown, and every factor
    value, is reached, `src/testing/covering-set.json` — plus the regressions,
    byte-identical on rerun; `ruleClassCoverage.test.ts` verifies in every
-   `npm test` that the set still reaches all 378 and 82); and `corpus.test.ts`
+   `npm test` that the set still reaches all 394 and 83); and `corpus.test.ts`
    (`explore.yml`, weekly: the randomised generator with a rotating seed,
    keeping a failure's documents and inputs). HMRC's 620 business-rule
    contexts are each one element path, so which rules the product can ever
-   fire is decided by element presence over the universe: 66 reachable, and
-   `schematronReachability.ts` holds a reviewed reason for each of the 554
+   fire is decided by element presence over the universe: 72 reachable, and
+   `schematronReachability.ts` holds a reviewed reason for each of the 548
    others. `ruleEnforcement.test.ts` is the
    derived negative control: for every reachable rule whose asserts relate
    the box's value to others, it moves that box in one of our documents and
@@ -50,7 +50,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    Schematron by `npm run schematron:index` with lxml and an XPath parser —
    the rejection map the app shows is built from the same index.
    `ruleClassCoverage.test.ts` holds the coverage count — the combinations
-   of sign classes each reachable HMRC assert has been shown (378 over 139
+   of sign classes each reachable HMRC assert has been shown (394 over 145
    asserts) — with a reviewed reason for every assert shown only one way.
    `formatLimits.test.ts` holds the validator's format limits to the XSD's
    own facets from the index: nothing the validator accepts may fall outside
@@ -66,6 +66,9 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    A twelfth, a period ending 30 June 2026, accepted on 2026-12-05 with the
    2025 taxonomies; the same return with the FRC 2023 and computational 2024
    taxonomies was rejected there with 3318 and 3320, as a live user's was.
+   A thirteenth, an exempt CASC (D24: nil CT600 with box 115, CT600E, the
+   accounts and a PDF note in place of the computation), accepted on
+   2026-12-07.
    All five of SDST's test passwords authenticate (2026-10-11): up to the
    128-character maximum, with `£ Д Æ`, spaces and `< > & ' \ $`, against
    the baseline fixture (`TPVS_FIXTURE=01-baseline`); one wrong character
@@ -107,7 +110,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 17,941 distinct IRenvelope shapes, from 191,446 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~3 min, whenever the filing model changes) |
+| CT600 submission structures | 17,945 distinct IRenvelope shapes, from 191,454 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~3 min, whenever the filing model changes) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 260 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
 | Eligibility questions | 18 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 3,456-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
@@ -122,7 +125,7 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
   attachment.** Both are *attachment-composition equivalences*: the iXBRL
   universe covers each state, and a composition test proves the computation
   and CT600 are byte-identical across them. If either ever touches a CT600
-  field, it becomes a CT600 factor and the 17,941 must be recounted.
+  field, it becomes a CT600 factor and the 17,945 must be recounted.
 - **Value and structure are separate claims.** Six pence profiles over the
   structures give 107,646 valued witnesses — broad deterministic boundary
   coverage, never an exhaustive value universe; the covering set runs under
@@ -137,12 +140,13 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
 capital-allowance outcome and timing, CT600A state, CT600J cardinality,
 repayment bank, associated companies) with legality constraints; an
 independent product/sum proof (`filingUniverseCountProof()`) reproduces the
-191,446 without calling the enumerator. Every assignment is materialised,
+191,454 without calling the enumerator. Every assignment is materialised,
 the real IRenvelope built, normalised (element tree, cardinality, sign classes,
 yes/no, rate branches; not values, dates, text or attribute values) and
-deduplicated to 17,941 structures: 6,060 ordinary, 6,452 long first returns,
+deduplicated to 17,945 structures: 6,064 ordinary, 6,452 long first returns,
 5,433 long second returns, 4 of them shared between the two long sets (the
-dormant pairs, D15).
+dormant pairs, D15). The exempt CASC (D24) is the trade factor's third
+value: 8 assignments, 4 ordinary structures, each with its CT600E.
 
 What HMRC states and what the model declares are held by derived tests:
 every reachable rule context, every reachable assert's input combinations
@@ -171,7 +175,7 @@ What runs where:
 - `npm run filing:oracles:local`: the release gate. Builds the canonical
   manifest (one deterministic representative per structure), runs 64
   resumable batches through XSD, independent IRmark and Schematron, accepts
-  only `17941/17941`; under two hours now that the side sections are not
+  only `17945/17945`; under two hours now that the side sections are not
   multiplied (plan 2.10). `src/testing/filing-universe-validation.json`
   records the last complete pass — `595642/595642` at `08d5599`, completed
   2026-09-14, over the old denominator; every structure in the new one was

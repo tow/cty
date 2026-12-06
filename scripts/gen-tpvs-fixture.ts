@@ -112,6 +112,26 @@ const cases: Record<string, ReturnInput> = {
     input.company.periodEnd = "2026-06-30";
     return input;
   })(),
+  // An exempt CASC (D24): nil CT600 with box 115, CT600E (E15, E20), the
+  // accounts, and a PDF note in place of the computation (COM60040).
+  "12-casc": (() => {
+    const input = base("Riverside Cricket Club", "ordinary", "guarantee");
+    input.company.casc = true;
+    input.income = { turnover: 38_250_00, otherIncome: 14_120_00 };
+    input.expenses.costOfSales = { total: 15_400_00, disallowable: 0 };
+    input.expenses.staffCosts = { total: 0, disallowable: 0 };
+    input.expenses.generalAdmin = { total: 21_300_00, disallowable: 0 };
+    input.capitalAllowances = { mainPoolBroughtForward: 0, additionsQualifyingForAIA: 0, disposalProceeds: 0 };
+    input.losses = { broughtForward: 0 };
+    input.donations = { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
+    input.casc = {
+      income: { trading: 38_250_00, investment: 120_00, property: 6_000_00, giftAid: 1_000_00, otherSources: 7_000_00 },
+      expenditure: { trading: 15_400_00, property: 500_00, generalAdmin: 9_300_00, other: 11_500_00 },
+      assets: { tangibleDisposals: 0, tangibleAddedOrHeld: 4_500_00 },
+      confirmedAllExempt: true,
+    };
+    return input;
+  })(),
   "10-long-period": (() => {
     const input = base("Long Period");
     input.company.periodEnd = "2025-09-30";

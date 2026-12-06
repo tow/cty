@@ -26,6 +26,9 @@ export const SCOPE_REFUSAL_CLASS_IDS = [
   "scope.long-period.carry-back",
   "scope.long-period.ct600j",
   "scope.cic.guarantee-owner-distribution",
+  "scope.status.casc-cic",
+  "scope.period.casc-long",
+  "scope.tax.casc-property-limit",
 ] as const;
 
 /** Required classifications and confirmations are input completeness failures, not valid cases. */
@@ -40,4 +43,5 @@ export const SCOPE_COMPLETENESS_CLASS_IDS = [
   "scope.unanswered.property.confirmedIncidental",
   "scope.unanswered.participatorLoans.confirmedNoPart3Claim",
   "scope.unanswered.cic-dividend-classification",
+  "scope.unanswered.casc.confirmedAllExempt",
 ] as const;

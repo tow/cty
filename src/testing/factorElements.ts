@@ -64,6 +64,17 @@ const TRADE_FED = [...TRADING_BOXES, ...DEDUCTIONS, ...LOSS_ARISING, ...PROFIT_C
 /** What a factor changing total profits (not the trade) moves. */
 const PROFITS_FED = [...PROFIT_CHAIN, ...TAX_TOTALS, ...RELIEF_PRESENTATION, ...LOSS_ARISING];
 
+/** The CT600E page as CTY emits it (D24). */
+const CT600E_ELEMENTS = [
+  "Charity", "Charity/ClaimExemption", "Charity/ClaimExemption/Status", "Charity/ClaimExemption/Status/ClaimingExemptionAllOrPart",
+  "Charity/ClaimExemption/Status/AllCharitable", "Charity/ClaimExemption/Status/AllCharitable/AllExempt",
+  "Charity/InformationRequired", "Charity/InformationRequired/Income", "Charity/InformationRequired/Expenditure",
+  "Charity/InformationRequired/Assets", "Charity/InformationRequired/Assets/TangibleFixed",
+  "Charity/InformationRequired/Assets/TangibleFixed/Disposals", "Charity/InformationRequired/Assets/TangibleFixed/Held",
+  ...["TotalTurnover", "InvestmentIncome", "UKlandBuildings", "GiftAid", "OtherSources", "Total"].map((b) => `Charity/InformationRequired/Income/${b}`),
+  ...["TradingCosts", "UKlandBuildings", "GeneralAdminCosts", "OtherExpenditure", "Total"].map((b) => `Charity/InformationRequired/Expenditure/${b}`),
+];
+
 export const FACTOR_ELEMENTS: Record<Factor, readonly string[]> = {
   period: [
     FY2, `${FY2}/Year`, `${FY2}/Details`, `${FY2}/Details/TaxRate`, // 380–390 exist only when the period straddles two financial years
@@ -97,6 +108,9 @@ export const FACTOR_ELEMENTS: Record<Factor, readonly string[]> = {
     "ReturnInfoSummary/Accounts/ThisPeriodAccounts", "ReturnInfoSummary/Accounts/DifferentPeriod", "ReturnInfoSummary/Accounts/NoAccountsReason", "ReturnInfoSummary/Computations/ThisPeriodComputations", "ReturnInfoSummary/Computations/NoComputationsReason", // 80A, 85A, 90A, 80B, 90B
     "AttachedFiles", "AttachedFiles/XBRLsubmission", "AttachedFiles/XBRLsubmission/Accounts", "AttachedFiles/XBRLsubmission/Accounts/Instance", "AttachedFiles/XBRLsubmission/Accounts/Instance/EncodedInlineXBRLDocument",
     "AttachedFiles/XBRLsubmission/Computation", "AttachedFiles/XBRLsubmission/Computation/Instance", "AttachedFiles/XBRLsubmission/Computation/Instance/EncodedInlineXBRLDocument",
+    // The exempt CASC (D24): box 115, the CT600E, the PDF note, and box 145 nil (its turnover is on the CT600E).
+    "ReturnInfoSummary/SupplementaryPages", "ReturnInfoSummary/SupplementaryPages/CT600E", "AttachedFiles/Attachment", "Turnover/Total",
+    ...CT600E_ELEMENTS,
   ],
   property: [`${CALC}/Income/PropertyBusinessIncome`, ...DEDUCTIONS, ...SAME_PERIOD_LOSS, ...PROFITS_FED], // 190
 };

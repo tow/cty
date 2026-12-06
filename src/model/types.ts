@@ -118,6 +118,13 @@ export interface CompanyInput {
    * accounts or computation are attached. Absent means the company traded.
    */
   dormant?: true;
+  /**
+   * Registered with HMRC as a Community Amateur Sports Club, claiming
+   * exemption on all its income and gains (D24). The return carries a
+   * CT600E built from `ReturnInput.casc`; nothing is taxed, so the
+   * tax-only figures are not asked. Absent means it is not a CASC.
+   */
+  casc?: true;
 }
 
 /**
@@ -296,6 +303,48 @@ export interface AvoidanceSchemeInput {
   accountingPeriodEnd: ISODate;
 }
 
+/**
+ * The CT600E of an exempt CASC (D24): its income, expenditure and assets as
+ * its accounts show them, by CT600E line. Pence, as everywhere; each box
+ * is filed in whole pounds and the totals are the sums of the filed boxes.
+ */
+export interface CascInput {
+  income: {
+    /** E50: bar, catering, events, sponsorship and other trading */
+    trading: Pence;
+    /** E55: bank interest and other investment income */
+    investment: Pence;
+    /** E60: rent and other income from UK land and buildings */
+    property: Pence;
+    /** E65: Gift Aid claimed on donations */
+    giftAid: Pence;
+    /** E85: membership subscriptions, grants, donations and anything else */
+    otherSources: Pence;
+  };
+  expenditure: {
+    /** E95: the costs of the trading in E50 */
+    trading: Pence;
+    /** E100: the costs of the property income in E60 */
+    property: Pence;
+    /** E105: general administration and running costs */
+    generalAdmin: Pence;
+    /** E120: everything else, including the costs of the sport itself */
+    other: Pence;
+  };
+  assets: {
+    /** E130: what was received for tangible fixed assets sold in the period */
+    tangibleDisposals: Pence;
+    /**
+     * E135, at the accounts figure: tangible fixed assets added in the
+     * period for a period starting on or after 1 April 2026, held at its
+     * end for an earlier one (HMRC changed the box's meaning then).
+     */
+    tangibleAddedOrHeld: Pence;
+  };
+  /** None of CASC_EXCLUSIONS applies: all income is exempt and applied to the club (D14, D24). */
+  confirmedAllExempt?: true;
+}
+
 /** Bank details for any repayment from HMRC (CT600 boxes 920–940). */
 export interface RepaymentBankDetails {
   bankName: string;
@@ -353,6 +402,8 @@ export interface ReturnInput {
   donations?: DonationsInput;
   /** Absent = no loans to participators; presence means a CT600A is filed */
   participatorLoans?: ParticipatorLoansInput;
+  /** The CT600E; present exactly when `company.casc` is (D24). */
+  casc?: CascInput;
   /** Absent = no CT600J; when present HMRC permits 1–10 SRN/PRN rows. */
   avoidanceSchemes?: AvoidanceSchemeInput[];
   /** Bank account for HMRC repayments; asked for when a carry-back is claimed */

@@ -27,7 +27,7 @@ import { compute, type Computation } from "../engine/compute.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { validate } from "../engine/refusals.ts";
 import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
-import { filingPlan, type AttachmentSet } from "../docs/filingPlan.ts";
+import { filingPlan, placeholderAttachments } from "../docs/filingPlan.ts";
 import { extractBoxes } from "../docs/boxes.ts";
 import type { XmlElement } from "../xml/builder.ts";
 import { answeredSupportedScope } from "./eligibility.ts";
@@ -110,7 +110,14 @@ export type AssociatedState = "zero" | "positive";
  * dormant" reason for both attachments and carries no AttachedFiles. It is
  * legal only on the nil, zero-turnover, no-claims, no-loans structure.
  */
-export const TRADE_STATES = ["trading", "dormant"] as const;
+/**
+ * An exempt CASC (D24) is the third: a nil CT600 with box 115, a CT600E
+ * claiming exemption on everything, and HMRC's "Other - PDF attached with
+ * explanation" in place of computations. Legal only on a period of at most
+ * 12 months, with turnover (exempt, filed on the CT600E), and nothing only
+ * a taxed company has.
+ */
+export const TRADE_STATES = ["trading", "dormant", "casc"] as const;
 export type TradeState = (typeof TRADE_STATES)[number];
 /**
  * Incidental UK property income (D5, plan 2.11): rent up to £5,200 with
@@ -442,6 +449,15 @@ export function isLegalStructuralSignature(s: FilingStructuralSignature): boolea
       || s.avoidanceSchemes !== "absent" || s.repaymentBank !== "absent" || s.property !== "none"
     ) return false;
   }
+  if (s.trade === "casc") {
+    if (
+      isLongPeriodState(s.period) || s.turnover !== "positive" || s.profitPath !== "nil" || s.rateBand !== "none"
+      || s.donationRelief !== "absent" || s.donations !== "absent"
+      || s.pool !== "none" || s.aia !== "absent" || s.zeroEmissionCar !== "absent"
+      || s.loans !== "absent" || s.loansBeforeEnd !== "no"
+      || s.avoidanceSchemes !== "absent" || s.repaymentBank !== "absent" || s.property !== "none"
+    ) return false;
+  }
   if (s.property === "incidental") {
     // Alongside a trade (a property-only company is refused, D5), and never
     // taxed outside the declared band: nil and an unclaimed loss have no
@@ -480,7 +496,7 @@ export function structuralCaseId(s: FilingStructuralSignature): string {
     `repayment-bank-${s.repaymentBank}`,
     `assoc-${s.associatedCompanies}`,
     // Trading and no property are the historical defaults; only the other states name themselves.
-    ...(s.trade === "dormant" ? ["dormant"] : []),
+    ...(s.trade === "dormant" ? ["dormant"] : s.trade === "casc" ? ["casc"] : []),
     ...(s.property === "incidental" ? ["property"] : []),
   ].join("__");
 }
@@ -638,7 +654,19 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
       averageEmployees: 1,
       principalActivity: "Software development",
       ...(s.trade === "dormant" ? { dormant: true as const } : {}),
+      ...(s.trade === "casc" ? { casc: true as const } : {}),
     },
+    // Every CT600E box filled, so each element is emitted (D24).
+    ...(s.trade === "casc"
+      ? {
+          casc: {
+            income: { trading: 30_000_00, investment: 100_00, property: 2_000_00, giftAid: 500_00, otherSources: 5_000_00 },
+            expenditure: { trading: 4_000_00, property: 300_00, generalAdmin: 3_000_00, other: 2_000_00 },
+            assets: { tangibleDisposals: 1_000_00, tangibleAddedOrHeld: 2_000_00 },
+            confirmedAllExempt: true as const,
+          },
+        }
+      : {}),
     income: { turnover: 0, otherIncome: 0 },
     ...(s.property === "incidental"
       ? { property: { grossReceipts: PROPERTY_RECEIPTS, expenses: PROPERTY_EXPENSES, confirmedIncidental: true as const } }
@@ -1036,9 +1064,7 @@ export function ruleInputTuples(submission: ObservedSubmissionStructure, inputs:
 }
 
 /** Placeholder documents: the observer records topology, never document bytes. */
-function placeholderAttachments(set: AttachmentSet): Attachments {
-  return set === "none" ? {} : set === "computations" ? { computationsBase64: "eA==" } : { computationsBase64: "eA==", accountsBase64: "eA==" };
-}
+
 
 export function observeFiling(input: ReturnInput): FilingObservation {
   const long = isLongPeriod(input);
@@ -1047,7 +1073,7 @@ export function observeFiling(input: ReturnInput): FilingObservation {
     const envelope = buildIRenvelope(
       part.input,
       part.computation,
-      placeholderAttachments(part.attachments),
+      placeholderAttachments(part.attachments, "eA=="),
       undefined,
       part.options,
     );
@@ -1112,6 +1138,8 @@ export interface FilingUniverseCountProof {
     associatedCompanyStates: number;
     /** The dormant nil return (D15): one per period topology and associated-company state. */
     dormantCases: number;
+    /** The exempt CASC's nil return with its CT600E (D24): likewise one per period topology and associated-company state. */
+    cascCases: number;
     /** Side sections once per position against each baseline (plan 2.10). */
     sideSections: { baselines: number; loanStates: number; avoidanceSchemeStates: number; repaymentBankStates: number; cases: number };
     structuralCases: number;
@@ -1168,6 +1196,7 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
     calculationCapitalTurnoverStates: ordinaryCalculationCapitalTurnoverStates,
     associatedCompanyStates: 2,
     dormantCases: 0,
+    cascCases: 0,
     // Each of 14 present CT600A shapes with A5=no and A5=yes; three present
     // CT600J shapes; bank details present — against each baseline.
     sideSections: { baselines: SIDE_SECTION_BASELINES.length, loanStates: 14 * 2, avoidanceSchemeStates: 3, repaymentBankStates: 1, cases: 0 },
@@ -1178,12 +1207,16 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   // Dormant fixes every other factor to its empty state, leaving the period
   // topology and the associated-company count.
   ordinary.dormantCases = ordinary.periodTopologies * ordinary.associatedCompanyStates;
+  // An exempt CASC (D24) likewise: a nil return with turnover, in an ordinary
+  // period only (a long CASC period is refused).
+  ordinary.cascCases = ordinary.periodTopologies * ordinary.associatedCompanyStates;
   ordinary.sideSections.cases = ordinary.sideSections.baselines
     * (ordinary.sideSections.loanStates + ordinary.sideSections.avoidanceSchemeStates + ordinary.sideSections.repaymentBankStates);
   ordinary.structuralCases = ordinary.periodTopologies
     * ordinary.calculationCapitalTurnoverStates
     * ordinary.associatedCompanyStates
     + ordinary.dormantCases
+    + ordinary.cascCases
     + ordinary.sideSections.cases;
   ordinary.documents = ordinary.structuralCases * ordinary.documentsPerCase;
 

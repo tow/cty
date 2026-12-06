@@ -88,13 +88,15 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
   // The equipment and car exclusions are confirmed beside the figures that
   // reveal them (D14), and required only while such a figure is non-zero,
   // exactly when the form shows them.
+  // An exempt CASC has neither on screen (D24): nothing of it is taxed.
+  const casc = e?.legalEntity === "uk-private-company" && input.company.casc === true;
   const tax = input.taxPath;
   const ca = input.capitalAllowances;
   const carsBought = (ca.zeroEmissionCarAdditions !== undefined && ca.zeroEmissionCarAdditions !== 0)
     || (ca.carAdditionsToMainPool !== undefined && ca.carAdditionsToMainPool !== 0);
   const equipmentRevealed = carsBought || ca.additionsQualifyingForAIA !== 0 || ca.disposalProceeds !== 0
     || ca.mainPoolBroughtForward !== 0 || input.balanceSheet.current.fixedAssets !== 0;
-  if (equipmentRevealed && (tax === undefined || tax.confirmedNoExclusions !== true)) {
+  if (!casc && equipmentRevealed && (tax === undefined || tax.confirmedNoExclusions !== true)) {
     findings.push(unanswered("taxPath.confirmedNoExclusions", "Tick to confirm that none of these applies to the company's equipment and cars."));
   }
 
@@ -102,7 +104,7 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
   // required only while there are property figures.
   const property = input.property;
   const hasProperty = !!property && (property.grossReceipts !== 0 || property.expenses !== 0);
-  if (hasProperty && property && property.confirmedIncidental !== true) {
+  if (!casc && hasProperty && property && property.confirmedIncidental !== true) {
     findings.push(unanswered("property.confirmedIncidental", "Tick to confirm that none of these applies to the property income."));
   }
 

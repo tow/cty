@@ -46,6 +46,8 @@ The ordinary things that happen to such a company are covered:
 - a little rent, up to £5,200 a year alongside the trade
 - a tax-avoidance scheme reference HMRC has told the company to disclose
 - a dormant year: no trade and no income, filed as the nil return HMRC wants
+- a Community Amateur Sports Club (CASC) registered with HMRC, set up as a
+  company, whose income is all exempt: the club's CT600E and accounts
 
 CTY can't prepare the return for a company that:
 
@@ -53,8 +55,7 @@ CTY can't prepare the return for a company that:
   more than half owned by one
 - is a registered charity
 - is an investment, insurance, financial or property-management company
-- is a members' club whose money comes from its own members
-- is a Community Amateur Sports Club (CASC) registered with HMRC
+- is a members' club, other than a CASC, whose money comes from its own members
 - has fuller accounts prepared by an accountant (FRS 102), or audited accounts
 - runs two separate businesses, each with its own books
 - sold property, shares or another investment this period for more than it
@@ -170,7 +171,7 @@ npx tauri dev             # run the app
 ```
 
 The tests find `./.venv` on their own. Three testing universes back the
-product: every CT600 submission structure the model can produce (17,941,
+product: every CT600 submission structure the model can produce (17,945,
 through HMRC's schema, business rules and IRmark), every iXBRL obligation
 the emitters own (260, through Arelle), and every question on the form (held
 to a contract and a cost model). How they are counted and when to recount is

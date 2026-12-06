@@ -8,15 +8,17 @@
  * - A long first period of account: two returns, one set of accounts on the
  *   first ("different period"), the second citing "with accompanying return".
  * - A dormant company (D15): the return alone, "Company dormant" for both.
+ * - An exempt CASC (D24): accounts, and a PDF note in place of computations.
  */
 
 import type { ReturnInput } from "../model/types.ts";
 import { compute, type Computation } from "../engine/compute.ts";
 import { isDormant } from "../engine/dormant.ts";
+import { isCasc } from "../engine/casc.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
-import type { ReturnOptions } from "./ct600.ts";
+import type { Attachments, ReturnOptions } from "./ct600.ts";
 
-export type AttachmentSet = "accounts-and-computations" | "computations" | "none";
+export type AttachmentSet = "accounts-and-computations" | "computations" | "accounts-and-exemption-note" | "none";
 
 export interface FilingPart {
   /** Empty for an ordinary single-period return. */
@@ -37,11 +39,14 @@ export interface FilingPlan {
 
 export function filingPlan(input: ReturnInput): FilingPlan {
   const dormant = isDormant(input);
+  // A CASC is never long (refused, D24), so its single return carries the accounts.
+  const casc = isCasc(input);
   const attachmentsFor = (withAccounts: boolean): AttachmentSet =>
-    dormant ? "none" : withAccounts ? "accounts-and-computations" : "computations";
+    dormant ? "none" : casc ? "accounts-and-exemption-note" : withAccounts ? "accounts-and-computations" : "computations";
   const optionsFor = (accounts: ReturnOptions["accounts"], multipleReturns: boolean): ReturnOptions => ({
     ...(multipleReturns ? { multipleReturns: true } : {}),
     ...(dormant ? { accounts: "dormant", computations: "dormant" } : accounts ? { accounts } : {}),
+    ...(casc ? { computations: "exempt" } : {}),
   });
   if (isLongPeriod(input)) {
     const lp = computeLongPeriod(input);
@@ -72,4 +77,18 @@ export function filingPlan(input: ReturnInput): FilingPlan {
     accounts: !dormant,
     parts: [{ label: "", input, computation, attachments: attachmentsFor(true), options: optionsFor(undefined, false) }],
   };
+}
+
+/**
+ * Stand-in attachments of the right shape, for the checks that compare
+ * structures rather than documents: every document present in the set
+ * carries the same placeholder content.
+ */
+export function placeholderAttachments(set: AttachmentSet, content: string): Attachments {
+  switch (set) {
+    case "none": return {};
+    case "computations": return { computationsBase64: content };
+    case "accounts-and-computations": return { computationsBase64: content, accountsBase64: content };
+    case "accounts-and-exemption-note": return { accountsBase64: content, explanationPdfBase64: content };
+  }
 }
