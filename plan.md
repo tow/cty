@@ -229,6 +229,17 @@ Not scheduled; recorded so they are not forgotten.
   and members' clubs were CATO users and are refused by name. CASCs are
   planned in `design/casc.md` (milestone 1: the all-exempt club filing on
   HMRC's notice); members' clubs remain undecided.
+- **Residents' management companies** (flat freehold and right-to-manage
+  companies). Refused today by the "property-management company" line,
+  which CATO drew at *commercial* management companies. Service charges
+  held on trust under s42 Landlord and Tenant Act 1987 are outside
+  Corporation Tax, and HMRC normally treats a company whose only
+  transactions are those charges as dormant (PIM1075); interest on the
+  trust money is the trustee's, taxed outside the CT600. So most file the
+  nil return CTY already makes (D15). Cheap: a line that lets such a company
+  through to the dormant path, a decision entry, and its contract. Check
+  PIM1075 and TSEM5730 first; competitors (Simple CompanyTax) already
+  market to them.
 - **The special rate pool** (D6): refused; if built, the over-50g/km question
   becomes a figure.
 - **Long-period allocation** for loans to participators (D8/D9 territory),
