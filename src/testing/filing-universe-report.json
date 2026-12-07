@@ -3086,6 +3086,8 @@
       "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod",
       "capitalAllowances.disposalProceeds",
       "capitalAllowances.disposalsInSecondPeriod",
+      "capitalAllowances.equipmentBroughtIn",
+      "capitalAllowances.equipmentBroughtInSecondPeriod",
       "capitalAllowances.fixturesInAdditions",
       "capitalAllowances.fixturesInSecondPeriod",
       "capitalAllowances.mainPoolBroughtForward",

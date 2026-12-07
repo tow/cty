@@ -664,6 +664,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
   const specialDisposalTotal = s.pool === "special-balancing" ? 3_000_00 : 0;
   const specialPool = specialPoolBf > 0 || specialCarTotal > 0 || specialDisposalTotal > 0;
   const mainPoolCarTotal = s.pool === "wda-second" ? 10_000_00 : 0;
+  const broughtInTotal = s.pool === "wda-second" ? 2_000_00 : 0;
   const aiaSecond = splitAmount(aiaTotal, s.aia);
   // special-wda's equipment includes fixtures (D6): their AIA moves from
   // box 705 to 695, and box 770 appears, where equipment was bought.
@@ -732,14 +733,18 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
       ...(zeroCarSecond !== undefined
         ? { zeroEmissionCarsInSecondPeriod: zeroCarSecond }
         : {}),
-      carAdditionsToMainPool: mainPoolCarTotal,
+      // wda-second's £10,000 second-part main-pool addition is £8,000 of car
+      // and £2,000 of equipment brought in (D28). Both join the main pool with
+      // no AIA and fill the same boxes; keeping the sum at £10,000 keeps every
+      // allowance, and so every box's sign, as the car alone gave. A larger
+      // sum is not the same structure: the extra allowance turns the second
+      // return's taxable profit and tax from positive to zero.
+      carAdditionsToMainPool: mainPoolCarTotal - broughtInTotal,
       ...(s.pool === "wda-second"
         ? {
-            carAdditionsToMainPoolInSecondPeriod: mainPoolCarTotal,
-            // Equipment brought in joins the main pool the same way, with
-            // no AIA (D28): the same boxes, so the same structure.
-            equipmentBroughtIn: 2_000_00,
-            equipmentBroughtInSecondPeriod: 2_000_00,
+            carAdditionsToMainPoolInSecondPeriod: mainPoolCarTotal - broughtInTotal,
+            equipmentBroughtIn: broughtInTotal,
+            equipmentBroughtInSecondPeriod: broughtInTotal,
           }
         : {}),
       disposalProceeds: disposalTotal,
