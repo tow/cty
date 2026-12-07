@@ -938,6 +938,7 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
 const NOT_ALLOWABLE: readonly string[] = [
   "Client entertaining, and fines or penalties.",
   "Improvements to a building, such as knocking two rooms into one. A repair only puts back what was there.",
+  "Donations to charity or to sport. Enter them in the donations section below as well: that is where they reduce the tax.",
 ];
 
 /** Costs the accounts may show as expenses that the return takes elsewhere. */
@@ -1113,6 +1114,8 @@ function renderDonations(): HTMLElement {
     h("p", { class: "muted" },
       "Leave at zero if none. If the company got something in return — a logo, a mention, " +
         "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
+    h("p", { class: "muted" },
+      "If the accounts count a donation among the expenses above, put it in that row's not-allowable column too."),
     labelled("Donations to charities and CASCs (£)",
       moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
     labelled("Grassroots sport payments through a qualifying sport governing body (£)",

@@ -1174,13 +1174,16 @@ export const SITUATIONS: readonly Situation[] = [
     id: "donation-in-accounts", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses",
     covers: ["cato:adjust-donations"],
     natural: {
-      why: "The expense grid asks for 'the total per your accounts', so the £500 is in Other expenses; then the donations card asks for it as well.",
-      entries: [{ step: INCOME, label: ["Other expenses"], pounds: 500 }, { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 }],
+      why: "The expense grid asks for 'the total per your accounts', so the £500 is in Other expenses; the card's list names donations as not allowable, and the donations card asks for it as well.",
+      entries: [
+        { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
+        { step: INCOME, label: ["Other expenses"], pounds: 500, column: "disallowable", add: true },
+        { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
+      ],
     },
     belongs: "A qualifying charitable donation, deducted from total profits (CTA 2010 Part 6, s189), box 305; never a trading expense.",
     must: "Box 305 £500, box 155 £90,000, box 315 £89,500: counted once.",
-    expect: [{ ...box.donations, pounds: 500 }, profitAfter(0), { ...box.chargeable, pounds: 89_500 }],
-    status: { finding: "A donation already in the accounts' expenses and then typed in the donations card is counted twice: boxes 155 and 315 are each £500 too low. Neither card says to leave donations out of the expense rows.", found: "2026-12-07", plan: "1.20" },
+    expect: [{ ...box.donations, pounds: 500 }, profitAfter(0), { ...box.chargeable, pounds: 89_500 }], status: HOLDS,
   },
   {
     id: "donation-sports-club", owner: "Gave £300 to the local amateur football club, a registered CASC, and got nothing back",
