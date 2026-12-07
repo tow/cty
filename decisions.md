@@ -4,6 +4,11 @@ Product-level decisions that shape scope and architecture. Each entry records
 what was decided, why, and what was deliberately left open — so future work
 argues with the reasoning, not a half-remembered conversation.
 
+A decision that leaves a case to the owner, unasked or unserved, because
+it is rare cites evidence of how common it is. "Rare" without evidence is
+not a reason. (D30 first called a leased car over 50g/km rare, and it is
+ordinary.)
+
 ---
 
 ## D1 (2026-08-21) — The free/paid line is CATO parity
