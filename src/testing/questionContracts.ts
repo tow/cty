@@ -404,8 +404,6 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       label: "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
       help: [
         "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid.",
-        "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money.",
-        "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it.",
       ],
     },
     notCasc,
@@ -420,8 +418,13 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   ),
   confirmation("participatorLoans.confirmedNoPart3Claim", 3, {
     label: "None of these apply",
-    help: signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
-  }, loansInThisReturn, ["D3", "D14", "D23"]),
+    // Who counts is read once the owner says a loan exists (D31).
+    help: [
+      "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money.",
+      "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it.",
+      ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
+    ],
+  }, loansInThisReturn, ["D3", "D14", "D23", "D31"]),
   {
     key: "participatorLoans.repaidBeforePeriodEnd",
     step: 3,

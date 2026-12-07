@@ -1484,9 +1484,6 @@ function renderParticipatorLoans(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
     h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid."),
-    // Trustees and loan creditors are associates or participators (CTA 2010 ss448, 453, 454(2)(b); D31).
-    h("p", { class: "muted" }, "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money."),
-    h("p", { class: "muted" }, "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it."),
     checkbox("has-participator-loans",
       "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
       () => on,
@@ -1507,6 +1504,11 @@ function renderParticipatorLoans(): HTMLElement {
   }
 
   card.append(
+    // Who counts, read once the owner says a loan exists: trustees and loan
+    // creditors are associates or participators (CTA 2010 ss448, 453,
+    // 454(2)(b)); s456's small loan to a working shareholder is left out (D31).
+    h("p", { class: "muted" }, "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money."),
+    h("p", { class: "muted" }, "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it."),
     ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
     checkbox("loans-no-part3", "None of these apply",
       () => pl.confirmedNoPart3Claim === true,
@@ -1520,7 +1522,7 @@ function renderParticipatorLoans(): HTMLElement {
     h("h2", {}, "Loans outstanding at the end of the period"),
     h("p", { class: "muted" },
       "One row per person. Enter what they still owed the company on " +
-        `${state.company.periodEnd || "the period end date"} — for a loan account, the total ` +
+        `${state.company.periodEnd ? longDate(state.company.periodEnd) : "the period end date"} — for a loan account, the total ` +
         "drawn out less what was paid back in."),
   );
 
