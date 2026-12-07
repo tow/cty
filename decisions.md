@@ -1563,6 +1563,33 @@ car was rare. The premise did not hold, and that line has left the list.
 **Migration.** None: the figure is an optional field that older saves
 lack, which reads as none.
 
+*Amended 2026-12-07: the expenses card's layout.* The grid asks each
+category's total only. A card headed "Of those expenses" follows ("How much
+of the expenses above went on each of these. Leave at zero if none."), with
+one figure each for entertaining clients; fines and penalties; donations to
+charity or sport ("Enter them in the donations section below too, where
+they reduce the tax."); fees for buying a building or land; pay or bonuses
+still unpaid nine months after the period end; lease or hire payments for a
+car over 50g/km of CO2 ("The CO2 is on its V5C logbook."); and anything
+else in the expenses that can't be claimed ("Such as a director's personal
+costs, or improvements to a building."). These are CATO's adjustments in
+the owner's terms (`cato-comparison.md`), with the car hire and the
+catch-all that keeps what the per-row column could hold. This is a change
+to how the form collects the figures, not to what CTY files or refuses:
+box 155 is the same arithmetic, and the 15% is still CTY's working, shown
+in the computations, never on the form. The validator holds each figure to
+the expenses' total, and all of them with any per-row amount. It replaces
+this decision's line under the motor and travel row and its help, and the
+per-row hints the situation catalogue added (plan 1.17, 1.20, 1.22). The
+computations list the add-backs by item, under HMRC's concept for each
+(`AdjustmentsEntertaining`, `…PenaltiesAndFines`, `…CapitalExpenditure`,
+`…StaffRemunerationIncludingWagesSalariesAndSocialSecurity`,
+`…LeasedCars`, `…OtherAdditions`; donations share the donations line).
+The new figures are optional fields (`expenses.notAllowable`); a save
+holding a per-row amount keeps it, sees the old column while it is
+non-zero, and has it added back under "other". What left the form with the
+hints is plan 1.13.
+
 ## D31 (2026-12-07) — A loan is asked about by who the borrower is to a shareholder; s456's working-shareholder case is served by leaving it out
 
 **Decision.** The loans section's opening line names the people s455

@@ -44,15 +44,14 @@ function readableLabels(): HTMLElement[] {
 }
 
 /** The control a label leads to: its own input or select, or the grid cell beside a row label. */
-function controlOf(label: HTMLElement, column: "total" | "disallowable" = "total"): HTMLInputElement | HTMLSelectElement | null {
+function controlOf(label: HTMLElement): HTMLInputElement | HTMLSelectElement | null {
   if (label.tagName === "LABEL") {
     const forId = label.getAttribute("for");
     if (forId) return document.getElementById(forId) as HTMLInputElement | null;
     return label.querySelector("input, select");
   }
-  // Grid row: the label's cell, then the total, then the disallowable part.
-  let cell = label.closest(".grid > *") as Element | null;
-  for (let i = column === "total" ? 1 : 2; cell && i > 0; i--) cell = cell.nextElementSibling;
+  // Grid row: the label's cell, then the total.
+  const cell = (label.closest(".grid > *") as Element | null)?.nextElementSibling;
   return cell instanceof HTMLInputElement ? cell : null;
 }
 
@@ -115,7 +114,7 @@ function enter(entry: Entry, violations: string[]): void {
     return;
   }
   const label = findLabel(entry.label);
-  const control = label && controlOf(label, "column" in entry ? entry.column : "total");
+  const control = label && controlOf(label);
   if (!control) return void violations.push(`no box labelled ${entry.label.map((l) => `"${l}"`).join(" or ")} on ${entry.step}`);
   if ("pounds" in entry && entry.add) {
     const held = Number((control as HTMLInputElement).value.replace(/[£,]/g, "")) || 0;

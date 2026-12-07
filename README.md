@@ -122,8 +122,8 @@ which CTY can open again.
   that dividends do not exceed distributable profits, that depreciation
   implies fixed assets, and that negative cash is entered as an overdraft.
 - **The tax**: the UTR check digit, the micro-entity size limits, periods
-  that have not ended or run over 18 months, and disallowable amounts that
-  exceed their category.
+  that have not ended or run over 18 months, and costs that can't be claimed
+  that come to more than the expenses.
 
 Errors block filing. Checks ask you to look again. If HMRC still rejects
 the return, nothing is filed: CTY shows each error against the box and step
@@ -176,7 +176,7 @@ npx tauri dev             # run the app
 The tests find `./.venv` on their own. Three testing universes back the
 product: every CT600 submission structure the model can produce (32,026,
 through HMRC's schema, business rules and IRmark), every iXBRL obligation
-the emitters own (266, through Arelle), and every question on the form (held
+the emitters own (258, through Arelle), and every question on the form (held
 to a contract and a cost model). How they are counted and when to recount is
 in `testing.md` and `filing-universe-methodology.md`.
 

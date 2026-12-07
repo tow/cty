@@ -32,9 +32,9 @@ export type Entry =
    * A figure typed into the first control whose label contains one of
    * `label`, in order: the owner takes the label that names their thing
    * most closely, so later entries are fallbacks for a form without the
-   * earlier one. `column` picks the expense grid's second column.
+   * earlier one.
    */
-  | { step: StepName; label: readonly string[]; pounds: number; column?: "total" | "disallowable"; /** Added to what the box already holds, as an owner adds a cost to the year's total for its row. */ add?: true }
+  | { step: StepName; label: readonly string[]; pounds: number; /** Added to what the box already holds, as an owner adds a cost to the year's total for its row. */ add?: true }
   /** A date or other text typed into a labelled field. */
   | { step: StepName; label: readonly string[]; text: string }
   /** A tick box ticked, or with `untick` cleared. */
@@ -207,15 +207,14 @@ function expense(id: string, owner: string, covers: string[], row: string, pound
 
 /**
  * A cost that is not allowable. The owner types it in the row the accounts
- * put it in and, because the expenses card's list names it, in that row's
- * not-allowable column too.
+ * put it in, and in the figure on the "Of those expenses" card that names it.
  */
-function disallowed(id: string, owner: string, covers: string[], row: string, pounds: number, belongs: string): Situation {
+function disallowed(id: string, owner: string, covers: string[], row: string, pounds: number, figure: string, belongs: string): Situation {
   return {
     id, owner, covers,
     natural: {
-      why: `The "${row}" row, and the expenses card's list names it as not allowable, so the owner puts it in that column too.`,
-      entries: [{ step: INCOME, label: [row], pounds, add: true }, { step: INCOME, label: [row], pounds, column: "disallowable", add: true }],
+      why: `The "${row}" row, then the "Of those expenses" figure that names it.`,
+      entries: [{ step: INCOME, label: [row], pounds, add: true }, { step: INCOME, label: [figure], pounds }],
     },
     belongs, must: "Added back: box 155 stays £90,000.",
     expect: [profitAfter(0)], status: HOLDS,
@@ -940,8 +939,8 @@ export const SITUATIONS: readonly Situation[] = [
     id: "leased-petrol-car", owner: "Leased a petrol car (130g/km); the lease payments came to £4,000",
     covers: ["expense:vehicle-hire", "plant:not-leased", line("carHire.co2", "inside"), figure("CAR_HIRE_DISALLOWED_FRACTION", "inside")],
     natural: {
-      why: "A lease is a running cost: the Motor and travel row, then the figure under it for a car over 50g/km (D30).",
-      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["lease or hire payments for a car emitting more than 50g/km"], pounds: 4_000 }],
+      why: "A lease is a running cost: the Motor and travel row, then the car figure on the Of those expenses card (D30).",
+      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["Lease or hire payments for a car over 50g/km"], pounds: 4_000 }],
     },
     belongs: "15% of the hire of a car over 50g/km is disallowed (s56 CTA 2009; HMRC BIM47714).",
     must: "CTY adds back £600, with no arithmetic from the owner: box 155 £86,600.",
@@ -951,7 +950,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "leased-electric-car", owner: "Leased an electric car; the lease payments came to £4,000",
     covers: [line("carHire.co2", "outside"), figure("CAR_HIRE_DISALLOWED_FRACTION", "outside")],
     natural: {
-      why: "The Motor and travel row; the figure under it asks only about a car over 50g/km, so the owner leaves it.",
+      why: "The Motor and travel row; the car figure asks only about a car over 50g/km, so the owner leaves it at zero.",
       entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }],
     },
     belongs: "A car of 50g/km or less is outside the restriction (s56 CTA 2009; HMRC BIM47745): the whole lease is allowable.",
@@ -1000,7 +999,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "roof-insulation", owner: "Insulated the workshop roof, £4,000",
     covers: ["pool:thermal-insulation"],
-    natural: { why: "The expenses card says insulation added to a building goes in Equipment bought this period.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 4_000 }] },
+    natural: { why: "The Equipment card's figure for things built into a building names insulation.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 4_000 }] },
     belongs: "Thermal insulation added to a building used in the trade is special rate expenditure on plant (CAA 2001 s28, s104A(1)(a)), which the AIA covers (s38A); an improvement, not a repair (BIM35445).",
     must: "Box 690 £4,000; box 155 £86,000, the trading profit after the allowance.",
     expect: [{ ...box.aia, pounds: 4_000 }, profitAfter(4_000)], status: HOLDS,
@@ -1009,8 +1008,8 @@ export const SITUATIONS: readonly Situation[] = [
     id: "building-alteration", owner: "Had builders knock two rooms into one and put up a partition, £6,000",
     covers: ["listA:walls-doors-windows", "expense:repairs"],
     natural: {
-      why: "The accounts put the builder's bill in repairs; the expenses card names improvements to a building as not allowable, so the owner puts it in that column too.",
-      entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 6_000, add: true }, { step: INCOME, label: ["Repairs and maintenance"], pounds: 6_000, column: "disallowable", add: true }],
+      why: "The accounts put the builder's bill in repairs; the Of those expenses card's last line names improvements to a building.",
+      entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 6_000, add: true }, { step: INCOME, label: ["Anything else in the expenses"], pounds: 6_000 }],
     },
     belongs: "An alteration that improves the building is capital (BIM35445; s53 CTA 2009), and walls are not plant (CAA 2001 s21 List A item 1). The structures and buildings allowance (Part 2A) is a claim CTY does not make.",
     must: "Not deducted: box 155 stays £90,000.",
@@ -1019,10 +1018,14 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "doorway-for-machine", owner: "Widened the workshop doorway to get the new lathe in, £2,000",
     covers: ["plant:alteration-for-plant", "listC:22"],
-    natural: { why: "The expenses card says building work done to fit new equipment goes in Equipment bought this period.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 2_000 }] },
+    natural: {
+      why: "The accounts put the builder's bill in repairs. Nothing on the form now says work to fit equipment goes under Equipment, and the Of those expenses card's last line names improvements to a building.",
+      entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 2_000, add: true }, { step: INCOME, label: ["Anything else in the expenses"], pounds: 2_000 }],
+    },
     belongs: "An alteration to a building to install plant is plant expenditure (CAA 2001 s25), so it takes the AIA (box 690), not a deduction.",
     must: "Box 690 £2,000; box 155 £88,000, the trading profit after the allowance.",
-    expect: [{ ...box.aia, pounds: 2_000 }, profitAfter(2_000)], status: HOLDS,
+    expect: [{ ...box.aia, pounds: 2_000 }, profitAfter(2_000)],
+    status: { finding: "Added back with no allowance: the repairs row's pointer to Equipment left with the per-row hints.", found: "2026-12-07", plan: "1.13" },
   },
   notPlant("bought-workshop", "Bought a small workshop for the business, £150,000", ["plant:not-buildings"], 150_000, "A building is not plant (CAA 2001 s21); the structures and buildings allowance (Part 2A) is a claim CTY does not make."),
   notPlant("bought-land", "Bought the plot next door for parking, £40,000", ["plant:not-land"], 40_000, "Land is not plant (CAA 2001 s21–s22)."),
@@ -1215,10 +1218,10 @@ export const SITUATIONS: readonly Situation[] = [
     id: "donation-in-accounts", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses",
     covers: ["cato:adjust-donations"],
     natural: {
-      why: "The expense grid asks for 'the total per your accounts', so the £500 is in Other expenses; the card's list names donations as not allowable, and the donations card asks for it as well.",
+      why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the Of those expenses card names donations, and the donations card asks for it as well.",
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
-        { step: INCOME, label: ["Other expenses"], pounds: 500, column: "disallowable", add: true },
+        { step: INCOME, label: ["Donations to charity or sport"], pounds: 500 },
         { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
       ],
     },
@@ -1311,18 +1314,18 @@ export const SITUATIONS: readonly Situation[] = [
     must: "Box 155 stays £90,000.",
     expect: [profitAfter(0)], status: HOLDS,
   },
-  disallowed("client-entertaining", "Took clients out to dinner, £400", [], "Other expenses", 400, "Business entertainment is disallowed (s1298 CTA 2009)."),
-  disallowed("parking-fine", "Paid a £100 parking fine on the van", ["expense:not-fines", "cato:adjust-fines"], "Motor and travel", 100, "Fines are not deductible (GOV.UK expenses: travel)."),
-  disallowed("home-to-work", "Claimed £600 for my drive from home to the office", ["expense:not-home-to-work"], "Motor and travel", 600, "Travel between home and the usual workplace is not business travel (GOV.UK expenses: travel). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
-  disallowed("everyday-clothing", "Bought a suit for client meetings, £500", ["expense:not-everyday-clothing"], "Other expenses", 500, "Everyday clothing is a personal cost (GOV.UK expenses: clothing). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
-  disallowed("nanny", "The company paid my nanny £3,000", ["expense:not-domestic-help"], "Staff costs", 3_000, "Childcare is a personal cost (GOV.UK expenses: staff). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
-  disallowed("legal-on-purchase", "Paid a solicitor £2,000 for buying the workshop", ["cato:adjust-legal"], "Legal and professional fees", 2_000, "Legal fees on acquiring a capital asset are capital (BIM35000 onwards; CATO's adjustment list)."),
+  disallowed("client-entertaining", "Took clients out to dinner, £400", [], "Other expenses", 400, "Entertaining clients", "Business entertainment is disallowed (s1298 CTA 2009)."),
+  disallowed("parking-fine", "Paid a £100 parking fine on the van", ["expense:not-fines", "cato:adjust-fines"], "Motor and travel", 100, "Fines and penalties", "Fines are not deductible (GOV.UK expenses: travel)."),
+  disallowed("home-to-work", "Claimed £600 for my drive from home to the office", ["expense:not-home-to-work"], "Motor and travel", 600, "Anything else in the expenses", "Travel between home and the usual workplace is not business travel (GOV.UK expenses: travel). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
+  disallowed("everyday-clothing", "Bought a suit for client meetings, £500", ["expense:not-everyday-clothing"], "Other expenses", 500, "Anything else in the expenses", "Everyday clothing is a personal cost (GOV.UK expenses: clothing). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
+  disallowed("nanny", "The company paid my nanny £3,000", ["expense:not-domestic-help"], "Staff costs", 3_000, "Anything else in the expenses", "Childcare is a personal cost (GOV.UK expenses: staff). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
+  disallowed("legal-on-purchase", "Paid a solicitor £2,000 for buying the workshop", ["cato:adjust-legal"], "Legal and professional fees", 2_000, "Fees for buying a building or land", "Legal fees on acquiring a capital asset are capital (BIM35000 onwards; CATO's adjustment list)."),
   {
     id: "unpaid-bonus", owner: "Accrued a £5,000 staff bonus at the year end, paid ten months later",
     covers: ["cato:adjust-unpaid-remuneration"],
     natural: {
-      why: "It is in the accounts' staff costs; the expenses card's list names pay not paid within nine months of the period end.",
-      entries: [{ step: INCOME, label: ["Staff costs"], pounds: 5_000, add: true }, { step: INCOME, label: ["Staff costs"], pounds: 5_000, column: "disallowable", add: true }],
+      why: "It is in the accounts' staff costs; the Of those expenses card names pay still unpaid nine months after the period end.",
+      entries: [{ step: INCOME, label: ["Staff costs"], pounds: 5_000, add: true }, { step: INCOME, label: ["Pay or bonuses still unpaid"], pounds: 5_000 }],
     },
     belongs: "Remuneration unpaid nine months after the period end is deductible only when paid (s1288 CTA 2009).",
     must: "Added back: box 155 stays £90,000.",

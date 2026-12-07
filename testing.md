@@ -153,7 +153,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
 | CT600 submission structures | 32,026 distinct IRenvelope shapes, from 293,516 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~6 min, whenever the filing model changes) |
-| Attached iXBRL documents | 4 inputs / 9 documents / 266 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
+| Attached iXBRL documents | 4 inputs / 9 documents / 258 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
 | Eligibility questions | 18 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 3,456-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
 They stay apart because multiplying them adds workload without adding a
@@ -237,14 +237,18 @@ run cannot pass.
 ### Attached iXBRL — the qualification set
 
 The emitters (`src/docs/accounts.ts`, `computations.ts`) own an inventory of
-127 stable fact-site and 22 context-site definitions; the observer only
-supplies witnesses and reports unregistered output as `unknown`. The 260
+126 stable fact-site and 22 context-site definitions; the observer only
+supplies witnesses and reports unregistered output as `unknown`. The 258
 resulting obligations (fact sites, context sites, present/absent states,
 value/text classes, schema references, the four accounts branch combinations,
 ordinary/long topology) are all covered by four committed inputs producing
 four accounts and five computations documents — the proven lower bound (the
 accounts template's four prior-comparatives × unpaid-capital combinations are
-one component, and one input must be long). The same four inputs carry the
+one component, and one input must be long). The computations list the
+add-backs by the expenses card's items, not by expense row (D30, amended
+2026-12-07): ten per-row concepts left and six item concepts came in, two
+obligations each, so the count fell from 266 to 258; the CT600 did not
+change. The same four inputs carry the
 complete ordinary/CIC × shares/guarantee cross. Every input is
 validator-clean, so Arelle only ever qualifies a return CTY would let a user
 prepare.

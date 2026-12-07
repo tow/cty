@@ -71,9 +71,11 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     source: `${GOV}/hmrc-internal-manuals/business-income-manual/bim47745; ${GOV}/hmrc-internal-manuals/business-income-manual/bim47750`,
     appliedBy: "owner",
     wording: {
-      reveal: { "expenses.motorAndTravel.total": 4_000_00 },
+      // Its line on the Of those expenses card states the CO2 and where to
+      // find it; the 110g/km line and the short hire left the form (plan 1.13).
+      reveal: {},
       anchor: "expenses.motorAndTravel.highEmissionCarHire",
-      states: [/more than 50g\/km of CO2/, /V5C logbook/, /110g\/km/, /45 days or less/],
+      states: [/over 50g\/km of CO2/, /V5C logbook/],
     },
   },
   {

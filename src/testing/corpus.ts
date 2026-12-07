@@ -176,6 +176,9 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     // The lease or hire of a car over 50g/km within motor and travel (D30),
     // as a share of what the owner's disallowable column leaves room for.
     carHireShare: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 100 })),
+    // The list of costs that can't be claimed, as a share of a sixth of
+    // what the column and the car hire leave; absent as often as not.
+    notAllowableShares: fc.oneof(fc.constant(null), fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 6, maxLength: 6 })),
   })
   .map((r): CorpusCase => {
     const { periodStart, periodEnd, start, end } = r.period;
@@ -289,6 +292,20 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
       profitAndLossReserve: netAssets - shareCapital,
     };
 
+    // Room left in the expenses once the per-row column and the car hire are
+    // taken, shared among the list's six figures so the validator accepts them.
+    const motor = r.carHireShare === 0 ? 0 : Math.floor((Math.min(r.motorAndTravel.total, Math.floor(((r.motorAndTravel.total - r.motorAndTravel.disallowable) * 100) / 15)) * r.carHireShare) / 100);
+    const rows = [r.costOfSales, r.staffCosts, r.premisesCosts, r.repairsAndMaintenance, r.generalAdmin, r.motorAndTravel,
+      r.advertising, r.legalAndProfessional, r.property && r.turnover > 0 ? { total: 0, disallowable: 0 } : r.bankChargesAndInterest, r.otherExpenses];
+    const room = Math.max(0, rows.reduce((sum, e) => sum + e.total - e.disallowable, 0) - motor);
+    const n = r.notAllowableShares;
+    const sixth = (share: number) => Math.floor((room * share) / 600);
+    const notAllowable = n === null ? {} : {
+      notAllowable: {
+        entertaining: sixth(n[0]!), finesAndPenalties: sixth(n[1]!), donations: sixth(n[2]!),
+        buildingOrLandFees: sixth(n[3]!), unpaidPay: sixth(n[4]!), other: sixth(n[5]!),
+      },
+    };
     const input: ReturnInput = {
       schemaVersion: SCHEMA_VERSION,
       ...answeredSupportedScope(r.legalForm, r.companyStatus),
@@ -334,6 +351,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
         bankChargesAndInterest: r.property && r.turnover > 0 ? { total: 0, disallowable: 0 } : r.bankChargesAndInterest,
         depreciationAndDisposalLosses: r.depreciation,
         otherExpenses: r.otherExpenses,
+        ...notAllowable,
       },
       capitalAllowances: {
         mainPoolBroughtForward: r.poolBf,
