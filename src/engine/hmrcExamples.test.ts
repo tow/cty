@@ -358,13 +358,15 @@ const EXAMPLES: HmrcExample[] = [
     rule: "ca.shortPeriodWda",
     url: `${GOV}/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year`,
     example: "187-day period, main pool £2,000: £2,000 × 14% = £280; 187/365 × £280 = £143.45; WDA you can claim £144",
-    adapted: "The page states no dates: 187 days from 1 April 2026 (to 4 October 2026), when 14% applies.",
-    disagreement: "1.14",
+    adapted:
+      "The page states no dates: 187 days from 1 April 2026 (to 4 October 2026), when 14% applies. CTY claims £143.45, not " +
+      "the example's £144: CAA 2001 s56(3) reduces the allowance proportionately and s56(5) allows a claim of less than " +
+      "that, never more, so £144 is the maximum rounded up for the page, not the law (settled 2026-12-07, plan 1.14).",
     check: () => {
       const input = company("2026-04-01", "2026-10-04");
       expect(daysInclusive("2026-04-01", "2026-10-04")).toBe(187);
       input.capitalAllowances.mainPoolBroughtForward = pounds(2_000);
-      expect(compute(input).wdaClaimed).toBe(pounds(144));
+      expect(compute(input).wdaClaimed).toBe(14_345);
     },
   },
   {

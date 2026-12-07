@@ -103,6 +103,7 @@ Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, 
 | `fyParams().marginalReliefFraction` | 3/200, FY2023–FY2028 | [CT rates], [OOTLAR] (CTA 2010 Part 3A) | 2026-12-07 |
 | `fyParams().aiaCap` | £1,000,000, FY2023–FY2027 | [OOTLAR] (CAA 2001 s51A(5), F(No.2)A 2023 s8) | 2026-12-07 |
 | `fyParams().mainPoolWdaRate` | 18% to 31 March 2026; 14% FY2026; a period spanning the change takes one hybrid rate, day-weighted and rounded up to 2dp (D26). 12% from FY2027 is announced (Budget 2026), not tabled: a period ending after 31 March 2027 is refused (`LAST_SUPPORTED_PERIOD_END`, plan 1.8) | [Rates and pools], [OOTLAR] (CAA 2001 s56(1), FA 2026 s28) | 2026-12-07 |
+| short-period WDA (`compute.ts`) | the year's allowance × days / 365 for a period under 12 months, kept in pence and not rounded up: the reduced figure is the most a claim may be. HMRC's GOV.UK example rounds £143.45 up to £144 | [Short periods] (CAA 2001 s56(3), (5)) | 2026-12-07 |
 | `ZERO_EMISSION_CAR_FYA_LAST_DAY` | 2027-03-31: 100% FYA on new zero-emission cars | [ZEC FYA] (CAA 2001 s45D(1B)(a), FA 2026 s30) | 2026-12-07 |
 | `fyParams().specialPoolWdaRate` | 6%, FY2023–FY2026, unchanged by FA 2026 | [Rates and pools] (CAA 2001 s104D) | 2026-12-07 |
 | cars over 50g/km to the special rate pool (D6) | above 50g/km CO2 a car bought from April 2021 is special-rate | [Business cars] (CAA 2001 s104AA(4)) | 2026-12-07 |
@@ -121,6 +122,7 @@ Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIM
 [CT rates]: https://www.gov.uk/government/publications/rates-and-allowances-corporation-tax/rates-and-allowances-corporation-tax
 [OOTLAR]: https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances
 [Rates and pools]: https://www.gov.uk/work-out-capital-allowances/rates-and-pools
+[Short periods]: https://www.gov.uk/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year
 [Business cars]: https://www.gov.uk/capital-allowances/business-cars
 [ZEC FYA]: https://www.gov.uk/government/publications/first-year-allowances-for-zero-emission-cars-and-electric-vehicle-chargepoints/capital-allowances-extension-of-first-year-allowances-for-zero-emission-cars-and-chargepoints
 [CTM61505]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505
