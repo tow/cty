@@ -47,6 +47,10 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
 
 ## Load-bearing rules
 
+- Judge by the repo's yardstick, not your own. Before reviewing or
+  changing anything, find how the repo already decides that kind of thing
+  (a model, a contract, a test, a decision entry) and judge by it. Your
+  own reading is the fallback when nothing is codified, and say that it is.
 - Three testing universes (CT600 structures, iXBRL documents, eligibility
   questions) are deliberately **not multiplied**; each non-multiplication is
   proved (byte invariance, composition invariance). Keep it that way or move
