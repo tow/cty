@@ -5,6 +5,23 @@ work still to do is in `plan.md`. The counting method behind the filing
 numbers is in `filing-universe-methodology.md`; the product decisions the
 tests enforce are in `decisions.md`.
 
+## What can be wrong, and what catches it
+
+The strategy starts from the ways a filed return can be wrong, not from the
+tests that exist; each kind needs an oracle outside CTY's own reading, or
+the gap is invisible. CTY has no independent accountant review (decided
+2026-12-07): kinds 3 and 4 rest on HMRC's own examples and definitions.
+
+| What can be wrong | Oracle | Where | State |
+|---|---|---|---|
+| 1. The return is malformed or inconsistent | HMRC's schema, business rules and IRmark vectors; Arelle for iXBRL | rungs 1, 4–6 | Every reachable structure |
+| 2. A statutory figure is out of date | HMRC's rates pages and each Budget's rates annex, read by a person | Statutory figures | Since 2026-12-07 |
+| 3. A rule is applied differently from HMRC | HMRC's worked examples and calculators, expected values copied, never computed by CTY | rung 3 | Marginal relief only; the rest being built |
+| 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | rung 2, question contracts | Being built |
+| 5. A case outside CTY gets through, or one inside is refused | refusal classes, question contracts, the eligibility universe | rung 2, Three universes | Every reviewed class |
+| 6. An owner enters a real situation in the wrong place | a catalogue of real purchases and events (a petrol car, an air-conditioning unit, an overdrawn director's account), each with where it belongs and what CTY must do, walked through the form | — | Not built: the car and fixture cases of 2026-12-07 were found by reading the screen |
+| 7. A save, the filing transport or HMRC's reply is mishandled | saves from each release, the rejection map, Test in Live | rungs 5, 7–9; `src/model/saves/` | Covered |
+
 ## The ladder
 
 Cheapest first, each rung gating the next. Rungs 1–6 run in CI or the local
