@@ -368,3 +368,17 @@ Interpreters resolve through `src/testing/oracles.ts`: `ARELLE_PYTHON` /
 enumerates 1.9M records at import (about 3½ minutes idle); its per-test
 timeouts are set for a loaded machine, and sharing the CPU with the Arelle
 suite makes both crawl.
+
+Statistics and error reports have one live check, run by hand against the
+real PostHog project (not in `npm test` or CI): it sends one of every event
+in `EVENTS` and an error report through the app's own commands, from the
+install ID `7e57…7e57`, which it marks as a test user so the project's
+test-account filter leaves it out. Ingestion takes a few minutes; then
+check what landed with PostHog's MCP or SQL: each event with only its
+listed properties, no `$ip` or `$geoip_*` on the events or the person, and
+the report as an Error Tracking issue.
+
+```sh
+(cd src-tauri && CTY_POSTHOG_KEY=$(gh variable get CTY_POSTHOG_KEY) \
+  cargo test --lib live_posthog -- --ignored)
+```

@@ -290,6 +290,53 @@ mod tests {
         assert!(exception_properties(&json!({ "event_id": ID, "tags": { "company": "x" } })).is_err());
     }
 
+    /// The install ID of every live check; marked in PostHog as a test user,
+    /// so the project's "filter out internal and test users" leaves it out.
+    const LIVE_CHECK_ID: &str = "7e577e577e577e577e577e577e577e57";
+
+    /// Sends one of every listed event and an error report to the real
+    /// project through the commands the app calls. Needs the key at compile time:
+    /// `CTY_POSTHOG_KEY=phc_… cargo test --lib live_posthog -- --ignored`
+    #[tokio::test]
+    #[ignore = "sends to the live PostHog project"]
+    async fn live_posthog_round_trip() {
+        let key = configured().expect("build with CTY_POSTHOG_KEY set");
+        let mark = json!({ "api_key": key, "event": "$set", "distinct_id": LIVE_CHECK_ID,
+            "properties": { "$set": { "$internal_or_test_user": true }, "$geoip_disable": true } });
+        post(mark.to_string()).await.unwrap();
+        let events = [
+            ("app_opened", json!({})),
+            ("came_from", json!({ "answer": "cato" })),
+            ("return_started", json!({})),
+            ("step_left", json!({ "step": "company", "seconds": 95 })),
+            ("help_opened", json!({ "from_step": "income-expenses" })),
+            ("refused", json!({ "code": "scope.property.beyond-incidental", "step": "income-expenses", "minutes": 14 })),
+            ("finding_shown", json!({ "code": "input.dormant-with-figures", "step": "company" })),
+            ("review_clean", json!({})),
+            ("submitted", json!({ "kind": "trading", "period": "single", "turnover_band": "10k_85k", "first_period": false,
+                "losses": false, "capital_allowances": true, "loans": false, "sessions": 3, "days_since_start": 2,
+                "days_to_deadline": 120, "companies_filed_here": 1 })),
+            ("hmrc_outcome", json!({ "outcome": "rejected", "errors": "9614,9615" })),
+            ("exported", json!({})),
+            ("tip_opened", json!({})),
+        ];
+        assert_eq!(events.len(), EVENTS.len(), "one of every listed event");
+        for (event, props) in events {
+            track(event.into(), props, LIVE_CHECK_ID.into()).await.unwrap_or_else(|e| panic!("{event}: {e}"));
+        }
+        let report = json!({
+            "event_id": LIVE_CHECK_ID, "timestamp": 0, "platform": "javascript", "level": "error",
+            "release": env!("CARGO_PKG_VERSION"), "environment": "live-check",
+            "tags": { "os": "macOS", "screen": "Review & file" },
+            "exception": { "values": [{ "type": "TypeError", "value": "cannot read properties of undefined (reading '…')",
+                "stacktrace": { "frames": [
+                    { "function": "main", "filename": "index-live-check.js", "lineno": 1, "colno": 120 },
+                    { "function": "renderReview", "filename": "index-live-check.js", "lineno": 1, "colno": 48211 },
+                ] } }] }
+        });
+        send_error_report(report, LIVE_CHECK_ID.into()).await.unwrap();
+    }
+
     #[test]
     fn an_oversized_event_is_refused() {
         let mut props = serde_json::Map::new();
