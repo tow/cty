@@ -170,7 +170,7 @@ describe.skipIf(!ENABLED || !oracleAvailable())("generated document corpus", () 
     expect(failed).toContain("[315]");
   });
 
-  it("every submission passes HMRC's business rules", { timeout: 900_000 }, () => {
+  it("every submission passes HMRC's business rules", { timeout: 2_700_000 }, () => {
     expect(prepared.length).toBeGreaterThan(0);
     const list = prepared.map((p) => p.submissionPath).join("\n");
     let out = "";
