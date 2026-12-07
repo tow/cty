@@ -33,10 +33,10 @@ validate. Cutting it:
   fresh download.
 - **Statistics and error reports live (D25).** The PostHog EU project
   exists and its key is the repo's `CTY_POSTHOG_KEY` Actions variable
-  (2026-12-07; `CTY_SENTRY_DSN` removed). Still to do: "Discard client IP
-  data" turned on in the project's settings, a 1.0 build's first events
-  and a test error report checked arriving, and the Sentry project
-  deleted.
+  (2026-12-07; `CTY_SENTRY_DSN` removed), with "Discard client IP data"
+  on. PostHog's EU MCP server is connected for checking it. Still to do:
+  a 1.0 build's first events and a test error report checked arriving,
+  and the Sentry project deleted.
 - **"Pre-release" goes** from the README status line, the site's download
   section and `index.md`, with the version.
 - **The release steps in §4,** including the three held-back `datamediate`
