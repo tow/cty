@@ -22,6 +22,7 @@ import {
   RETURN_EXCLUSIONS,
   SITUATION_EXCLUSIONS,
 } from "../engine/exclusions.ts";
+import { BRIGHT_LINES } from "./brightLines.ts";
 import { QUESTION_CONTRACTS } from "./questionContracts.ts";
 import { SCOPE_FACTS } from "./questionPlacement.ts";
 import { SCOPE_REFUSAL_CLASS_IDS } from "./scopeRefusalClasses.ts";
@@ -38,7 +39,7 @@ const SIDES = ["inside", "outside"] as const;
 const sided = (id: string, origin: string, text: string): InventoryItem[] =>
   SIDES.map((side) => ({ id: `${id}/${side}`, origin, text: `${text} (${side})` }));
 
-/** 1. Boundaries: refusal classes, exclusion lines, question answers, scope facts, statutory figures. */
+/** 1. Boundaries: refusal classes, exclusion lines, question answers, scope facts, statutory figures, and the lines HMRC defines (kind 4). */
 export function boundaryInventory(): InventoryItem[] {
   const items: InventoryItem[] = [];
   for (const id of SCOPE_REFUSAL_CLASS_IDS) items.push(...sided(`refusal:${id}`, "src/testing/scopeRefusalClasses.ts", id));
@@ -56,6 +57,7 @@ export function boundaryInventory(): InventoryItem[] {
     else items.push({ id: `placement:${fact.id}`, origin: "src/testing/questionPlacement.ts", text: fact.situation });
   }
   for (const figure of statutoryFigures()) items.push(...sided(`figure:${figure}`, "architecture.md §3.1, Statutory figures", figure));
+  for (const line of BRIGHT_LINES) items.push(...sided(`line:${line.id}`, `src/testing/brightLines.ts (${line.source})`, line.definition));
   return items;
 }
 
@@ -216,6 +218,8 @@ export const EXTERNAL_INVENTORY: readonly InventoryItem[] = [
  * real owner's situation cannot be misrouted there, not that it is rare.
  */
 export const NOT_NEEDED: Readonly<Record<string, string>> = {
+  "line:car.fyaLastDay/outside":
+    "The same date as figure:ZERO_EMISSION_CAR_FYA_LAST_DAY/outside: a car bought after 31 March 2027 is in a period that has not ended on 2026-12-07. Add the situation with that one.",
   "figure:ZERO_EMISSION_CAR_FYA_LAST_DAY/outside":
     "A car bought after 31 March 2027 falls in a period that has not ended on 2026-12-07, so nothing can be filed for it yet; outside the date it is an ordinary car in the main pool, the routing car-at-50g and second-hand-electric-car walk. Add the situation when a period ending after that date becomes fileable.",
   "pool:long-life":
