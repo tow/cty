@@ -24,57 +24,98 @@ account was created on 2026-12-07.
 
 ## Listing
 
-**Name:** CTY
+Partner Center's limits (Microsoft Learn, checked 2026-12-07): description
+10,000 characters with no URLs or HTML; short description 1,000, of which
+some views show only the first 270; up to 20 features of 200 characters;
+up to 7 keywords. Required: a description, one screenshot, the 1:1 box art,
+a category and the license terms.
 
-**Short description:** Free Corporation Tax filing for UK micro-companies.
-Prepare and file the CT600 with HMRC from your own computer.
+**Name:** CTY (reserved in Partner Center first)
+
+**Short description:** Free Corporation Tax filing for UK micro-companies:
+prepare the CT600, the accounts and the tax computation on your own
+computer, and file them with HMRC.
 
 **Description:**
 
-CTY prepares a UK micro-company's Corporation Tax return — the CT600, the
-micro-entity accounts and the tax computation — on your own computer, shows
-you every figure, and files them with HMRC using the company's own Government
-Gateway sign-in.
+CTY prepares a UK micro-company's Corporation Tax return (the CT600, the
+micro-entity accounts and the tax computation) on your own computer, shows
+you every figure, and files them with HMRC using the company's own
+Government Gateway sign-in.
 
-It is for a private company limited by shares or by guarantee, including a
-trading community interest company, that prepares micro-entity accounts, has
-one business and a 12-month accounting period. CTY asks whether your company
-fits before you start, and tells you plainly if it does not.
+It is for a UK private company limited by shares or by guarantee, including
+a community interest company that trades, that prepares micro-entity
+accounts and has one business. It covers the ordinary things that happen to
+such a company: a loss carried forward or back, money a director owed the
+company, donations, equipment and cars, a little rent alongside the trade,
+a long first period filed as the two returns HMRC expects, a dormant year,
+and a Community Amateur Sports Club whose income is all exempt. CTY asks
+whether your company fits before you start, and if it doesn't, it says so
+and says why, rather than filing wrong numbers.
 
-Your figures stay on your computer. CTY sends the return to HMRC and nowhere
-else; there is no account to create and no subscription.
+Your figures stay on your computer and go only to HMRC. There is no account
+to create and no subscription. CTY sends anonymous usage statistics, which
+hold nothing from your return and can be switched off in About; error
+reports are sent only if you choose to.
 
-CTY is open source: https://github.com/tow/cty
+CTY is free and open source.
 
 **Features:**
-- Guided questions in plain English, one at a time
+- Plain-English questions, one at a time
+- Reads your company's details from Companies House
 - Builds the CT600, accounts and tax computation in the formats HMRC requires
 - Checks the return against HMRC's published rules before you file
-- Files directly with HMRC using your Government Gateway sign-in
-- Keeps a record of the filed return and HMRC's acknowledgement
-- Free, with no subscription
+- Shows the tax to pay and when it is due
+- Files directly with HMRC using the company's Government Gateway sign-in
+- Keeps the filed return and HMRC's acknowledgement on your computer
+- Free and open source, with no subscription
 
-**Category:** Business › Accounting & finance
+**Keywords:** corporation tax; CT600; HMRC; tax return; micro company;
+company accounts; CATO
+
+**Category:** Business (subcategory Accounting & finance where offered).
+
+**Developed by:** Datamediate Oy. **Copyright:** Copyright © 2026
+Datamediate Oy.
+
+**License terms:** CTY is free software, licensed under the GNU General
+Public License version 3. The full licence is in the program's source
+repository, github.com/tow/cty.
+
+**Website:** https://www.datamediate.com/cty/ **Support:**
+https://github.com/tow/cty/issues
 
 **Age rating:** the questionnaire answers "no" throughout (no user content,
 no purchases, no location); expect 3+.
 
 **Pricing:** Free. No in-app purchases (the tip link opens the browser).
 
-**Screenshots:** `scripts/demo-video/store.mjs` makes them from the
-fictional sample company (LARKSPINDLE DESIGN LTD), never a real return: the
-eligibility check, a figures screen, the review, the filed return, at
-2732×1536 (1366×768 doubled).
+**Art:** `scripts/demo-video/store-art.mjs` renders the 1:1 box art
+(2160×2160, required) and the 2:3 poster art (1440×2160) full-bleed from
+the icon's lettermark; `scripts/demo-video/store.mjs` makes the four
+screenshots from the fictional sample company (LARKSPINDLE DESIGN LTD),
+never a real return: the eligibility check, a figures screen, the review,
+the filed return, at 2732×1536 (1366×768 doubled). Both write to
+`scripts/demo-video/store/`, which is not committed; regenerate before
+submitting.
 
 ## Privacy answers
 
 - *Does the product access, collect or transmit personal information?* Yes:
-  it transmits the return and the Government Gateway sign-in to HMRC, at the
-  owner's request. Nothing goes to Datamediate.
-- *Error reports:* optional, off until the owner chooses to send them;
-  scrubbed of every number, name, path and quoted text (D22). Declare as
-  diagnostics, not linked to the person, not used for tracking.
-- No advertising, no analytics, no account.
+  it transmits the return and the Government Gateway sign-in to HMRC, at
+  the owner's request. Privacy policy:
+  https://www.datamediate.com/cty/privacy.html. The live page must already
+  name PostHog for statistics and error reports (the held-back `datamediate`
+  commit, §4 of `plan.md`) when the submission goes in.
+- *Usage statistics (D25):* on by default, said in the opening notice and
+  switched off in About: listed events with a random install ID, nothing
+  from the return, no IP address or location kept. Declare as anonymous
+  product analytics, not linked to the person, not used for advertising or
+  tracking across apps.
+- *Error reports (D22):* off until the owner chooses to send them; scrubbed
+  of every number, name, path and quoted text. Declare as diagnostics, not
+  linked to the person.
+- No advertising and no account.
 
 ## Each release, once listed
 

@@ -40,3 +40,5 @@ the filing flow: the states are hard to reach by hand.
 four listing screenshots into `store/` at 2732×1536: the eligibility check,
 a figures screen, the review and the filed return. Retake them when those
 screens change; `design/microsoft-store.md` says where they go.
+`node store-art.mjs` writes the 1:1 box art and 2:3 poster art beside them,
+from the icon's lettermark.
