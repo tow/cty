@@ -1139,9 +1139,8 @@ function renderCars(): HTMLElement {
   for (const input of [zero, other]) input.addEventListener("change", renderSoon);
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
-    h("p", { class: "muted" }, "CTY can't prepare the return if the company bought a car emitting more than 50g/km of CO2."),
     labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
-    labelled("Other cars emitting 50g/km of CO2 or less, including second-hand electric cars (£)", other, "capitalAllowances.carAdditionsToMainPool"),
+    labelled("Any other car, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
   );
   if (stateIsLong()) {
     card.append(

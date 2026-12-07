@@ -193,13 +193,13 @@ describe("inline validation", () => {
     fixed.dispatchEvent(new Event("change", { bubbles: true }));
     goToStep("Allowances & losses");
     expect(bodyText()).not.toContain("more than 50g/km");
-    const other = labelInput("Other cars");
+    const other = labelInput("Any other car");
     type(other, "5000");
     other.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("more than 50g/km");
     expect(bodyText()).toContain("an electric car it bought new");
     expect(bodyText()).toContain("built into a building");
-    const reset = labelInput("Other cars");
+    const reset = labelInput("Any other car");
     type(reset, "0");
     reset.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).not.toContain("more than 50g/km");
@@ -378,7 +378,7 @@ describe("the parity form sections", () => {
 
   it("gates the equipment figures on one confirmation that none of the signposted situations applies", () => {
     goToStep("Allowances & losses");
-    const other = labelInput("Other cars");
+    const other = labelInput("Any other car");
     type(other, "5000");
     other.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("sold or scrapped an electric car");
