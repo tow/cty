@@ -934,11 +934,13 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "leased-petrol-car", owner: "Leased a petrol car (130g/km); the lease payments came to £4,000",
     covers: ["expense:vehicle-hire", "plant:not-leased"],
-    natural: { why: "A lease is a running cost: the Motor and travel row. Nothing asks what car it is.", entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000 }] },
+    natural: {
+      why: "A lease is a running cost: the Motor and travel row; the card's not-allowable list names 15% of a lease for a car over 50g/km.",
+      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["Motor and travel"], pounds: 600, column: "disallowable", add: true }],
+    },
     belongs: "15% of the hire of a car over 50g/km is disallowed (s56 CTA 2009; HMRC BIM47714).",
     must: "£600 added back: box 155 £86,600.",
-    expect: [{ ...box.tradingProfits, pounds: 86_600 }],
-    status: { finding: "Lease payments for a car over 50g/km, typed under Motor and travel, are deducted in full: nothing on the form mentions the 15% disallowance, so box 155 is £600 too low.", found: "2026-12-07", plan: "1.21" },
+    expect: [{ ...box.tradingProfits, pounds: 86_600 }], status: HOLDS,
   },
   {
     id: "motorcycle", owner: "Bought a motorbike for deliveries, £6,000",

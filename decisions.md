@@ -1314,6 +1314,22 @@ by a public grant is not qualifying expenditure (CAA 2001 s532). Both are
 served by figures the owner already has, so neither needs a new input or a
 refusal. Found by the situation catalogue (`grant`, plan 1.19).
 
+## D29 (2026-12-07) — A leased car's 15% is the owner's figure, named on the expenses card
+
+**Decision.** CTY does not ask a leased car's emissions. The expenses card's
+list of what is not allowable names "15% of the lease or hire payments for
+a car emitting more than 50g/km of CO2", and the owner puts that figure in
+the not-allowable column of the row holding the payments.
+
+**Why.** CTA 2009 s56 disallows 15% of the hire of a car over 50g/km; the
+owner has the payments and the car's CO2 (its V5C logbook), so the figure
+is one multiplication away, and the existing column already adds it back.
+An emissions input per leased car, and the engine logic behind it, would
+add a question every owner with a vehicle reads to serve the few with a
+leased high-emission car (D14's price). A car hired for 45 days or less is
+exempt (s57); an owner with one simply leaves it out. Found by the
+situation catalogue (`leased-petrol-car`, plan 1.21).
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

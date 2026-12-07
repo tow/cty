@@ -938,6 +938,7 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
 const NOT_ALLOWABLE: readonly string[] = [
   "Client entertaining, and fines or penalties.",
   "Improvements to a building, such as knocking two rooms into one. A repair only puts back what was there.",
+  "15% of the lease or hire payments for a car emitting more than 50g/km of CO2.",
   "Donations to charity or to sport. Enter them in the donations section below as well: that is where they reduce the tax.",
 ];
 
