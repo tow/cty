@@ -66,9 +66,11 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   new baseline. `filing:universe:check` runs in CI and is required for pull
   requests into main; a direct push to main is checked only after it lands,
   so run it yourself first after any change the table names.
-- While a change is still moving, run only the tests for what you touch;
-  the full suite and `filing:universe:check` run once, when the change is
-  complete and before it is pushed.
+- While a change is still moving, run only the tests for what you touch.
+  The full suite, the corpus, `filing:universe:check` and every regeneration
+  (`filing:universe -- --write`, certificates) run once, when the change is
+  complete and before it is pushed. A session working on a branch for
+  someone who will merge it runs none of them: the merge runs them.
 - Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
   save format. From 1.0 an update never strands a kept return: a format
   change bumps `schemaVersion` and adds a migration step in
