@@ -937,8 +937,10 @@ function cascReturn(): boolean {
 
 function renderIncome(): HTMLElement {
   const casc = cascReturn();
-  const grid = h("div", { class: "grid" },
-    h("span", { class: "head" }, ""), h("span", { class: "head" }, "Total (£)"), h("span", { class: "head" }, "of which disallowable (£)"),
+  // An exempt CASC has nothing disallowable: nothing of the club's is taxed (D24).
+  const grid = h("div", { class: casc ? "grid two" : "grid" },
+    h("span", { class: "head" }, ""), h("span", { class: "head" }, "Total (£)"),
+    ...(casc ? [] : [h("span", { class: "head" }, "of which disallowable (£)")]),
   );
   for (const [key, label] of EXPENSE_ROWS) {
     const entry = state.expenses[key] as { total: number; disallowable: number };
@@ -949,7 +951,7 @@ function renderIncome(): HTMLElement {
     grid.append(
       h("div", {}, h("span", { class: "row-label" }, label), fieldErrorSlot(fieldKey)),
       total,
-      disallowable,
+      ...(casc ? [] : [disallowable]),
     );
   }
   const depreciation = moneyInput(
@@ -959,10 +961,10 @@ function renderIncome(): HTMLElement {
   wireTouch(depreciation, "expenses.depreciationAndDisposalLosses");
   grid.append(
     h("div", {},
-      h("span", { class: "row-label" }, "Depreciation and losses on disposal (added back automatically)"),
+      h("span", { class: "row-label" }, "Depreciation and losses on disposal"),
       fieldErrorSlot("expenses.depreciationAndDisposalLosses")),
     depreciation,
-    h("span", { class: "muted" }, "always disallowable"),
+    ...(casc ? [] : [h("span", { class: "muted" }, "always disallowable")]),
   );
   // The running total, kept current as each figure is typed.
   const totalCell = h("span", { class: "grid-total", "data-total": "expenses" });
@@ -976,7 +978,7 @@ function renderIncome(): HTMLElement {
   showTotals();
   grid.addEventListener("input", showTotals);
   grid.addEventListener("change", showTotals);
-  grid.append(h("span", { class: "row-label grid-total" }, "Total expenses"), totalCell, disallowableCell);
+  grid.append(h("span", { class: "row-label grid-total" }, "Total expenses"), totalCell, ...(casc ? [] : [disallowableCell]));
   return h(
     "div",
     {},
@@ -990,7 +992,7 @@ function renderIncome(): HTMLElement {
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
       h("p", { class: "muted" }, casc
-        ? "For each category, give the total per your accounts. Leave the disallowable column at zero: nothing of the club's is taxed."
+        ? "For each category, give the total per your accounts."
         : "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
       grid),
     ...(casc ? [renderCasc()] : [renderDonations()]),
@@ -1176,8 +1178,7 @@ function renderAllowances(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Equipment"),
       h("p", { class: "muted" },
-        "Computers, tools, machinery, furniture, vans — anything the company bought to keep and use. " +
-          "CTY works out the tax allowances and shows the working at review."),
+        "Computers, tools, machinery, furniture, vans — anything the company bought to keep and use."),
       labelled("Equipment bought this period — not cars (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
       labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
@@ -1337,7 +1338,7 @@ function renderRepayment(): HTMLElement {
   const rep = state.repayment;
   const card = h("div", { class: "card" },
     h("h2", {}, "Where HMRC should pay any repayment"),
-    checkbox("repay-bank", "Give the company's bank details for any repayment (recommended — otherwise HMRC sends a cheque)",
+    checkbox("repay-bank", "Have any repayment paid into the company's bank account",
       () => !!rep,
       (v) => {
         if (v) state.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
@@ -1484,7 +1485,7 @@ function renderAvoidanceSchemes(): HTMLElement {
   // Rare enough to stay folded away (2.9): the owners it concerns were sent
   // a number to put on the return and look for exactly that.
   const card = h("details", { class: "card rare", ...(on || avoidanceDisclosureOpen ? { open: "" } : {}) },
-    h("summary", {}, "Been given a scheme reference number to put on the return (CT600J)?"),
+    h("summary", {}, "Been given a scheme reference number to put on the return?"),
     h("p", { class: "muted" },
       "An eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), " +
         "sent by HMRC or a scheme's promoter for a tax avoidance arrangement."),
@@ -1682,7 +1683,7 @@ function renderReview(): HTMLElement {
   const errors = findings.filter((f) => f.severity === "error");
   const container = h("div", {});
   // Confirmed here, at the point of filing (D14); CTY files original returns only.
-  if (state.eligibility?.legalEntity === "uk-private-company") {
+  if (state.eligibility?.legalEntity === "uk-private-company" && !state.hmrcFiling) {
     const e = state.eligibility;
     const card = h("div", { class: "card" },
       checkbox("return-original", RETURN_CONFIRMATION,
@@ -1779,7 +1780,7 @@ function renderReview(): HTMLElement {
     return h("table", { class: "comp" }, ...rows);
   };
 
-  container.append(renderTaxToPay());
+  container.append(state.hmrcFiling ? renderFiled() : renderTaxToPay());
 
   if (stateIsLong()) {
     const lp = computeLongPeriod(state);
@@ -1859,10 +1860,7 @@ function renderReview(): HTMLElement {
   }
   container.append(docs);
 
-  if (state.hmrcFiling) {
-    container.append(renderFiled());
-    return container;
-  }
+  if (state.hmrcFiling) return container;
 
   // Declaration + submit. The record is saved once HMRC has replied (renderSubmission).
 
@@ -1941,10 +1939,10 @@ function renderCompaniesHouse(): HTMLElement {
     h("h2", {}, "File your accounts at Companies House"),
     h("p", { class: "muted" },
       isCic
-        ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service. Your figures are laid out below to copy from. Nothing is sent from here."
+        ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service. Your figures are laid out below to copy from."
         : isDormant(state)
-          ? "A dormant company still files accounts at Companies House. In WebFiling choose dormant company accounts if the company has never traded, otherwise micro-entity accounts. Your figures are laid out below to copy from. Nothing is sent from here."
-          : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Nothing is sent from here."),
+          ? "A dormant company still files accounts at Companies House. In WebFiling choose dormant company accounts if the company has never traded, otherwise micro-entity accounts. Your figures are laid out below to copy from."
+          : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy."),
     chIntel());
   const mini = h("button", { class: "secondary" },
     miniMode ? "Restore full window" : "Keep on top beside your browser");
@@ -1952,7 +1950,7 @@ function renderCompaniesHouse(): HTMLElement {
   head.append(mini);
   if (state.companiesHouse) {
     head.append(h("div", { class: "status accepted" },
-      `Recorded as filed at Companies House on ${state.companiesHouse.accountsFiledOn} (${state.companiesHouse.method}). This is saved with your return.`));
+      `Recorded as filed at Companies House on ${longDate(state.companiesHouse.accountsFiledOn)} (${state.companiesHouse.method}). This is saved with your return.`));
     const undo = h("button", { class: "secondary" }, "Undo");
     undo.addEventListener("click", () => { delete state.companiesHouse; render(); });
     head.append(undo);
@@ -2009,10 +2007,7 @@ function renderCompaniesHouse(): HTMLElement {
   }
   walk.append(nav2);
   container.append(walk);
-  container.append(h("p", { class: "muted" },
-    isCic
-      ? "Check the live Companies House CIC guidance before filing; CTY does not prepare CIC34."
-      : "WebFiling's wording may differ slightly. The figures map one to one."));
+  if (isCic) container.append(h("p", { class: "muted" }, "Prepare form CIC34 yourself, from the Companies House CIC guidance."));
   return container;
 }
 
@@ -2246,10 +2241,6 @@ function renderSubmission(): HTMLElement {
   });
   if (!filed) div.append(btn);
 
-  if (endpointBanner && !endpointIsTest && !filed) {
-    div.append(h("p", { class: "muted" }, "The return and your sign-in go straight to HMRC and nowhere else."));
-  }
-
   if (submitting) {
     div.append(h("div", { class: "status" },
       `${submittingPart ? `Return ${submittingPart}: ` : ""}${progressText(submissionState)}…`));
@@ -2360,7 +2351,7 @@ function renderReportsAsk(): HTMLElement | null {
       return h("label", { class: "choice" }, input, " ", label);
     });
     parts.push(h("h2", {}, "How did you file last year?"), h("div", { class: "choices" }, ...options),
-      h("p", { class: "muted" }, "Optional. It helps us see who CTY serves."));
+      h("p", { class: "muted" }, "Optional."));
   }
   const finish = (reports: "on" | "off" | null) => {
     if (askCameFrom) {
@@ -2848,14 +2839,15 @@ function renderNotice(): HTMLElement {
     h("p", {},
       "CTY is free software that helps you prepare and file your own company's " +
         "Corporation Tax return directly with HMRC. Everything runs on this computer. " +
-        "Your figures and your sign-in are never sent to anyone except HMRC. CTY sends " +
-        "anonymous statistics about how it is used, never your figures or details. " +
-        "You can switch them off in About."),
+        "Your figures and your sign-in are never sent to anyone except HMRC." +
+        (statisticsAvailable()
+          ? " CTY sends anonymous statistics about how it is used, never your figures or details. You can switch them off in About."
+          : "")),
     h("p", {},
       "It is not tax advice, and it is not HMRC. You are responsible for the accuracy " +
         "of everything you file, exactly as if you had filled in the forms yourself. " +
-        "If your company's affairs don't fit the straightforward cases CTY " +
-        "handles, it says so. Take that seriously: use other software or an accountant."),
+        "If your company's affairs don't fit the cases CTY handles, it says so, " +
+        "and the return needs other software or an accountant."),
     h("p", {},
       "CTY is licensed under the GNU General Public License v3. It comes with " +
         "ABSOLUTELY NO WARRANTY: to the extent permitted by law, the authors accept " +
@@ -2937,7 +2929,7 @@ function renderAbout(): HTMLElement {
     h("p", {},
       "CTY prepares a UK micro-company's Corporation Tax return and files it with HMRC from your own computer. " +
         "It produces the CT600, the accounts and the tax computation, shows you every figure, and sends them with the company's own Government Gateway sign-in. " +
-        "Nothing goes anywhere except to HMRC."),
+        "The return and your sign-in go to HMRC and nowhere else."),
     h("p", {},
       "It exists because HMRC's free filing service closed on 31 March 2026. " +
         "Since then a company needs software to file, and the smallest companies were left to buy some. " +
@@ -2947,7 +2939,7 @@ function renderAbout(): HTMLElement {
       "A private company limited by shares or by guarantee, including a community interest company that trades, preparing its own micro-entity accounts. " +
         "One business and a 12-month accounting period (a long first period is filed as the two returns HMRC expects). " +
         "The ordinary things that happen to such a company are covered: a loss, a director's loan, a donation, some equipment, a little rent. " +
-        "A dormant company files its nil return the same way."),
+        "A dormant company files its nil return the same way, and so does a Community Amateur Sports Club (CASC) set up as a company, with its CT600E."),
     h("h3", {}, "Who it is not for"),
     h("p", {}, "CTY prepares returns for private limited companies only. It cannot prepare a return for:"),
     h("ul", {}, ...Object.entries(REFUSED_ENTITY_LABELS).filter(([id]) => id !== "other").map(([, label]) => h("li", {}, capital(label)))),
@@ -2968,7 +2960,7 @@ function renderAbout(): HTMLElement {
       "Built on the protocol work of cybermaggedon/ct600, © 2020–2026 Cyberapocalypse Limited (GPL-3.0). " +
         "CTY's GovTalk and IRmark code was adapted from that open-source implementation, and it checks CTY's output as an independent oracle in CI. " +
         "CT600 schemas and business rules © Crown copyright, from HMRC's published technical pack."),
-    h("p", { class: "muted" }, "Download CTY only from the official repository's releases — a credential-handling tax tool is a phishing template. Verify you have the real one."),
+    h("p", { class: "muted" }, "Download CTY from datamediate.com/cty, which links to the official releases, and from nowhere else."),
   );
 }
 

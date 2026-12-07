@@ -52,16 +52,18 @@ The ordinary things that happen to such a company are covered:
 CTY can't prepare the return for a company that:
 
 - is a parent or subsidiary — owns more than half of another company, or is
-  more than half owned by one
+  more than half owned by another company
 - is a registered charity
-- is an investment, insurance, financial or property-management company
+- is an investment, insurance or financial company, or manages a building
+  for its owners or leaseholders
 - is a members' club, other than a CASC, whose money comes from its own members
 - has fuller accounts prepared by an accountant (FRS 102), or audited accounts
 - runs two separate businesses, each with its own books
 - sold property, shares or another investment this period for more than it
   paid
 - is claiming Research and Development tax relief
-- has been told by HMRC or an accountant that the return needs extra pages
+- has been told by HMRC or an accountant that the return needs
+  supplementary pages, other than for a director's loan
 
 Nor for a PLC, an LLP, a partnership, a sole trader, a registered society or
 an unincorporated association, which CTY reads from the Companies House

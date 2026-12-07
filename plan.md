@@ -42,7 +42,7 @@ validate. Cutting it:
   Sentry project deleted.
 - **"Pre-release" goes** from the README status line, the site's download
   section and `index.md`, with the version.
-- **The release steps in §4,** including the three held-back `datamediate`
+- **The release steps in §4,** including the four held-back `datamediate`
   commits and the Microsoft Store submission.
 
 What this list asked before, and 1.0 no longer waits for: HMRC recognition
@@ -198,7 +198,7 @@ embedded from YouTube), with `robots.txt` welcoming AI crawlers, a sitemap,
 `llms.txt`, the page as Markdown (`cty/index.md`) and structured data; Bing
 is told of changes by IndexNow (key file at the site root; POST the sitemap's
 URLs to api.indexnow.org). Each release updates the site's download links (from the next release the Mac file is `CTY_<version>_universal.dmg` and its button reads just "macOS"),
-notice, `softwareVersion` and `index.md` version, then pings IndexNow. The next release also pushes the three `datamediate` commits made and held back for it: CASCs covered (D24), the review saying what the company owes and by when, and the privacy page naming PostHog for statistics and error reports in place of Sentry (D25). The outreach below waits for 1.5 (recognition and the listing), because the
+notice, `softwareVersion` and `index.md` version, then pings IndexNow. The next release also pushes the four `datamediate` commits made and held back for it: CASCs covered (D24), the review saying what the company owes and by when, the privacy page naming PostHog for statistics and error reports in place of Sentry (D25), and the out-of-scope property-management companies named as those managing a building for its owners or leaseholders. The outreach below waits for 1.5 (recognition and the listing), because the
 story venues get used once. The crunch is
 December (31 March year-ends) into the January–March wave; being listed and
 rankable before it matters more than a launch-day splash.

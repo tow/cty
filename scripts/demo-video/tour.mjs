@@ -1,6 +1,9 @@
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
-const filled = readFileSync(new URL("./filled.json", import.meta.url), "utf8");
+// record.mjs files the return; start unfiled so the filing screens are reached.
+const saved = JSON.parse(readFileSync(new URL("./filled.json", import.meta.url), "utf8"));
+delete saved.input.hmrcFiling;
+const filled = JSON.stringify(saved);
 const out = new URL("./tour/", import.meta.url).pathname;
 const browser = await chromium.launch();
 const company = `<html><body><h1 class="heading-xlarge">LARKSPINDLE DESIGN LTD</h1><dd id="company-status">Active</dd><dd id="company-type-value">Private limited Company</dd><span id="sic0">74100 - specialised design activities</span><dd id="company-creation-date">3 May 2021</dd><p>Next accounts made up to <strong>31 March 2026</strong> due by <strong>31 December 2026</strong></p><p>Last accounts made up to <strong>31 March 2025</strong></p></body></html>`;
@@ -10,9 +13,9 @@ const outcomes = {
   rejected: { state: "rejected", errors: [{ number: "9319", text: "Box 475 must be completed if Box 440 is greater than 0 (zero)", kind: "business", location: "/GovTalkMessage/Body/IRenvelope/CompanyTaxReturn" }] },
   gateway: { state: "gateway-error", errors: [{ number: "1046", text: "Authentication Failure. The supplied user credentials failed validation for the requested service." }] },
 };
-async function session(name, { storage = {}, submit = "accepted", recover } = {}) {
+async function session(name, { storage = {}, submit = "accepted", recover, reports = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 2600 } });
-  await context.addInitScript(({ storage, company, officers, out, recover }) => {
+  await context.addInitScript(({ storage, company, officers, out, recover, reports }) => {
     if (!sessionStorage.getItem("seeded")) { for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v); sessionStorage.setItem("seeded", "1"); }
     let cb = 0;
     window.__TAURI_INTERNALS__ = { transformCallback: () => ++cb, metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
@@ -21,11 +24,13 @@ async function session(name, { storage = {}, submit = "accepted", recover } = {}
         if (cmd === "companies_house_officers") return { status: 200, body: officers };
         if (cmd === "submit_return") { await new Promise(r => setTimeout(r, 1500)); if (out === "throw") throw "could not reach HMRC: connection refused"; if (out === "noanswer") throw "no answer from HMRC: operation timed out"; return out; }
         if (cmd === "recover_submissions") return recover;
+        if (cmd === "error_reports_enabled") return reports;
+        if (cmd === "track") return null;
         if (cmd === "tip_url") return "https://buy.stripe.com/demo";
         if (cmd === "endpoint_info") return ["https://transaction-engine.tax.service.gov.uk/submission", false];
         throw new Error("stub: " + cmd);
       } };
-  }, { storage, company, officers, out: submit === "throw" || submit === "noanswer" ? submit : outcomes[submit], recover });
+  }, { storage, company, officers, out: submit === "throw" || submit === "noanswer" ? submit : outcomes[submit], recover, reports });
   const page = await context.newPage();
   page.on("pageerror", e => console.log(name, "pageerror:", e.message));
   await page.goto("http://localhost:5198/"); await page.waitForTimeout(600);
@@ -61,6 +66,15 @@ for (const kind of ["accepted", "rejected", "gateway", "throw", "noanswer"]) {
   if (kind === "noanswer") { await page.reload(); await page.waitForTimeout(600); await shot(page, "35-reopened-awaiting-reply"); }
   await context.close();
 }
+// A build that can send: the pop-up asking how the owner filed last year and about error reports
+{ const { context, page } = await session("reports", { storage: { ...notice, "cty-return": filled }, reports: true });
+  await shot(page, "02-reports-and-came-from"); await context.close(); }
+// An exempt CASC: the tick, its figures, and its review
+{ const { context, page } = await session("casc", { storage: { ...notice, "cty-return": filled } });
+  await step(page, 0); await page.locator("#casc").check(); await page.waitForTimeout(300); await shot(page, "50-casc-step-0");
+  for (const i of [2, 3]) { await step(page, i); await shot(page, `5${i}-casc-step-${i}`); }
+  await step(page, 5); await page.waitForTimeout(800); await shot(page, "55-casc-review");
+  await context.close(); }
 // Reopened mid-filing, then HMRC's reply fetched
 { const awaiting = JSON.stringify({ sentAt: "2026-12-04T14:00:00Z", testInLive: false, submissions: ["<x/>"] });
   const { context, page } = await session("recover", { storage: { ...notice, "cty-return": filled, "cty-awaiting-hmrc": awaiting },

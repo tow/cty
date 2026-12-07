@@ -179,7 +179,7 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   // unions, friendly societies, political parties…) are almost all refused by
   // entity type first; the rest file CT600E and have been told so. They share
   // the extra-pages line rather than naming a set no owner can place.
-  { id: "otherSpecialTax", refuses: ["scope.status.other-special-tax"], jargon: 2, prevalence: 0.001, situation: "HMRC or an accountant has said the return needs extra pages" },
+  { id: "otherSpecialTax", refuses: ["scope.status.other-special-tax"], jargon: 2, prevalence: 0.001, situation: "HMRC or an accountant has said the return needs supplementary pages" },
   { id: "mutualIncome", refuses: ["scope.tax.mutual-trading"], jargon: 1, prevalence: 0.005, situation: "It is a members' club living on its members' subscriptions, bar or catering" },
   { id: "audited", refuses: ["scope.accounts.audited"], jargon: 0, prevalence: 0.005, situation: "Its accounts are audited" },
   { id: "group", refuses: ["scope.group"], jargon: 0, prevalence: 0.02, situation: "It is a parent or subsidiary of another company" },
@@ -188,12 +188,12 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "dormant", refuses: [], revealedBy: { figures: DORMANT_FIGURE_PATHS, share: 0.03, absent: true }, jargon: 0, prevalence: 0.03, situation: "It was dormant — it did not trade" },
   { id: "frs102", refuses: ["scope.accounts.frs-102"], jargon: 1, prevalence: 0.03, situation: "An accountant prepares fuller (FRS 102) accounts for it" },
   { id: "propertyOnly", refuses: ["scope.property.sole-activity"], derivable: { source: "figures", refusal: "scope.property.sole-activity" }, jargon: 0, prevalence: 0.05, situation: "Its only business is letting property" },
-  { id: "financialCompany", refuses: ["scope.activity.financial-or-specialist"], jargon: 1, prevalence: 0.005, situation: "It is an investment, insurance or other financial company" },
+  { id: "financialCompany", refuses: ["scope.activity.financial-or-specialist"], jargon: 1, prevalence: 0.005, situation: "It is an investment, insurance or financial company, or manages a building for its owners" },
   { id: "multipleTrades", refuses: ["scope.activity.multiple-uk-trades"], jargon: 0, prevalence: 0.01, situation: "It runs two separate businesses, each with its own books" },
   { id: "amended", refuses: ["scope.return.amended"], derivable: { source: "context", step: 5 }, jargon: 0, prevalence: 0.02, situation: "This replaces a return already filed for the period" },
   { id: "gains", refuses: ["scope.tax.chargeable-gains"], jargon: 1, prevalence: 0.01, situation: "It sold property, shares or an investment for more than it paid" },
   { id: "rAndD", refuses: ["scope.tax.r-and-d"], jargon: 0, prevalence: 0.01, situation: "It is claiming Research & Development tax relief" },
-  { id: "extraPages", refuses: ["scope.tax.other-supplementary-pages"], jargon: 1, prevalence: 0.002, situation: "HMRC or an accountant has said the return needs extra pages" },
+  { id: "extraPages", refuses: ["scope.tax.other-supplementary-pages"], jargon: 1, prevalence: 0.002, situation: "HMRC or an accountant has said the return needs supplementary pages" },
   { id: "carOverEmissions", refuses: ["scope.tax.car-over-emissions-boundary"], revealedBy: { figures: [...CARS, ADDITIONS], share: 0.35 }, jargon: 1, prevalence: 0.02, situation: "It bought a car" },
   { id: "carDisposal", refuses: ["scope.tax.car-disposal-balancing-treatment"], revealedBy: { figures: [...CARS, "capitalAllowances.disposalProceeds"], share: 0.15 }, jargon: 2, prevalence: 0.002, situation: "It sold a car" },
   { id: "specialRatePool", refuses: ["scope.tax.special-rate-pool"], revealedBy: { figures: [ADDITIONS, "capitalAllowances.mainPoolBroughtForward", "balanceSheet.current.fixedAssets"], share: 0.5 }, jargon: 2, prevalence: 0.01, situation: "Its equipment includes things built into a building" },

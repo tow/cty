@@ -387,7 +387,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   sectionToggle(
     "repayment",
     3,
-    { label: "Give the company's bank details for any repayment (recommended — otherwise HMRC sends a cheque)" },
+    { label: "Have any repayment paid into the company's bank account" },
     notCasc,
     (input) => { input.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" }; },
     (input) => { delete input.repayment; },
@@ -457,7 +457,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     {
       label: "The company has an SRN or PRN to report",
       help: [
-        "Been given a scheme reference number to put on the return (CT600J)?",
+        "Been given a scheme reference number to put on the return?",
         "An eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), sent by HMRC or a scheme's promoter for a tax avoidance arrangement.",
       ],
     },

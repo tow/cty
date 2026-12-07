@@ -360,7 +360,7 @@ describe("the parity form sections", () => {
 
   it("keeps CT600J gated, explains the limit, and adds repeatable rows", () => {
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("Been given a scheme reference number to put on the return (CT600J)?");
+    expect(bodyText()).toContain("Been given a scheme reference number to put on the return?");
     expect(bodyText()).not.toContain("Eight-digit SRN or PRN");
     tickCheckbox("The company has an SRN or PRN to report");
     expect(bodyText()).toContain("Eight-digit SRN or PRN");

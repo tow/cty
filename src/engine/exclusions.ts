@@ -31,9 +31,9 @@ export const OTHER_SOFTWARE = "Use other Corporation Tax/accounts software or ge
  */
 export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   // What the company is
-  { id: "group", kind: "company", text: "is a parent or subsidiary — owns more than half of another company, or is more than half owned by one" },
+  { id: "group", kind: "company", text: "is a parent or subsidiary — owns more than half of another company, or is more than half owned by another company" },
   { id: "charity", kind: "company", text: "is a registered charity" },
-  { id: "financialCompany", kind: "company", text: "is an investment, insurance, financial or property-management company" },
+  { id: "financialCompany", kind: "company", text: "is an investment, insurance or financial company, or manages a building for its owners or leaseholders" },
   { id: "mutualIncome", kind: "company", text: "is a members' club, other than a CASC, whose money comes from its own members — subscriptions, bar or catering" },
   { id: "nonUkResident", kind: "company", text: "has been told by HMRC or another country's tax authority that it is tax-resident outside the UK" },
   // How its accounts are prepared
@@ -44,7 +44,7 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "gains", kind: "period", text: "sold property, shares or another investment this period for more than it paid" },
   { id: "rAndD", kind: "period", text: "is claiming Research and Development tax relief" },
   // The catch-all
-  { id: "extraPages", kind: "other", text: "has been told by HMRC or an accountant that the return needs extra pages" },
+  { id: "extraPages", kind: "other", text: "has been told by HMRC or an accountant that the return needs supplementary pages, other than for a director's loan" },
 ];
 
 /** Beside the property income figures. */
