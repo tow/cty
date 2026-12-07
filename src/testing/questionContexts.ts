@@ -141,6 +141,8 @@ export function buildContext(factors: ContextFactors): ReturnInput {
   if (factors.equipment === "additions") {
     input.capitalAllowances.additionsQualifyingForAIA = 1_000_00;
     input.capitalAllowances.mainPoolBroughtForward = 2_000_00;
+    // Of which, a thing built into a building (D6).
+    input.capitalAllowances.fixturesInAdditions = 400_00;
     // An earlier car over 50g/km, sold this period (D6).
     input.capitalAllowances.specialPoolBroughtForward = 1_500_00;
     input.capitalAllowances.specialPoolDisposalProceeds = 300_00;

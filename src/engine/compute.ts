@@ -92,6 +92,8 @@ export interface Computation {
 
   // Capital allowances
   aiaClaimed: Pence;
+  /** Of aiaClaimed, the part on fixtures: special-rate expenditure, in box 695 (D6) */
+  aiaOnFixtures: Pence;
   /** 100% first-year allowance on new, unused zero-emission cars */
   zeroEmissionCarFyaClaimed: Pence;
   mainPoolAfterAdditionsAndDisposals: Pence;
@@ -359,8 +361,14 @@ export function compute(input: ReturnInput): Computation {
   // Cars never get the AIA (s38B CAA 2001): a new zero-emission one takes a
   // 100% FYA and skips the pool, any other joins the pool with no FYA.
   const zeroEmissionCarFyaClaimed = ca.zeroEmissionCarAdditions ?? 0;
+  // Fixtures are special-rate expenditure inside the AIA additions (D6).
+  // The AIA goes to them first, which leaves any excess over the cap in the
+  // faster main pool, as a company may choose (s51A allocates nothing).
+  const fixtures = ca.fixturesInAdditions ?? 0;
+  const aiaOnFixtures = Math.min(fixtures, aiaClaimed);
+  const aiaOnMainRate = aiaClaimed - aiaOnFixtures;
   const additionsToPool =
-    ca.additionsQualifyingForAIA - aiaClaimed + (ca.carAdditionsToMainPool ?? 0);
+    ca.additionsQualifyingForAIA - fixtures - aiaOnMainRate + (ca.carAdditionsToMainPool ?? 0);
   const poolBeforeWda = ca.mainPoolBroughtForward + additionsToPool - ca.disposalProceeds;
   const balancingCharge = poolBeforeWda < 0 ? -poolBeforeWda : 0;
   const wdaRate = mainPoolWdaRateFor(slices, periodDays);
@@ -371,7 +379,8 @@ export function compute(input: ReturnInput): Computation {
   // written down at 6% with the same short-period reduction; disposal
   // proceeds of those cars come out of it, not the main pool.
   const specialPoolBeforeWda = (ca.specialPoolBroughtForward ?? 0)
-    + (ca.carAdditionsToSpecialPool ?? 0) - (ca.specialPoolDisposalProceeds ?? 0);
+    + (ca.carAdditionsToSpecialPool ?? 0) + (fixtures - aiaOnFixtures)
+    - (ca.specialPoolDisposalProceeds ?? 0);
   const specialPoolBalancingCharge = specialPoolBeforeWda < 0 ? -specialPoolBeforeWda : 0;
   const specialPoolWdaRate = specialPoolWdaRateFor(slices, periodDays);
   const specialPoolWdaClaimed = specialPoolBeforeWda > 0
@@ -523,6 +532,7 @@ export function compute(input: ReturnInput): Computation {
     nonTradeIncomeDeducted: otherIncome + propertyBusinessProfit,
     tradingProfitBeforeCapitalAllowances,
     aiaClaimed,
+    aiaOnFixtures,
     zeroEmissionCarFyaClaimed,
     mainPoolAfterAdditionsAndDisposals: Math.max(0, poolBeforeWda),
     balancingCharge,

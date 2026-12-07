@@ -33,6 +33,7 @@ export const DORMANT_FIGURE_PATHS: readonly string[] = [
   "expenses.depreciationAndDisposalLosses",
   "capitalAllowances.mainPoolBroughtForward",
   "capitalAllowances.additionsQualifyingForAIA",
+  "capitalAllowances.fixturesInAdditions",
   "capitalAllowances.disposalProceeds",
   "capitalAllowances.zeroEmissionCarAdditions",
   "capitalAllowances.carAdditionsToMainPool",

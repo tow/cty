@@ -59,6 +59,7 @@ function combine(a: Computation, b: Computation): Computation {
     tradingProfitBeforeCapitalAllowances:
       a.tradingProfitBeforeCapitalAllowances + b.tradingProfitBeforeCapitalAllowances,
     aiaClaimed: a.aiaClaimed + b.aiaClaimed,
+    aiaOnFixtures: a.aiaOnFixtures + b.aiaOnFixtures,
     zeroEmissionCarFyaClaimed: a.zeroEmissionCarFyaClaimed + b.zeroEmissionCarFyaClaimed,
     mainPoolAfterAdditionsAndDisposals:
       a.mainPoolAfterAdditionsAndDisposals + b.mainPoolAfterAdditionsAndDisposals,
@@ -164,10 +165,12 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
   const poolCars2 = ca.carAdditionsToMainPoolInSecondPeriod ?? 0;
   const specialCars2 = ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0;
   const specialDisposals2 = ca.specialPoolDisposalsInSecondPeriod ?? 0;
+  const fixtures2 = ca.fixturesInSecondPeriod ?? 0;
   // The special pool's fields stay absent when the input has none, so a
   // part's input is what the same company would have entered for it.
   const specialPool = ca.specialPoolBroughtForward !== undefined
-    || ca.carAdditionsToSpecialPool !== undefined || ca.specialPoolDisposalProceeds !== undefined;
+    || ca.carAdditionsToSpecialPool !== undefined || ca.specialPoolDisposalProceeds !== undefined
+    || ca.fixturesInAdditions !== undefined;
 
   // Donations are relieved in the AP they were paid in (like capital
   // allowances): the user allocates the second period's portion.
@@ -226,6 +229,7 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
         ? {
             mainPoolBroughtForward: ca.mainPoolBroughtForward,
             additionsQualifyingForAIA: ca.additionsQualifyingForAIA - additions2,
+            ...(ca.fixturesInAdditions !== undefined ? { fixturesInAdditions: ca.fixturesInAdditions - fixtures2 } : {}),
             zeroEmissionCarAdditions: (ca.zeroEmissionCarAdditions ?? 0) - zeroEmissionCars2,
             carAdditionsToMainPool: (ca.carAdditionsToMainPool ?? 0) - poolCars2,
             disposalProceeds: ca.disposalProceeds - disposals2,
@@ -241,6 +245,7 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
             // Brought-forward pool is patched in below once AP1 is computed.
             mainPoolBroughtForward: 0,
             additionsQualifyingForAIA: additions2,
+            ...(ca.fixturesInAdditions !== undefined ? { fixturesInAdditions: fixtures2 } : {}),
             zeroEmissionCarAdditions: zeroEmissionCars2,
             carAdditionsToMainPool: poolCars2,
             disposalProceeds: disposals2,

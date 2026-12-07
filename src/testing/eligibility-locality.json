@@ -4,27 +4,23 @@
   "method": "TypeScript AST: finding arguments plus transitive local initialisers and enclosing control predicates; tuple question loops statically unrolled; opaque whole-input helper calls rejected",
   "summary": {
     "behaviourCount": 8,
-    "maximumStaticArityUpperBound": 12,
-    "meanStaticArityUpperBound": 3.375,
+    "maximumStaticArityUpperBound": 8,
+    "meanStaticArityUpperBound": 2.875,
     "medianStaticArityUpperBound": 2,
     "arityHistogram": {
       "1": 2,
       "2": 4,
       "5": 1,
-      "12": 1
+      "8": 1
     },
-    "distinctDependencyPathCount": 20,
-    "largestConnectedDependencyComponent": 19
+    "distinctDependencyPathCount": 16,
+    "largestConnectedDependencyComponent": 15
   },
   "dependencyComponents": [
     [
-      "balanceSheet.current.fixedAssets",
-      "capitalAllowances.additionsQualifyingForAIA",
       "capitalAllowances.carAdditionsToMainPool",
       "capitalAllowances.carAdditionsToSpecialPool",
       "capitalAllowances.disposalProceeds",
-      "capitalAllowances.mainPoolBroughtForward",
-      "capitalAllowances.specialPoolBroughtForward",
       "capitalAllowances.specialPoolDisposalProceeds",
       "capitalAllowances.zeroEmissionCarAdditions",
       "company.casc",
@@ -125,20 +121,16 @@
         "unanswered"
       ],
       "dependencies": [
-        "balanceSheet.current.fixedAssets",
-        "capitalAllowances.additionsQualifyingForAIA",
         "capitalAllowances.carAdditionsToMainPool",
         "capitalAllowances.carAdditionsToSpecialPool",
         "capitalAllowances.disposalProceeds",
-        "capitalAllowances.mainPoolBroughtForward",
-        "capitalAllowances.specialPoolBroughtForward",
         "capitalAllowances.specialPoolDisposalProceeds",
         "capitalAllowances.zeroEmissionCarAdditions",
         "company.casc",
         "eligibility.legalEntity",
         "taxPath.confirmedNoExclusions"
       ],
-      "staticArityUpperBound": 12
+      "staticArityUpperBound": 8
     }
   ]
 }

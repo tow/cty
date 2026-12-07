@@ -665,6 +665,9 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
   const specialPool = specialPoolBf > 0 || specialCarTotal > 0 || specialDisposalTotal > 0;
   const mainPoolCarTotal = s.pool === "wda-second" ? 10_000_00 : 0;
   const aiaSecond = splitAmount(aiaTotal, s.aia);
+  // special-wda's equipment includes fixtures (D6): their AIA moves from
+  // box 705 to 695, and box 770 appears, where equipment was bought.
+  const fixturesTotal = s.pool === "special-wda" ? Math.min(2_000_00, aiaTotal) : 0;
   const zeroCarSecond = splitAmount(zeroCarTotal, s.zeroEmissionCar);
   const disposalSecond = balancing && s.pool !== "balancing-single"
     ? splitAmount(disposalTotal, s.pool.replace("balancing-", "") as TimingState)
@@ -719,6 +722,12 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
       mainPoolBroughtForward: poolBf,
       additionsQualifyingForAIA: aiaTotal,
       ...(aiaSecond !== undefined ? { additionsInSecondPeriod: aiaSecond } : {}),
+      ...(specialPool
+        ? {
+            fixturesInAdditions: fixturesTotal,
+            ...(isLongPeriodState(s.period) ? { fixturesInSecondPeriod: Math.min(fixturesTotal, aiaSecond ?? 0) } : {}),
+          }
+        : {}),
       zeroEmissionCarAdditions: zeroCarTotal,
       ...(zeroCarSecond !== undefined
         ? { zeroEmissionCarsInSecondPeriod: zeroCarSecond }

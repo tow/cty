@@ -42,7 +42,8 @@ The ordinary things that happen to such a company are covered:
   back to last year for a repayment
 - money a director or shareholder owed the company at the year end
 - donations to charity or grassroots sport
-- equipment bought and sold, and cars
+- equipment bought and sold, including things built into a building such
+  as heating or air conditioning, and cars
 - a little rent, up to £5,200 a year alongside the trade
 - a tax-avoidance scheme reference HMRC has told the company to disclose
 - a dormant year: no trade and no income, filed as the nil return HMRC wants
@@ -68,9 +69,9 @@ CTY can't prepare the return for a company that:
 Nor for a PLC, an LLP, a partnership, a sole trader, a registered society or
 an unincorporated association, which CTY reads from the Companies House
 register. Where the company is outside that line, CTY says so and says why,
-rather than filing wrong numbers. Equipment built into a building, loans
-or a carry-back in a long first period, and amended returns are also
-refused by name. The full boundary and its reasoning are in `architecture.md` and
+rather than filing wrong numbers. Loans or a carry-back in a long first
+period, the sale of an electric car bought new, and amended returns are
+also refused by name. The full boundary and its reasoning are in `architecture.md` and
 `decisions.md`.
 
 ## What you do

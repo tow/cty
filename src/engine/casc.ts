@@ -45,6 +45,7 @@ export const CASC_TAX_ONLY_PATHS: readonly string[] = [
   "property.expenses",
   "capitalAllowances.mainPoolBroughtForward",
   "capitalAllowances.additionsQualifyingForAIA",
+  "capitalAllowances.fixturesInAdditions",
   "capitalAllowances.disposalProceeds",
   "capitalAllowances.zeroEmissionCarAdditions",
   "capitalAllowances.carAdditionsToMainPool",

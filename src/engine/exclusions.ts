@@ -54,11 +54,15 @@ export const PROPERTY_EXCLUSIONS: readonly Exclusion[] = [
   { id: "borrowingInterest", text: "There is interest on borrowing used to buy or improve the property" },
 ];
 
-/** Beside the equipment and car figures. */
+/**
+ * Beside the car figures. Things built into a building are served since
+ * 2026-12-07 (D6): they are a figure within the equipment, not a refusal.
+ */
 export const EQUIPMENT_EXCLUSIONS: readonly Exclusion[] = [
   { id: "carDisposal", text: "It sold or scrapped an electric car it bought new" },
-  { id: "specialRatePool", text: "The equipment includes anything built into a building — lifts, air conditioning, wiring or plumbing" },
 ];
+/** The one line left, so confirmed as a single sentence (D14), as RETURN_CONFIRMATION is. */
+export const EQUIPMENT_CONFIRMATION = "The company has not sold or scrapped an electric car it bought new";
 
 /** Inside the loans-to-participators section. */
 export const LOAN_EXCLUSIONS: readonly Exclusion[] = [

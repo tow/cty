@@ -36,8 +36,8 @@ regression. The exempt CASC (D24) then added 8 assignments and 4
 structures, 26 element paths (the CT600E page, box 115, the PDF note and box
 145) and 6 rule contexts (72 of 620, 152 paths).
 
-The special rate pool for cars over 50g/km (D6, amended 2026-12-07) is three
-more states of the `pool` factor — `special-wda`, `special-balancing` and
+The special rate pool for cars over 50g/km and things built into a building
+(D6, amended 2026-12-07) is three more states of the `pool` factor — `special-wda`, `special-balancing` and
 `both-wda` — not a factor of its own. A factor of its own (three states
 multiplied through everything) tripled the model and ran the report out of
 a 4 GB heap; it would also have bought nothing structural, because no HMRC
@@ -52,7 +52,10 @@ from 191,454 assignments and 17,945 structures to those above (ordinary
 capital configurations 12 → 24, long 96 → 144, the nil zero-turnover return
 gaining the special pool's charge in each), added the pool's three element
 paths (155) and reached no new rule context (72 of 620) and no new
-rule-input combination (394): there is none to reach.
+rule-input combination (394): there is none to reach. Fixtures ride on `special-wda`:
+where equipment was bought, a quarter of it (£2,000 of £8,000) is a thing
+built into a building, so the AIA splits between boxes 695 and 705 and box
+770 appears; no rule reads 770 either.
 
 The 33,181 individual submission structures comprise:
 

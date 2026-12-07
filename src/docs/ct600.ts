@@ -45,11 +45,13 @@ function pounds(pence: number): string {
 /**
  * Box 775: "the total expenditure on machinery and plant" outside boxes 760
  * (first-year allowances) and 770 (integral features): the equipment
- * bought and every car that took no first-year allowance (CT600 guide).
+ * bought other than fixtures, and every car that took no first-year
+ * allowance (CT600 guide).
  */
 function otherPlantExpenditure(input: ReturnInput): number {
   const ca = input.capitalAllowances;
-  return ca.additionsQualifyingForAIA + (ca.carAdditionsToMainPool ?? 0) + (ca.carAdditionsToSpecialPool ?? 0);
+  return ca.additionsQualifyingForAIA - (ca.fixturesInAdditions ?? 0)
+    + (ca.carAdditionsToMainPool ?? 0) + (ca.carAdditionsToSpecialPool ?? 0);
 }
 
 /** Format a value that is already a whole number of pounds. */
@@ -306,33 +308,35 @@ export function buildCT600(
           comp.aiaClaimed > 0
             ? ct("AIACapitalAllowancesInc", {}, pounds(comp.aiaClaimed))
             : undefined,
-          // Boxes 695/700: cars over 50g/km (D6). The schema puts the
-          // special rate pool before the main pool.
-          comp.specialPoolWdaClaimed > 0 || comp.specialPoolBalancingCharge > 0
+          // Boxes 695/700: cars over 50g/km and fixtures (D6). Box 695 is
+          // the pool's allowances "including any Annual Investment
+          // Allowance claimed" (CT600 guide): the AIA on fixtures. The
+          // schema puts the special rate pool before the main pool.
+          comp.aiaOnFixtures > 0 || comp.specialPoolWdaClaimed > 0 || comp.specialPoolBalancingCharge > 0
             ? ct(
                 "MachineryAndPlantSpecialRatePool",
                 {},
                 comp.specialPoolBalancingCharge > 0
                   ? ct("BalancingCharges", {}, pounds(comp.specialPoolBalancingCharge))
                   : undefined,
-                comp.specialPoolWdaClaimed > 0
-                  ? ct("CapitalAllowances", {}, pounds(comp.specialPoolWdaClaimed))
+                comp.aiaOnFixtures + comp.specialPoolWdaClaimed > 0
+                  ? ct("CapitalAllowances", {}, pounds(comp.aiaOnFixtures + comp.specialPoolWdaClaimed))
                   : undefined,
               )
             : undefined,
           // Box 705 is the main pool's total allowances "including any
           // Annual Investment Allowance claimed" (CT600 guide), so the AIA
-          // appears both here and on its own in box 690. All AIA CTY claims
-          // is main-pool expenditure.
-          comp.aiaClaimed > 0 || comp.wdaClaimed > 0 || comp.balancingCharge > 0
+          // appears both here and on its own in box 690. The AIA on
+          // fixtures goes to box 695 instead.
+          comp.aiaClaimed - comp.aiaOnFixtures > 0 || comp.wdaClaimed > 0 || comp.balancingCharge > 0
             ? ct(
                 "MachineryAndPlantMainPool",
                 {},
                 comp.balancingCharge > 0
                   ? ct("BalancingCharges", {}, pounds(comp.balancingCharge))
                   : undefined,
-                comp.aiaClaimed + comp.wdaClaimed > 0
-                  ? ct("CapitalAllowances", {}, pounds(comp.aiaClaimed + comp.wdaClaimed))
+                comp.aiaClaimed - comp.aiaOnFixtures + comp.wdaClaimed > 0
+                  ? ct("CapitalAllowances", {}, pounds(comp.aiaClaimed - comp.aiaOnFixtures + comp.wdaClaimed))
                   : undefined,
               )
             : undefined,
@@ -355,6 +359,7 @@ export function buildCT600(
         )
       : undefined,
     (input.capitalAllowances.zeroEmissionCarAdditions ?? 0) > 0 || otherPlantExpenditure(input) > 0
+      || (input.capitalAllowances.fixturesInAdditions ?? 0) > 0
       ? ct(
           "QualifyingExpenditure",
           {},
@@ -366,6 +371,12 @@ export function buildCT600(
                 // claimed. AIA is not an FYA; a qualifying zero-emission car is.
                 pounds(input.capitalAllowances.zeroEmissionCarAdditions ?? 0),
               )
+            : undefined,
+          // Box 770: integral features, insulation, solar panels and
+          // long-life assets, "including any Annual Investment Allowance
+          // claimed" (CT600 guide): the fixtures figure (D6).
+          (input.capitalAllowances.fixturesInAdditions ?? 0) > 0
+            ? ct("MachineryAndPlantLongLife", {}, pounds(input.capitalAllowances.fixturesInAdditions ?? 0))
             : undefined,
           otherPlantExpenditure(input) > 0
             ? ct("OtherMachineryAndPlant", {}, pounds(otherPlantExpenditure(input)))

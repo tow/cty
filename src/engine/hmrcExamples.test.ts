@@ -144,6 +144,7 @@ const COMPUTATION_FIELDS: Record<keyof Computation, Disposition> = {
   nonTradeIncomeDeducted: "accounts",
   tradingProfitBeforeCapitalAllowances: "accounts",
   aiaClaimed: "ca.aia",
+  aiaOnFixtures: "ca.aia",
   zeroEmissionCarFyaClaimed: "ca.zeroEmissionCarFya",
   mainPoolAfterAdditionsAndDisposals: "ca.mainPoolWda",
   balancingCharge: "ca.balancingCharge",

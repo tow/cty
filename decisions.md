@@ -396,12 +396,61 @@ boxes 695 (allowance) and 700 (balancing charge); the computation shows
 the pool's allowance, charge and carried-forward value. The car stays out
 of the AIA, as s38B requires.
 
-Still refused under `specialRatePool`: anything else that belongs in the
-special rate pool — integral features (lifts, air conditioning, wiring,
-plumbing), long-life assets, thermal insulation — and, under
-`carDisposal`, the sale of a new electric car whose full cost was relieved.
-The carOverEmissions line leaves the equipment list. CTY does not apply
-the small-pools write-off (s56A) to either pool, a claim it never makes.
+Still refused, under `carDisposal`: the sale of a new electric car whose
+full cost was relieved. The carOverEmissions line leaves the equipment
+list. CTY does not apply the small-pools write-off (s56A) to either pool,
+a claim it never makes.
+
+**Amended 2026-12-07: things built into a building are served.** An owner
+who bought an air-conditioning unit or a boiler typed it into "Equipment
+bought this period", and only the list below the cars refused it
+(`specialRatePool`). For a micro company the refusal bought nothing: the
+AIA relieves integral features in full, like any plant, and a micro
+company's spending stays far below the £1m cap. What the special rate
+pool changes is only where the AIA is reported, a brought-forward special
+pool, and the sale of a fixture. So:
+
+- *One figure, asked once there is equipment:* "Of that, things built
+  into a building — its electrical system or lighting, heating or hot
+  water, air conditioning, lifts, insulation, solar panels or shading".
+  It names the integral features of s33A CAA 2001 an owner meets
+  (electrical and lighting systems, heating and hot water, air
+  conditioning, lifts, external solar shading; cold water is plumbing a
+  micro company rarely buys apart from a building), thermal insulation
+  (s28) and solar panels (s104A). A note beside it says cabling for
+  computers, phones or alarms is equipment: it is List C item 8 (s23),
+  main-pool plant, and "electrical system" alone pulls it in. The same
+  note asks for long-life assets (s91) only past the s99 de minimis of
+  £100,000 a year, below which they are ordinary plant. It is a figure
+  within the equipment, not a second list or a refusal: the cost model
+  (D14) prices a conditional figure behind the equipment box below a
+  list line everyone with equipment reads, and the split it carries
+  cannot be derived from anything else entered.
+- *Why it is asked, not derived.* The CT600 guide puts "any Annual
+  Investment Allowance claimed" in box 695 for the special rate pool and
+  box 705 for the main pool, and box 770 takes the expenditure on integral
+  features and long-life assets "including any Annual Investment
+  Allowance". Nothing else on the form tells CTY how much of the
+  equipment was fixtures. The validator refuses a fixtures figure above
+  the equipment figure.
+- *The AIA goes to the fixtures first.* s51A leaves the allocation to the
+  company; the AIA on fixtures saves 6% writing down rather than the main
+  rate's, so any excess over the cap stays in the faster main pool.
+  Fixtures past the cap join the special rate pool.
+- *Sales and balances.* Money received for a fixture sold leaves the
+  special rate pool, with cars over 50g/km: one figure, "Money received for
+  cars over 50g/km or things built into a building, sold or scrapped",
+  asked in the Equipment card once that pool exists, with the pool's
+  brought-forward value beside the main pool's.
+- *The car line becomes a sentence.* With fixtures gone, the equipment
+  list held one line, the sale of an electric car bought new. One fact is
+  confirmed as one sentence (D14), "The company has not sold or scrapped
+  an electric car it bought new", shown once a car is bought or money is
+  received for something sold, the figures that reveal it. Equipment
+  bought, a pool's value and fixed assets no longer ask it.
+
+Box 775 (other machinery and plant) now carries the equipment bought
+outside boxes 760 and 770, and every car without a first-year allowance.
 
 ---
 

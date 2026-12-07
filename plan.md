@@ -31,12 +31,11 @@ chain, and every release's save in `src/model/saves/` must open and
 validate. Cutting it:
 
 - **The tax law checked against HMRC, not only against CTY (held back
-  2026-12-07).** The engine still writes the main pool down at 18%
-  for periods after 1 April 2026, where the law is 14%. Building the special
-  rate pool lets CTY serve cars over 50g/km and building fixtures, which it
-  refuses today. HMRC's worked examples and bright lines (testing.md, kinds
-  3 and 4) and the situation catalogue (kind 6, item 1.12) must be in
-  place too. There is no lawyer's review or insurance (decided 2026-12-07):
+  2026-12-07).** Done on the WDA branch (`claude/cool-tereshkova-b12f2e`):
+  the main pool at 14% from 1 April 2026 (D26), the special rate pool for
+  cars over 50g/km and things built into a building (D6), and HMRC's worked
+  examples with no disagreement open (testing.md, kind 3). Still to come:
+  the bright lines (kind 4) and the situation catalogue (kind 6, item 1.12). There is no lawyer's review or insurance (decided 2026-12-07):
   the shown diligence is the testing in testing.md and the statutory-figures
   register.
 - **The updater proven.** A 0.5.4 install on each platform takes 1.0.
@@ -283,8 +282,6 @@ Not scheduled; recorded so they are not forgotten.
   through to the dormant path, a decision entry, and its contract. Check
   PIM1075 and TSEM5730 first; competitors (Simple CompanyTax) already
   market to them.
-- **The rest of the special rate pool** (D6): integral features, long-life
-  assets and thermal insulation are refused; cars over 50g/km are built.
 - **Long-period allocation** for loans to participators (D8/D9 territory),
   carry-back and CT600J rows: refused by name; per-return inputs would lift it.
 - **CT600A Part 3** (later s458 relief): a separate claim CTY does not prepare.

@@ -434,6 +434,8 @@ export function validate(input: ReturnInput): Finding[] {
   const specialCars2 = ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0;
   const specialDisposals = ca.specialPoolDisposalProceeds ?? 0;
   const specialDisposals2 = ca.specialPoolDisposalsInSecondPeriod ?? 0;
+  const fixtures = ca.fixturesInAdditions ?? 0;
+  const fixtures2 = ca.fixturesInSecondPeriod ?? 0;
   for (const [field, v] of [
     ["mainPoolBroughtForward", ca.mainPoolBroughtForward],
     ["additionsQualifyingForAIA", ca.additionsQualifyingForAIA],
@@ -443,15 +445,23 @@ export function validate(input: ReturnInput): Finding[] {
     ["specialPoolBroughtForward", ca.specialPoolBroughtForward ?? 0],
     ["carAdditionsToSpecialPool", specialCars],
     ["specialPoolDisposalProceeds", specialDisposals],
+    ["fixturesInAdditions", fixtures],
   ] as const) {
     if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
+  }
+  // The fixtures are a part of the equipment bought, not an addition to it (D6).
+  if (fixtures > ca.additionsQualifyingForAIA) {
+    err(
+      "capitalAllowances.fixturesInAdditions",
+      "The things built into a building are part of the equipment bought, so they cannot come to more than it.",
+    );
   }
   // The second-period figures are only asked for a long period; anywhere
   // else they are a stray value, reported once against the section.
   if (!longPeriodOrFalse(c.periodStart, c.periodEnd)) {
     if (
       additions2 !== 0 || disposals2 !== 0 || zeroEmissionCars2 !== 0 || poolCars2 !== 0
-      || specialCars2 !== 0 || specialDisposals2 !== 0
+      || specialCars2 !== 0 || specialDisposals2 !== 0 || fixtures2 !== 0
     ) {
       err("capitalAllowances", "Second-period equipment and car amounts only apply to a period longer than 12 months.");
     }
@@ -463,6 +473,7 @@ export function validate(input: ReturnInput): Finding[] {
       ["carAdditionsToMainPoolInSecondPeriod", poolCars2],
       ["carAdditionsToSpecialPoolInSecondPeriod", specialCars2],
       ["specialPoolDisposalsInSecondPeriod", specialDisposals2],
+      ["fixturesInSecondPeriod", fixtures2],
     ] as const) {
       if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
     }
@@ -499,7 +510,18 @@ export function validate(input: ReturnInput): Finding[] {
     if (specialDisposals2 > specialDisposals) {
       err(
         "capitalAllowances.specialPoolDisposalsInSecondPeriod",
-        "The money for cars over 50g/km sold in the second period cannot exceed the total.",
+        "The money for cars over 50g/km or things built into a building sold in the second period cannot exceed the total.",
+      );
+    }
+    if (fixtures2 > fixtures) {
+      err(
+        "capitalAllowances.fixturesInSecondPeriod",
+        "The things built into a building bought in the second period cannot exceed the total.",
+      );
+    } else if (fixtures2 > additions2) {
+      err(
+        "capitalAllowances.fixturesInSecondPeriod",
+        "The things built into a building bought in the second period are part of the equipment bought then, so they cannot come to more than it.",
       );
     }
   }

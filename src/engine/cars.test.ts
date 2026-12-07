@@ -410,10 +410,19 @@ describe("cars over 50g/km: the special rate pool (D6)", () => {
     expect(html).toContain('name="ct-comp:SpecialRatePoolWrittenDownValue"');
   });
 
-  it("requires the equipment confirmation once a special-pool figure is entered", () => {
+  it("asks the car confirmation for a car or money received, not for equipment or a pool's value", () => {
+    for (const quiet of [
+      (i: ReturnInput) => { i.capitalAllowances.specialPoolBroughtForward = 5_000_00; },
+      (i: ReturnInput) => { i.capitalAllowances.additionsQualifyingForAIA = 5_000_00; i.capitalAllowances.fixturesInAdditions = 1_000_00; },
+      (i: ReturnInput) => { i.capitalAllowances.mainPoolBroughtForward = 5_000_00; },
+    ]) {
+      const i = base();
+      delete i.taxPath!.confirmedNoExclusions;
+      quiet(i);
+      expect(errors(i).some((f) => f.field === "taxPath.confirmedNoExclusions")).toBe(false);
+    }
     for (const reveal of [
       (i: ReturnInput) => { i.capitalAllowances.carAdditionsToSpecialPool = 5_000_00; },
-      (i: ReturnInput) => { i.capitalAllowances.specialPoolBroughtForward = 5_000_00; },
       (i: ReturnInput) => { i.capitalAllowances.specialPoolDisposalProceeds = 100_00; },
     ]) {
       const i = base();
@@ -434,5 +443,80 @@ describe("cars over 50g/km: the special rate pool (D6)", () => {
     i.company.periodEnd = "2025-09-30";
     i.capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod = 2_000_00;
     expect(errors(i).some((f) => f.field === "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod")).toBe(true);
+  });
+});
+
+describe("things built into a building: special-rate expenditure inside the equipment (D6)", () => {
+  const ATTACHMENTS = {
+    computationsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+    accountsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+  };
+  const boxes = (i: ReturnInput) =>
+    Object.fromEntries(extractBoxes(buildIRenvelope(i, compute(i), ATTACHMENTS)).map((b) => [b.box, b.value]));
+
+  it("relieves fixtures in full under the AIA and reports that AIA in boxes 695 and 770", () => {
+    const i = base();
+    i.capitalAllowances.additionsQualifyingForAIA = 10_000_00;
+    i.capitalAllowances.fixturesInAdditions = 4_000_00;
+    const c = compute(i);
+    expect(c.aiaClaimed).toBe(10_000_00);
+    expect(c.aiaOnFixtures).toBe(4_000_00);
+    expect(c.specialPoolCarriedForward).toBe(0);
+    expect(c.totalCapitalAllowances).toBe(10_000_00);
+    const b = boxes(i);
+    expect(b["690"]).toBe("10000.00");
+    expect(b["695"]).toBe("4000.00");
+    expect(b["705"]).toBe("6000.00");
+    expect(b["770"]).toBe("4000.00");
+    expect(b["775"]).toBe("6000.00");
+    expect(unmappedLeafPaths(buildIRenvelope(i, c, ATTACHMENTS))).toEqual([]);
+  });
+
+  it("gives the AIA to fixtures first, so an excess over the cap stays in the faster main pool", () => {
+    const i = base();
+    i.company.periodStart = "2026-04-01";
+    i.company.periodEnd = "2026-09-30"; // cap £501,369.86
+    i.capitalAllowances.additionsQualifyingForAIA = 600_000_00;
+    i.capitalAllowances.fixturesInAdditions = 100_000_00;
+    const c = compute(i);
+    expect(c.aiaOnFixtures).toBe(100_000_00);
+    expect(c.aiaClaimed).toBe(50_136_986);
+    expect(c.mainPoolAfterAdditionsAndDisposals).toBe(600_000_00 - 50_136_986);
+    expect(c.specialPoolAfterAdditionsAndDisposals).toBe(0);
+    // Fixtures past the whole cap join the special rate pool.
+    i.capitalAllowances.fixturesInAdditions = 600_000_00;
+    const all = compute(i);
+    expect(all.aiaOnFixtures).toBe(50_136_986);
+    expect(all.specialPoolAfterAdditionsAndDisposals).toBe(600_000_00 - 50_136_986);
+    expect(all.mainPoolAfterAdditionsAndDisposals).toBe(0);
+  });
+
+  it("takes a fixture sold out of the special rate pool", () => {
+    const i = base();
+    i.capitalAllowances.specialPoolBroughtForward = 5_000_00;
+    i.capitalAllowances.specialPoolDisposalProceeds = 1_000_00;
+    expect(compute(i).specialPoolAfterAdditionsAndDisposals).toBe(4_000_00);
+  });
+
+  it("refuses fixtures above the equipment, and splits them across a long period", () => {
+    const i = base();
+    i.capitalAllowances.additionsQualifyingForAIA = 1_000_00;
+    i.capitalAllowances.fixturesInAdditions = 2_000_00;
+    expect(errors(i).some((f) => f.field === "capitalAllowances.fixturesInAdditions")).toBe(true);
+
+    const long = base();
+    long.company.periodStart = "2024-04-01";
+    long.company.periodEnd = "2025-09-30";
+    long.capitalAllowances.additionsQualifyingForAIA = 10_000_00;
+    long.capitalAllowances.additionsInSecondPeriod = 4_000_00;
+    long.capitalAllowances.fixturesInAdditions = 3_000_00;
+    long.capitalAllowances.fixturesInSecondPeriod = 1_000_00;
+    const parts = computeLongPeriod(long).parts.map((p) => p.computation);
+    expect(parts.map((p) => p.aiaOnFixtures)).toEqual([2_000_00, 1_000_00]);
+    long.capitalAllowances.fixturesInSecondPeriod = 5_000_00;
+    expect(errors(long).some((f) => f.field === "capitalAllowances.fixturesInSecondPeriod")).toBe(true);
+    i.company.periodEnd = "2025-03-31";
+    i.capitalAllowances.fixturesInSecondPeriod = 1;
+    expect(errors(i).some((f) => f.field === "capitalAllowances")).toBe(true);
   });
 });
