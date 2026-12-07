@@ -990,6 +990,8 @@ export const SITUATIONS: readonly Situation[] = [
     "Lifts are an integral feature (CAA 2001 s33A(5)), special rate expenditure, which the AIA covers (s38A with s38B). The shaft is part of the building (s21 List A item 5).", true),
   fixture("solar-shading", "Fitted external sun blinds over the shop front, £3,000", ["integral:solar-shading"], 3_000,
     "External solar shading is an integral feature (s33A(5)), special rate, which the AIA covers.", true),
+  fixture("salon-cold-water", "Had new cold-water pipes run to the salon's basins, £1,800", ["integral:water"], 1_800,
+    "A cold water system: an integral feature (s33A(1)(b)), special rate, AIA (s38A). The basins themselves are plant (s23 List C item 5).", true),
   fixture("fitted-kitchen", "Fitted a staff kitchen with sink and units, £5,000", ["plant:fitted-kitchen", "plant:bathroom-suite"], 5_000,
     "A fixture that is plant (GOV.UK 'What you can claim on'; s23 List C item 5: sinks, sanitary ware): main pool, AIA.", false),
   fixture("network-cabling", "Had network cabling and CCTV put in for the office, £2,500", [figure("fixtures to the special rate pool (D6)", "outside"), "listC:8", "plant:fire-alarm-cctv", "listC:10"], 2_500,

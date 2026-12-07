@@ -416,13 +416,18 @@ pool changes is only where the AIA is reported, a brought-forward special
 pool, and the sale of a fixture. So:
 
 - *One figure, asked once there is equipment:* "Of that, things built
-  into a building — its electrical system or lighting, heating or hot
-  water, air conditioning, lifts, insulation, solar panels or shading".
-  It names the integral features of s33A CAA 2001 an owner meets
-  (electrical and lighting systems, heating and hot water, air
-  conditioning, lifts, external solar shading; cold water is plumbing a
-  micro company rarely buys apart from a building), thermal insulation
-  (s28) and solar panels (s104A). A note beside it says cabling for
+  into a building — its electrical system or lighting, cold-water pipes,
+  heating or hot water, air conditioning, lifts, insulation, solar panels
+  or shading". It names the integral features of s33A CAA 2001 an owner
+  meets (electrical and lighting systems, a cold water system, heating and
+  hot water, air conditioning, lifts, external solar shading), thermal
+  insulation (s28) and solar panels (s104A). Cold water is named as
+  "cold-water pipes", not "plumbing": drains and sewerage are part of the
+  building (s21 List A) and take no allowance, and "plumbing" would pull
+  them in. (Added 2026-12-07: the first wording left cold water out as
+  something a micro company "rarely buys apart from a building", without
+  evidence; a fit-out of a kitchen, toilet or salon basin runs cold-water
+  pipes, so it is ordinary.) A note beside it says cabling for
   computers, phones or alarms is equipment: it is List C item 8 (s23),
   main-pool plant, and "electrical system" alone pulls it in. The same
   note asks for long-life assets (s91) only past the s99 de minimis of

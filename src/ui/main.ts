@@ -1256,7 +1256,7 @@ function renderAllowances(): HTMLElement {
       // asked only once there is equipment for them to be part of.
       ...(ca.additionsQualifyingForAIA !== 0 || (ca.fixturesInAdditions ?? 0) !== 0
         ? [
-            labelled("Of that, things built into a building — its electrical system or lighting, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
+            labelled("Of that, things built into a building — its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
               fixtures, "capitalAllowances.fixturesInAdditions"),
             h("p", { class: "muted" },
               "Cabling for computers, phones or alarms is equipment, not part of the building's electrical system. " +

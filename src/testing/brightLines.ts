@@ -121,7 +121,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     wording: {
       reveal: { "capitalAllowances.additionsQualifyingForAIA": 5_000_00 },
       anchor: "capitalAllowances.fixturesInAdditions",
-      states: [/built into a building/, /electrical system or lighting/, /heating or hot water/, /air conditioning/, /lifts/, /insulation/, /solar panels or shading/],
+      states: [/built into a building/, /electrical system or lighting/, /cold-water pipes/, /heating or hot water/, /air conditioning/, /lifts/, /insulation/, /solar panels or shading/],
     },
   },
   {
