@@ -404,6 +404,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       label: "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
       help: [
         "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid.",
+        "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money.",
         "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it.",
       ],
     },

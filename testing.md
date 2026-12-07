@@ -19,7 +19,7 @@ the gap is invisible. CTY has no independent accountant review (decided
 | 3. A rule is applied differently from HMRC | HMRC's worked examples and calculators, expected values copied, never computed by CTY | rung 3, `hmrcExamples.test.ts` | 18 of 24 engine rules have an HMRC example; the other six have none HMRC publishes in a form CTY can take, each with the search recorded. No disagreements open |
 | 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | Situation catalogue (each line in `src/testing/brightLines.ts` is an inside and an outside item the coverage guard requires); `src/ui/brightLines.test.ts` (the card beside the figure states it) | 17 lines from HMRC's definitions, each walked through the form on both sides; 14 the owner applies, each stated beside its figure; three CTY applies itself, its refusal naming the limit |
 | 5. A case outside CTY gets through, or one inside is refused | refusal classes, question contracts, the eligibility universe | rung 2, Three universes | Every reviewed class |
-| 6. An owner enters a real situation in the wrong place | the situation catalogue: real purchases and events, each with where it belongs (HMRC's definition or a decision) and what CTY must do, walked through the form where the labels lead | Situation catalogue | 184 situations derived from the boundaries (HMRC's lines among them), the form's inputs and HMRC's and CATO's lists, guarded for coverage, since 2026-12-07; every one holds, the findings it raised fixed the same day |
+| 6. An owner enters a real situation in the wrong place | the situation catalogue: real purchases and events, each with where it belongs (HMRC's definition or a decision) and what CTY must do, walked through the form where the labels lead | Situation catalogue | 185 situations derived from the boundaries (HMRC's lines among them), the form's inputs and HMRC's and CATO's lists, guarded for coverage, since 2026-12-07; every one holds, the findings it raised fixed the same day |
 | 7. A save, the filing transport or HMRC's reply is mishandled | saves from each release, the rejection map, Test in Live | rungs 5, 7–9; `src/model/saves/` | Covered |
 
 ## The ladder
@@ -391,7 +391,7 @@ apart from it:
    and s23 List C, and the adjustments, reliefs and eligibility conditions
    CATO asked about (`cato-comparison.md`).
 
-`src/testing/situations.ts` then holds 184 situations in the owner's words.
+`src/testing/situations.ts` then holds 185 situations in the owner's words.
 Each names the inventory items it covers, where an owner would naturally
 enter it and why (the labels as a newcomer reads them), where it belongs
 (the Act, HMRC's manual or a `decisions.md` entry), and what CTY must do: a

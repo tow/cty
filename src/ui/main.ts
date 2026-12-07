@@ -1484,6 +1484,8 @@ function renderParticipatorLoans(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
     h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid."),
+    // Trustees and loan creditors are associates or participators (CTA 2010 ss448, 453, 454(2)(b); D31).
+    h("p", { class: "muted" }, "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money."),
     h("p", { class: "muted" }, "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it."),
     checkbox("has-participator-loans",
       "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",

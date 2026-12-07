@@ -128,13 +128,13 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     id: "loan.participatorOrAssociate",
     definition:
       "s455 charges loans to a participator (anyone with a share or interest in the company's capital or income) or an associate " +
-      "(a relative or business partner of one, or trustees); s456 excepts some loans to full-time working directors or employees without a material interest.",
+      "(a relative or business partner of one, or the trustees of a settlement one or a relative made); a loan creditor, anyone but a bank lending in its business, is a participator (CTA 2010 ss453, 454(2)(b)); s456 excepts some loans to full-time working directors or employees without a material interest.",
     source: `${GOV}/hmrc-internal-manuals/company-taxation-manual/ctm60107; ${CT600A}`,
     appliedBy: "owner",
     wording: {
       reveal: { participatorLoans: { loans: [], repayments: [] } },
       anchor: "participatorLoans",
-      states: [/shareholder/, /relative or business partner/, /£15,000 or less to someone who works full-time/],
+      states: [/shareholder/, /relative or business partner/, /trustees of a trust that a shareholder, or a relative of one, set up/, /anyone other than a bank who lent the company money/, /£15,000 or less to someone who works full-time/],
     },
   },
   {

@@ -782,6 +782,22 @@ export const SITUATIONS: readonly Situation[] = [
     expect: [{ ...box.loansToParticipators, pounds: 1_687.5 }], status: HOLDS,
   },
   {
+    id: "loan-to-family-trust", owner: "The trustees of the family trust I set up borrowed £5,000 from the company; still owed at the year end",
+    covers: [],
+    natural: { why: "The loans card counts as shareholders the trustees of a trust a shareholder set up.", entries: loan("5000") },
+    belongs: "The trustees of a settlement a participator made are an associate (CTA 2010 s448(1)(b)), so s455 charges the loan at 33.75%.",
+    must: "Box 480 £1,687.50.",
+    expect: [{ ...box.loansToParticipators, pounds: 1_687.5 }], status: HOLDS,
+  },
+  {
+    id: "loan-to-lender", owner: "A friend with no shares lent the company £20,000 two years ago; this year the company lent her £5,000, still owed at the year end",
+    covers: [],
+    natural: { why: "The loans card counts as a shareholder anyone other than a bank who lent the company money.", entries: loan("5000") },
+    belongs: "A loan creditor is a participator (CTA 2010 ss453, 454(2)(b)), so s455 charges the loan at 33.75%.",
+    must: "Box 480 £1,687.50.",
+    expect: [{ ...box.loansToParticipators, pounds: 1_687.5 }], status: HOLDS,
+  },
+  {
     id: "loan-to-working-shareholder", owner: "Lent our full-time manager £10,000; she owns 3% of the shares",
     covers: [],
     natural: { why: "The loans card says to leave out a loan of £15,000 or less to someone working full-time who owns 5% or less.", entries: [] },

@@ -1576,10 +1576,17 @@ every director in. s456(4)–(5) exempts a loan of £15,000 or less to a
 full-time worker without a material interest (more than 5%); its effect is
 that nothing is charged, so leaving the loan out of the section files the
 right return without a new input, and the facts that decide it are ones
-the owner knows. Trustees, and loan creditors who are participators, are
-left to the word "shareholder" and the owner's accounts: a micro-company
-rarely has either. Found by the situation catalogue
-(`loan-to-business-partner`, plan 1.25).
+the owner knows. Two more kinds of borrower are named beside the line, as
+"shareholders": the trustees of a trust a shareholder or a relative of one
+set up (an associate, s448(1)(b)–(c)), and anyone other than a bank who
+lent the company money (a loan creditor is a participator, ss453,
+454(2)(b)). Found by the situation catalogue
+(`loan-to-business-partner`, plan 1.25; `loan-to-family-trust`,
+`loan-to-lender`).
+
+*Amended 2026-12-07.* First decided leaving trustees and loan creditors to
+the word "shareholder", because a micro-company "rarely has either": a
+claim made without evidence (see the preamble), so both are now named.
 
 ---
 
