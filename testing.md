@@ -19,7 +19,7 @@ the gap is invisible. CTY has no independent accountant review (decided
 | 3. A rule is applied differently from HMRC | HMRC's worked examples and calculators, expected values copied, never computed by CTY | rung 3 | Marginal relief only; the rest being built |
 | 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | rung 2, question contracts | Being built |
 | 5. A case outside CTY gets through, or one inside is refused | refusal classes, question contracts, the eligibility universe | rung 2, Three universes | Every reviewed class |
-| 6. An owner enters a real situation in the wrong place | a catalogue of real purchases and events (a petrol car, an air-conditioning unit, an overdrawn director's account), each with where it belongs and what CTY must do, walked through the form | — | Not built: the car and fixture cases of 2026-12-07 were found by reading the screen |
+| 6. An owner enters a real situation in the wrong place | a catalogue of situations derived from the product's boundaries, every input on the form, and HMRC's own lists of what companies have, each with where it belongs and what CTY must do, walked through the form | — | Not built: the car and fixture cases of 2026-12-07 were found by reading the screen |
 | 7. A save, the filing transport or HMRC's reply is mishandled | saves from each release, the rejection map, Test in Live | rungs 5, 7–9; `src/model/saves/` | Covered |
 
 ## The ladder
