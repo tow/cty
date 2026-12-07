@@ -16,7 +16,7 @@ the gap is invisible. CTY has no independent accountant review (decided
 |---|---|---|---|
 | 1. The return is malformed or inconsistent | HMRC's schema, business rules and IRmark vectors; Arelle for iXBRL | rungs 1, 4–6 | Every reachable structure |
 | 2. A statutory figure is out of date | HMRC's rates pages and each Budget's rates annex, read by a person | Statutory figures | Since 2026-12-07 |
-| 3. A rule is applied differently from HMRC | HMRC's worked examples and calculators, expected values copied, never computed by CTY | rung 3 | Marginal relief only; the rest being built |
+| 3. A rule is applied differently from HMRC | HMRC's worked examples and calculators, expected values copied, never computed by CTY | rung 3, `hmrcExamples.test.ts` | 16 of 22 engine rules have an HMRC example; the other six have none HMRC publishes in a form CTY can take, each with the search recorded. Four disagreements open (`plan.md` 1.13–1.16) |
 | 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | rung 2, question contracts | Being built |
 | 5. A case outside CTY gets through, or one inside is refused | refusal classes, question contracts, the eligibility universe | rung 2, Three universes | Every reviewed class |
 | 6. An owner enters a real situation in the wrong place | a catalogue of situations derived from the product's boundaries, every input on the form, and HMRC's own lists of what companies have, each with where it belongs and what CTY must do, walked through the form | — | Not built: the car and fixture cases of 2026-12-07 were found by reading the screen |
@@ -34,8 +34,33 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    and preparation-bypass tests; byte-invariance of accepted
    documents under supported declarations (`src/engine/eligibility.test.ts`,
    `src/testing/scopeRefusalClasses.ts`).
-3. **Tax engine.** Property-based tests plus worked examples cross-checked
-   against HMRC's marginal relief calculator (`src/engine/*.test.ts`).
+3. **Tax engine.** Two halves, with different oracles.
+   *Consistency:* property-based tests and CTY's own worked examples,
+   cross-checked against HMRC's marginal relief calculator
+   (`src/engine/*.test.ts`). These derive their expectations from CTY's own
+   reading and constants, so they prove the engine does what CTY thinks the
+   law says, never that the law says it.
+   *HMRC's worked examples* (`src/engine/hmrcExamples.test.ts`): the
+   expected values are copied from an HMRC manual (CA, CTM) or GOV.UK
+   guidance page, each example citing its URL and its name there, never
+   computed by CTY. Where CTY cannot take an example as written, the test
+   says what was adapted and why the rule does not depend on it (usually a
+   year moved into the tabled financial years). An example CTY disagrees with
+   runs as an expected failure tagged with the `plan.md` item that records
+   it: the engine is not changed to fit, and when the engine is put right the
+   expected failure passes, the test fails, and the tag comes off with the
+   plan item. The same file is the coverage guard: `ENGINE_RULES` lists
+   every computational rule in `src/engine/`, each needing an HMRC example
+   or a note of the search that found none (a note is refused once an
+   example exists); every field of `Computation` and every per-year
+   parameter must be assigned a rule or a reason it has none, so a new
+   engine figure (a special rate pool, say) fails typecheck until it is
+   placed. Rules with no HMRC example as of 2026-12-07: balancing charges,
+   the zero-emission car FYA, short-period marginal-relief limits, losses
+   carried forward, the s455 charge at 33.75%, the grassroots direct cap.
+   This half exists because the 18% main-pool rate outlived its repeal by
+   eight months: HMRC's file formats do not check it, and every other test
+   agreed with the constant it came from.
 4. **iXBRL qualification.** Four committed inputs → nine documents, all
    validated by Arelle's UK plug-in on every PR (below).
 5. **Rejection mapping.** HMRC's error numbers and locations, mined from the
@@ -350,6 +375,7 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | the meaning of a question (the product boundary) | add or amend a `decisions.md` entry; never add an exception to the four rules — a case that does not fit is a decision to raise |
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
 | accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
+| a computational rule in `src/engine/` (a new allowance, relief, limit or its treatment) | a row in `ENGINE_RULES` in `hmrcExamples.test.ts` and an HMRC worked example copied into it, or a note of the search that found none; a new `Computation` field or `FYParams` key fails typecheck there until it is assigned. An example CTY disagrees with is a `plan.md` item and an expected failure, never a changed expectation |
 | a rate, limit or cap in `financialYears.ts`, `compute.ts` or `refusals.ts` | `valueBoundaries.test.ts` reads the constant and places each named boundary a pound either side of it; a new limit needs a new boundary there, and its reviewed obligation cites it. Its row in `architecture.md`'s "Statutory figures" table gets the value, source and date checked, and the constant a source comment |
 | `src/docs/boxes.ts` | `boxes.index.test.ts` holds every mapped path that has HMRC rules to the box those rules name |
 | the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
