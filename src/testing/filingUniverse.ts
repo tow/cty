@@ -734,7 +734,13 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
         : {}),
       carAdditionsToMainPool: mainPoolCarTotal,
       ...(s.pool === "wda-second"
-        ? { carAdditionsToMainPoolInSecondPeriod: mainPoolCarTotal }
+        ? {
+            carAdditionsToMainPoolInSecondPeriod: mainPoolCarTotal,
+            // Equipment brought in joins the main pool the same way, with
+            // no AIA (D28): the same boxes, so the same structure.
+            equipmentBroughtIn: 2_000_00,
+            equipmentBroughtInSecondPeriod: 2_000_00,
+          }
         : {}),
       disposalProceeds: disposalTotal,
       ...(disposalSecond !== undefined

@@ -207,6 +207,15 @@ export interface CapitalAllowancesInput {
   fixturesInAdditions?: Pence;
   /** As additionsInSecondPeriod, for the fixtures within the additions. */
   fixturesInSecondPeriod?: Pence;
+  /**
+   * Equipment the company already owned, or a director brought in, at its
+   * value when the business started using it (D28 as amended): the main
+   * pool, with no AIA (CAA 2001 ss13, 14, 218, 265; s38B). Absent in saves
+   * from before it was asked: none.
+   */
+  equipmentBroughtIn?: Pence;
+  /** As additionsInSecondPeriod, for the equipment brought in. */
+  equipmentBroughtInSecondPeriod?: Pence;
   // Cars are outside the AIA entirely (s38B CAA 2001); D6 has the reasoning.
   /** New, unused zero-emission cars: 100% FYA (s45DA CAA 2001), no pool entry. */
   zeroEmissionCarAdditions?: Pence;

@@ -45,13 +45,14 @@ function pounds(pence: number): string {
 /**
  * Box 775: "the total expenditure on machinery and plant" outside boxes 760
  * (first-year allowances) and 770 (integral features): the equipment
- * bought other than fixtures, and every car that took no first-year
- * allowance (CT600 guide).
+ * bought other than fixtures, every car that took no first-year
+ * allowance, and equipment the company already owned or was brought in
+ * (CT600 guide).
  */
 function otherPlantExpenditure(input: ReturnInput): number {
   const ca = input.capitalAllowances;
   return ca.additionsQualifyingForAIA - (ca.fixturesInAdditions ?? 0)
-    + (ca.carAdditionsToMainPool ?? 0) + (ca.carAdditionsToSpecialPool ?? 0);
+    + (ca.carAdditionsToMainPool ?? 0) + (ca.carAdditionsToSpecialPool ?? 0) + (ca.equipmentBroughtIn ?? 0);
 }
 
 /** Format a value that is already a whole number of pounds. */

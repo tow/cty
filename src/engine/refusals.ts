@@ -447,6 +447,8 @@ export function validate(input: ReturnInput): Finding[] {
   const specialDisposals2 = ca.specialPoolDisposalsInSecondPeriod ?? 0;
   const fixtures = ca.fixturesInAdditions ?? 0;
   const fixtures2 = ca.fixturesInSecondPeriod ?? 0;
+  const broughtIn = ca.equipmentBroughtIn ?? 0;
+  const broughtIn2 = ca.equipmentBroughtInSecondPeriod ?? 0;
   for (const [field, v] of [
     ["mainPoolBroughtForward", ca.mainPoolBroughtForward],
     ["additionsQualifyingForAIA", ca.additionsQualifyingForAIA],
@@ -457,6 +459,7 @@ export function validate(input: ReturnInput): Finding[] {
     ["carAdditionsToSpecialPool", specialCars],
     ["specialPoolDisposalProceeds", specialDisposals],
     ["fixturesInAdditions", fixtures],
+    ["equipmentBroughtIn", broughtIn],
   ] as const) {
     if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
   }
@@ -472,7 +475,7 @@ export function validate(input: ReturnInput): Finding[] {
   if (!longPeriodOrFalse(c.periodStart, c.periodEnd)) {
     if (
       additions2 !== 0 || disposals2 !== 0 || zeroEmissionCars2 !== 0 || poolCars2 !== 0
-      || specialCars2 !== 0 || specialDisposals2 !== 0 || fixtures2 !== 0
+      || specialCars2 !== 0 || specialDisposals2 !== 0 || fixtures2 !== 0 || broughtIn2 !== 0
     ) {
       err("capitalAllowances", "Second-period equipment and car amounts only apply to a period longer than 12 months.");
     }
@@ -485,8 +488,15 @@ export function validate(input: ReturnInput): Finding[] {
       ["carAdditionsToSpecialPoolInSecondPeriod", specialCars2],
       ["specialPoolDisposalsInSecondPeriod", specialDisposals2],
       ["fixturesInSecondPeriod", fixtures2],
+      ["equipmentBroughtInSecondPeriod", broughtIn2],
     ] as const) {
       if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
+    }
+    if (broughtIn2 > broughtIn) {
+      err(
+        "capitalAllowances.equipmentBroughtInSecondPeriod",
+        "The equipment brought in during the second period cannot exceed the total brought in.",
+      );
     }
     if (additions2 > ca.additionsQualifyingForAIA) {
       err(

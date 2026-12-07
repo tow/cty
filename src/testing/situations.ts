@@ -1010,7 +1010,22 @@ export const SITUATIONS: readonly Situation[] = [
   notPlant("bought-land", "Bought the plot next door for parking, £40,000", ["plant:not-land"], 40_000, "Land is not plant (CAA 2001 s21–s22)."),
   notPlant("car-park", "Had a car park laid behind the unit, £12,000", ["plant:not-structures"], 12_000, "A park for vehicles is a structure (CAA 2001 s22 List B item 2), not plant."),
   notPlant("karaoke", "Bought a karaoke machine for client parties, £2,000", ["plant:not-entertainment", "cato:adjust-entertaining"], 2_000, "Plant used for business entertainment takes no allowance (CAA 2001 s269; s1298 CTA 2009)."),
-  notPlant("director-laptop", "I gave the company the laptop I already owned", ["aia:owned-before", "aia:gift"], 1_000, "No AIA on an item owned for another purpose before, or given (GOV.UK 'Annual investment allowance'); it joins the main pool at market value."),
+  {
+    id: "director-laptop", owner: "I gave the company the laptop I already owned; it would sell for £1,000",
+    covers: ["aia:owned-before", "aia:gift"],
+    natural: { why: "The Equipment card's box for equipment a director brought in, at its value when the business started using it.", entries: [{ step: ALLOWANCES, label: ["Equipment the company already owned, or a director brought in"], pounds: 1_000 }] },
+    belongs: "No AIA on an item given or owned before (CAA 2001 s38B; GOV.UK 'Annual investment allowance'); it joins the main pool at market value (s14).",
+    must: "No AIA: box 690 absent; box 705 £180 (18% of £1,000).",
+    expect: [{ ...box.aia, absent: true }, { ...box.mainPool, pounds: 180 }], status: HOLDS,
+  },
+  {
+    id: "sole-trade-van", owner: "I incorporated my sole trade; the van it used, bought for £20,000, would sell for £12,000 when the company took it over",
+    covers: [],
+    natural: { why: "The same box: the van came in from the sole trade, at what it would sell for, which is less than it cost.", entries: [{ step: ALLOWANCES, label: ["Equipment the company already owned, or a director brought in"], pounds: 12_000 }] },
+    belongs: "A succession: the van passes at market value (CAA 2001 s265), with no AIA (s38B), unless the two elect for its tax value (s266).",
+    must: "No AIA: box 690 absent; box 705 £2,160 (18% of £12,000).",
+    expect: [{ ...box.aia, absent: true }, { ...box.mainPool, pounds: 2_160 }], status: HOLDS,
+  },
   {
     id: "sold-van", owner: "Sold the old van for £5,000; everything in the pool was claimed in earlier years",
     covers: [excl("SITUATION_EXCLUSIONS.gains", "inside"), fact("gains", "inside")],

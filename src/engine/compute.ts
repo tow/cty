@@ -382,7 +382,9 @@ export function compute(input: ReturnInput): Computation {
   const aiaOnFixtures = Math.min(fixtures, aiaClaimed);
   const aiaOnMainRate = aiaClaimed - aiaOnFixtures;
   const additionsToPool =
-    ca.additionsQualifyingForAIA - fixtures - aiaOnMainRate + (ca.carAdditionsToMainPool ?? 0);
+    ca.additionsQualifyingForAIA - fixtures - aiaOnMainRate + (ca.carAdditionsToMainPool ?? 0)
+    // Equipment owned before or brought in joins the pool with no AIA (s38B, D28).
+    + (ca.equipmentBroughtIn ?? 0);
   const poolBeforeWda = ca.mainPoolBroughtForward + additionsToPool - ca.disposalProceeds;
   const balancingCharge = poolBeforeWda < 0 ? -poolBeforeWda : 0;
   const wdaRate = mainPoolWdaRateFor(slices, periodDays);

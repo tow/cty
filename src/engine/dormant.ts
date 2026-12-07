@@ -37,6 +37,7 @@ export const DORMANT_FIGURE_PATHS: readonly string[] = [
   "capitalAllowances.disposalProceeds",
   "capitalAllowances.zeroEmissionCarAdditions",
   "capitalAllowances.carAdditionsToMainPool",
+  "capitalAllowances.equipmentBroughtIn",
   "capitalAllowances.carAdditionsToSpecialPool",
   "capitalAllowances.specialPoolBroughtForward",
   "capitalAllowances.specialPoolDisposalProceeds",

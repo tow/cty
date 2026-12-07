@@ -550,3 +550,37 @@ describe("a leased or hired car over 50g/km: 15% added back (CTA 2009 s56, D30)"
     expect(parts.every((p) => p > 0)).toBe(true);
   });
 });
+
+describe("equipment owned before or brought in: the main pool, no AIA (CAA 2001 ss13, 14, 265; D28)", () => {
+  it("joins the main pool with no AIA, and box 775", () => {
+    const i = base();
+    i.capitalAllowances.equipmentBroughtIn = 12_000_00;
+    const c = compute(i);
+    expect(c.aiaClaimed).toBe(0);
+    expect(c.wdaClaimed).toBe(2_160_00);
+    expect(errors(i)).toEqual([]);
+    const boxes = Object.fromEntries(extractBoxes(buildIRenvelope(i, c, {
+      computationsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+      accountsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+    })).map((b) => [b.box, b.value]));
+    expect(boxes["775"]).toBe("12000.00");
+    expect(boxes["690"]).toBeUndefined();
+  });
+
+  it("splits across a long period, and refuses a second part above the whole or outside a long period", () => {
+    const long = base();
+    long.company.periodEnd = "2025-09-30";
+    long.capitalAllowances.equipmentBroughtIn = 10_000_00;
+    long.capitalAllowances.equipmentBroughtInSecondPeriod = 4_000_00;
+    expect(computeLongPeriod(long).parts.map((p) => p.input.capitalAllowances.equipmentBroughtIn)).toEqual([6_000_00, 4_000_00]);
+    long.capitalAllowances.equipmentBroughtInSecondPeriod = 11_000_00;
+    expect(errors(long).some((f) => f.field === "capitalAllowances.equipmentBroughtInSecondPeriod")).toBe(true);
+    const short = base();
+    short.capitalAllowances.equipmentBroughtIn = 1_000_00;
+    short.capitalAllowances.equipmentBroughtInSecondPeriod = 1;
+    expect(errors(short).some((f) => f.field === "capitalAllowances")).toBe(true);
+    short.capitalAllowances.equipmentBroughtInSecondPeriod = 0;
+    short.capitalAllowances.equipmentBroughtIn = -1;
+    expect(errors(short).some((f) => f.field === "capitalAllowances.equipmentBroughtIn")).toBe(true);
+  });
+});

@@ -1463,12 +1463,21 @@ period beginning March 2023–February 2024 down by about 0.3%. HMRC's AIA
 examples and CTM03955 are checked in `hmrcExamples.test.ts`, with the
 reasons.
 
-## D28 (2026-12-07) — The Equipment card says what is not equipment
+## D28 (2026-12-07, amended 2026-12-07) — The Equipment card says what is not equipment, and asks for what was owned before or brought in
 
 **Decision.** Under "Equipment bought this period" the card says what to
 leave out: buildings and land, and work on them such as a car park,
-fencing or a road; anything used only for entertaining clients; and
-anything given to the company or owned before the business used it.
+fencing or a road; and anything used only for entertaining clients.
+Equipment the company already owned, or that a director brought in, has
+its own figure: "Equipment the company already owned, or a director
+brought in, at its value when the business started using it"
+(`capitalAllowances.equipmentBroughtIn`, with a second-period part in a
+long period). It joins the main pool with no AIA, and box 775. Beside it
+the owner reads that its value is what it would have sold for then, or
+what it first cost if that was less, or the price the company paid if
+lower still; that a business taken over from a sole trader can keep its
+tax value by a joint election; and that cars brought in go on the Cars
+card.
 
 **Why.** "Anything the company bought to keep and use" took all of these,
 and box 690 relieved each in full. None takes the AIA: buildings and land
@@ -1479,12 +1488,26 @@ allowance"). An owner reads a workshop or a car park as something bought
 to keep and use, and the line about things built into a building names
 fixtures, which a buyer of the whole building does not read as theirs.
 
-**What it gives up.** An asset the company already owned, or that a
-director brought in, can still enter the main pool at its market value
-(s13) for writing-down allowances; CTY does not ask for it. Leaving it out
-under-claims a little; entering it as equipment over-claimed in full.
-Found by the situation catalogue (plan 1.18; situations `bought-workshop`,
-`bought-land`, `car-park`, `karaoke`, `director-laptop`).
+**The value.** Owned before for another purpose: market value, or cost if
+less (CAA 2001 s13). Given: market value (s14). Bought from a director or
+another connected person: no more than the smallest of market value and
+the seller's cost (s218), and no AIA (s38B). Taken over with a sole trade:
+market value (s265), or the trader's tax value if both elect (s266, s267).
+The figure's words give the lowest of these, so a gift or a takeover worth
+more than it cost is under-claimed by the difference, never over-claimed.
+
+**Why a figure.** A sole trader who incorporates and brings their van,
+laptop or tools into the company is an ordinary way for a micro-company to
+start, and those assets earn writing-down allowances from the first
+period. The first version of this decision left them out as "a little"
+under-claimed, without evidence of how common they are (see the preamble);
+leaving them out under-claims every year the assets are in use. Found by
+the situation catalogue (plan 1.18; situations `bought-workshop`,
+`bought-land`, `car-park`, `karaoke`, `director-laptop`, `sole-trade-van`).
+
+*Amended 2026-12-07.* First decided with the card's leave-out line naming
+"anything given to the company or owned before the business used it", and
+no figure for it.
 
 ## D29 (2026-12-07) — A grant is turnover or comes off the equipment's cost; the interest line is interest
 

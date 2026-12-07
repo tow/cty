@@ -1223,7 +1223,8 @@ function renderAllowances(): HTMLElement {
   const specialBroughtForward = moneyInput(() => ca.specialPoolBroughtForward ?? 0, (v) => (ca.specialPoolBroughtForward = v));
   const fixtures = moneyInput(() => ca.fixturesInAdditions ?? 0, (v) => (ca.fixturesInAdditions = v));
   const specialDisposals = moneyInput(() => ca.specialPoolDisposalProceeds ?? 0, (v) => (ca.specialPoolDisposalProceeds = v));
-  for (const input of [broughtForward, additions, disposals, specialBroughtForward, fixtures, specialDisposals]) {
+  const broughtIn = moneyInput(() => ca.equipmentBroughtIn ?? 0, (v) => (ca.equipmentBroughtIn = v));
+  for (const input of [broughtForward, additions, disposals, specialBroughtForward, fixtures, specialDisposals, broughtIn]) {
     input.addEventListener("change", renderSoon);
   }
   // Cars over 50g/km and things built into a building go to the special
@@ -1245,11 +1246,11 @@ function renderAllowances(): HTMLElement {
       h("p", { class: "muted" },
         "Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business. Cars, and pick-ups with a back seat, go in the next section."),
       // What the AIA does not take (D28): a building, land or a structure,
-      // anything used only for entertaining, and anything given to the
-      // company or owned before it was used in the business.
+      // and anything used only for entertaining. Equipment owned before or
+      // brought in has its own figure below, with no AIA.
       h("p", { class: "muted" },
         "Leave out buildings and land, and work on them such as a car park, fencing or a road. " +
-        "Leave out anything used only for entertaining clients, and anything given to the company or owned before the business used it."),
+        "Leave out anything used only for entertaining clients. Equipment the company already owned, or that a director brought in, has its own box below."),
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       // Fixtures are special-rate expenditure inside the equipment (D6),
       // asked only once there is equipment for them to be part of.
@@ -1262,6 +1263,15 @@ function renderAllowances(): HTMLElement {
               "If the company spent more than £100,000 this period on equipment expected to last 25 years or more, include that here too."),
           ]
         : []),
+      // Owned before, given, or brought in from a sole trade: the main pool
+      // at its value then, with no AIA (CAA 2001 ss13, 14, 218, 265; D28).
+      labelled("Equipment the company already owned, or a director brought in, at its value when the business started using it (£)",
+        broughtIn, "capitalAllowances.equipmentBroughtIn"),
+      h("p", { class: "muted" },
+        "Its value is what it would have sold for then, or what it first cost if that was less. " +
+        "If the company paid for it, use the price if that is lower still. " +
+        "A business taken over from a sole trader can instead keep its tax value, if both elect to HMRC within two years. " +
+        "Cars brought in go in the next section."),
       labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
       labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
       labelled("Cars over 50g/km and things built into a building: value carried forward from last year's tax computation — 0 if none (£)", specialBroughtForward, "capitalAllowances.specialPoolBroughtForward"),
@@ -1280,6 +1290,11 @@ function renderAllowances(): HTMLElement {
               ? [labelled("Of the things built into a building: amount bought in the second period (£)",
                   moneyInput(() => ca.fixturesInSecondPeriod ?? 0, (v) => (ca.fixturesInSecondPeriod = v)),
                   "capitalAllowances.fixturesInSecondPeriod")]
+              : []),
+            ...((ca.equipmentBroughtIn ?? 0) !== 0
+              ? [labelled("Of the equipment already owned or brought in: amount brought into use in the second period (£)",
+                  moneyInput(() => ca.equipmentBroughtInSecondPeriod ?? 0, (v) => (ca.equipmentBroughtInSecondPeriod = v)),
+                  "capitalAllowances.equipmentBroughtInSecondPeriod")]
               : []),
             labelled("Of the disposal proceeds: amount sold in the second period (£)",
               moneyInput(() => ca.disposalsInSecondPeriod ?? 0, (v) => (ca.disposalsInSecondPeriod = v)),

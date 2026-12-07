@@ -166,6 +166,7 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
   const specialCars2 = ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0;
   const specialDisposals2 = ca.specialPoolDisposalsInSecondPeriod ?? 0;
   const fixtures2 = ca.fixturesInSecondPeriod ?? 0;
+  const broughtIn2 = ca.equipmentBroughtInSecondPeriod ?? 0;
   // The special pool's fields stay absent when the input has none, so a
   // part's input is what the same company would have entered for it.
   const specialPool = ca.specialPoolBroughtForward !== undefined
@@ -238,6 +239,7 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
             ...(ca.fixturesInAdditions !== undefined ? { fixturesInAdditions: ca.fixturesInAdditions - fixtures2 } : {}),
             zeroEmissionCarAdditions: (ca.zeroEmissionCarAdditions ?? 0) - zeroEmissionCars2,
             carAdditionsToMainPool: (ca.carAdditionsToMainPool ?? 0) - poolCars2,
+            ...(ca.equipmentBroughtIn !== undefined ? { equipmentBroughtIn: ca.equipmentBroughtIn - broughtIn2 } : {}),
             disposalProceeds: ca.disposalProceeds - disposals2,
             ...(specialPool
               ? {
@@ -254,6 +256,7 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
             ...(ca.fixturesInAdditions !== undefined ? { fixturesInAdditions: fixtures2 } : {}),
             zeroEmissionCarAdditions: zeroEmissionCars2,
             carAdditionsToMainPool: poolCars2,
+            ...(ca.equipmentBroughtIn !== undefined ? { equipmentBroughtIn: broughtIn2 } : {}),
             disposalProceeds: disposals2,
             ...(specialPool
               ? {
