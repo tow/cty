@@ -111,7 +111,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .grid input { max-width: 100%; margin-top: 0; }
 .grid .row-findings { grid-column: 1 / -1; display: flex; gap: 1rem; }
 .grid .sub-figure { grid-column: 1 / -1; padding-left: 1rem; }
-.grid .sub-figure input { max-width: 12rem; }
+.grid .sub-row { padding-left: 1rem; }
 .grid .row-findings:empty, .grid .row-findings .field-findings:empty { display: none; }
 .grid .grid-total { font-weight: 600; border-top: 1px solid var(--ink); padding-top: 0.35rem; text-align: right; font-variant-numeric: tabular-nums; }
 .grid .row-label.grid-total { text-align: left; }

@@ -980,11 +980,19 @@ function renderIncome(): HTMLElement {
       total.addEventListener("change", renderSoon);
       if (motor.total !== 0 || (motor.highEmissionCarHire ?? 0) !== 0) {
         const hire = moneyInput(() => motor.highEmissionCarHire ?? 0, (v) => (motor.highEmissionCarHire = v));
-        grid.append(h("div", { class: "sub-figure" },
-          labelled("Of that, lease or hire payments for a car emitting more than 50g/km of CO2 (£)", hire, "expenses.motorAndTravel.highEmissionCarHire"),
-          h("p", { class: "muted" },
-            "The CO2 is on the car's V5C logbook; for a lease begun before April 2021 the line is 110g/km. " +
-            "Leave out a car hired for 45 days or less. CTY works out the part that can't be claimed itself.")));
+        wireTouch(hire, "expenses.motorAndTravel.highEmissionCarHire");
+        // A row of the grid, under the row it is part of: its figure in the
+        // total column, and the can't-be-claimed part worked out by CTY.
+        grid.append(
+          h("div", { class: "sub-row" },
+            h("span", { class: "row-label" }, "Of that, lease or hire payments for a car emitting more than 50g/km of CO2"),
+            h("span", { class: "row-hint" },
+              "The CO2 is on the car's V5C logbook; for a lease begun before April 2021 the line is 110g/km. " +
+              "Leave out a car hired for 45 days or less."),
+            fieldErrorSlot("expenses.motorAndTravel.highEmissionCarHire")),
+          hire,
+          h("span", { class: "muted" }, "15% worked out by CTY"),
+        );
       }
     }
   }
