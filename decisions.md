@@ -1501,29 +1501,43 @@ across any rate change on 1 April.
 ## D27 (2026-12-07) — A short period reduces every limit by days
 
 **Decision.** Where a period shorter than 12 months reduces a yearly
-figure, CTY reduces it by the period's days over 365: the AIA cap (CAA
-2001 s51A(6)), the writing-down allowances (s56(3), s104D), the grassroots
-sport cap on direct payments (CTA 2010 s217A(9)) and the CASC trading and
-property limits (ss662(5), 663(5)). A period of 365 or 366 days is a full
-year. The marginal-relief limits follow the financial year's own days
-(plan 1.16).
+figure, CTY reduces it by the period's days over the days in the 12
+months from its start: 365, or 366 when those months include a 29
+February. That covers the marginal-relief limits (CTA 2010 s18D(4)), the
+AIA cap (CAA 2001 s51A(6)), the writing-down allowances (s56(3), s104D),
+the grassroots sport cap on direct payments (CTA 2010 s217A(9)) and the
+CASC trading and property limits (ss662(5), 663(5)). A period of 12
+calendar months is a full year, whatever its days (`yearFraction`,
+`dates.ts`).
 
 **Why days.** Every one of those provisions says only "proportionately
 reduced". CTA 2010 s1172 apportions "on a time basis according to the
 respective lengths of the periods", and a period's length is exact in days
 and only approximate in months. HMRC's examples are split: its WDA example
 (GOV.UK, "accounting periods which are more or less than a year": 187/365)
-and its marginal-relief examples (CTM03654: 273/365; CTM03955) count days, while
-its two AIA examples (9/12, 6/12) and the CASC guidance's (10/12) count
-months for periods that are whole months. Days give one rule for every
-limit and every period, whole months or not.
+and its marginal-relief examples (CTM03654: 273/365; CTM03955: 275/366)
+count days, while its two AIA examples (9/12, 6/12) and the CASC
+guidance's (10/12) count months for periods that are whole months. Days
+give one rule for every limit and every period, whole months or not.
 
-**What it changes.** Nothing in the engine: it already counted days. For
-a period of whole months the AIA cap is a little higher than HMRC's
-month-based figure (1 April–31 December 2026: £753,424.66 by days,
-£750,000 by months). A micro company cannot spend enough on plant to reach
-either figure, so no claim changes. The same holds for the CASC limits
-and the grassroots cap, where the difference is a few pounds. HMRC's two
-AIA examples are checked in `hmrcExamples.test.ts` against the day figure,
-with the reason.
+**Why a leap year counts 366 (plan 1.16).** CTM03955 reduces FY2023's
+limits for the 275 days from 1 April 2023 by 275/366, the days in the 12
+months from that date, which include 29 February 2024. CTY divided by 365
+whatever the year, so a short period whose next 12 months include a 29
+February — one beginning between 1 March 2023 and 29 February 2024 —
+had its limits and allowances very slightly too high, and a 365-day
+period ending on 28 February 2024 counted as a full year when it is a day
+short of 12 months. Within the years CTY tables the limits do not change
+between financial years, so a period straddling 1 April has one limit for
+the whole period (s18D), split across the CT600's financial-year columns
+by days.
 
+**What it changes.** For a period of whole months the AIA cap is a
+little higher than HMRC's month-based figure (1 April–31 December 2026:
+£753,424.66 by days, £750,000 by months). A micro company cannot spend
+enough on plant to reach either figure, so no claim changes. The same
+holds for the CASC limits and the grassroots cap, where the difference is
+a few pounds. The 366-day year moves the marginal-relief limits of a short
+period beginning March 2023–February 2024 down by about 0.3%. HMRC's AIA
+examples and CTM03955 are checked in `hmrcExamples.test.ts`, with the
+reasons.

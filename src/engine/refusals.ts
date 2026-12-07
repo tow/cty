@@ -1056,7 +1056,7 @@ export function validate(input: ReturnInput): Finding[] {
         warn(
           "donations",
           `Relief on direct grassroots sport payments is capped at ` +
-            `${fmt(Math.round(GRASSROOTS_DIRECT_CAP * Math.min(1, comp.periodDays / 365)))} for this ` +
+            `${fmt(comp.grassrootsDirectAllowed)} for this ` +
             `period — ${fmt(don.grassrootsDirect - comp.grassrootsDirectAllowed)} of the amount ` +
             `entered gets no relief. Payments made through a qualifying sport governing body ` +
             `are not capped.`,

@@ -93,10 +93,7 @@ const ENGINE_RULES: Record<RuleId, Rule> = {
   "ct.associatedCompanies": { what: "Limits divided by one plus the associated companies (CTA 2010 s18D)" },
   "ct.fyApportionment": { what: "Profits and limits apportioned by days to the financial years the period straddles (CTA 2010 s8(5)–(6))" },
   "ct.shortPeriodLimits": {
-    what: "Limits proportionately reduced for a period under 12 months (CTA 2010 s18D)",
-    noHmrcExample:
-      "Searched 2026-12-07: CTM03650–CTM03958 and GOV.UK 'Marginal Relief for Corporation Tax'. The one short-period example, " +
-      "CTM03654 (nine months to 30 September 2007), uses 2007 limits and fractions CTY does not table; it prorates by days (273/365), as CTY does.",
+    what: "Limits proportionately reduced for a period under 12 months, by its days over the days in the 12 months from its start (CTA 2010 s18D(4), D27)",
   },
   "loss.carryForward": {
     what: "Losses brought forward set against trading profits, then other profits (CTA 2010 s45A)",
@@ -408,6 +405,23 @@ const EXAMPLES: HmrcExample[] = [
       const c = compute(trading("2023-10-01", "2024-09-30", 55_000, 2));
       expect(c.totalMarginalRelief).toBe(pounds(425));
       expect(c.corporationTaxDue).toBe(pounds(13_325));
+    },
+  },
+  {
+    rule: "ct.shortPeriodLimits",
+    url: `${CTM}/ctm03955`,
+    example:
+      "1 Jan–31 Dec 2023, notional period 1 Apr–31 Dec 2023 (275 days) in FY2023, a leap year: lower £50,000 × 275/366 = £37,568, " +
+      "upper £250,000 × 275/366 = £187,841; divided by 3 for the associated companies, £12,522 and £62,614",
+    adapted:
+      "HMRC's notional period after 1 April 2023 taken as a company's own short period, 1 April–31 December 2023, since the " +
+      "example's earlier part falls in FY2022, which CTY does not table. HMRC rounds its intermediate figures to the pound, " +
+      "in places down and in places to nearest; CTY keeps pence, so each limit is checked to within £1.",
+    check: () => {
+      const c = compute(trading("2023-04-01", "2023-12-31", 175_000, 2));
+      expect(c.fyParts).toHaveLength(1);
+      expect(Math.abs(c.fyParts[0]!.proratedLowerLimit / 100 - 12_522)).toBeLessThan(1);
+      expect(Math.abs(c.fyParts[0]!.proratedUpperLimit / 100 - 62_614)).toBeLessThan(1);
     },
   },
   {

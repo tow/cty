@@ -61,6 +61,24 @@ export function fySlices(periodStart: ISODate, periodEnd: ISODate): FYSlice[] {
   }
 }
 
+/**
+ * The proportion of a year a period of 12 months or less makes, for the
+ * limits and allowances the law "proportionately reduces" for a shorter
+ * one (D27): its days over the days in the 12 months from its start —
+ * 365, or 366 when those months include a 29 February, as HMRC counts
+ * in CTM03955 (275/366 in FY2023). A full 12 months is 1.
+ */
+export function yearFraction(start: ISODate, end: ISODate): number {
+  return Math.min(1, daysInclusive(start, end) / daysInYearFrom(start));
+}
+
+/** Days in the 12 calendar months beginning on `start`: 365 or 366. */
+export function daysInYearFrom(start: ISODate): number {
+  const s = parseISO(start);
+  const anniversary = new Date(Date.UTC(s.getUTCFullYear() + 1, s.getUTCMonth(), s.getUTCDate()));
+  return Math.round((anniversary.getTime() - s.getTime()) / DAY_MS);
+}
+
 /** True if [start, end] is longer than twelve calendar months. */
 export function longerThanTwelveMonths(start: ISODate, end: ISODate): boolean {
   const s = parseISO(start);

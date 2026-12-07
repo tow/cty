@@ -8,7 +8,7 @@
 import { isCasc } from "./casc.ts";
 import type { Pence, ReturnInput, ExpensesInput } from "../model/types.ts";
 import { fyParams } from "./financialYears.ts";
-import { daysInclusive, fySlices, type FYSlice } from "./dates.ts";
+import { daysInclusive, fySlices, yearFraction, type FYSlice } from "./dates.ts";
 import {
   computeParticipatorLoans,
   hasParticipatorLoans,
@@ -219,7 +219,7 @@ export function taxOnProfits(
   associatedCompanies: number,
 ): { fyParts: FYTaxPart[]; totalMarginalRelief: Pence; corporationTaxDue: Pence } {
   const periodDays = daysInclusive(periodStart, periodEnd);
-  const apFraction = periodDays >= 365 ? 1 : periodDays / 365;
+  const apFraction = yearFraction(periodStart, periodEnd);
   const slices = fySlices(periodStart, periodEnd);
   // Already whole pounds when it comes from wholePounds.taxableTotalProfits;
   // floored anyway so a carry-back's re-pricing of an earlier period behaves
@@ -321,9 +321,10 @@ function hybridRate(
 export function compute(input: ReturnInput): Computation {
   const { periodStart, periodEnd, associatedCompanies } = input.company;
   const periodDays = daysInclusive(periodStart, periodEnd);
-  // A full 12-month period (365 or 366 days) gets whole-year allowances and
-  // limits; only genuinely short periods are proportionately reduced.
-  const apFraction = periodDays >= 365 ? 1 : periodDays / 365;
+  // A full 12-month period gets whole-year allowances and limits; a shorter
+  // one is proportionately reduced, by days over the days in the 12 months
+  // from its start (D27).
+  const apFraction = yearFraction(periodStart, periodEnd);
 
   // --- Profit per accounts ---
   const { total: categoryExpenses, disallowable: otherDisallowables } = sumExpenses(input.expenses);

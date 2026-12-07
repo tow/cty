@@ -99,18 +99,18 @@ Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, 
 |---|---|---|---|
 | `fyParams().smallProfitsRate` | 19%, FY2023–FY2028 | [CT rates], [OOTLAR] (CTA 2010 Part 3A) | 2026-12-07 |
 | `fyParams().mainRate` | 25%, FY2023–FY2028 | [CT rates], [OOTLAR] (CTA 2010 Part 3A) | 2026-12-07 |
-| `fyParams().lowerLimit`, `.upperLimit` | £50,000 / £250,000, FY2023–FY2028; divided by 1 + associated companies, prorated for a short period | [CT rates], [OOTLAR] (CTA 2010 Part 3A) | 2026-12-07 |
+| `fyParams().lowerLimit`, `.upperLimit` | £50,000 / £250,000, FY2023–FY2028; divided by 1 + associated companies; a short period reduces them by days over the days in the 12 months from its start (D27) | [CT rates], [OOTLAR] (CTA 2010 Part 3A) | 2026-12-07 |
 | `fyParams().marginalReliefFraction` | 3/200, FY2023–FY2028 | [CT rates], [OOTLAR] (CTA 2010 Part 3A) | 2026-12-07 |
-| `fyParams().aiaCap` | £1,000,000, FY2023–FY2027; a short period reduces it by days over 365 (D27) | [OOTLAR] (CAA 2001 s51A(5), F(No.2)A 2023 s8) | 2026-12-07 |
+| `fyParams().aiaCap` | £1,000,000, FY2023–FY2027; a short period reduces it by days (D27) | [OOTLAR] (CAA 2001 s51A(5), F(No.2)A 2023 s8) | 2026-12-07 |
 | `fyParams().mainPoolWdaRate` | 18% to 31 March 2026; 14% FY2026; a period spanning the change takes one hybrid rate, day-weighted and rounded up to 2dp (D26). 12% from FY2027 is announced (Budget 2026), not tabled: a period ending after 31 March 2027 is refused (`LAST_SUPPORTED_PERIOD_END`, plan 1.8) | [Rates and pools], [OOTLAR] (CAA 2001 s56(1), FA 2026 s28) | 2026-12-07 |
-| short-period WDA (`compute.ts`) | the year's allowance × days / 365 for a period under 12 months (D27), kept in pence and not rounded up: the reduced figure is the most a claim may be. HMRC's GOV.UK example rounds £143.45 up to £144 | [Short periods] (CAA 2001 s56(3), (5)) | 2026-12-07 |
+| short-period WDA (`compute.ts`) | the year's allowance × the period's days over the days in the 12 months from its start (365, or 366 with a 29 February) for a period under 12 months (D27), kept in pence and not rounded up: the reduced figure is the most a claim may be. HMRC's GOV.UK example rounds £143.45 up to £144 | [Short periods] (CAA 2001 s56(3), (5)), [CTM03955] | 2026-12-07 |
 | `ZERO_EMISSION_CAR_FYA_LAST_DAY` | 2027-03-31: 100% FYA on new zero-emission cars | [ZEC FYA] (CAA 2001 s45D(1B)(a), FA 2026 s30) | 2026-12-07 |
 | `fyParams().specialPoolWdaRate` | 6%, FY2023–FY2026, unchanged by FA 2026 | [Rates and pools] (CAA 2001 s104D) | 2026-12-07 |
 | cars over 50g/km to the special rate pool (D6) | above 50g/km CO2 a car bought from April 2021 is special-rate | [Business cars] (CAA 2001 s104AA(4)) | 2026-12-07 |
 | `S455_RATE` | 33.75% for loans made 6 April 2022–5 April 2026; 35.75% from 6 April 2026 (refused, `loanFromApril2026`, D23) | [CTM61505], [OOTLAR] dividend upper rate (CTA 2010 s455(2), ITA 2007 s8(2)) | 2026-12-07 |
 | s455 relief window, `paymentDueDate()` | nine months and one day after the period end | (CTA 2010 ss455(3), 458; TMA 1970 s59D(1)) | 2026-12-07 |
 | s455 bed-and-breakfasting warning | repayments of £5,000 or more re-borrowed within 30 days | [CTM61630] (CTA 2010 s464ZA(1), FA 2025, replacing s464C) | 2026-12-07 |
-| `GRASSROOTS_DIRECT_CAP` | £2,500 a year on direct payments, reduced by days over 365 for a short period (D27) | (CTA 2010 s217A(9)) | 2026-12-07 |
+| `GRASSROOTS_DIRECT_CAP` | £2,500 a year on direct payments, reduced by days for a short period (D27) | (CTA 2010 s217A(9)) | 2026-12-07 |
 | `CASC_TRADING_LIMIT` | £50,000 gross trading receipts a year, prorated by days (D27), since 1 April 2015 | [CASC income] (CTA 2010 s662(5), SI 2014/3327) | 2026-12-07 |
 | `CASC_PROPERTY_LIMIT` | £30,000 gross property income a year, prorated by days (D27) | [CASC income] (CTA 2010 s663(5), SI 2014/3327) | 2026-12-07 |
 | micro-entity limits (`refusals.ts`) | turnover £632,000 / balance sheet £316,000 before 6 April 2025, then £1m / £500,000; 10 employees; two of three | (Companies Act 2006 s384A(4), SI 2024/1303 reg 9(3)) | 2026-12-07 |
@@ -123,6 +123,7 @@ Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIM
 [OOTLAR]: https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances
 [Rates and pools]: https://www.gov.uk/work-out-capital-allowances/rates-and-pools
 [Short periods]: https://www.gov.uk/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year
+[CTM03955]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm03955
 [Business cars]: https://www.gov.uk/capital-allowances/business-cars
 [ZEC FYA]: https://www.gov.uk/government/publications/first-year-allowances-for-zero-emission-cars-and-electric-vehicle-chargepoints/capital-allowances-extension-of-first-year-allowances-for-zero-emission-cars-and-chargepoints
 [CTM61505]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505
