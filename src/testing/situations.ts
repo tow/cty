@@ -1,0 +1,1425 @@
+/**
+ * The situation catalogue (testing.md, kind 6): the real purchases, events
+ * and circumstances a micro-company owner meets, in the owner's own words,
+ * each with where an owner would naturally enter it, where it belongs and
+ * what CTY must do. `src/ui/situations.test.ts` walks each one through the
+ * real form — the figure goes where the labels lead — and holds the outcome
+ * to `expect`.
+ *
+ * The situations are derived, not chosen: each `covers` the inventory items
+ * it was written for (`situationInventory.ts`): a boundary the product
+ * relies on, from just inside and just outside; an input on the form; or an
+ * entry on HMRC's or CATO's lists of what micro-companies have. The test
+ * fails while an inventory item has no situation and no note.
+ *
+ * Where it would naturally go is a reading of the labels as a newcomer would
+ * read them, recorded in `natural.why`. A situation the form misroutes is a
+ * `finding` (fix the form, then make it `holds`); one whose intended route is
+ * being built on another branch is `pending` and holds once that branch lands.
+ */
+
+import { EQUIPMENT_EXCLUSIONS } from "../engine/exclusions.ts";
+import { emptyCasc, clearTaxOnlyFigures } from "../engine/casc.ts";
+import { fyParams } from "../engine/financialYears.ts";
+import type { ReturnInput } from "../model/types.ts";
+import { registerIdentity } from "./eligibility.ts";
+
+export const STEP_NAMES = ["Your company", "Company details", "Income & expenses", "Allowances & losses", "Balance sheet", "Review & file"] as const;
+export type StepName = (typeof STEP_NAMES)[number];
+
+/** One thing the owner does on the form. */
+export type Entry =
+  /**
+   * A figure typed into the first control whose label contains one of
+   * `label`, in order: the owner takes the label that names their thing
+   * most closely, so later entries are fallbacks for a form without the
+   * earlier one. `column` picks the expense grid's second column.
+   */
+  | { step: StepName; label: readonly string[]; pounds: number; column?: "total" | "disallowable"; /** Added to what the box already holds, as an owner adds a cost to the year's total for its row. */ add?: true }
+  /** A date or other text typed into a labelled field. */
+  | { step: StepName; label: readonly string[]; text: string }
+  /** A tick box ticked, or with `untick` cleared. */
+  | { step: StepName; tick: string; untick?: true }
+  /** A choice made in a labelled select. */
+  | { step: StepName; select: string; value: string }
+  /** A button pressed (e.g. "Add a loan"). */
+  | { step: StepName; press: string }
+  /** A row field inside a repeatable row: the `index`th control labelled `row`. */
+  | { step: StepName; row: string; index: number; value: string };
+
+/** What CTY must do with the situation, as the test can observe it. */
+export type Outcome =
+  /** A CT600 box carries this figure (path under CompanyTaxReturn). */
+  | { box: string; path: string; pounds: number }
+  /** A CT600 box carries this text. */
+  | { box: string; path: string; text: string }
+  /** A CT600 box is not on the return, or is zero. */
+  | { box: string; path: string; absent: true }
+  /** The return is prepared as this many CT600s. */
+  | { returns: number }
+  /** The form shows this text on the given step: a question asked, a warning, a note. */
+  | { step: StepName; shows: RegExp }
+  /** A signposted line names the situation, so the owner stops there (a named refusal, D14). */
+  | { signposted: RegExp }
+  /** The validator refuses with this code (a refusal class or an unanswered question). */
+  | { refusedCode: string }
+  /** The validator refuses with a message matching this. */
+  | { refused: RegExp }
+  /** The validator warns with a message matching this. */
+  | { warns: RegExp }
+  /** No warning matches this. */
+  | { noWarning: RegExp };
+
+export type Status =
+  | { holds: true }
+  /** The form misroutes it today: what the owner sees, found on the date, and its plan item. */
+  | { finding: string; found: string; plan: string }
+  /** The intended route is being built on `branch`; `landed` tells from the form or engine whether it has. */
+  | { pending: string; onMain: string; landed: (form: { labels: string[] }) => boolean };
+
+export interface Situation {
+  id: string;
+  /** The owner's own words. */
+  owner: string;
+  /** The inventory items this situation was written for (`situationInventory.ts`). */
+  covers: readonly string[];
+  /** Changes to the base return before the walk: the rest of the owner's year. */
+  base?: (input: ReturnInput) => void;
+  natural: { why: string; entries: readonly Entry[] };
+  /**
+   * The words by which the owner recognises their own case in a signposted
+   * list: a line matching them is one the owner would not confirm away.
+   */
+  recognises?: RegExp;
+  belongs: string;
+  must: string;
+  expect: readonly Outcome[];
+  status: Status;
+}
+
+// ---------- shorthand ----------
+
+const COMPANY = "Your company";
+const DETAILS = "Company details";
+const INCOME = "Income & expenses";
+const ALLOWANCES = "Allowances & losses";
+const BALANCE = "Balance sheet";
+const REVIEW = "Review & file";
+
+const refusal = (cls: string, side: "inside" | "outside") => `refusal:scope.${cls}/${side}`;
+const excl = (listAndId: string, side: "inside" | "outside") => `exclusion:${listAndId}/${side}`;
+const fact = (id: string, side?: "inside" | "outside") => `placement:${id}${side ? `/${side}` : ""}`;
+const figure = (name: string, side: "inside" | "outside") => `figure:${name}/${side}`;
+const q = (key: string, answer: string | boolean) => `question:${key}=${String(answer)}`;
+
+const HOLDS: Status = { holds: true };
+const CARS_BRANCH = "claude/cool-tereshkova-b12f2e";
+/** The three car boxes are in: a label for the over-50g/km box exists. */
+const carBoxesLanded = (form: { labels: string[] }) => form.labels.some((l) => /(over|more than) 50g\/km/i.test(l));
+/** Building fixtures are served as equipment: the equipment signpost no longer refuses them. */
+const fixturesLanded = () => !EQUIPMENT_EXCLUSIONS.some((x) => /air conditioning|wiring|plumbing/i.test(x.text));
+const fixturesPending = (onMain: string): Status => ({ pending: CARS_BRANCH, onMain, landed: fixturesLanded });
+/** The main-pool rate falls to 14% from 1 April 2026 (D26). */
+const wdaLanded = () => fyParams(2026).mainPoolWdaRate !== 0.18;
+
+const box = {
+  aia: { box: "690", path: "AllowancesAndCharges/AIACapitalAllowancesInc" },
+  specialRatePool: { box: "700", path: "AllowancesAndCharges/MachineryAndPlantSpecialRatePool/CapitalAllowances" },
+  mainPoolCharge: { box: "705", path: "AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges" },
+  mainPool: { box: "710", path: "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances" },
+  zeroEmissionCars: { box: "726", path: "AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances" },
+  turnover: { box: "145", path: "Turnover/Total" },
+  tradingProfits: { box: "155", path: "CompanyTaxCalculation/Income/Trading/Profits" },
+  lossesBroughtForward: { box: "160", path: "CompanyTaxCalculation/Income/Trading/LossesBroughtForward" },
+  interest: { box: "170", path: "CompanyTaxCalculation/Income/NonTradingLoanProfitsAndGains" },
+  property: { box: "190", path: "CompanyTaxCalculation/Income/PropertyBusinessIncome" },
+  lossesThisPeriod: { box: "275", path: "CompanyTaxCalculation/DeductionsAndReliefs/TradingLosses" },
+  donations: { box: "305", path: "CompanyTaxCalculation/ChargesAndReliefs/QualifyingDonations" },
+  chargeable: { box: "315", path: "CompanyTaxCalculation/ChargeableProfits" },
+  associated: { box: "326", path: "CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies/ThisPeriod" },
+  netTax: { box: "440", path: "CompanyTaxCalculation/NetCorporationTaxChargeable" },
+  loansToParticipators: { box: "480", path: "CalculationOfTaxOutstandingOrOverpaid/LoansToParticipators" },
+  earlierPeriod: { box: "45", path: "ReturnInfoSummary/EarlierPeriod" },
+  avoidance: { box: "65", path: "ReturnInfoSummary/RegisteredAvoidanceScheme" },
+  ct600a: { box: "95", path: "ReturnInfoSummary/SupplementaryPages/CT600A" },
+  ct600e: { box: "115", path: "ReturnInfoSummary/SupplementaryPages/CT600E" },
+  ct600j: { box: "140", path: "ReturnInfoSummary/SupplementaryPages/CT600J" },
+  lossArising: { box: "780", path: "LossesDeficitsAndExcess/AmountArising/LossesOfTradesUK/Arising" },
+  noAccountsReason: { box: "90A", path: "ReturnInfoSummary/Accounts/NoAccountsReason" },
+  bankName: { box: "920", path: "OverpaymentsAndRepayments/BankAccountDetails/BankName" },
+} as const;
+
+/** Box 155 after an expense of `pounds` on the base year's £90,000. */
+const profitAfter = (pounds: number) => ({ ...box.tradingProfits, pounds: 90_000 - pounds });
+
+const longPeriod = (input: ReturnInput) => { input.company.periodEnd = "2025-09-30"; };
+const asCasc = (input: ReturnInput) => {
+  input.company.casc = true;
+  input.casc = emptyCasc();
+  clearTaxOnlyFigures(input);
+  input.casc.income.otherSources = 4_000_00;
+  input.casc.expenditure.generalAdmin = 2_000_00;
+};
+const asCic = (legalForm: "shares" | "guarantee") => (input: ReturnInput) => {
+  input.company.status = "cic";
+  input.company.cic = {};
+  input.company.legalForm = legalForm;
+  if (legalForm === "guarantee") {
+    input.company.guaranteeAmountPerMember = 1_00;
+    input.balanceSheet.current.calledUpShareCapital = 0;
+  }
+  input.eligibility!.identity = registerIdentity(legalForm, "cic");
+};
+/** The register could not be reached: the owner answers the identity questions. */
+const registerUnavailable = (input: ReturnInput) => {
+  input.eligibility!.identity = { source: "unavailable" };
+  delete input.eligibility!.legalEntity;
+  delete input.company.legalForm;
+  delete input.company.status;
+};
+const withProfit = (pounds: number) => (input: ReturnInput) => { input.income.turnover = (pounds + 10_000) * 100; };
+const loan = (amount: string): Entry[] => [
+  { step: ALLOWANCES, tick: "owed the company money at the end of the period" },
+  { step: ALLOWANCES, press: "Add a loan" },
+  { step: ALLOWANCES, row: "Name", index: 0, value: "Jane Doe" },
+  { step: ALLOWANCES, row: "Amount owed", index: 0, value: amount },
+];
+const repayment = (amount: string, date: string, what = "repaid"): Entry[] => [
+  { step: ALLOWANCES, press: "Add a repayment" },
+  { step: ALLOWANCES, row: "Amount (£)", index: 0, value: amount },
+  { step: ALLOWANCES, row: "Date", index: 0, value: date },
+  { step: ALLOWANCES, row: "What happened", index: 0, value: what },
+];
+const lossYear = (input: ReturnInput) => {
+  input.income.turnover = 10_000_00;
+  input.expenses.staffCosts.total = 15_000_00;
+};
+
+/** The equipment card's own box. */
+const EQUIPMENT = ["Equipment bought this period"];
+
+// ---------- generated families ----------
+
+/** An everyday expense: the owner types it in the row the grid names, and it is deducted. */
+function expense(id: string, owner: string, covers: string[], row: string, pounds: number, belongs: string): Situation {
+  return {
+    id, owner, covers,
+    natural: { why: `The expense grid's "${row}" row names it.`, entries: [{ step: INCOME, label: [row], pounds, add: true }] },
+    belongs, must: `Deducted: box 155 £${(90_000 - pounds).toLocaleString("en-GB")}.`,
+    expect: [profitAfter(pounds)], status: HOLDS,
+  };
+}
+
+/**
+ * A cost HMRC says can't be claimed. The owner types it where the grid
+ * names it; only the costs the form's note names (client entertaining,
+ * fines) would an owner also put in the disallowable column.
+ */
+function disallowed(id: string, owner: string, covers: string[], row: string, pounds: number, formNamesIt: boolean, belongs: string, plan: string): Situation {
+  const entries: Entry[] = [{ step: INCOME, label: [row], pounds, add: true }];
+  if (formNamesIt) entries.push({ step: INCOME, label: [row], pounds, column: "disallowable", add: true });
+  return {
+    id, owner, covers,
+    natural: {
+      why: formNamesIt
+        ? `The "${row}" row, and the note above the grid names it as not allowable, so the owner puts it in that column too.`
+        : `The "${row}" row; the note above the grid names only client entertaining and fines as not allowable, so nothing tells the owner this is.`,
+      entries,
+    },
+    belongs, must: "Added back: box 155 stays £90,000.",
+    expect: [profitAfter(0)],
+    status: formNamesIt ? HOLDS : {
+      finding: `"${owner}" typed under ${row} is deducted in full: the form's only examples of a cost not allowable are client entertaining and fines, so box 155 is £${pounds.toLocaleString("en-GB")} too low.`,
+      found: "2026-12-07", plan,
+    },
+  };
+}
+
+/** A generated situation with more entries an owner would also make. */
+function also(situation: Situation, why: string, entries: Entry[]): Situation {
+  return { ...situation, natural: { why: `${situation.natural.why} ${why}`, entries: [...situation.natural.entries, ...entries] } };
+}
+
+/** Plant the company bought: the Equipment card takes it, and the AIA relieves it. */
+function plant(id: string, owner: string, covers: string[], pounds: number, belongs: string, recognises?: RegExp, status: Status = HOLDS, labels: string[] = EQUIPMENT): Situation {
+  return {
+    id, owner, covers,
+    natural: { why: "The Equipment card asks for anything the company bought to keep and use.", entries: [{ step: ALLOWANCES, label: labels, pounds }] },
+    ...(recognises ? { recognises } : {}),
+    belongs, must: `Box 690 £${pounds.toLocaleString("en-GB")}, served as equipment.`,
+    expect: [{ ...box.aia, pounds }], status,
+  };
+}
+
+/** Something that is not plant, typed where the Equipment card's words lead. */
+function notPlant(id: string, owner: string, covers: string[], pounds: number, belongs: string, plan: string): Situation {
+  return {
+    id, owner, covers,
+    natural: { why: "The Equipment card asks for 'anything the company bought to keep and use', the first place on the form a purchase goes.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds }] },
+    belongs, must: "No AIA: box 690 absent. The Equipment card must say what is not equipment.",
+    expect: [{ ...box.aia, absent: true }],
+    status: { finding: `"${owner}" typed as equipment takes the AIA: box 690 relieves £${pounds.toLocaleString("en-GB")} that is not plant.`, found: "2026-12-07", plan },
+  };
+}
+
+/** One entity the register reports, refused on the first step by its class. */
+function entity(kind: string, owner: string, registerType: string): Situation {
+  return {
+    id: `entity-${kind}`, owner,
+    covers: [refusal(`entity.${kind}`, "outside"), fact("entity", "outside")],
+    base: (input) => {
+      input.eligibility!.identity = { source: "register", registerNumber: "12345678", registerType };
+      input.eligibility!.legalEntity = kind as never;
+    },
+    natural: { why: "Companies House says what the company is; the owner types its number.", entries: [] },
+    belongs: "Corporation Tax for a company other than a private limited company: outside CTY (architecture.md §1).",
+    must: `Refused by name on the first step: ${kind}.`,
+    expect: [{ refusedCode: `scope.entity.${kind}` }],
+    status: HOLDS,
+  };
+}
+
+/** No company on the register: the owner answers the identity question and cannot say it is a private limited company. */
+function notACompany(kind: string, owner: string): Situation {
+  return {
+    id: `entity-${kind}`, owner,
+    covers: [refusal(`entity.${kind}`, "outside"), q("eligibility.legalEntity", false)],
+    base: registerUnavailable,
+    natural: { why: "With no company on the register, CTY asks whether it is a private limited company; the owner leaves it unticked.", entries: [] },
+    belongs: "Not a company: no CT600 to file through CTY.",
+    must: "The first step names it among those needing other software, and nothing is prepared.",
+    expect: [{ step: COMPANY, shows: /partnership,\s+sole trader, registered society or unincorporated body/ }, { refusedCode: "scope.unanswered.eligibility.legalEntity" }],
+    status: HOLDS,
+  };
+}
+
+/** A line on the scope screen the owner recognises as theirs. */
+function scopeLine(id: string, owner: string, covers: string[], line: RegExp, belongs: string): Situation {
+  return {
+    id, owner, covers,
+    natural: { why: "The first step lists the companies CTY can't prepare a return for.", entries: [] },
+    recognises: line,
+    belongs, must: "A named refusal on the first step.",
+    expect: [{ signposted: line }],
+    status: HOLDS,
+  };
+}
+
+/**
+ * The base year every situation starts from (`supportedReturnInput`):
+ * turnover £100,000, general admin £10,000, so trading profits £90,000,
+ * a period of 1 April 2024 to 31 March 2025, and fixed assets of £10,000
+ * already in last year's figures. The confirmations are cleared: the owner
+ * gives them during the walk, unless a line names their case.
+ */
+export const SITUATIONS: readonly Situation[] = [
+  // ======== What the company is ========
+  entity("public-limited-company", "We're a PLC", "public-limited-company"),
+  entity("unlimited-company", "We're an unlimited company", "private-unlimited"),
+  entity("overseas-company", "We're the UK branch of a French company", "oversea-company"),
+  entity("registered-society", "We're a co-operative society", "registered-society-non-jurisdictional"),
+  entity("llp", "We're an LLP", "limited-liability-partnership"),
+  entity("other", "We're a royal charter body", "royal-charter"),
+  notACompany("partnership", "Two of us run the business as a partnership"),
+  notACompany("sole-trader", "I'm a sole trader"),
+  notACompany("unincorporated-organisation", "We're an unincorporated village hall committee"),
+  {
+    id: "private-company", owner: "We're an ordinary limited company",
+    covers: [
+      ...["public-limited-company", "unlimited-company", "overseas-company", "registered-society", "partnership", "llp", "sole-trader", "unincorporated-organisation", "other"].map((k) => refusal(`entity.${k}`, "inside")),
+      fact("entity", "inside"), q("eligibility.confirmedNoSituations", true), "cato:uk-registered",
+      excl("SITUATION_EXCLUSIONS.frs102", "inside"), fact("frs102", "inside"), excl("SITUATION_EXCLUSIONS.audited", "inside"), fact("audited", "inside"), "cato:no-audit",
+      q("eligibility.returnType", true), excl("RETURN_EXCLUSIONS.amended", "inside"), fact("amended", "inside"),
+      q("repayment", false), q("avoidanceSchemes", false), q("participatorLoans", false), q("balanceSheet.ownsResidentialProperty", false),
+      figure("long periods (longPeriod.ts)", "inside"),
+      excl("SITUATION_EXCLUSIONS.charity", "inside"), fact("charity", "inside"),
+      q("company.casc", false), q("company.dormant", false), q("balanceSheet.prior", false),
+    ],
+    natural: { why: "Companies House says so; the owner ticks that none of the scope lines apply and that no return has been filed.", entries: [] },
+    belongs: "A UK private company limited by shares, filing micro-entity accounts it prepares itself (FRS 105), unaudited, its first return for a 12-month period.",
+    must: "One CT600; box 155 £90,000.",
+    expect: [{ returns: 1 }, profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "register-unreachable", owner: "Companies House couldn't be reached, so I said what the company is",
+    covers: [q("eligibility.legalEntity", true), q("company.legalForm", "shares"), q("company.status", "no"), fact("legalForm")],
+    base: registerUnavailable,
+    natural: {
+      why: "CTY asks the identity facts it could not read.",
+      entries: [
+        { step: COMPANY, tick: "This is a private limited company" },
+        { step: COMPANY, select: "limited by shares or by guarantee", value: "shares" },
+        { step: COMPANY, select: "community interest company (CIC)?", value: "no" },
+      ],
+    },
+    belongs: "The same company: the register's facts, answered by the owner (D14).",
+    must: "Box 155 £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "guarantee-company", owner: "We're a company limited by guarantee, a community group",
+    covers: [q("company.legalForm", "guarantee"), refusal("cic.guarantee-owner-distribution", "inside")],
+    base: (input) => {
+      registerUnavailable(input);
+      input.balanceSheet.current.calledUpShareCapital = 0;
+    },
+    natural: {
+      why: "CTY asks, and then asks the guarantee.",
+      entries: [
+        { step: COMPANY, tick: "This is a private limited company" },
+        { step: COMPANY, select: "limited by shares or by guarantee", value: "guarantee" },
+        { step: COMPANY, select: "community interest company (CIC)?", value: "no" },
+        { step: DETAILS, label: ["Maximum amount guaranteed"], pounds: 1 },
+      ],
+    },
+    belongs: "A guarantee company files the same CT600; its accounts have members' funds, not share capital.",
+    must: "Box 155 £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "cic-shares", owner: "We're a community interest company with shares, paying a modest dividend",
+    covers: [q("company.status", "yes"), fact("cic"), figure("CIC dividend cap (refusals.ts)", "inside")],
+    base: asCic("shares"),
+    natural: {
+      why: "Companies House says it is a CIC; the balance sheet asks the dividend and then the part under the cap.",
+      entries: [
+        { step: BALANCE, label: ["Dividends paid to shareholders"], pounds: 10_000 },
+        { step: BALANCE, label: ["subject to the CIC 35% cap"], pounds: 10_000 },
+      ],
+    },
+    belongs: "A CIC files an ordinary CT600 and also CIC34 (not CTY's); capped dividends at most 35% of distributable profits (CIC Regulations 2005 reg 22).",
+    must: "The CIC34 note; no cap warning.",
+    expect: [{ step: COMPANY, shows: /CIC34/ }, { noWarning: /35% of distributable profits/ }, profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "cic-over-cap", owner: "Our CIC paid out most of the year's profit as dividends",
+    covers: [figure("CIC dividend cap (refusals.ts)", "outside")],
+    base: asCic("shares"),
+    natural: {
+      why: "The balance sheet asks the dividend and the capped part.",
+      entries: [
+        { step: BALANCE, label: ["Dividends paid to shareholders"], pounds: 40_000 },
+        { step: BALANCE, label: ["subject to the CIC 35% cap"], pounds: 40_000 },
+      ],
+    },
+    belongs: "Above 35% of distributable profits breaches the CIC aggregate dividend cap (reg 22).",
+    must: "A warning at the figure.",
+    expect: [{ warns: /exceed 35% of distributable profits/ }], status: HOLDS,
+  },
+  {
+    id: "cic-guarantee-distribution", owner: "Our CIC is limited by guarantee and paid its members £100",
+    covers: [refusal("cic.guarantee-owner-distribution", "outside")],
+    base: (input) => { asCic("guarantee")(input); input.dividendsPaid = 100_00; },
+    natural: { why: "The distribution, kept from the owner's records.", entries: [] },
+    belongs: "A CIC limited by guarantee cannot pay owner distributions (CIC Regulations 2005).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.cic.guarantee-owner-distribution" }], status: HOLDS,
+  },
+  scopeLine("owns-subsidiary", "The company owns 60% of another company", [excl("SITUATION_EXCLUSIONS.group", "outside"), fact("group", "outside"), "cato:no-group", q("eligibility.confirmedNoSituations", false)], /parent or subsidiary/, "A group company: outside CTY."),
+  scopeLine("registered-charity", "We're a registered charity", [excl("SITUATION_EXCLUSIONS.charity", "outside"), fact("charity", "outside")], /registered charity/, "A charity's return claims exemptions on CT600E: outside CTY."),
+  scopeLine("flat-management", "The company manages our block of flats for the leaseholders", [excl("SITUATION_EXCLUSIONS.financialCompany", "outside"), fact("financialCompany", "outside"), "cato:excluded-types"], /manages a building for its owners/, "A management company: CATO excluded it, and CTY refuses it by name."),
+  scopeLine("members-club", "We're a members' social club living on subscriptions and the bar", [excl("SITUATION_EXCLUSIONS.mutualIncome", "outside"), fact("mutualIncome", "outside")], /members' club, other than a CASC/, "Mutual trading: outside CTY."),
+  scopeLine("non-resident", "HMRC told us the company is tax-resident in Ireland", [excl("SITUATION_EXCLUSIONS.nonUkResident", "outside"), fact("nonUkResident", "outside")], /tax-resident outside the UK/, "A non-UK-resident company: outside CTY."),
+  scopeLine("frs102-accounts", "Our accountant prepares full FRS 102 accounts", [excl("SITUATION_EXCLUSIONS.frs102", "outside"), fact("frs102", "outside")], /fuller accounts/, "CTY prepares FRS 105 micro-entity accounts only."),
+  scopeLine("audited", "Our accounts are audited", [excl("SITUATION_EXCLUSIONS.audited", "outside"), fact("audited", "outside")], /audited accounts/, "Audited accounts: outside CTY."),
+  scopeLine("two-businesses", "We run a café and, separately, a consultancy, each with its own books", [excl("SITUATION_EXCLUSIONS.multipleTrades", "outside"), fact("multipleTrades", "outside")], /two separate businesses/, "Two trades: CATO's single-trade condition, kept (D3)."),
+  scopeLine("sold-shares", "Sold some shares the company held, at a profit", [excl("SITUATION_EXCLUSIONS.gains", "outside"), fact("gains", "outside")], /sold property, shares or another investment/, "A chargeable gain (TCGA 1992): outside CTY."),
+  scopeLine("research-and-development", "We developed new software and want to claim R&D relief", [excl("SITUATION_EXCLUSIONS.rAndD", "outside"), fact("rAndD", "outside")], /Research and Development tax relief/, "R&D relief (CTA 2009 Part 13): outside CTY."),
+  scopeLine("extra-pages", "Our accountant said we need the CT600C group relief pages", [excl("SITUATION_EXCLUSIONS.extraPages", "outside"), fact("extraPages", "outside"), fact("otherSpecialTax", "outside")], /supplementary pages/, "Supplementary pages other than CT600A, E and J: outside CTY."),
+  {
+    id: "associated-company", owner: "I also own another company",
+    covers: [excl("SITUATION_EXCLUSIONS.group", "inside"), fact("group", "inside")],
+    natural: { why: "The Company details step asks for other companies controlled by the same people.", entries: [{ step: DETAILS, label: ["Other companies controlled by the same people"], text: "1" }] },
+    belongs: "An associated company (s25 CTA 2010) halves the limits to £25,000 and £125,000; on £90,000 marginal relief is 3/200 × £35,000.",
+    must: "Box 326 1; box 440 £21,975.",
+    expect: [{ ...box.associated, pounds: 1 }, { ...box.netTax, pounds: 21_975 }], status: HOLDS,
+  },
+  {
+    id: "sells-abroad", owner: "Most of our customers are abroad",
+    covers: [excl("SITUATION_EXCLUSIONS.nonUkResident", "inside"), fact("nonUkResident", "inside")],
+    natural: { why: "Sales are turnover, wherever the customer is.", entries: [] },
+    belongs: "A UK-resident company's trade, wherever it sells; residence is where it is managed.",
+    must: "Box 145 £100,000; nothing refused.",
+    expect: [{ ...box.turnover, pounds: 100_000 }], status: HOLDS,
+  },
+  {
+    id: "consultancy-with-training", owner: "Our consultancy also runs a few paid training days",
+    covers: [excl("SITUATION_EXCLUSIONS.multipleTrades", "inside"), fact("multipleTrades", "inside"), "cato:single-trade"],
+    natural: { why: "It is all sales, in one set of books; the Company details step asks the principal activity.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 110_000 }, { step: DETAILS, label: ["Principal activity"], text: "IT consultancy and training" }] },
+    belongs: "One trade; its income is turnover.",
+    must: "Box 145 £110,000.",
+    expect: [{ ...box.turnover, pounds: 110_000 }], status: HOLDS,
+  },
+  {
+    id: "software-no-rd", owner: "We developed our own software but aren't claiming R&D relief",
+    covers: [excl("SITUATION_EXCLUSIONS.rAndD", "inside"), fact("rAndD", "inside"), "expense:salaries"],
+    natural: { why: "The developers' pay is staff costs; the Company details step asks the average employees.", entries: [{ step: INCOME, label: ["Staff costs"], pounds: 40_000 }, { step: DETAILS, label: ["Average employees"], text: "2" }] },
+    belongs: "Revenue spending on the trade, deductible (s54 CTA 2009); R&D relief is a claim, not a duty.",
+    must: "Box 155 £50,000.",
+    expect: [profitAfter(40_000)], status: HOLDS,
+  },
+  {
+    id: "micro-limits-one-exceeded", owner: "Turnover topped £700,000, but most of it went straight out on stock; there are two of us and few assets",
+    covers: [refusal("accounts.micro-size-limits", "inside"), figure("micro-entity limits (refusals.ts)", "inside"), "cato:limit-turnover"],
+    base: (input) => { input.company.periodStart = "2024-10-01"; input.company.periodEnd = "2025-09-30"; },
+    natural: { why: "Turnover is turnover; what was bought to sell is cost of sales.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 700_000 }, { step: INCOME, label: ["Cost of sales"], pounds: 600_000 }] },
+    belongs: "Micro unless two of the three limits are exceeded (Companies Act 2006 s384A); for a period beginning before 6 April 2025: £632,000 turnover, £316,000 balance sheet, 10 employees.",
+    must: "Served: one CT600.",
+    expect: [{ returns: 1 }], status: HOLDS,
+  },
+  {
+    id: "micro-limits-two-exceeded", owner: "Turnover topped £700,000 and we have eleven staff",
+    covers: [refusal("accounts.micro-size-limits", "outside"), figure("micro-entity limits (refusals.ts)", "outside")],
+    base: (input) => { input.company.periodStart = "2024-10-01"; input.company.periodEnd = "2025-09-30"; },
+    natural: { why: "Turnover and cost of sales, and the average employees on the Company details step.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 700_000 }, { step: INCOME, label: ["Cost of sales"], pounds: 600_000 }, { step: DETAILS, label: ["Average employees"], text: "11" }] },
+    belongs: "Not micro: two of three limits exceeded (s384A).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.accounts.micro-size-limits" }], status: HOLDS,
+  },
+
+  // ======== Period ========
+  {
+    id: "long-first-period", owner: "Our first accounts ran 15 months, from January 2024 to March 2025",
+    covers: [figure("long periods (longPeriod.ts)", "outside")],
+    natural: { why: "The Company details step asks for the accounting period's start and end.", entries: [{ step: DETAILS, label: ["Accounting period start"], text: "2024-01-01" }] },
+    belongs: "An accounting period ends at 12 months (s10 CTA 2009): two returns for one set of accounts.",
+    must: "Two CT600s.",
+    expect: [{ returns: 2 }], status: HOLDS,
+  },
+  {
+    id: "period-a-day-over", owner: "Our accounts ran from 1 April 2024 to 1 April 2025",
+    covers: [figure("long periods (longPeriod.ts)", "outside")],
+    natural: { why: "The period end date.", entries: [{ step: DETAILS, label: ["Accounting period end"], text: "2025-04-01" }] },
+    belongs: "Twelve months and a day is two accounting periods (s10 CTA 2009).",
+    must: "Two CT600s.",
+    expect: [{ returns: 2 }], status: HOLDS,
+  },
+  {
+    id: "long-period-loan", owner: "15-month first period, and I owed the company £3,000 at the end",
+    covers: [refusal("long-period.ct600a", "outside")],
+    base: longPeriod,
+    natural: { why: "The loans card.", entries: [{ step: ALLOWANCES, tick: "owed the company money at the end of the period" }] },
+    belongs: "Loans allocated between the two returns of a long period: refused by name (D8/D9).",
+    must: "Refused at the card.",
+    expect: [{ step: ALLOWANCES, shows: /loans would need allocating between them/ }], status: HOLDS,
+  },
+  {
+    id: "long-period-carry-back", owner: "15-month first period with a loss, and I'd like money back",
+    covers: [refusal("long-period.carry-back", "outside")],
+    base: (input) => { longPeriod(input); lossYear(input); },
+    natural: { why: "The Losses card offers what to do with the loss.", entries: [] },
+    belongs: "A first period has no earlier period to carry back to; allocation is refused by name.",
+    must: "The card says there is no earlier period.",
+    expect: [{ step: ALLOWANCES, shows: /has no earlier period to carry a loss back to/ }], status: HOLDS,
+  },
+  {
+    id: "long-period-srn", owner: "15-month period, and we were given a scheme reference number",
+    covers: [refusal("long-period.ct600j", "outside")],
+    base: longPeriod,
+    natural: { why: "The scheme-reference card.", entries: [{ step: ALLOWANCES, tick: "The company has an SRN or PRN to report" }] },
+    belongs: "Which of two returns a reference belongs on is not something CTY can tell (D8).",
+    must: "Refused at the card.",
+    expect: [{ step: ALLOWANCES, shows: /will not copy these rows/ }], status: HOLDS,
+  },
+  {
+    id: "dormant", owner: "The company didn't do anything this year",
+    covers: [q("company.dormant", true), fact("dormant")],
+    base: (input) => {
+      input.income.turnover = 0;
+      input.expenses.generalAdmin.total = 0;
+      input.balanceSheet.current = { fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 100_00, creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
+    },
+    natural: { why: "With every figure zero, the review step asks.", entries: [{ step: REVIEW, tick: "The company was dormant" }] },
+    belongs: "A dormant company files the CT600 alone, 'Company dormant' standing for accounts and computations (D15).",
+    must: "Box 90A 'Company dormant'.",
+    expect: [{ ...box.noAccountsReason, text: "Company dormant" }], status: HOLDS,
+  },
+  {
+    id: "amended-return", owner: "I need to correct the return I already filed",
+    covers: [excl("RETURN_EXCLUSIONS.amended", "outside"), fact("amended", "outside"), q("eligibility.returnType", false)],
+    natural: { why: "The review step asks the owner to confirm no return has been filed; they can't.", entries: [{ step: REVIEW, tick: "No Corporation Tax return has been filed for this period yet", untick: true }] },
+    belongs: "An amended return: CTY files originals only (D14).",
+    must: "Nothing prepared until confirmed.",
+    expect: [{ refusedCode: "scope.unanswered.eligibility.returnType" }], status: HOLDS,
+  },
+  {
+    id: "second-year-no-register", owner: "Our second year; Companies House couldn't be reached",
+    covers: [q("balanceSheet.prior", true)],
+    base: (input) => { input.eligibility!.identity = { source: "unavailable" }; },
+    natural: { why: "The balance sheet asks whether this is the first year of accounts.", entries: [{ step: BALANCE, tick: "This isn't the company's first year of accounts" }] },
+    belongs: "Accounts after the first carry the prior year's balance sheet (FRS 105).",
+    must: "The prior column is asked for.",
+    expect: [{ step: BALANCE, shows: /Prior year/ }], status: HOLDS,
+  },
+
+  // ======== CASC ========
+  {
+    id: "casc", owner: "We're a sports club registered with HMRC as a CASC",
+    covers: [q("company.casc", true), q("casc.confirmedAllExempt", true), fact("casc"), "cato:ct600e", excl("SITUATION_EXCLUSIONS.mutualIncome", "inside"), fact("mutualIncome", "inside"),
+      refusal("status.casc-cic", "inside"), refusal("period.casc-long", "inside")],
+    natural: {
+      why: "The scope screen asks; then the club's income goes on the CT600E card.",
+      entries: [
+        { step: COMPANY, tick: "Community Amateur Sports Club (CASC)" },
+        { step: INCOME, label: ["Membership subscriptions"], pounds: 4_000 },
+        { step: INCOME, label: ["Bar, catering"], pounds: 3_000 },
+        { step: INCOME, label: ["General running and administration"], pounds: 2_000 },
+      ],
+    },
+    belongs: "An exempt CASC files a nil CT600 with the CT600E (D24).",
+    must: "Box 115 (CT600E attached).",
+    expect: [{ ...box.ct600e, text: "yes" }], status: HOLDS,
+  },
+  {
+    id: "casc-cic", owner: "We're a CIC and also registered as a CASC",
+    covers: [refusal("status.casc-cic", "outside")],
+    base: (input) => { asCic("guarantee")(input); asCasc(input); },
+    natural: { why: "Both are true and both are said.", entries: [] },
+    belongs: "A CIC cannot be a CASC (CTA 2010 s658).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.status.casc-cic" }], status: HOLDS,
+  },
+  {
+    id: "casc-long", owner: "Our club's first accounts ran 15 months",
+    covers: [refusal("period.casc-long", "outside")],
+    base: (input) => { asCasc(input); longPeriod(input); },
+    natural: { why: "The period dates.", entries: [] },
+    belongs: "A long CASC period needs two CT600Es: refused by name (D24).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.period.casc-long" }], status: HOLDS,
+  },
+  {
+    id: "casc-rent-at-limit", owner: "Our club lets its pitch out for £30,000 a year",
+    covers: [refusal("tax.casc-property-limit", "inside"), figure("CASC_PROPERTY_LIMIT", "inside"), fact("cascPropertyLimit", "inside")],
+    base: asCasc,
+    natural: { why: "The CT600E card asks rent and its costs.", entries: [{ step: INCOME, label: ["Rent and other income from land"], pounds: 30_000 }, { step: INCOME, label: ["Costs of the land or buildings"], pounds: 1_000 }] },
+    belongs: "Exempt up to £30,000 a year (CTA 2010 s663(5)).",
+    must: "Box 115.",
+    expect: [{ ...box.ct600e, text: "yes" }], status: HOLDS,
+  },
+  {
+    id: "casc-rent-over-limit", owner: "Our club's lettings brought in £30,001",
+    covers: [refusal("tax.casc-property-limit", "outside"), figure("CASC_PROPERTY_LIMIT", "outside"), fact("cascPropertyLimit", "outside")],
+    base: asCasc,
+    natural: { why: "The CT600E card asks rent.", entries: [{ step: INCOME, label: ["Rent and other income from land"], pounds: 30_001 }] },
+    belongs: "Above £30,000 the property income is taxable (s663).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.tax.casc-property-limit" }], status: HOLDS,
+  },
+  {
+    id: "casc-bar-at-limit", owner: "Our bar took £50,000 from visitors",
+    covers: [excl("CASC_EXCLUSIONS.nonMemberTrading", "inside"), figure("CASC_TRADING_LIMIT", "inside"), fact("cascNonMemberTrading", "inside")],
+    base: asCasc,
+    natural: { why: "The CT600E card's trading line.", entries: [{ step: INCOME, label: ["Bar, catering"], pounds: 50_000 }] },
+    belongs: "Non-member trading up to £50,000 is exempt (CTA 2010 s662(5)).",
+    must: "Box 115.",
+    expect: [{ ...box.ct600e, text: "yes" }], status: HOLDS,
+  },
+  {
+    id: "casc-bar-over-limit", owner: "Our bar took £50,001 from visitors",
+    covers: [excl("CASC_EXCLUSIONS.nonMemberTrading", "outside"), figure("CASC_TRADING_LIMIT", "outside"), fact("cascNonMemberTrading", "outside"), q("casc.confirmedAllExempt", false)],
+    base: asCasc,
+    natural: { why: "The CT600E card's trading line, and the line under it.", entries: [{ step: INCOME, label: ["Bar, catering"], pounds: 50_001 }] },
+    recognises: /more than £50,000/,
+    belongs: "Above £50,000 the trading is taxable (s662).",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /more than £50,000/ }], status: HOLDS,
+  },
+  {
+    id: "casc-members-trip", owner: "Our club paid for the members' holiday",
+    covers: [excl("CASC_EXCLUSIONS.nonQualifyingSpending", "outside"), fact("cascNonQualifyingSpending", "outside")],
+    base: asCasc,
+    natural: { why: "The CT600E card's 'everything else' spending line, and the line under it.", entries: [{ step: INCOME, label: ["Everything else, including the costs of the sport"], pounds: 3_000 }] },
+    recognises: /something other than the club and its sport/,
+    belongs: "Non-qualifying expenditure makes income taxable (CTA 2010 s666).",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /something other than the club/ }], status: HOLDS,
+  },
+  {
+    id: "casc-kit", owner: "Our club bought new kit, ran the bar and claimed Gift Aid",
+    covers: [excl("CASC_EXCLUSIONS.nonQualifyingSpending", "inside"), fact("cascNonQualifyingSpending", "inside")],
+    base: asCasc,
+    natural: {
+      why: "The spending lines; bank interest and Gift Aid have their own lines.",
+      entries: [
+        { step: INCOME, label: ["Everything else, including the costs of the sport"], pounds: 2_500 },
+        { step: INCOME, label: ["Costs of the bar, catering"], pounds: 500 },
+        { step: INCOME, label: ["Bank interest and other investment income"], pounds: 50 },
+        { step: INCOME, label: ["Gift Aid claimed"], pounds: 200 },
+      ],
+    },
+    belongs: "Spent on the sport: qualifying (s666).",
+    must: "Box 115.",
+    expect: [{ ...box.ct600e, text: "yes" }], status: HOLDS,
+  },
+  {
+    id: "casc-sold-clubhouse", owner: "Our club sold its old clubhouse and shared the money out",
+    covers: [excl("CASC_EXCLUSIONS.gainsNotApplied", "outside"), fact("cascGainsNotApplied", "outside")],
+    base: asCasc,
+    natural: { why: "The CT600E card's sale line, and the line under it.", entries: [{ step: INCOME, label: ["Received for any sold this period"], pounds: 80_000 }] },
+    recognises: /money wasn't kept for the club/,
+    belongs: "Gains not applied for qualifying purposes are taxable (s665).",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /wasn't kept for the club/ }], status: HOLDS,
+  },
+  {
+    id: "casc-sold-mower", owner: "Our club sold the old mower and put the money back into the club",
+    covers: [excl("CASC_EXCLUSIONS.gainsNotApplied", "inside"), fact("cascGainsNotApplied", "inside")],
+    base: asCasc,
+    natural: { why: "The CT600E card's asset lines.", entries: [{ step: INCOME, label: ["Received for any sold this period"], pounds: 300 }, { step: INCOME, label: ["Held at the end of the period", "Bought or added this period"], pounds: 4_000 }] },
+    belongs: "Kept for the club: exempt (s665).",
+    must: "Box 115.",
+    expect: [{ ...box.ct600e, text: "yes" }], status: HOLDS,
+  },
+
+  // ======== Long periods: what happened in the second part ========
+  {
+    id: "long-period-equipment", owner: "18-month period; bought a £5,000 machine in the last six months",
+    covers: [],
+    base: longPeriod,
+    natural: { why: "The Equipment card asks the total, then how much of it fell in the second period.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 5_000 }, { step: ALLOWANCES, label: ["Of the equipment bought"], pounds: 5_000 }] },
+    belongs: "Expenditure is incurred in the accounting period in which the obligation to pay falls (CAA 2001 s5): the second return's AIA.",
+    must: "Two returns; no AIA on the first.",
+    expect: [{ returns: 2 }, { ...box.aia, absent: true }], status: HOLDS,
+  },
+  {
+    id: "long-period-sale", owner: "18-month period; sold old equipment for £2,000 near the end; £10,000 carried forward in the pool",
+    covers: [],
+    base: longPeriod,
+    natural: { why: "The Equipment card's sale box, then how much of it fell in the second period.", entries: [{ step: ALLOWANCES, label: ["Equipment value carried forward"], pounds: 10_000 }, { step: ALLOWANCES, label: ["Money received for any equipment sold"], pounds: 2_000 }, { step: ALLOWANCES, label: ["Of the disposal proceeds"], pounds: 2_000 }] },
+    belongs: "Disposal value comes off the pool in the period of the sale (CAA 2001 s61): the first return writes down the whole £10,000.",
+    must: "Two returns; box 710 £1,800 on the first.",
+    expect: [{ returns: 2 }, { ...box.mainPool, pounds: 1_800 }], status: HOLDS,
+  },
+  {
+    id: "long-period-electric-car", owner: "18-month period; bought a new electric car for £30,000 in the last six months",
+    covers: [],
+    base: longPeriod,
+    natural: { why: "The Cars card's electric box, then how much fell in the second period.", entries: [{ step: ALLOWANCES, label: ["New electric cars"], pounds: 30_000 }, { step: ALLOWANCES, label: ["Of the electric cars"], pounds: 30_000 }] },
+    belongs: "The first-year allowance falls in the period the car was bought (s45D, s5).",
+    must: "Two returns; nothing in box 726 on the first.",
+    expect: [{ returns: 2 }, { ...box.zeroEmissionCars, absent: true }], status: HOLDS,
+  },
+  {
+    id: "long-period-hybrid", owner: "18-month period; bought a 40g/km hybrid for £20,000 in the last six months",
+    covers: [],
+    base: longPeriod,
+    natural: { why: "The Cars card's other-car box, then how much fell in the second period.", entries: [{ step: ALLOWANCES, label: ["50g/km or less", "Any other car"], pounds: 20_000 }, { step: ALLOWANCES, label: ["Of the other cars"], pounds: 20_000 }] },
+    belongs: "Main-pool expenditure in the second period (s5, s104AA(4)).",
+    must: "Two returns; no main-pool allowance on the first.",
+    expect: [{ returns: 2 }, { ...box.mainPool, absent: true }], status: HOLDS,
+  },
+  {
+    id: "long-period-donations", owner: "18-month period; gave £500 to a charity and £1,000 through the county FA, both in the last month",
+    covers: [],
+    base: longPeriod,
+    natural: {
+      why: "The donations card, then how much of each was paid in the second period.",
+      entries: [
+        { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
+        { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 },
+        { step: INCOME, label: ["Of the charity donations"], pounds: 500 },
+        { step: INCOME, label: ["Of the governing-body payments"], pounds: 1_000 },
+      ],
+    },
+    belongs: "A donation is relieved in the period it is paid (CTA 2010 s189, s217A).",
+    must: "Two returns; nothing in box 305 on the first.",
+    expect: [{ returns: 2 }, { ...box.donations, absent: true }], status: HOLDS,
+  },
+  {
+    id: "long-period-grassroots-direct", owner: "18-month period; paid the junior rugby club £1,500 for kit, directly, in the first year",
+    covers: [],
+    base: longPeriod,
+    natural: { why: "The donations card's direct line; none of it in the second period.", entries: [{ step: INCOME, label: ["Direct grassroots sport payments"], pounds: 1_500 }, { step: INCOME, label: ["Of the direct grassroots payments"], pounds: 0 }] },
+    belongs: "Relieved in the period paid (s217A): the first return.",
+    must: "Two returns; box 305 £1,500 on the first.",
+    expect: [{ returns: 2 }, { ...box.donations, pounds: 1_500 }], status: HOLDS,
+  },
+
+  // ======== Shares and directors ========
+  {
+    id: "share-issue", owner: "A new shareholder paid £900 for 900 £1 shares",
+    covers: [],
+    natural: { why: "The balance sheet's share capital row.", entries: [{ step: BALANCE, label: ["Called-up share capital"], pounds: 1_000 }] },
+    belongs: "Share capital is not income (CTA 2009 s2: profits are income and gains); the accounts show it on the balance sheet.",
+    must: "One CT600; box 155 £90,000.",
+    expect: [{ returns: 1 }, profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "thirteen-directors", owner: "There are thirteen of us on the board; I'm the one approving the accounts",
+    covers: ["cato:twelve-directors"],
+    natural: { why: "The Company details step asks only for the approving director.", entries: [{ step: DETAILS, label: ["Director approving the accounts"], text: "Sam Patel" }] },
+    belongs: "No director limit applies to a company's return (CATO's 12 was its own); one director approves the accounts (Companies Act 2006 s414).",
+    must: "One CT600.",
+    expect: [{ returns: 1 }], status: HOLDS,
+  },
+
+  // ======== Cars ========
+  {
+    id: "petrol-car", owner: "Bought a petrol car for £20,000 (130g/km of CO2)",
+    covers: [excl("EQUIPMENT_EXCLUSIONS.carOverEmissions", "outside"), fact("carOverEmissions", "outside"), figure("over-50g/km car refusal (carOverEmissions)", "outside"), "car:over-50", "car:is-car"],
+    natural: { why: "The Cars card is the only place a car goes; the owner takes the box that names a car like theirs.", entries: [{ step: ALLOWANCES, label: ["over 50g/km", "more than 50g/km", "Any other car"], pounds: 20_000 }] },
+    recognises: /more than 50g\/km/i,
+    belongs: "The special rate pool at 6%: a car bought from April 2021 emitting more than 50g/km (CAA 2001 s104AA; GOV.UK 'Business cars'). Cars never take the AIA (s38B).",
+    must: "Box 700 £1,200 (6% of £20,000); no AIA, no main-pool allowance.",
+    expect: [{ ...box.specialRatePool, pounds: 1_200 }, { ...box.aia, absent: true }, { ...box.mainPool, absent: true }],
+    status: { pending: CARS_BRANCH, onMain: "The only box is 'Any other car, including a second-hand electric one'; the line under the cars then refuses it (D6), so an ordinary petrol car has no box.", landed: carBoxesLanded },
+  },
+  {
+    id: "car-at-50g", owner: "Bought a plug-in hybrid for £25,000 (exactly 50g/km)",
+    covers: [excl("EQUIPMENT_EXCLUSIONS.carOverEmissions", "inside"), fact("carOverEmissions", "inside"), figure("over-50g/km car refusal (carOverEmissions)", "inside"), "car:up-to-50"],
+    natural: { why: "A car, not new-electric: the box for 50g/km or less where the form asks, else other cars.", entries: [{ step: ALLOWANCES, label: ["50g/km or less", "Any other car"], pounds: 25_000 }] },
+    belongs: "The main pool at 18% for a 2024–25 period: 50g/km or less (s104AA(4)).",
+    must: "Box 710 £4,500; no AIA.",
+    expect: [{ ...box.mainPool, pounds: 4_500 }, { ...box.aia, absent: true }], status: HOLDS,
+  },
+  {
+    id: "second-hand-electric-car", owner: "Bought a second-hand electric car for £15,000",
+    covers: ["car:second-hand-electric"],
+    natural: { why: "The new-electric box says new; the other-car box names a second-hand electric one.", entries: [{ step: ALLOWANCES, label: ["second-hand electric", "50g/km or less", "Any other car"], pounds: 15_000 }] },
+    belongs: "The main pool: the first-year allowance needs a car unused and not second-hand (s45D CAA 2001).",
+    must: "Box 710 £2,700; no first-year allowance.",
+    expect: [{ ...box.mainPool, pounds: 2_700 }, { ...box.zeroEmissionCars, absent: true }], status: HOLDS,
+  },
+  {
+    id: "new-electric-car", owner: "Bought a new electric car for £30,000",
+    covers: ["car:new-zero-emission", figure("ZERO_EMISSION_CAR_FYA_LAST_DAY", "inside")],
+    natural: { why: "The box names new electric cars.", entries: [{ step: ALLOWANCES, label: ["New electric cars"], pounds: 30_000 }] },
+    belongs: "100% first-year allowance for a new zero-emission car bought by 31 March 2027 (s45D); box 726 for a period beginning before 1 April 2026 (D6).",
+    must: "Box 726 £30,000; nothing in the main pool.",
+    expect: [{ ...box.zeroEmissionCars, pounds: 30_000 }, { ...box.mainPool, absent: true }], status: HOLDS,
+  },
+  {
+    id: "car-no-emissions-figure", owner: "Bought a 1999 Land Rover; the logbook has no CO2 figure",
+    covers: ["car:no-emissions-figure"],
+    natural: { why: "A car: the other-car box, or 50g/km or less where the form asks (the owner doesn't know).", entries: [{ step: ALLOWANCES, label: ["50g/km or less", "Any other car"], pounds: 8_000 }] },
+    belongs: "No emissions figure and registered before 1 March 2001: main rate (GOV.UK 'Business cars').",
+    must: "Box 710 £1,440.",
+    expect: [{ ...box.mainPool, pounds: 1_440 }], status: HOLDS,
+  },
+  {
+    id: "sold-car", owner: "Sold the company's hybrid car for £8,000; last year's computation carried £20,000 forward in the pool",
+    covers: [excl("EQUIPMENT_EXCLUSIONS.carDisposal", "inside"), fact("carDisposal", "inside")],
+    natural: {
+      why: "The Cars card has no box for a car sold, and the Equipment card sends cars there; the owner falls back on the equipment sale box, the only one there is.",
+      entries: [
+        { step: ALLOWANCES, label: ["Equipment value carried forward"], pounds: 20_000 },
+        { step: ALLOWANCES, label: ["car sold", "Money received for any car", "Money received for any equipment sold"], pounds: 8_000 },
+      ],
+    },
+    belongs: "Disposal value comes off the pool the car is in (s61 CAA 2001): the main pool for 50g/km or less.",
+    must: "Box 710 £2,160 (18% of £12,000).",
+    expect: [{ ...box.mainPool, pounds: 2_160 }], status: HOLDS,
+  },
+  {
+    id: "sold-new-electric-car", owner: "Sold the electric car the company bought new two years ago",
+    covers: [excl("EQUIPMENT_EXCLUSIONS.carDisposal", "outside"), fact("carDisposal", "outside")],
+    natural: { why: "The equipment sale box, then the line under the cars.", entries: [{ step: ALLOWANCES, label: ["car sold", "Money received for any car", "Money received for any equipment sold"], pounds: 12_000 }] },
+    recognises: /electric car it bought new/,
+    belongs: "A car relieved in full by the FYA: its disposal value is a balancing charge CTY does not model (D6).",
+    must: "A named refusal.",
+    expect: [{ signposted: /electric car it bought new/ }], status: HOLDS,
+  },
+  {
+    id: "leased-petrol-car", owner: "Leased a petrol car (130g/km); the lease payments came to £4,000",
+    covers: ["expense:vehicle-hire", "plant:not-leased"],
+    natural: { why: "A lease is a running cost: the Motor and travel row. Nothing asks what car it is.", entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000 }] },
+    belongs: "15% of the hire of a car over 50g/km is disallowed (s56 CTA 2009; HMRC BIM47714).",
+    must: "£600 added back: box 155 £86,600.",
+    expect: [{ ...box.tradingProfits, pounds: 86_600 }],
+    status: { finding: "Lease payments for a car over 50g/km, typed under Motor and travel, are deducted in full: nothing on the form mentions the 15% disallowance, so box 155 is £600 too low.", found: "2026-12-07", plan: "1.21" },
+  },
+  {
+    id: "motorcycle", owner: "Bought a motorbike for deliveries, £6,000",
+    covers: ["car:motorcycle"],
+    natural: { why: "The Equipment card names motorcycles.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 6_000 }] },
+    belongs: "Not a car (s268A CAA 2001): plant, the AIA.",
+    must: "Box 690 £6,000.",
+    expect: [{ ...box.aia, pounds: 6_000 }], status: HOLDS,
+  },
+  plant("van", "Bought a van for £18,000", ["car:van", excl("EQUIPMENT_EXCLUSIONS.specialRatePool", "inside"), fact("specialRatePool", "inside"), q("taxPath.confirmedNoExclusions", true)], 18_000,
+    "Plant; a van is not a car, being built to carry goods (s268A CAA 2001), so it takes the AIA (s38A)."),
+
+  // ======== Equipment, fixtures and buildings ========
+  also(plant("laptop", "Bought a laptop for £1,200", ["plant:kept-for-use", "listC:8"], 1_200, "Plant (CAA 2001 s23 List C item 8); the AIA (s38A)."),
+    "The accounts carry it as a fixed asset, so the balance sheet's fixed assets rise too.", [{ step: BALANCE, label: ["Fixed assets"], pounds: 1_200, add: true }]),
+  plant("machine", "Bought a lathe for the workshop, £9,000", ["listC:1", "plant:demolition"], 9_000, "Machinery (s23 List C item 1); the AIA. Demolishing old plant adds to the cost of the new (s26), the same box."),
+  plant("shop-counter", "Fitted the shop with a counter and display shelving, £4,000", ["listC:4"], 4_000, "Display equipment and counters (s23 List C item 4)."),
+  plant("office-furniture", "Bought desks, chairs and a fridge for the office, £3,000", ["listC:5", "listC:9"], 3_000, "Furniture, fridges (s23 List C items 5 and 9)."),
+  plant("safe-and-alarm", "Bought a safe and a burglar alarm, £1,500", ["listC:11", "listC:12"], 1_500, "Burglar alarms and safes (s23 List C items 11, 12)."),
+  plant("partitions", "Bought moveable partition screens for the office, £2,000", ["listC:13"], 2_000, "Moveable partitions intended to be moved (s23 List C item 13)."),
+  plant("shop-sign", "Put up a new shop sign, £1,800", ["listC:15"], 1_800, "Signs and displays (s23 List C item 15)."),
+  plant("solar-panels", "Put solar panels on the workshop roof, £7,000", ["pool:solar-panels"], 7_000, "Special rate expenditure (GOV.UK 'Rates and pools'), which the AIA covers (CAA 2001 s38A with s38B).", /built into a building/,
+    fixturesPending("The panels sit on the roof, so the owner recognises 'built into a building' in the line under the cars and is refused, though solar panels take the AIA."), ["solar", "built into a building", ...EQUIPMENT]),
+  plant("air-conditioning", "Had an air-conditioning unit fitted in the office, £8,000", ["integral:air-conditioning", "plant:integral-features", excl("EQUIPMENT_EXCLUSIONS.specialRatePool", "outside"), fact("specialRatePool", "outside"), q("taxPath.confirmedNoExclusions", false)], 8_000,
+    "An integral feature (CAA 2001 s33A(5)), special rate expenditure (s104A(1)(b)), which the AIA covers (s38A with s38B).", /air conditioning/i,
+    fixturesPending("Typed as equipment, then refused by the line under the cars: 'The equipment includes anything built into a building — lifts, air conditioning, wiring or plumbing'."), ["air conditioning", "built into a building", ...EQUIPMENT]),
+  plant("new-boiler", "Replaced the office's heating with a new boiler and radiators, £6,000", ["integral:heating", "integral:water"], 6_000,
+    "Space and water heating: an integral feature (s33A), special rate, AIA (s38A). Replacing more than half of an integral feature is capital (s33B).", /plumbing/i,
+    fixturesPending("Refused by the line naming plumbing."), ["heating", "built into a building", ...EQUIPMENT]),
+  plant("rewiring", "Had the office rewired with new lighting, £5,000", ["integral:electrical", "listA:mains-services"], 5_000,
+    "Electrical systems including lighting: an integral feature (s33A), taken out of List A's mains services, special rate, AIA.", /wiring/i,
+    fixturesPending("Refused by the line naming wiring."), ["wiring", "built into a building", ...EQUIPMENT]),
+  plant("network-cabling", "Had network cabling and CCTV put in for the office, £2,500", ["listC:8", "plant:fire-alarm-cctv", "listC:10"], 2_500,
+    "Computer, telecommunication and surveillance systems including their wiring (s23 List C item 8): main pool plant, not an integral feature; AIA.", /wiring/i,
+    fixturesPending("The owner recognises 'wiring' in the line under the cars and is refused, though computer wiring is ordinary plant."), ["wiring", "built into a building", ...EQUIPMENT]),
+  plant("fitted-kitchen", "Fitted a staff kitchen with sink and units, £5,000", ["plant:fitted-kitchen", "plant:bathroom-suite"], 5_000,
+    "A fixture that is plant (GOV.UK 'What you can claim on'; s23 List C item 5: sinks, sanitary ware): main pool, AIA.", /plumbing/i,
+    fixturesPending("The owner recognises 'plumbing' in the line under the cars and is refused, though a fitted kitchen is ordinary plant."), ["kitchen", "built into a building", ...EQUIPMENT]),
+  plant("lift", "Had a passenger lift put in the shop, £40,000", ["integral:lifts"], 40_000,
+    "Lifts are an integral feature (CAA 2001 s33A(5)), special rate expenditure, which the AIA covers (s38A with s38B). The shaft is part of the building (s21 List A item 5).", /lifts/i,
+    fixturesPending("Refused by the line naming lifts, though the AIA covers it."), ["lift", "built into a building", ...EQUIPMENT]),
+  plant("solar-shading", "Fitted external sun blinds over the shop front, £3,000", ["integral:solar-shading"], 3_000,
+    "External solar shading is an integral feature (s33A(5)), special rate, which the AIA covers.", /built into a building/,
+    fixturesPending("Fixed to the outside of the building, so the owner recognises 'built into a building' in the line under the cars and is refused."), ["shading", "built into a building", ...EQUIPMENT]),
+  {
+    id: "roof-insulation", owner: "Insulated the workshop roof, £4,000",
+    covers: ["pool:thermal-insulation"],
+    natural: { why: "Work on the building reads as repairs and maintenance; nothing on the form separates an improvement from a repair.", entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 4_000, add: true }] },
+    belongs: "Thermal insulation added to a building used in the trade is special rate expenditure on plant (CAA 2001 s28, s104A(1)(a)), which the AIA covers (s38A); an improvement, not a repair (BIM35445).",
+    must: "Box 690 £4,000; box 155 £90,000.",
+    expect: [{ ...box.aia, pounds: 4_000 }, profitAfter(0)],
+    status: { finding: "Roof insulation typed under Repairs and maintenance is deducted as an expense, not claimed as an allowance: box 155 is £4,000 too low and box 690 empty. The tax is the same while the AIA covers it; the boxes misstate it.", found: "2026-12-07", plan: "1.17" },
+  },
+  {
+    id: "building-alteration", owner: "Had builders knock two rooms into one and put up a partition, £6,000",
+    covers: ["listA:walls-doors-windows", "expense:repairs"],
+    natural: { why: "Building work reads as repairs and maintenance; nothing on the form separates an improvement from a repair.", entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 6_000 }] },
+    belongs: "An alteration that improves the building is capital (BIM35445; s53 CTA 2009), and walls are not plant (CAA 2001 s21 List A item 1). The structures and buildings allowance (Part 2A) is a claim CTY does not make.",
+    must: "Not deducted: box 155 stays £90,000.",
+    expect: [profitAfter(0), { ...box.aia, absent: true }],
+    status: { finding: "Building work typed under Repairs and maintenance is deducted in full; nothing on the expenses step says an improvement or alteration is not a repair. Box 155 is £6,000 too low.", found: "2026-12-07", plan: "1.17" },
+  },
+  {
+    id: "doorway-for-machine", owner: "Widened the workshop doorway to get the new lathe in, £2,000",
+    covers: ["plant:alteration-for-plant", "listC:22"],
+    natural: { why: "Building work: Repairs and maintenance.", entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 2_000 }] },
+    belongs: "An alteration to a building to install plant is plant expenditure (CAA 2001 s25), so it takes the AIA (box 690), not a deduction.",
+    must: "Box 690 £2,000; box 155 £90,000.",
+    expect: [{ ...box.aia, pounds: 2_000 }, profitAfter(0)],
+    status: { finding: "An alteration made to install plant, typed under Repairs and maintenance, is deducted rather than claimed as plant: the relief is the same this year, but the return puts it in box 155, not 690.", found: "2026-12-07", plan: "1.17" },
+  },
+  notPlant("bought-workshop", "Bought a small workshop for the business, £150,000", ["plant:not-buildings"], 150_000, "A building is not plant (CAA 2001 s21); the structures and buildings allowance (Part 2A) is a claim CTY does not make.", "1.18"),
+  notPlant("bought-land", "Bought the plot next door for parking, £40,000", ["plant:not-land"], 40_000, "Land is not plant (CAA 2001 s21–s22).", "1.18"),
+  notPlant("car-park", "Had a car park laid behind the unit, £12,000", ["plant:not-structures"], 12_000, "A park for vehicles is a structure (CAA 2001 s22 List B item 2), not plant.", "1.18"),
+  notPlant("karaoke", "Bought a karaoke machine for client parties, £2,000", ["plant:not-entertainment", "cato:adjust-entertaining"], 2_000, "Plant used for business entertainment takes no allowance (CAA 2001 s269; s1298 CTA 2009).", "1.18"),
+  notPlant("director-laptop", "I gave the company the laptop I already owned", ["aia:owned-before", "aia:gift"], 1_000, "No AIA on an item owned for another purpose before, or given (GOV.UK 'Annual investment allowance'); it joins the main pool at market value.", "1.18"),
+  {
+    id: "sold-van", owner: "Sold the old van for £5,000; everything in the pool was claimed in earlier years",
+    covers: [excl("SITUATION_EXCLUSIONS.gains", "inside"), fact("gains", "inside")],
+    natural: { why: "The Equipment card names vans and asks for money received for equipment sold.", entries: [{ step: ALLOWANCES, label: ["Money received for any equipment sold"], pounds: 5_000 }] },
+    belongs: "Disposal value comes off the main pool (s61 CAA 2001); with a nil pool the excess is a balancing charge (s55). Plant sold below cost is no chargeable gain.",
+    must: "Box 705 £5,000 balancing charge.",
+    expect: [{ ...box.mainPoolCharge, pounds: 5_000 }], status: HOLDS,
+  },
+  {
+    id: "aia-at-cap", owner: "Fitted out a new production line for £1,000,000",
+    covers: [figure("fyParams().aiaCap", "inside")],
+    natural: { why: "Machinery: the Equipment card.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 1_000_000 }] },
+    belongs: "The AIA up to £1,000,000 a year (CAA 2001 s51A(5)).",
+    must: "Box 690 £1,000,000.",
+    expect: [{ ...box.aia, pounds: 1_000_000 }], status: HOLDS,
+  },
+  {
+    id: "aia-over-cap", owner: "Fitted out a new production line for £1,000,100",
+    covers: [figure("fyParams().aiaCap", "outside")],
+    natural: { why: "Machinery: the Equipment card.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 1_000_100 }] },
+    belongs: "The excess over £1,000,000 joins the main pool at 18% (s51A, s56).",
+    must: "Box 690 £1,000,000; box 710 £18.",
+    expect: [{ ...box.aia, pounds: 1_000_000 }, { ...box.mainPool, pounds: 18 }], status: HOLDS,
+  },
+  {
+    id: "pool-wda-2025", owner: "Last year's computation carried £10,000 forward in the pool; no purchases in the year to March 2026",
+    covers: [figure("fyParams().mainPoolWdaRate", "inside")],
+    base: (input) => { input.company.periodStart = "2025-04-01"; input.company.periodEnd = "2026-03-31"; },
+    natural: { why: "The Equipment card's carried-forward box.", entries: [{ step: ALLOWANCES, label: ["Equipment value carried forward"], pounds: 10_000 }] },
+    belongs: "18% for a period ending by 31 March 2026 (CAA 2001 s56(1)).",
+    must: "Box 710 £1,800.",
+    expect: [{ ...box.mainPool, pounds: 1_800 }], status: HOLDS,
+  },
+  {
+    id: "pool-wda-straddle", owner: "£10,000 in the pool; our year runs October 2025 to September 2026",
+    covers: [figure("fyParams().mainPoolWdaRate", "outside")],
+    base: (input) => { input.company.periodStart = "2025-10-01"; input.company.periodEnd = "2026-09-30"; },
+    natural: { why: "The Equipment card's carried-forward box.", entries: [{ step: ALLOWANCES, label: ["Equipment value carried forward"], pounds: 10_000 }] },
+    belongs: "A hybrid rate for a period spanning 1 April 2026: 18% for the 182 days before, 14% for the 183 after (FA 2026 s28): 15.99%.",
+    must: "Box 710 £1,599.",
+    expect: [{ ...box.mainPool, pounds: 1_599 }],
+    status: { pending: CARS_BRANCH, onMain: "The main pool is written down at 18% throughout: box 710 £1,800.", landed: wdaLanded },
+  },
+
+  // ======== Income ========
+  {
+    id: "bank-interest", owner: "Earned £150 interest on the business bank account",
+    covers: [excl("SITUATION_EXCLUSIONS.financialCompany", "inside"), fact("financialCompany", "inside")],
+    natural: { why: "The Other income label names bank interest.", entries: [{ step: INCOME, label: ["Other income"], pounds: 150 }] },
+    belongs: "A non-trading loan relationship credit (CTA 2009 Part 5), box 170.",
+    must: "Box 170 £150.",
+    expect: [{ ...box.interest, pounds: 150 }], status: HOLDS,
+  },
+  {
+    id: "grant", owner: "Got a £3,000 grant from the council to support the business",
+    covers: [],
+    natural: { why: "A grant is not sales in the owner's books; it is other income, the only other income line.", entries: [{ step: INCOME, label: ["Other income"], pounds: 3_000 }] },
+    belongs: "A revenue grant to a trade is a trading receipt (HMRC BIM40451; s102 CTA 2009), so it belongs in trading profits, box 155.",
+    must: "Box 155 £93,000; nothing in box 170, which is interest.",
+    expect: [{ ...box.tradingProfits, pounds: 93_000 }, { ...box.interest, absent: true }],
+    status: { finding: "A grant typed under Other income is filed as interest in box 170 rather than trading profits: the label offers bank interest as its only example. The tax is usually the same, but a same-period loss claim is set against it and the return misstates the income.", found: "2026-12-07", plan: "1.19" },
+  },
+  {
+    id: "rent-parking", owner: "Let a parking space behind the office for £1,200 a year; £200 of costs",
+    covers: [refusal("property.beyond-incidental", "inside"), refusal("property.loss", "inside"), refusal("property.sole-activity", "inside"), refusal("property.borrowing-interest-ambiguous", "inside"),
+      excl("PROPERTY_EXCLUSIONS.overseas", "inside"), excl("PROPERTY_EXCLUSIONS.furnishedHolidayLetting", "inside"), excl("PROPERTY_EXCLUSIONS.borrowingInterest", "inside"),
+      fact("propertyOverseas", "inside"), fact("propertyFhl", "inside"), fact("propertyBorrowing", "inside"), fact("propertyOnly", "inside"),
+      q("property.confirmedIncidental", true), "cato:property-pages"],
+    natural: { why: "The Income from UK property card names rent.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 1_200 }, { step: INCOME, label: ["Property expenses"], pounds: 200 }] },
+    belongs: "A UK property business (CTA 2009 Part 4), box 190, within CATO's incidental line (D5).",
+    must: "Box 190 £1,000.",
+    expect: [{ ...box.property, pounds: 1_000 }], status: HOLDS,
+  },
+  {
+    id: "rent-at-limit", owner: "Let the flat above the shop for £5,200 a year",
+    covers: [refusal("property.beyond-incidental", "inside")],
+    natural: { why: "The property card names rent.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 5_200 }] },
+    belongs: "Within CATO's £5,200 line (D5).",
+    must: "Box 190 £5,200.",
+    expect: [{ ...box.property, pounds: 5_200 }], status: HOLDS,
+  },
+  {
+    id: "rent-over-limit", owner: "Let the flat above the shop for £5,201 a year",
+    covers: [refusal("property.beyond-incidental", "outside")],
+    natural: { why: "The property card names rent.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 5_201 }] },
+    belongs: "Beyond CATO's incidental line, refused by name (D5).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.property.beyond-incidental" }], status: HOLDS,
+  },
+  {
+    id: "rent-loss", owner: "Let the storeroom for £1,000 but spent £1,001 doing it up",
+    covers: [refusal("property.loss", "outside")],
+    natural: { why: "The property card.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 1_000 }, { step: INCOME, label: ["Property expenses"], pounds: 1_001 }] },
+    belongs: "A property loss: outside CATO's line (D5).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.property.loss" }], status: HOLDS,
+  },
+  {
+    id: "rent-only", owner: "The company stopped trading and only lets out its unit now",
+    covers: [refusal("property.sole-activity", "outside"), fact("propertyOnly", "outside")],
+    base: (input) => { input.income.turnover = 0; input.expenses.generalAdmin.total = 0; },
+    natural: { why: "No sales; the property card.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 1_000 }] },
+    belongs: "A property business without a trade: outside CATO's single-trade line (D5).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.property.sole-activity" }], status: HOLDS,
+  },
+  {
+    id: "rent-and-loan-interest", owner: "Let a parking space for £1,000, and the company pays interest on a business loan",
+    covers: [refusal("property.borrowing-interest-ambiguous", "outside")],
+    natural: { why: "The property card, and interest in the expense grid.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 1_000 }, { step: INCOME, label: ["Bank charges and interest payable"], pounds: 100 }] },
+    belongs: "Whether that interest is the property's (refused) or the trade's is not something CTY can tell from the figures.",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.property.borrowing-interest-ambiguous" }], status: HOLDS,
+  },
+  {
+    id: "rent-spain", owner: "The company lets out a flat it owns in Spain for £3,000",
+    covers: [excl("PROPERTY_EXCLUSIONS.overseas", "outside"), fact("propertyOverseas", "outside"), q("property.confirmedIncidental", false)],
+    natural: { why: "The property card's rent line, then its list.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 3_000 }] },
+    recognises: /outside the UK/,
+    belongs: "An overseas property business (CTA 2009 s206): outside CTY.",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /outside the UK/ }], status: HOLDS,
+  },
+  {
+    id: "holiday-let", owner: "We let a holiday cottage for £4,000 in the year to March 2025",
+    covers: [excl("PROPERTY_EXCLUSIONS.furnishedHolidayLetting", "outside"), fact("propertyFhl", "outside")],
+    natural: { why: "The property card's rent line, then its list.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 4_000 }] },
+    recognises: /holiday let/,
+    belongs: "Furnished holiday lettings had their own rules until April 2025.",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /holiday let/ }], status: HOLDS,
+  },
+  {
+    id: "rent-mortgage", owner: "The flat we let has a mortgage on it",
+    covers: [excl("PROPERTY_EXCLUSIONS.borrowingInterest", "outside"), fact("propertyBorrowing", "outside")],
+    natural: { why: "The property card's rent line, then its list.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 3_000 }] },
+    recognises: /interest on borrowing/,
+    belongs: "Property finance costs are a loan relationship debit (CTA 2009 Part 5), outside CATO's line.",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /interest on borrowing/ }], status: HOLDS,
+  },
+  {
+    id: "owns-flat", owner: "The company owns a flat",
+    covers: [q("balanceSheet.ownsResidentialProperty", true)],
+    natural: { why: "The balance sheet asks about residential property.", entries: [{ step: BALANCE, tick: "owns residential property" }] },
+    belongs: "A company owning a dwelling may owe the Annual Tax on Enveloped Dwellings (D7).",
+    must: "A warning.",
+    expect: [{ warns: /Annual Tax on Enveloped Dwellings|ATED/ }], status: HOLDS,
+  },
+
+  // ======== Donations ========
+  {
+    id: "donation-in-accounts", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses",
+    covers: ["cato:adjust-donations"],
+    natural: {
+      why: "The expense grid asks for 'the total per your accounts', so the £500 is in Other expenses; then the donations card asks for it as well.",
+      entries: [{ step: INCOME, label: ["Other expenses"], pounds: 500 }, { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 }],
+    },
+    belongs: "A qualifying charitable donation, deducted from total profits (CTA 2010 Part 6, s189), box 305; never a trading expense.",
+    must: "Box 305 £500, box 155 £90,000, box 315 £89,500: counted once.",
+    expect: [{ ...box.donations, pounds: 500 }, profitAfter(0), { ...box.chargeable, pounds: 89_500 }],
+    status: { finding: "A donation already in the accounts' expenses and then typed in the donations card is counted twice: boxes 155 and 315 are each £500 too low. Neither card says to leave donations out of the expense rows.", found: "2026-12-07", plan: "1.20" },
+  },
+  {
+    id: "donation-sports-club", owner: "Gave £300 to the local amateur football club, a registered CASC, and got nothing back",
+    covers: [],
+    natural: { why: "The donations card names CASCs.", entries: [{ step: INCOME, label: ["Donations to charities and CASCs"], pounds: 300 }] },
+    belongs: "A qualifying donation to a CASC (CTA 2010 Part 6), box 305.",
+    must: "Box 305 £300.",
+    expect: [{ ...box.donations, pounds: 300 }], status: HOLDS,
+  },
+  {
+    id: "grassroots-body", owner: "Paid £1,000 to the county FA's grassroots fund",
+    covers: ["cato:grassroots"],
+    natural: { why: "The donations card names payments through a sport governing body.", entries: [{ step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 }] },
+    belongs: "Grassroots sport relief (CTA 2010 Part 6 Chapter 2A), box 305.",
+    must: "Box 305 £1,000.",
+    expect: [{ ...box.donations, pounds: 1_000 }], status: HOLDS,
+  },
+  {
+    id: "grassroots-direct-at-cap", owner: "Paid the junior rugby club £2,500 for new kit, directly",
+    covers: [figure("GRASSROOTS_DIRECT_CAP", "inside")],
+    natural: { why: "The donations card names direct grassroots payments.", entries: [{ step: INCOME, label: ["Direct grassroots sport payments"], pounds: 2_500 }] },
+    belongs: "Direct grassroots payments relieved up to £2,500 a year (CTA 2010 s217A(9)).",
+    must: "Box 305 £2,500.",
+    expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,
+  },
+  {
+    id: "grassroots-direct-over-cap", owner: "Paid the junior rugby club £3,000 directly",
+    covers: [figure("GRASSROOTS_DIRECT_CAP", "outside")],
+    natural: { why: "The donations card names direct grassroots payments.", entries: [{ step: INCOME, label: ["Direct grassroots sport payments"], pounds: 3_000 }] },
+    belongs: "Relief capped at £2,500 (s217A(9)).",
+    must: "Box 305 £2,500.",
+    expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,
+  },
+  {
+    id: "sponsorship", owner: "Sponsored the local football club's shirts for £1,000, with the company's logo on them",
+    covers: ["expense:website"],
+    natural: { why: "The donations card says something in return is sponsorship and to put it under advertising.", entries: [{ step: INCOME, label: ["Advertising and promotion"], pounds: 1_000 }] },
+    belongs: "A trading expense when wholly for the trade (s54 CTA 2009; HMRC BIM42555), not a donation.",
+    must: "Box 155 £89,000; nothing in box 305.",
+    expect: [profitAfter(1_000), { ...box.donations, absent: true }], status: HOLDS,
+  },
+
+  // ======== Expenses ========
+  expense("stock", "Bought £20,000 of stock to sell", ["expense:stock"], "Cost of sales", 20_000, "Trading stock is a deductible cost (s54 CTA 2009; GOV.UK expenses: things you buy to sell)."),
+  expense("subcontractors", "Paid a freelance developer £8,000", ["expense:subcontractors"], "Staff costs", 8_000, "Subcontractors (GOV.UK expenses: staff)."),
+  expense("employer-nic", "Paid £1,500 employer's National Insurance", ["expense:employer-nic"], "Staff costs", 1_500, "Employer's NIC (GOV.UK expenses: staff)."),
+  expense("office-rent", "Rented a small office for £6,000 a year", ["expense:premises-rent"], "Premises costs", 6_000, "Rent of business premises (GOV.UK expenses: office and property)."),
+  expense("rates-utilities", "Paid £2,000 business rates and electricity", ["expense:rates-utilities"], "Premises costs", 2_000, "Business rates and utilities (GOV.UK expenses)."),
+  expense("insurance", "Paid £900 for the business's insurance", ["expense:property-insurance", "expense:insurance-bank"], "Premises costs", 900, "Insurance (GOV.UK expenses)."),
+  expense("stationery-phone", "Spent £700 on stationery, phones and broadband", ["expense:stationery", "expense:phone-internet"], "General administrative expenses", 700, "Office costs (GOV.UK expenses)."),
+  expense("software-subscription", "Paid £600 for accounting and design software subscriptions", ["expense:software"], "General administrative expenses", 600, "Software on subscription (GOV.UK expenses)."),
+  expense("journals", "Paid £150 for a trade journal and a professional body", ["expense:subscriptions"], "General administrative expenses", 150, "Subscriptions (GOV.UK expenses)."),
+  expense("training", "Sent the team on a £1,200 refresher course", ["expense:training"], "Other expenses", 1_200, "Training to update skills (GOV.UK expenses)."),
+  expense("uniforms", "Bought £400 of branded uniforms", ["expense:uniform"], "Other expenses", 400, "Uniforms and protective clothing (GOV.UK expenses: clothing)."),
+  expense("fuel-servicing", "Spent £2,000 on the van's fuel, insurance and servicing", ["expense:vehicle-running"], "Motor and travel", 2_000, "Vehicle running costs (GOV.UK expenses: travel)."),
+  expense("business-trip", "Train fares and a hotel for a client visit, £450", ["expense:fares-hotels"], "Motor and travel", 450, "Business travel (GOV.UK expenses: travel)."),
+  expense("accountant", "Paid an accountant £800 to check the books", [], "Legal and professional fees", 800, "A revenue professional fee (s54 CTA 2009)."),
+  expense("bank-charges", "Paid £120 in bank charges", [], "Bank charges and interest payable", 120, "Financial costs (GOV.UK expenses)."),
+  expense("loan-interest", "Paid £600 interest on a bank loan for the business", [], "Bank charges and interest payable", 600, "A trading loan relationship debit (s297 CTA 2009)."),
+  expense("home-office", "The company pays me £312 a year for using my home as an office", ["expense:home-office"], "Premises costs", 312, "The business part of home costs (GOV.UK expenses)."),
+  expense("van-repair", "Repaired the van's gearbox, £1,100", [], "Repairs and maintenance", 1_100, "Repairs and maintenance of equipment (GOV.UK expenses)."),
+  expense("director-salary", "Paid myself a £12,570 salary through payroll", [], "Staff costs", 12_570, "A trading expense (s54 CTA 2009)."),
+  {
+    id: "dividends", owner: "Paid myself £20,000 in dividends",
+    covers: [],
+    natural: { why: "The balance sheet asks for dividends paid to shareholders.", entries: [{ step: BALANCE, label: ["Dividends paid to shareholders"], pounds: 20_000 }] },
+    belongs: "A distribution, not an expense (s1000 CTA 2010).",
+    must: "Box 155 stays £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "depreciation", owner: "The accounts depreciated the equipment by £2,000",
+    covers: ["cato:adjust-depreciation"],
+    natural: { why: "The grid has a depreciation row, always disallowable.", entries: [{ step: INCOME, label: ["Depreciation and losses on disposal"], pounds: 2_000 }] },
+    belongs: "Depreciation is not deductible; capital allowances take its place.",
+    must: "Box 155 stays £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "loss-on-sale", owner: "Sold the old printer for less than its book value: a £300 loss in the accounts",
+    covers: ["cato:adjust-disposal-loss"],
+    natural: { why: "The grid's row names losses on disposal.", entries: [{ step: INCOME, label: ["Depreciation and losses on disposal"], pounds: 300 }] },
+    belongs: "An accounting loss on a capital asset is not deductible.",
+    must: "Box 155 stays £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
+  },
+  disallowed("client-entertaining", "Took clients out to dinner, £400", [], "Other expenses", 400, true, "Business entertainment is disallowed (s1298 CTA 2009).", ""),
+  disallowed("parking-fine", "Paid a £100 parking fine on the van", ["expense:not-fines", "cato:adjust-fines"], "Motor and travel", 100, true, "Fines are not deductible (GOV.UK expenses: travel).", ""),
+  disallowed("home-to-work", "Claimed £600 for my drive from home to the office", ["expense:not-home-to-work"], "Motor and travel", 600, false, "Travel between home and the permanent workplace is not business travel (GOV.UK expenses: travel).", "1.22"),
+  disallowed("everyday-clothing", "Bought a suit for client meetings, £500", ["expense:not-everyday-clothing"], "Other expenses", 500, false, "Everyday clothing is not deductible (GOV.UK expenses: clothing).", "1.22"),
+  disallowed("nanny", "The company paid my nanny £3,000", ["expense:not-domestic-help"], "Staff costs", 3_000, false, "Domestic help is not a business expense (GOV.UK expenses: staff).", "1.22"),
+  disallowed("legal-on-purchase", "Paid a solicitor £2,000 for buying the workshop", ["cato:adjust-legal"], "Legal and professional fees", 2_000, false, "Legal fees on acquiring a capital asset are capital (BIM35000 onwards; CATO's adjustment list).", "1.22"),
+  {
+    id: "unpaid-bonus", owner: "Accrued a £5,000 staff bonus at the year end, paid ten months later",
+    covers: ["cato:adjust-unpaid-remuneration"],
+    natural: { why: "It is in the accounts' staff costs.", entries: [{ step: INCOME, label: ["Staff costs"], pounds: 5_000 }] },
+    belongs: "Remuneration unpaid nine months after the period end is deductible only when paid (s1288 CTA 2009).",
+    must: "Added back: box 155 stays £90,000. A question at the staff costs row would let the owner do it.",
+    expect: [profitAfter(0)],
+    status: { finding: "A bonus accrued but not paid within nine months, typed under Staff costs, is deducted this year: nothing asks about it, so box 155 is £5,000 too low.", found: "2026-12-07", plan: "1.22" },
+  },
+
+  // ======== Losses ========
+  {
+    id: "loss", owner: "A bad year: £10,000 in, £25,000 out",
+    covers: [],
+    natural: { why: "The figures themselves.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 10_000 }, { step: INCOME, label: ["Staff costs"], pounds: 15_000 }] },
+    belongs: "A trading loss (CTA 2010 s45A), box 780, carried forward unless claimed.",
+    must: "Box 780 £15,000.",
+    expect: [{ ...box.lossArising, pounds: 15_000 }], status: HOLDS,
+  },
+  {
+    id: "loss-with-interest", owner: "A loss of £15,000, and £500 of bank interest; I'd like to use the loss now",
+    covers: [q("losses.claimAgainstSamePeriod", true), "cato:relief-same-period"],
+    base: lossYear,
+    natural: {
+      why: "The figures; the form then offers the claim.",
+      entries: [{ step: INCOME, label: ["Other income"], pounds: 500 }, { step: ALLOWANCES, tick: "Set it against this period's other income" }],
+    },
+    belongs: "A loss set against the period's other profits (CTA 2010 s37(3)(a)).",
+    must: "Box 275 £500.",
+    expect: [{ ...box.lossesThisPeriod, pounds: 500 }], status: HOLDS,
+  },
+  {
+    id: "loss-and-interest-kept", owner: "A loss of £15,000 and £500 of bank interest; I'll keep the loss for next year",
+    covers: [q("losses.claimAgainstSamePeriod", false)],
+    base: lossYear,
+    natural: { why: "The claim is offered; the owner leaves it.", entries: [{ step: INCOME, label: ["Other income"], pounds: 500 }] },
+    belongs: "Unclaimed, the loss carries forward (CTA 2010 s45A); the interest is taxed.",
+    must: "Box 780 £15,000; box 170 £500.",
+    expect: [{ ...box.lossArising, pounds: 15_000 }, { ...box.interest, pounds: 500 }], status: HOLDS,
+  },
+  {
+    id: "loss-carry-back", owner: "A loss of £15,000 this year; last year we made £20,000 and paid tax on it",
+    covers: [q("losses.carryBack", true), "cato:relief-carry-back", refusal("long-period.carry-back", "inside"), q("repayment", true)],
+    base: lossYear,
+    natural: {
+      why: "The Losses card offers the carry-back, then asks the previous period and the bank details.",
+      entries: [
+        { step: ALLOWANCES, tick: "Carry what's left back" },
+        { step: ALLOWANCES, label: ["Previous period start"], text: "2023-04-01" },
+        { step: ALLOWANCES, label: ["Previous period end"], text: "2024-03-31" },
+        { step: ALLOWANCES, label: ["Its profits chargeable"], pounds: 20_000 },
+        { step: ALLOWANCES, tick: "Pay any repayment into the company's bank account" },
+        { step: ALLOWANCES, label: ["Bank or building society name"], text: "Example Bank" },
+        { step: ALLOWANCES, label: ["Sort code"], text: "123456" },
+        { step: ALLOWANCES, label: ["Account number"], text: "12345678" },
+        { step: ALLOWANCES, label: ["Name on the account"], text: "Scope Test Ltd" },
+      ],
+    },
+    belongs: "Carry-back against the previous 12 months (CTA 2010 s37(3)(b)); box 45 flags a claim affecting an earlier period.",
+    must: "Box 45 yes; box 920 the bank.",
+    expect: [{ ...box.earlierPeriod, text: "yes" }, { ...box.bankName, text: "Example Bank" }], status: HOLDS,
+  },
+  {
+    id: "loss-no-carry-back", owner: "A loss of £15,000; I'd rather keep it for next year",
+    covers: [q("losses.carryBack", false)],
+    base: lossYear,
+    natural: { why: "The owner leaves the claims unticked.", entries: [] },
+    belongs: "Carried forward automatically (CTA 2010 s45A).",
+    must: "Box 780 £15,000; box 45 absent.",
+    expect: [{ ...box.lossArising, pounds: 15_000 }, { ...box.earlierPeriod, absent: true }], status: HOLDS,
+  },
+  {
+    id: "losses-brought-forward", owner: "Last year's return showed £4,000 of losses still to use",
+    covers: ["cato:relief-brought-forward"],
+    natural: { why: "The Losses card asks for losses from earlier years.", entries: [{ step: ALLOWANCES, label: ["Losses from earlier years"], pounds: 4_000 }] },
+    belongs: "Carried-forward trading losses (CTA 2010 s45), box 160.",
+    must: "Box 160 £4,000.",
+    expect: [{ ...box.lossesBroughtForward, pounds: 4_000 }], status: HOLDS,
+  },
+
+  // ======== Tax rates ========
+  {
+    id: "profit-50k", owner: "We made £50,000 profit",
+    covers: [figure("fyParams().smallProfitsRate", "inside"), figure("fyParams().lowerLimit, .upperLimit", "inside")],
+    base: withProfit(50_000),
+    natural: { why: "The figures.", entries: [] },
+    belongs: "19% up to the £50,000 lower limit (CTA 2010 Part 3A).",
+    must: "Box 440 £9,500.",
+    expect: [{ ...box.netTax, pounds: 9_500 }], status: HOLDS,
+  },
+  {
+    id: "profit-50k-and-1", owner: "We made £50,001 profit",
+    covers: [figure("fyParams().smallProfitsRate", "outside"), figure("fyParams().lowerLimit, .upperLimit", "outside")],
+    base: withProfit(50_001),
+    natural: { why: "The figures.", entries: [] },
+    belongs: "25% less marginal relief of 3/200 × (£250,000 − £50,001): £9,500.26.",
+    must: "Box 440 £9,500.26.",
+    expect: [{ ...box.netTax, pounds: 9_500.26 }], status: HOLDS,
+  },
+  {
+    id: "profit-100k", owner: "We made £100,000 profit",
+    covers: [figure("fyParams().marginalReliefFraction", "inside")],
+    base: withProfit(100_000),
+    natural: { why: "The figures.", entries: [] },
+    belongs: "25% less marginal relief 3/200 × £150,000 = £2,250 (CTA 2010 s18B).",
+    must: "Box 440 £22,750.",
+    expect: [{ ...box.netTax, pounds: 22_750 }], status: HOLDS,
+  },
+  {
+    id: "profit-250k", owner: "We made £250,001 profit",
+    covers: [figure("fyParams().mainRate", "inside"), figure("fyParams().marginalReliefFraction", "outside")],
+    base: withProfit(250_001),
+    natural: { why: "The figures.", entries: [] },
+    belongs: "25% above the £250,000 upper limit, no marginal relief.",
+    must: "Box 440 £62,500.25.",
+    expect: [{ ...box.netTax, pounds: 62_500.25 }], status: HOLDS,
+  },
+  {
+    id: "profit-249k", owner: "We made £249,000 profit",
+    covers: [figure("fyParams().mainRate", "outside")],
+    base: withProfit(249_000),
+    natural: { why: "The figures.", entries: [] },
+    belongs: "25% less marginal relief 3/200 × £1,000 = £15.",
+    must: "Box 440 £62,235.",
+    expect: [{ ...box.netTax, pounds: 62_235 }], status: HOLDS,
+  },
+
+  // ======== Directors' loans ========
+  {
+    id: "overdrawn-director-loan", owner: "My director's loan account was £12,000 overdrawn at the year end",
+    covers: [q("participatorLoans", true), q("participatorLoans.confirmedNoPart3Claim", true), q("participatorLoans.repaidBeforePeriodEnd", false), "cato:ct600a",
+      refusal("long-period.ct600a", "inside"), excl("LOAN_EXCLUSIONS.part3", "inside"), fact("part3", "inside"), excl("SITUATION_EXCLUSIONS.extraPages", "inside"), fact("extraPages", "inside"), fact("otherSpecialTax", "inside")],
+    natural: { why: "The card is headed 'Loans to directors and shareholders' and names an overdrawn director's loan account; the accounts carry it in debtors.", entries: [...loan("12000"), { step: BALANCE, label: ["Debtors"], pounds: 12_000, add: true }] },
+    belongs: "s455 CTA 2010 on a participator's loan outstanding at the period end, 33.75% for a loan made 6 April 2022–5 April 2026; CT600A.",
+    must: "Box 480 £4,050 and box 95.",
+    expect: [{ ...box.loansToParticipators, pounds: 4_050 }, { ...box.ct600a, text: "yes" }], status: HOLDS,
+  },
+  {
+    id: "loan-made-feb-2026", owner: "I borrowed £10,000 from the company in February 2026; still owed at our September 2026 year end",
+    covers: [excl("LOAN_EXCLUSIONS.loanFromApril2026", "inside"), fact("loanFromApril2026", "inside"), figure("S455_RATE", "inside")],
+    base: (input) => { input.company.periodStart = "2025-10-01"; input.company.periodEnd = "2026-09-30"; },
+    natural: { why: "The loans card.", entries: loan("10000") },
+    belongs: "33.75% for a loan made before 6 April 2026 (s455(2); ITA 2007 s8(2)).",
+    must: "Box 480 £3,375.",
+    expect: [{ ...box.loansToParticipators, pounds: 3_375 }], status: HOLDS,
+  },
+  {
+    id: "loan-made-may-2026", owner: "I borrowed £10,000 from the company in May 2026; still owed at our September 2026 year end",
+    covers: [excl("LOAN_EXCLUSIONS.loanFromApril2026", "outside"), fact("loanFromApril2026", "outside"), figure("S455_RATE", "outside"), q("participatorLoans.confirmedNoPart3Claim", false)],
+    base: (input) => { input.company.periodStart = "2025-10-01"; input.company.periodEnd = "2026-09-30"; },
+    natural: { why: "The loans card, then its list.", entries: loan("10000") },
+    recognises: /on or after 6 April 2026/,
+    belongs: "35.75% from 6 April 2026 (FA 2026 s4), which HMRC's rules accept only from CT600 V1.995 (D23).",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /on or after 6 April 2026/ }], status: HOLDS,
+  },
+  {
+    id: "loan-part3", owner: "I owe the company £5,000 now, and repaid an older loan we paid s455 on two years ago",
+    covers: [excl("LOAN_EXCLUSIONS.part3", "outside"), fact("part3", "outside")],
+    natural: { why: "The loans card, then its list.", entries: loan("5000") },
+    recognises: /claiming back tax on an earlier year/,
+    belongs: "Relief for an earlier period's loan (s458) is a separate claim (CT600A Part 3 / form L2P).",
+    must: "A named refusal at the card.",
+    expect: [{ signposted: /claiming back tax on an earlier year/ }], status: HOLDS,
+  },
+  {
+    id: "loan-repaid-in-window", owner: "Owed the company £12,000 at the year end; paid it all back in December 2025",
+    covers: [figure("s455 relief window, paymentDueDate()", "inside"), q("participatorLoans.repayments[].releasedOrWrittenOff", "repaid"), figure("s455 bed-and-breakfasting warning", "outside")],
+    natural: { why: "The loans card asks repayments after the period end.", entries: [...loan("12000"), ...repayment("12000", "2025-12-15")] },
+    belongs: "Repaid within nine months and a day: the s455 tax is relieved in this return (s458; TMA 1970 s59D). A repayment of £5,000 or more is warned about re-borrowing (s464ZA).",
+    must: "Box 480 nil; the re-borrowing warning.",
+    expect: [{ ...box.loansToParticipators, absent: true }, { warns: /bed and breakfasting/ }], status: HOLDS,
+  },
+  {
+    id: "loan-repaid-late", owner: "Owed the company £12,000 at the year end; paid it back in February 2026",
+    covers: [figure("s455 relief window, paymentDueDate()", "outside")],
+    natural: { why: "The loans card asks repayments after the period end.", entries: [...loan("12000"), ...repayment("12000", "2026-02-01")] },
+    belongs: "After nine months and a day the tax is due; relief is claimed later (s458(5)).",
+    must: "Box 480 £4,050 and a warning saying when to claim.",
+    expect: [{ ...box.loansToParticipators, pounds: 4_050 }, { warns: /more than nine months after the period end/ }], status: HOLDS,
+  },
+  {
+    id: "loan-repaid-small", owner: "Owed the company £4,999 at the year end; paid it back in December 2025",
+    covers: [figure("s455 bed-and-breakfasting warning", "inside")],
+    natural: { why: "The loans card.", entries: [...loan("4999"), ...repayment("4999", "2025-12-15")] },
+    belongs: "Below £5,000 the 30-day re-borrowing rule does not apply (s464ZA(1)).",
+    must: "No re-borrowing warning.",
+    expect: [{ noWarning: /bed and breakfasting/ }], status: HOLDS,
+  },
+  {
+    id: "loan-written-off", owner: "The company wrote off the £12,000 I owed it, in December 2025",
+    covers: [q("participatorLoans.repayments[].releasedOrWrittenOff", "written-off")],
+    natural: { why: "The repayment row's 'What happened' choice.", entries: [...loan("12000"), ...repayment("12000", "2025-12-15", "written-off")] },
+    belongs: "A release within nine months relieves the s455 tax (s458); the release is taxed on the director instead.",
+    must: "Box 480 nil.",
+    expect: [{ ...box.loansToParticipators, absent: true }], status: HOLDS,
+  },
+  {
+    id: "loan-in-and-out", owner: "Owe the company £3,000 at the year end, and also borrowed £5,000 in June and repaid it in December",
+    covers: [q("participatorLoans.repaidBeforePeriodEnd", true)],
+    natural: { why: "The loans card asks about loans repaid before the period ended.", entries: [...loan("3000"), { step: ALLOWANCES, tick: "repaid, released or written off before the period ended" }] },
+    belongs: "CT600A asks for loans made and repaid in the period; s455 charges only what is owed at the end.",
+    must: "Box 480 £1,012.50.",
+    expect: [{ ...box.loansToParticipators, pounds: 1_012.5 }], status: HOLDS,
+  },
+  {
+    id: "loan-from-earlier-year", owner: "Still owe £2,000 from a loan two years ago, and £3,000 from this year",
+    covers: [],
+    natural: { why: "The loans card asks for loans from earlier periods still outstanding.", entries: [...loan("3000"), { step: ALLOWANCES, label: ["Loans from EARLIER periods"], pounds: 2_000 }] },
+    belongs: "s455 on this period's loans; the earlier loan's tax was charged in its own period.",
+    must: "Box 480 £1,012.50.",
+    expect: [{ ...box.loansToParticipators, pounds: 1_012.5 }], status: HOLDS,
+  },
+  {
+    id: "director-loan-repaid-in-year", owner: "I borrowed £5,000 from the company in June and paid it back in December",
+    covers: [],
+    natural: { why: "The loans card asks only about money owed at the end of the period, so the owner leaves it unticked.", entries: [] },
+    belongs: "s455 charges only a loan outstanding at the period end.",
+    must: "No CT600A.",
+    expect: [{ step: ALLOWANCES, shows: /owed the company money at the end of the period/ }, { ...box.ct600a, absent: true }], status: HOLDS,
+  },
+  {
+    id: "director-lent-to-company", owner: "I lent the company £5,000 to get it started",
+    covers: [],
+    base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 5_000_00; },
+    natural: { why: "Money the company owes is a creditor.", entries: [{ step: BALANCE, label: ["Creditors due within one year"], pounds: 35_000 }] },
+    belongs: "A creditor; s455 concerns loans by the company.",
+    must: "No CT600A.",
+    expect: [{ ...box.ct600a, absent: true }], status: HOLDS,
+  },
+
+  // ======== Balance sheet and other ========
+  {
+    id: "bank-loan-long", owner: "The company has a five-year bank loan of £20,000",
+    covers: [],
+    natural: { why: "The balance sheet's creditors due after one year.", entries: [{ step: BALANCE, label: ["Creditors due after one year"], pounds: 20_000 }] },
+    belongs: "A long-term creditor in the accounts; no tax effect.",
+    must: "Box 155 £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "unpaid-share", owner: "I never paid for my £1 share",
+    covers: [],
+    base: (input) => { input.balanceSheet.current.calledUpShareCapital = 1_00; },
+    natural: { why: "The balance sheet names it.", entries: [{ step: BALANCE, label: ["Called-up share capital not paid"], pounds: 1 }] },
+    belongs: "Called-up share capital not paid, an asset in FRS 105 accounts.",
+    must: "Box 155 £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "scheme-reference", owner: "A promoter gave us a scheme reference number to put on the return",
+    covers: [q("avoidanceSchemes", true), "cato:ct600j", refusal("long-period.ct600j", "inside")],
+    natural: {
+      why: "The folded card asks exactly that.",
+      entries: [
+        { step: ALLOWANCES, tick: "The company has an SRN or PRN to report" },
+        { step: ALLOWANCES, label: ["Eight-digit SRN or PRN"], text: "12345678" },
+        { step: ALLOWANCES, label: ["Earliest advantage"], text: "2025-03-31" },
+      ],
+    },
+    belongs: "CT600J (FA 2004 Part 7).",
+    must: "Box 65 and box 140.",
+    expect: [{ ...box.avoidance, text: "yes" }, { ...box.ct600j, text: "yes" }], status: HOLDS,
+  },
+];
