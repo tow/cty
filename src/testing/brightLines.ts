@@ -158,12 +158,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
         },
       },
       anchor: "participatorLoans.repayments*",
-      states: [/nine months/],
-      gap: {
-        plan: "1.26",
-        missing: [/(earlier than|before) nine months and (a|one) day|up to nine months after/i],
-        omits: "which side of the last day a repayment must fall: \"within nine months and a day\" reads as counting the day itself, which HMRC excludes",
-      },
+      states: [/by the day nine months after the period end/, /31 December, for a 31 March year end/],
     },
   },
   {

@@ -440,7 +440,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     control: "select",
     copy: {
       label: "What happened",
-      help: ["Repayments, releases or write-offs made AFTER the period end. Those within nine months and a day of it cancel the tax on that amount in this return."],
+      help: ["Repayments, releases or write-offs made AFTER the period end. Those made by the day nine months after the period end (31 December, for a 31 March year end) cancel the tax on that amount in this return."],
       options: { repaid: "Repaid", "written-off": "Released or written off" },
     },
     shownWhen: { and: [loansInThisReturn, { present: "participatorLoans.repayments" }] },
