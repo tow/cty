@@ -70,10 +70,11 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   field that old saves simply lack needs no bump.
 - HMRC endpoint and vendor ID are compile-time; the vendor ID is never
   committed (`.env.local`: `VITE_HMRC_VENDOR_ID`).
-- Error reports carry nothing from the return or the sign-in (D22).
-  Widening what a report holds — a field in `ALLOWED_FIELDS`
-  (`reports.rs`), a looser `scrubText`, or Sentry's own SDK — needs a D22
-  amendment and a privacy-page update in the same change.
+- Error reports and statistics carry nothing from the return or the
+  sign-in (D22, D25). Widening what leaves the computer — an event or
+  property in `EVENTS`, a field in `ALLOWED_FIELDS` (both `reports.rs`), a
+  looser `scrubText`, or PostHog's own SDK — needs a D22/D25 amendment and
+  a privacy-page update in the same change.
 - A change to what CTY does or sends updates the `datamediate` repo's
   `cty/index.html`, `cty/index.md` and `cty/privacy.html` in the same piece of work.
 - This repo is public and holds the product only. Datamediate's company

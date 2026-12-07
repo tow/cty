@@ -216,3 +216,5 @@ details.doc iframe.ct600 { height: 32rem; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(30, 32, 36, 0.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
 .modal { background: var(--pane); border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); padding: 1.4rem 1.6rem; width: min(34rem, calc(100vw - 3rem)); max-height: calc(100vh - 4rem); overflow: auto; }
 .modal h2 { margin-top: 0; }
+.choices { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.4rem 0; }
+.choices .choice { display: flex; align-items: center; gap: 0.4rem; }

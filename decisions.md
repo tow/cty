@@ -1158,10 +1158,11 @@ or the Gateway user ID and password), the code locations from the stack, the
 screen, CTY's version and macOS or Windows. It never holds the return, a
 figure, a name, a reference or the sign-in, and no identifier for the
 computer or person. The webview cannot reach the network (CSP), so the
-Rust core sends it, refusing any field beyond that set, to a Sentry project fixed at build time
-(`CTY_SENTRY_DSN`, EU region, set not to store IP addresses). Developer
-builds and forks without a DSN never ask. Usage analytics are not
-part of this.
+Rust core sends it, refusing any field beyond that set, to the PostHog
+EU project fixed at build time (`CTY_POSTHOG_KEY`, set to discard IP
+addresses), with the install's anonymous ID (D25). Developer builds and
+forks without a key never ask. Amended 2026-12-07: reports went to Sentry
+and carried no ID until D25 put statistics and reports in one service.
 
 **Why.** A fault on an owner's computer was invisible unless they wrote
 in, and most do not. Asking first, showing what a report holds, and
@@ -1236,6 +1237,66 @@ milestone 2.
 has few rules: 9614 and 9615 on the totals, 9611 and 9612 on costs without
 income, 9125 and 9309 tying box 115 to the page), and HMRC's test service
 accepted it, PDF note and all, on 2026-12-07 (`testing.md` rung 7).
+
+## D25 (2026-12-07) — Anonymous product statistics, and error reports, in PostHog
+
+**Decision.** A release build sends anonymous product statistics to
+PostHog's EU cloud, on by default: the opening notice says so, and About
+switches them off with one press. Each install makes a random ID on first
+start (`src/ui/telemetry.ts`); it is the only thing that ties events
+together and holds nothing about the company, the person or the computer.
+The Rust core (`reports.rs`) refuses any event or property not on the list
+below, turns PostHog's GeoIP off for each event, and sends only to
+`eu.i.posthog.com` with the project key compiled in (`CTY_POSTHOG_KEY`);
+the project is set to discard IP addresses. Nothing typed is ever sent: no
+figure (turnover only as a band), name, reference, date or free text.
+Developer, TPVS and mock builds, test-in-live filings, and builds without a
+key send nothing.
+
+The events, by the question each answers:
+
+1. *Who comes that CTY cannot serve, and what it cost them.* `refused`: the
+   refusal code, the step, minutes since the return was started. Where an
+   owner gave up is read from their last `step_left` with no `submitted`
+   after it.
+2. *Where owners struggle.* `step_left` with the seconds spent on the step;
+   `finding_shown`: the code of a check that came up (once per session);
+   `help_opened`: the step it was opened from.
+3. *How many reach an accepted filing, and how long it takes.*
+   `return_started`, `review_clean`, `submitted`, `hmrc_outcome` (accepted,
+   rejected with HMRC's error numbers, gateway error, or no reply), with the
+   sessions and days since the return was started and the days left before
+   the filing deadline.
+4. *Who the users are.* On `submitted`: turnover band (nil, under £10k,
+   £10k–£85k, £85k–£250k, £250k–£1m, over £1m); trading, dormant or club;
+   first period or not; single, short or split period; whether it has
+   losses, capital allowances or loans; and how many different companies
+   have been filed from the install (several suggests a bookkeeper or
+   accountant; only a digest of each company number is kept, on the
+   computer). Also `app_opened`, `exported` and `tip_opened`. The same
+   install filing the next year shows retention.
+5. *Where they came from.* One optional question, asked once in the
+   pop-up after the notice: "How did you file last year?" — CATO, an
+   accountant, other software, first return. Sent as `came_from`.
+
+Every event carries CTY's version and macOS or Windows. Error reports (D22)
+go to the same PostHog project as `$exception` events and stay a separate
+opt-in; they now carry the install ID, so a fault can be read beside the
+steps that led to it.
+
+**Why.** CTY's scope and plan were ranked by inference about CATO's
+population; these events rank them by who actually arrives, what turns them
+away and where they give up. Unlinked counts cannot show a path, so an
+anonymous install ID is the minimum that makes the data mean anything. One
+service, not two: PostHog does funnels, retention and paths, keeps a year
+of events on its free plan and takes error reports too; Sentry's logs and
+metrics can be queried only over 7 to 30 days and have no funnels or
+retention. Since the Data (Use and Access) Act 2025, PECR lets a service
+store such an ID without consent when its sole purpose is statistics to
+improve the service, the owner is told, and objecting is simple and free
+(ICO storage and access technologies guidance, 2026); PostHog acts as
+processor and does not use the data for its own purposes. The privacy
+policy says what is sent and how to switch it off.
 
 ---
 

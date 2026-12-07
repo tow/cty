@@ -356,6 +356,7 @@ pub fn run() {
             show_folder,
             reports::error_reports_enabled,
             reports::send_error_report,
+            reports::track,
             open_tip_page
         ])
         .run(tauri::generate_context!())

@@ -53,6 +53,11 @@ import { ct600Html } from "../docs/ct600Readable.ts";
 import { filingPlan } from "../docs/filingPlan.ts";
 import { taxToPayLine } from "../engine/payment.ts";
 import { buildEvent, newEventId, osName, withoutKnown } from "./errorReport.ts";
+import {
+  forgetReturn, installId, minutesSinceStart, noteReturnKept, noteSession, setStatisticsAvailable, setStatisticsOn,
+  sentEvents, statisticsAvailable, statisticsOn, stepCode, track, trackOutcome, trackSubmitted,
+} from "./telemetry.ts";
+import { isCasc } from "../engine/casc.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -283,6 +288,7 @@ function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): s
 function refreshFindings(): void {
   syncDerivedReserve();
   const findings = validate(state).filter((f) => isVisible(f.field));
+  trackFindings(findings);
   // The sheet is checked once the owner has left it: mid-entry, with half
   // the figures in, it cannot balance yet and saying so is noise.
   const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
@@ -2069,6 +2075,7 @@ async function fetchReply(sent: Awaiting, password: string, final = true): Promi
   const replies = [...answered].sort((a, b) => a.timestamp.localeCompare(b.timestamp))
     .slice(-(parts.length - settled.length)).map((r) => r.outcome);
   outcomes = [...settled, ...replies].map((outcome, i) => ({ label: parts.length > 1 ? parts[i]!.label : "", outcome }));
+  if (!sent.testInLive) replies.forEach((r) => trackOutcome(r));
   confirmedAccuracy = confirmedNoLiability = true;
   recordAcceptance();
   return "answered";
@@ -2186,6 +2193,7 @@ function renderSubmission(): HTMLElement {
     submitting = true;
     outcomes = [];
     render();
+    if (!testInLive) void trackSubmitted(state, submittedFacts(prepared));
     try {
       for (let i = 0; i < prepared.parts.length; i++) {
         const part = prepared.parts[i]!;
@@ -2223,6 +2231,7 @@ function renderSubmission(): HTMLElement {
           }
         }
         outcomes.push({ label: part.label, outcome: out });
+        if (!testInLive) trackOutcome(out);
         // A failed first return means the figures (or sign-in) need fixing;
         // filing the second regardless would only compound it.
         if (out.state !== "accepted") break;
@@ -2294,7 +2303,7 @@ function reportError(error: unknown): void {
   if (reportedErrors.has(key)) return;
   reportedErrors.add(key);
   if (import.meta.env.MODE === "test") testSentReports.push(event);
-  Promise.resolve().then(() => invoke("send_error_report", { event })).catch(() => {});
+  Promise.resolve().then(() => invoke("send_error_report", { event, installId: installId() })).catch(() => {});
 }
 
 /** Every name and identifier the owner has typed, and the sign-in on screen: none may reach a report. */
@@ -2323,19 +2332,76 @@ function reportExample(): HTMLElement {
     h("pre", { class: "report-json" }, JSON.stringify(example, null, 2)));
 }
 
-/** Asked once, in a pop-up over the form after the notice, in a build that can send. */
+const CAME_FROM_KEY = "cty-came-from";
+const CAME_FROM: [string, string][] = [
+  ["cato", "HMRC's free online service (CATO)"],
+  ["accountant", "An accountant"],
+  ["software", "Other software"],
+  ["first", "This is the company's first return"],
+];
+
+/**
+ * Asked once, in a pop-up over the form after the notice, in a build that
+ * can send: how the owner filed last year (optional, D25) and whether to
+ * send error reports (D22). The question already answered is left out.
+ */
 function renderReportsAsk(): HTMLElement | null {
-  if (!errorReportsOn || reportsChoice !== null) return null;
-  const yes = h("button", { class: "primary" }, "Send error reports");
-  yes.addEventListener("click", () => setReportsChoice("on"));
-  const no = h("button", { class: "secondary" }, "Don't send");
-  no.addEventListener("click", () => setReportsChoice("off"));
-  return h("div", { class: "error-report" },
-    h("h2", {}, "Error reports"),
-    h("p", {}, `If something goes wrong in CTY, it can send an error report so the fault can be fixed. ${REPORTS_COPY.what}`),
-    reportExample(),
-    h("p", {}, "You can change this later in About."),
-    h("div", { class: "step-actions" }, yes, no));
+  if (!errorReportsOn) return null;
+  const askReports = reportsChoice === null;
+  let askCameFrom = false;
+  try { askCameFrom = statisticsOn() && localStorage.getItem(CAME_FROM_KEY) === null; } catch { askCameFrom = false; }
+  if (!askReports && !askCameFrom) return null;
+  const parts: HTMLElement[] = [];
+  let chosen: string | null = null;
+  if (askCameFrom) {
+    const options = CAME_FROM.map(([value, label]) => {
+      const input = h("input", { type: "radio", name: "came-from", value }) as HTMLInputElement;
+      input.addEventListener("change", () => { chosen = value; });
+      return h("label", { class: "choice" }, input, " ", label);
+    });
+    parts.push(h("h2", {}, "How did you file last year?"), h("div", { class: "choices" }, ...options),
+      h("p", { class: "muted" }, "Optional. It helps us see who CTY serves."));
+  }
+  const finish = (reports: "on" | "off" | null) => {
+    if (askCameFrom) {
+      try { localStorage.setItem(CAME_FROM_KEY, chosen ?? "skipped"); } catch { /* asked again next time */ }
+      if (chosen) track("came_from", { answer: chosen });
+    }
+    if (reports) setReportsChoice(reports);
+    else render();
+  };
+  if (askReports) {
+    const yes = h("button", { class: "primary" }, "Send error reports");
+    yes.addEventListener("click", () => finish("on"));
+    const no = h("button", { class: "secondary" }, "Don't send");
+    no.addEventListener("click", () => finish("off"));
+    parts.push(
+      h("h2", {}, "Error reports"),
+      h("p", {}, `If something goes wrong in CTY, it can send an error report so the fault can be fixed. ${REPORTS_COPY.what}`),
+      reportExample(),
+      h("p", {}, "You can change this later in About."),
+      h("div", { class: "step-actions" }, yes, no));
+  } else {
+    const go = h("button", { class: "primary" }, "Continue");
+    go.addEventListener("click", () => finish(null));
+    parts.push(h("div", { class: "step-actions" }, go));
+  }
+  return h("div", { class: "error-report" }, ...parts);
+}
+
+/** The statistics switch in About (D25). */
+function renderStatisticsSetting(): HTMLElement[] {
+  if (!statisticsAvailable()) return [];
+  const on = statisticsOn();
+  const toggle = h("button", { class: "secondary" }, on ? "Stop sending statistics" : "Send statistics");
+  toggle.addEventListener("click", () => { setStatisticsOn(!on); render(); });
+  return [
+    h("h3", {}, "Statistics"),
+    h("p", {}, on
+      ? "CTY sends anonymous statistics about how it is used: which steps are reached, which checks come up, and whether HMRC accepted a return. They never contain your figures, names, references or anything you type."
+      : "CTY does not send statistics."),
+    toggle,
+  ];
 }
 
 /** The same choice in About, to change it. */
@@ -2382,6 +2448,7 @@ function renderTip(lead: string): HTMLElement | null {
   if (!tipUrl) return null;
   const give = h("button", { class: "secondary" }, TIP_COPY.button);
   give.addEventListener("click", () => {
+    track("tip_opened");
     invoke("open_tip_page").then(
       () => { if (tipOpenFailed) { tipOpenFailed = false; render(); } },
       () => { tipOpenFailed = true; render(); });
@@ -2581,6 +2648,7 @@ async function exportReturn(): Promise<void> {
     if (filing) filing.exportedTo = dir;
     lastExport = { dir, complete };
     keepReturn();
+    track("exported");
   } catch (e) {
     exportError = `The return could not be exported: ${String(e)}`;
     reportError(e);
@@ -2717,6 +2785,7 @@ async function loadReturn(): Promise<void> {
 const KEPT_KEY = "cty-return";
 function keepReturn(): void {
   try { localStorage.setItem(KEPT_KEY, JSON.stringify({ input: state, step })); } catch { /* storage full or refused: the file save still works */ }
+  noteReturnKept(Boolean(state.company.name) || !noFiguresEntered(state));
 }
 function restoreKeptReturn(): void {
   try {
@@ -2731,6 +2800,7 @@ function restoreKeptReturn(): void {
 async function newReturn(): Promise<void> {
   if (!(await confirmReplace("new"))) return;
   state = emptyInput();
+  forgetReturn();
   step = 0;
   auxView = null;
   prepared = null;
@@ -2778,7 +2848,9 @@ function renderNotice(): HTMLElement {
     h("p", {},
       "CTY is free software that helps you prepare and file your own company's " +
         "Corporation Tax return directly with HMRC. Everything runs on this computer. " +
-        "Your figures and your sign-in are never sent to anyone except HMRC."),
+        "Your figures and your sign-in are never sent to anyone except HMRC. CTY sends " +
+        "anonymous statistics about how it is used, never your figures or details. " +
+        "You can switch them off in About."),
     h("p", {},
       "It is not tax advice, and it is not HMRC. You are responsible for the accuracy " +
         "of everything you file, exactly as if you had filled in the forms yourself. " +
@@ -2883,6 +2955,7 @@ function renderAbout(): HTMLElement {
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
     h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
     ...(tipUrl ? [renderTip(TIP_COPY.about)!] : []),
+    ...renderStatisticsSetting(),
     ...renderReportsSetting(),
     h("h3", {}, "Licence and credits"),
     h("p", {}, "Free, open-source software. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
@@ -2902,8 +2975,56 @@ function renderAbout(): HTMLElement {
 let endpointBanner = "";
 let endpointIsTest = false;
 
+// ---------- product statistics (D25) ----------
+
+/** The step on screen and since when, so leaving it says how long it took. */
+let viewedStep: number | null = null;
+let viewedSince = Date.now();
+let viewedAux: string | null = null;
+
+function trackView(): void {
+  if (!noticeAccepted) return;
+  if (auxView === "help" && viewedAux !== "help") track("help_opened", { from_step: stepCode(STEPS[step]!) });
+  viewedAux = auxView;
+  if (auxView || step === viewedStep) return;
+  if (viewedStep !== null) {
+    track("step_left", { step: stepCode(STEPS[viewedStep]!), seconds: Math.min(100_000, Math.round((Date.now() - viewedSince) / 1000)) });
+  }
+  viewedStep = step;
+  viewedSince = Date.now();
+}
+
+/**
+ * A refusal turns the return away: its code, where, and how long the owner
+ * had spent. Any other finding with a code shows where owners stumble.
+ * Unanswered questions are the return not yet finished, and are not sent.
+ */
+function trackFindings(findings: ReturnType<typeof validate>): void {
+  if (!statisticsOn()) return;
+  for (const f of findings) {
+    if (f.severity !== "error" || !f.code || f.code.startsWith("scope.unanswered")) continue;
+    const where = stepCode(STEPS[stepOfField(f.field)] ?? STEPS[step]!);
+    if (f.code.startsWith("scope.")) track("refused", { code: f.code, step: where, minutes: minutesSinceStart() }, `refused:${f.code}`);
+    else track("finding_shown", { code: f.code, step: where }, `finding:${f.code}`);
+  }
+  if (step === STEPS.indexOf("Review & file") && !validate(state).some((f) => f.severity === "error")) track("review_clean", {}, "review_clean");
+}
+
+/** The facts behind the submitted event's bands. */
+function submittedFacts(p: PreparedReturn): { kind: "trading" | "dormant" | "club"; parts: number; periodDays: number; turnover: number } {
+  const start = Date.parse(state.company.periodStart);
+  const end = Date.parse(state.company.periodEnd);
+  return {
+    kind: isCasc(state) ? "club" : isDormant(state) ? "dormant" : "trading",
+    parts: p.parts.length,
+    periodDays: Number.isFinite(end - start) ? Math.round((end - start) / 86_400_000) + 1 : 365,
+    turnover: p.parts.reduce((sum, part) => sum + (part.computation?.turnover ?? 0), 0),
+  };
+}
+
 function render(): void {
   renderOwed = false;
+  trackView();
   // Compact keep-on-top mode belongs to the Companies House step only.
   if (miniMode && step !== 6) {
     void setMiniMode(false);
@@ -3072,7 +3193,13 @@ try {
 }
 try {
   invoke<boolean>("error_reports_enabled")
-    .then((on) => { errorReportsOn = on === true; if (errorReportsOn) render(); })
+    .then((on) => {
+      errorReportsOn = on === true;
+      setStatisticsAvailable(errorReportsOn);
+      noteSession();
+      track("app_opened");
+      if (errorReportsOn) render();
+    })
     .catch(() => {});
 } catch {
   /* not running under Tauri */
@@ -3108,6 +3235,13 @@ if (import.meta.env.MODE === "test") {
       errorReportsOn = on;
       render();
     },
+    /** Statistics in a build that can send them (D25). */
+    setStatistics: (available: boolean) => {
+      setStatisticsAvailable(available);
+      render();
+    },
+    /** The statistics events sent this session. */
+    statisticsSent: () => sentEvents,
     /** Forget the owner's choice, as on a first run. */
     clearReportsChoice: () => {
       reportsChoice = null;

@@ -837,3 +837,53 @@ describe("an accepted update", () => {
     expect(bodyText()).not.toContain("Updating to CTY");
   });
 });
+
+describe("anonymous statistics (D25)", () => {
+  type Api = {
+    setErrorReports: (on: boolean) => void;
+    setStatistics: (available: boolean) => void;
+    statisticsSent: () => { event: string; properties: Record<string, unknown> }[];
+    showStep: (i: number) => void;
+    view: (name: "about") => HTMLElement;
+  };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  const press = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.trim() === text)!.click();
+  const events = () => api().statisticsSent().map((e) => e.event);
+
+  it("asks once how the owner filed last year, and sends only the answer's code", () => {
+    localStorage.setItem("cty-error-reports", "off");
+    localStorage.removeItem("cty-came-from");
+    api().setErrorReports(true);
+    api().setStatistics(true);
+    expect(bodyText()).toContain("How did you file last year?");
+    const cato = document.querySelector<HTMLInputElement>('input[name="came-from"][value="cato"]')!;
+    cato.checked = true;
+    cato.dispatchEvent(new Event("change"));
+    press("Continue");
+    expect(bodyText()).not.toContain("How did you file last year?");
+    expect(api().statisticsSent().find((e) => e.event === "came_from")?.properties).toEqual({ answer: "cato" });
+    expect(localStorage.getItem("cty-came-from")).toBe("cato");
+  });
+
+  it("says how long a step took when the owner leaves it, and stops when switched off in About", () => {
+    api().setStatistics(true);
+    api().showStep(1);
+    api().showStep(2);
+    const left = api().statisticsSent().filter((e) => e.event === "step_left").at(-1)!;
+    expect(left.properties.step).toBe("company-details");
+    expect(typeof left.properties.seconds).toBe("number");
+
+    const about = api().view("about");
+    expect(about.textContent).toContain("Statistics");
+    document.body.append(about);
+    [...about.querySelectorAll("button")].find((b) => b.textContent === "Stop sending statistics")!.click();
+    about.remove();
+    const before = events().length;
+    api().showStep(3);
+    api().showStep(4);
+    expect(events().length).toBe(before);
+    localStorage.removeItem("cty-statistics");
+    api().setStatistics(false);
+    api().setErrorReports(false);
+  });
+});

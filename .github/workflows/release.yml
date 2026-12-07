@@ -23,8 +23,9 @@ jobs:
       HAS_MACOS_SIGNING: ${{ secrets.APPLE_CERTIFICATE != '' }}
       # The tip page (decisions.md D17), baked into the Rust core. Unset: no ask.
       CTY_TIP_URL: ${{ vars.CTY_TIP_URL }}
-      # Where error reports go (decisions.md D22), baked into the Rust core. Unset: none offered.
-      CTY_SENTRY_DSN: ${{ vars.CTY_SENTRY_DSN }}
+      # PostHog EU project key for product statistics and error reports (decisions.md D25, D22),
+      # baked into the Rust core. Unset: nothing is sent.
+      CTY_POSTHOG_KEY: ${{ vars.CTY_POSTHOG_KEY }}
       # Signs the update bundles (tauri.release.conf.json turns them on);
       # installed copies trust only the matching public key in tauri.conf.json.
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

@@ -25,9 +25,18 @@ built: the loader brings any earlier schema forward through `migrate.ts`'s
 chain, and every release's save in `src/model/saves/` must open and
 validate. Cutting it:
 
-- **The updater proven.** A 0.5.4 install on each platform takes 1.0 (§3:
-  0.5.3 → 0.5.4 is still unconfirmed). An install that can't update never
-  reaches 1.0 except by a fresh download.
+- **The updater proven.** A 0.5.4 install on each platform takes 1.0.
+  0.5.3 → 0.5.4 updated on a Mac on 2026-12-07, but the relaunched app
+  stayed hidden until its Dock icon was clicked; from 1.0 the offer is a
+  pop-up before the window opens and every start brings the window to the
+  front (D20). An install that can't update never reaches 1.0 except by a
+  fresh download.
+- **Statistics and error reports live (D25).** Toby: create the PostHog
+  project in the EU cloud, turn on "Discard client IP data" in its
+  settings, and put its project key (`phc_…`) in the repo's Actions
+  variables as `CTY_POSTHOG_KEY` (the `CTY_SENTRY_DSN` variable can go).
+  Then a 1.0 build's first events and a test error report are checked
+  arriving, and the Sentry project is deleted.
 - **"Pre-release" goes** from the README status line, the site's download
   section and `index.md`, with the version.
 - **The release steps in §4,** including the two held-back `datamediate`

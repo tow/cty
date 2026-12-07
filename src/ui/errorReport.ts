@@ -71,7 +71,7 @@ function fileOf(url: string): string {
   return path.split(/[\\/]/).pop() ?? "";
 }
 
-/** Chrome/Edge ("at fn (file:1:2)") and Safari ("fn@file:1:2") stacks, oldest call first as Sentry expects. */
+/** Chrome/Edge ("at fn (file:1:2)") and Safari ("fn@file:1:2") stacks, oldest call first. */
 export function parseStack(stack: string | undefined): Frame[] {
   if (!stack) return [];
   const frames: Frame[] = [];
@@ -96,7 +96,7 @@ export function osName(userAgent: string): string {
   return "other";
 }
 
-/** A Sentry event holding only the scrubbed error and where it happened. */
+/** The report holding only the scrubbed error and where it happened; the Rust core turns it into a PostHog exception. */
 export function buildEvent(error: unknown, context: ReportContext, eventId: string, now: Date = new Date()): Record<string, unknown> {
   const e = error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error");
   return {
@@ -117,7 +117,7 @@ export function buildEvent(error: unknown, context: ReportContext, eventId: stri
   };
 }
 
-/** A 32-hex-digit id, as Sentry requires. */
+/** A 32-hex-digit id for the report. */
 export function newEventId(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
