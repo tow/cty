@@ -2841,18 +2841,18 @@ function renderNotice(): HTMLElement {
         "Corporation Tax return directly with HMRC. Everything runs on this computer. " +
         "Your figures and your sign-in are never sent to anyone except HMRC." +
         (statisticsAvailable()
-          ? " CTY sends anonymous statistics about how it is used, never your figures or details. You can switch them off in About."
+          ? " CTY sends anonymous usage statistics, never your figures or details. You can switch them off in About."
           : "")),
     h("p", {},
-      "It is not tax advice, and it is not HMRC. You are responsible for the accuracy " +
+      "CTY gives no tax advice and is not HMRC. You are responsible for the accuracy " +
         "of everything you file, exactly as if you had filled in the forms yourself. " +
-        "If your company's affairs don't fit the cases CTY handles, it says so, " +
+        "When your company's affairs don't fit the cases CTY handles, CTY says so, " +
         "and the return needs other software or an accountant."),
     h("p", {},
-      "CTY is licensed under the GNU General Public License v3. It comes with " +
+      "CTY is licensed under the GNU General Public License v3. CTY comes with " +
         "ABSOLUTELY NO WARRANTY: to the extent permitted by law, the authors accept " +
         "no liability for damages arising from its use. The full licence is in the " +
-        "LICENSE file distributed with this program."),
+        "LICENSE file distributed with CTY."),
   );
   const btn = h("button", { class: "primary" }, "Continue");
   btn.addEventListener("click", () => {
@@ -2880,7 +2880,7 @@ function renderHelp(): HTMLElement {
     ),
 
     section("Your company",
-      "Type the registration number and CTY reads the public Companies House page. It fills in the name, what kind of company it is, its nature of business and its accounting period. You can change anything it fills in.",
+      "Type the registration number and CTY fills in the company's name, kind, nature of business and accounting period from the public Companies House page. You can change any of them.",
       "Then read the list of situations CTY can't prepare a return for and tick to confirm none applies. If one does, CTY isn't the right tool for this return — use other software or an accountant."),
 
     section("Company details",
@@ -2912,7 +2912,7 @@ function renderHelp(): HTMLElement {
       "A dormant company files dormant company accounts there if it has never traded, otherwise micro-entity accounts."),
 
     section("If CTY stops",
-      "Where CTY can tell — from Companies House or from your figures — it says so beside the figure and tells you where to go instead. Otherwise it shows a short list of situations it can't prepare a return for, and you confirm that none of them applies. Take a refusal seriously: it means the return would be wrong, not that you did something wrong.",
+      "Where CTY can tell, from Companies House or from your figures, the refusal appears beside the figure and names where to go instead. Everything else is a short list of situations you confirm don't apply. A refusal means CTY would prepare the wrong return, not that you did something wrong.",
       "To report a problem with CTY, write to the project at github.com/tow/cty. For tax questions, see GOV.UK or speak to an accountant."),
   );
 }
@@ -2927,23 +2927,23 @@ function renderAbout(): HTMLElement {
   return h("div", { class: "card about" },
     h("h2", {}, `CTY ${PRODUCT_VERSION}`),
     h("p", {},
-      "CTY prepares a UK micro-company's Corporation Tax return and files it with HMRC from your own computer. " +
-        "It produces the CT600, the accounts and the tax computation, shows you every figure, and sends them with the company's own Government Gateway sign-in. " +
+      "CTY prepares a UK micro-company's CT600, accounts and tax computation on your own computer, shows you every figure, " +
+        "and files them with HMRC using the company's own Government Gateway sign-in. " +
         "The return and your sign-in go to HMRC and nowhere else."),
     h("p", {},
-      "It exists because HMRC's free filing service closed on 31 March 2026. " +
+      "CTY exists because HMRC's free filing service closed on 31 March 2026. " +
         "Since then a company needs software to file, and the smallest companies were left to buy some. " +
         "CTY is free and open source, so that a legal duty does not come with a subscription."),
-    h("h3", {}, "Who it is for"),
+    h("h3", {}, "Who CTY is for"),
     h("p", {},
       "A private company limited by shares or by guarantee, including a community interest company that trades, preparing its own micro-entity accounts. " +
         "One business and a 12-month accounting period (a long first period is filed as the two returns HMRC expects). " +
         "The ordinary things that happen to such a company are covered: a loss, a director's loan, a donation, some equipment, a little rent. " +
         "A dormant company files its nil return the same way, and so does a Community Amateur Sports Club (CASC) set up as a company, with its CT600E."),
-    h("h3", {}, "Who it is not for"),
-    h("p", {}, "CTY prepares returns for private limited companies only. It cannot prepare a return for:"),
+    h("h3", {}, "Who CTY is not for"),
+    h("p", {}, "CTY prepares returns for private limited companies only, not for:"),
     h("ul", {}, ...Object.entries(REFUSED_ENTITY_LABELS).filter(([id]) => id !== "other").map(([, label]) => h("li", {}, capital(label)))),
-    h("p", {}, "And it cannot prepare the return for a company that:"),
+    h("p", {}, "Nor can CTY prepare the return for a company that:"),
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
     h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
     ...(tipUrl ? [renderTip(TIP_COPY.about)!] : []),
@@ -2953,7 +2953,7 @@ function renderAbout(): HTMLElement {
     h("p", {}, "Free, open-source software. Not affiliated with, or endorsed by, HM Revenue & Customs or Companies House."),
     h("p", {},
       "Copyright © 2026 Datamediate Oy. Licensed under the GNU General Public " +
-        "License v3: you may use, study, share and improve this software. It comes with " +
+        "License v3: you may use, study, share and improve CTY, which comes with " +
         "ABSOLUTELY NO WARRANTY. The full licence is below."),
     h("details", { class: "licence" }, h("summary", {}, "Read the full licence"), h("pre", {}, LICENSE_TEXT)),
     h("p", {},
