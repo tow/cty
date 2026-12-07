@@ -42,6 +42,16 @@ function pounds(pence: number): string {
   return `${Math.floor(pence / 100)}.00`;
 }
 
+/**
+ * Box 775: "the total expenditure on machinery and plant" outside boxes 760
+ * (first-year allowances) and 770 (integral features): the equipment
+ * bought and every car that took no first-year allowance (CT600 guide).
+ */
+function otherPlantExpenditure(input: ReturnInput): number {
+  const ca = input.capitalAllowances;
+  return ca.additionsQualifyingForAIA + (ca.carAdditionsToMainPool ?? 0) + (ca.carAdditionsToSpecialPool ?? 0);
+}
+
 /** Format a value that is already a whole number of pounds. */
 function wholePounds(pence: number): string {
   return `${pence / 100}.00`;
@@ -344,17 +354,22 @@ export function buildCT600(
             : undefined,
         )
       : undefined,
-    (input.capitalAllowances.zeroEmissionCarAdditions ?? 0) > 0
+    (input.capitalAllowances.zeroEmissionCarAdditions ?? 0) > 0 || otherPlantExpenditure(input) > 0
       ? ct(
           "QualifyingExpenditure",
           {},
-          ct(
-            "MachineryAndPlantExpenditure",
-            {},
-            // Box 760 is expenditure on which a first-year allowance is
-            // claimed. AIA is not an FYA; a qualifying zero-emission car is.
-            pounds(input.capitalAllowances.zeroEmissionCarAdditions ?? 0),
-          ),
+          (input.capitalAllowances.zeroEmissionCarAdditions ?? 0) > 0
+            ? ct(
+                "MachineryAndPlantExpenditure",
+                {},
+                // Box 760 is expenditure on which a first-year allowance is
+                // claimed. AIA is not an FYA; a qualifying zero-emission car is.
+                pounds(input.capitalAllowances.zeroEmissionCarAdditions ?? 0),
+              )
+            : undefined,
+          otherPlantExpenditure(input) > 0
+            ? ct("OtherMachineryAndPlant", {}, pounds(otherPlantExpenditure(input)))
+            : undefined,
         )
       : undefined,
     // Losses, deficits and excess amounts: box 780 records the trading loss

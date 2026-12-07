@@ -76,6 +76,7 @@ export const BOX_MAP: Record<string, [string, string]> = {
   // 726/727 from rejection-map.json rules 9388 and 8009, not the spec doc.
   "AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances": ["726", "Zero-emission cars: first-year allowance"],
   "QualifyingExpenditure/MachineryAndPlantExpenditure": ["760", "Qualifying expenditure: machinery and plant"],
+  "QualifyingExpenditure/OtherMachineryAndPlant": ["775", "Qualifying expenditure: other machinery and plant"],
   "LossesDeficitsAndExcess/AmountArising/LossesOfTradesUK/Arising": ["780", "Trading losses arising in the period"],
   "OverpaymentsAndRepayments/BankAccountDetails/BankName": ["920", "Repayment: bank or building society"],
   "OverpaymentsAndRepayments/BankAccountDetails/SortCode": ["925", "Repayment: sort code"],

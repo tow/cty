@@ -363,6 +363,17 @@ describe("cars over 50g/km: the special rate pool (D6)", () => {
     expect(unmappedLeafPaths(buildIRenvelope(i, compute(i), ATTACHMENTS))).toEqual([]);
   });
 
+  it("files equipment and cars without a first-year allowance in box 775", () => {
+    const i = base();
+    i.capitalAllowances.additionsQualifyingForAIA = 3_000_00;
+    i.capitalAllowances.carAdditionsToMainPool = 12_000_00;
+    i.capitalAllowances.carAdditionsToSpecialPool = 20_000_00;
+    i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
+    const b = boxes(i);
+    expect(b["775"]).toBe("35000.00");
+    expect(b["760"]).toBe("30000.00");
+  });
+
   it("puts the main pool's AIA in box 705 as well as 690, as the CT600 guide says", () => {
     const i = base();
     i.capitalAllowances.mainPoolBroughtForward = 10_000_00;
