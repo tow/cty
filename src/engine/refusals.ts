@@ -738,7 +738,7 @@ export function validate(input: ReturnInput): Finding[] {
             "participatorLoans",
             `Repayments of £5,000 or more ("${name}"): if a similar amount was re-borrowed within ` +
               "30 days, the repayment doesn't count for relief (the “bed and breakfasting” " +
-              "rule, s464C CTA 2010). Only enter repayments that genuinely stood.",
+              "rule). Only enter repayments that genuinely stood.",
           );
         }
       } catch {
