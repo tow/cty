@@ -23,9 +23,9 @@ interface TestApi {
   view: (name: "help" | "about" | "notice" | "reports") => HTMLElement;
   setErrorReports: (on: boolean) => void;
   clearReportsChoice: () => void;
+  setUpdating: (u: { version: string; percent: number | null } | null) => void;
   setTipUrl: (url: string | null) => void;
   tip: (where: "about" | "afterFiling") => HTMLElement | null;
-  setUpdate: (u: { version: string; notes?: string | null } | null) => void;
 }
 
 let api: TestApi;
@@ -121,11 +121,10 @@ describe("rule 5: what the owner reads", () => {
       for (const { where, text } of textOf(api.tip(at)!, `tip (${at})`)) for (const v of copyViolations(where, text)) violations.add(v);
     }
     api.setTipUrl(null);
-    // The update offer, on any step.
-    api.setUpdate({ version: "9.9.9" });
-    api.showStep(0);
-    for (const { where, text } of textOf(document.querySelector(".update")!, "update")) for (const v of copyViolations(where, text)) violations.add(v);
-    api.setUpdate(null);
+    // The Updating screen.
+    api.setUpdating({ version: "9.9.9", percent: 42 });
+    for (const { where, text } of textOf(document.querySelector(".updating")!, "updating")) for (const v of copyViolations(where, text)) violations.add(v);
+    api.setUpdating(null);
     expect([...violations].sort()).toEqual([]);
   }, 120_000);
 

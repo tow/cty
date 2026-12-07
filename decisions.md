@@ -1080,9 +1080,13 @@ which the README says.
 ## D20 (2026-12-05) — CTY checks for a newer version when it opens
 
 **Decision.** When it opens, a release build of CTY reads a small update
-manifest from datamediate.com. If a newer version exists it says so on
-every step, with an *Install and restart* button; nothing installs until
-the owner presses it, and never while a return is being sent. The update
+manifest from datamediate.com. If a newer version exists it asks, in a
+pop-up before the window opens, whether to update or skip, with what the
+new version brings; nothing installs unless the owner chooses Update, and
+the window then shows the download until CTY restarts in front of other
+windows. Offline, or a check slower than six seconds, opens CTY as it is.
+Amended 2026-12-07: the offer had been a card above the form, which an
+owner looking in About never saw. The update
 is downloaded from the GitHub release and installed only if it is signed
 by CTY's release key, whose public half is compiled in. Developer, TPVS
 and mock builds never check.
@@ -1137,8 +1141,8 @@ copies, and none for keeping, gives the owner nothing to remember.
 
 ## D22 (2026-12-06) — Error reports, sent only if the owner chose to send them
 
-**Decision.** A release build asks once, on the first screen after the
-notice, whether to send error reports, with an example report shown in
+**Decision.** A release build asks once, in a pop-up over the form after
+the notice, whether to send error reports, with an example report shown in
 full: *Send error reports* or *Don't send*. Until the owner says yes,
 nothing is sent. Once they have, a report goes to Sentry whenever
 something goes wrong in CTY (an uncaught error, the documents failing to

@@ -779,6 +779,9 @@ describe("error reports (D22)", () => {
     api().clearReportsChoice();
     api().showStep(2);
     expect(bodyText()).toContain("Error reports");
+    // A pop-up over the form, not a card squeezed into the page.
+    expect(document.querySelector(".modal-backdrop .modal .error-report")).not.toBeNull();
+    expect(document.querySelector(".content .error-report")).toBeNull();
     const before = sent();
     api().reportError(new Error("before the answer"));
     expect(sent()).toBe(before);
@@ -819,27 +822,18 @@ describe("error reports (D22)", () => {
   });
 });
 
-describe("an update", () => {
-  type Api = { showStep: (i: number) => void; setUpdate: (u: { version: string; notes?: string | null } | null) => void };
+describe("an accepted update", () => {
+  type Api = { showStep: (i: number) => void; setUpdating: (u: { version: string; percent: number | null } | null) => void };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
-  it("is offered on every step, and a failed install points to the download page", async () => {
-    api().setUpdate(null);
+  it("shows its download in the window until CTY restarts", () => {
     api().showStep(2);
-    expect(bodyText()).not.toContain("is available");
-
-    api().setUpdate({ version: "9.9.9", notes: "Fixes a rejection." });
-    for (const step of [0, 3, 5]) {
-      api().showStep(step);
-      expect(bodyText()).toContain("CTY 9.9.9 is available.");
-      expect(bodyText()).toContain("Fixes a rejection.");
-      expect(bodyText()).toContain("Your return in progress is kept.");
-    }
-    const install = [...document.querySelectorAll("button")].find((b) => b.textContent === "Install and restart")!;
-    install.click();
-    // Outside Tauri the install call fails, as an offline download would.
-    await new Promise((r) => setTimeout(r, 0));
-    expect(bodyText()).toContain("The update could not be installed:");
-    expect(bodyText()).toContain("Download it from datamediate.com/cty instead.");
-    api().setUpdate(null);
+    api().setUpdating({ version: "9.9.9", percent: null });
+    expect(bodyText()).toContain("Updating to CTY 9.9.9");
+    expect(bodyText()).toContain("Downloading…");
+    api().setUpdating({ version: "9.9.9", percent: 42 });
+    expect(bodyText()).toContain("Downloading… 42%");
+    expect(bodyText()).toContain("Your return in progress is kept.");
+    api().setUpdating(null);
+    expect(bodyText()).not.toContain("Updating to CTY");
   });
 });

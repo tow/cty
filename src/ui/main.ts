@@ -2323,14 +2323,14 @@ function reportExample(): HTMLElement {
     h("pre", { class: "report-json" }, JSON.stringify(example, null, 2)));
 }
 
-/** Asked once, on the first screen after the notice, in a build that can send. */
+/** Asked once, in a pop-up over the form after the notice, in a build that can send. */
 function renderReportsAsk(): HTMLElement | null {
   if (!errorReportsOn || reportsChoice !== null) return null;
   const yes = h("button", { class: "primary" }, "Send error reports");
   yes.addEventListener("click", () => setReportsChoice("on"));
   const no = h("button", { class: "secondary" }, "Don't send");
   no.addEventListener("click", () => setReportsChoice("off"));
-  return h("div", { class: "card error-report" },
+  return h("div", { class: "error-report" },
     h("h2", {}, "Error reports"),
     h("p", {}, `If something goes wrong in CTY, it can send an error report so the fault can be fixed. ${REPORTS_COPY.what}`),
     reportExample(),
@@ -2358,47 +2358,17 @@ window.addEventListener("unhandledrejection", (ev) => reportError(ev.reason));
 
 // ---------- updates ----------
 
-/** A newer CTY the Rust core found, signed by the release key; null when none. */
-let update: { version: string; notes?: string | null } | null = null;
-/** Set while the update downloads and installs; CTY restarts when it is done. */
-let updating = false;
-/** Why the last install failed, shown with the download page to fall back on. */
-let updateError = "";
+/**
+ * Set while an update the owner accepted at launch downloads and installs
+ * (the Rust core asks before the window opens); CTY then restarts.
+ */
+let updatingTo: { version: string; percent: number | null } | null = null;
 
-export const UPDATE_COPY = {
-  available: (v: string) => `CTY ${v} is available.`,
-  button: "Install and restart",
-  installing: "Downloading and installing the update. CTY will restart.",
-  kept: "Your return in progress is kept.",
-  failed: "The update could not be installed:",
-  fallback: "Download it from datamediate.com/cty instead.",
-};
-
-function renderUpdate(): HTMLElement | null {
-  if (!update) return null;
-  const card = h("div", { class: "card update" }, h("p", {}, h("strong", {}, UPDATE_COPY.available(update.version))));
-  if (update.notes) card.append(h("p", {}, update.notes));
-  if (updating) {
-    card.append(h("p", { class: "muted" }, UPDATE_COPY.installing));
-    return card;
-  }
-  const install = h("button", { class: "secondary" }, UPDATE_COPY.button) as HTMLButtonElement;
-  // Not mid-submission: a restart then would cut HMRC's conversation short.
-  install.disabled = submitting;
-  install.addEventListener("click", () => {
-    keepReturn();
-    updating = true;
-    updateError = "";
-    render();
-    invoke("install_update").catch((e) => {
-      updating = false;
-      updateError = String(e);
-      render();
-    });
-  });
-  card.append(install, h("span", { class: "muted" }, " ", UPDATE_COPY.kept));
-  if (updateError) card.append(h("p", { class: "muted" }, UPDATE_COPY.failed, " ", updateError, " ", UPDATE_COPY.fallback));
-  return card;
+function renderUpdating(u: { version: string; percent: number | null }): HTMLElement {
+  return h("div", { class: "updating" },
+    h("h2", {}, `Updating to CTY ${u.version}`),
+    h("p", {}, u.percent === null ? "Downloading…" : `Downloading… ${u.percent}%`),
+    h("p", { class: "muted" }, "CTY restarts when the update is installed. Your return in progress is kept."));
 }
 
 // ---------- the tip ask (D17) ----------
@@ -2979,7 +2949,7 @@ function render(): void {
   }
 
   // ---- pane: title, content, status bar ----
-  const title = !noticeAccepted ? "Before you start" : auxView === "help" ? "Help" : auxView === "about" ? "About CTY" : STEPS[step]!;
+  const title = updatingTo ? "Updating CTY" : !noticeAccepted ? "Before you start" : auxView === "help" ? "Help" : auxView === "about" ? "About CTY" : STEPS[step]!;
   const content = h("div", { class: "content" });
   const bar = h("footer", { class: "bar" });
   // The destination is compile-time and the owner cannot change it, so it
@@ -2987,7 +2957,9 @@ function render(): void {
   // it is a warning: a developer build that files to HMRC's test service.
   bar.append(h("span", { class: `status-line${endpointIsTest ? " test" : ""}` },
     endpointIsTest ? `Developer test build — submissions go to HMRC's test service: ${endpointBanner}` : ""));
-  if (!noticeAccepted) {
+  if (updatingTo) {
+    content.append(renderUpdating(updatingTo));
+  } else if (!noticeAccepted) {
     content.append(renderNotice());
   } else if (auxView) {
     content.append(auxView === "help" ? renderHelp() : renderAbout());
@@ -2995,10 +2967,6 @@ function render(): void {
     back.addEventListener("click", () => { auxView = null; render(); });
     bar.append(back);
   } else {
-    const ask = renderReportsAsk();
-    if (ask) content.append(ask);
-    const offer = renderUpdate();
-    if (offer) content.append(offer);
     const exported = renderExported();
     if (exported) content.append(exported);
     const waiting = renderAwaitingReply();
@@ -3022,6 +2990,9 @@ function render(): void {
   }
   app.append(h("div", { class: "shell" }, sidebar,
     h("main", { class: "pane" }, h("header", { class: "pane-head" }, h("h1", {}, title)), content, bar)));
+  // The error-report question is a pop-up over the form, asked once.
+  const ask = noticeAccepted && !updatingTo ? renderReportsAsk() : null;
+  if (ask) app.append(h("div", { class: "modal-backdrop" }, h("div", { class: "modal", role: "dialog", "aria-modal": "true" }, ask)));
   content.scrollTop = previousScroll;
   if (focusedKey) {
     const again = document.querySelector(`[data-field-control="${CSS.escape(focusedKey)}"]`) as HTMLElement | null;
@@ -3080,6 +3051,10 @@ async function installNativeMenu(): Promise<void> {
 // the app still renders, with submission disabled by the missing IPC.
 if ("__TAURI_INTERNALS__" in globalThis) installNativeMenu().catch(() => { nativeMenu = false; });
 try {
+  listen<{ version: string; percent: number | null } | null>("update-progress", (ev) => {
+    updatingTo = ev.payload;
+    render();
+  }).catch(() => {});
   listen<[string, string]>("submission-progress", (ev) => {
     submissionState = ev.payload[0];
     const el = app.querySelector(".status:not(.accepted):not(.rejected)");
@@ -3098,13 +3073,6 @@ try {
 try {
   invoke<boolean>("error_reports_enabled")
     .then((on) => { errorReportsOn = on === true; if (errorReportsOn) render(); })
-    .catch(() => {});
-} catch {
-  /* not running under Tauri */
-}
-try {
-  invoke<{ version: string; notes?: string | null } | null>("update_available")
-    .then((found) => { if (found) { update = found; render(); } })
     .catch(() => {});
 } catch {
   /* not running under Tauri */
@@ -3156,9 +3124,9 @@ if (import.meta.env.MODE === "test") {
     },
     /** Files the last save wrote: path → content. */
     written: () => testWritten,
-    /** An update, as the Rust core would report it. */
-    setUpdate: (found: { version: string; notes?: string | null } | null) => {
-      update = found;
+    /** An accepted update downloading, as the Rust core reports it. */
+    setUpdating: (u: { version: string; percent: number | null } | null) => {
+      updatingTo = u;
       render();
     },
     /** A build's tip page, as the Rust core would report it. */

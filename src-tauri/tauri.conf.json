@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "CTY",
+        "visible": false,
         "width": 1080,
         "height": 800,
         "minWidth": 700,

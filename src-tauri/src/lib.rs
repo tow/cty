@@ -188,6 +188,13 @@ fn run_opener(mut cmd: std::process::Command, wait: std::time::Duration) -> Resu
 
 #[cfg(all(test, unix))]
 mod tests {
+    #[test]
+    fn the_update_question_says_what_is_new_and_that_the_return_is_kept() {
+        let q = super::update_question("1.0.0", "0.5.4", Some(" Files a club's return. "));
+        assert_eq!(q, "CTY 1.0.0 is available. You have 0.5.4.\n\nWhat's new: Files a club's return.\n\nYour return in progress is kept.");
+        assert!(!super::update_question("1.0.0", "0.5.4", Some("  ")).contains("What's new"));
+    }
+
     use super::run_opener;
     use std::process::Command;
     use std::time::{Duration, Instant};
@@ -221,49 +228,112 @@ mod tests {
     }
 }
 
-/// A newer CTY, as the signed update manifest on datamediate.com describes it.
-#[derive(serde::Serialize)]
-struct UpdateInfo {
-    version: String,
-    notes: Option<String>,
-}
-
 /// Builds that never offer an update: developer builds, and the TPVS and
 /// mock builds, which must not be replaced by a release talking to HMRC live.
 const UPDATES_OFF: bool = cfg!(any(debug_assertions, feature = "tpvs", feature = "mock"));
 
-/// Whether a newer CTY exists. The manifest's address and the key that must
-/// have signed the update are compiled in (`tauri.conf.json`); the webview
-/// can only ask. Any failure (offline, manifest missing) is reported, and
-/// the UI says nothing.
-#[tauri::command]
-async fn update_available(app: tauri::AppHandle) -> Result<Option<UpdateInfo>, String> {
-    use tauri_plugin_updater::UpdaterExt;
-    if UPDATES_OFF {
-        return Ok(None);
+/// How long the opening waits for the update manifest before it opens CTY
+/// anyway: offline, or a slow network, never keeps the owner out.
+const UPDATE_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(6);
+
+/// The question asked when a newer CTY exists, before the window opens.
+fn update_question(version: &str, current: &str, notes: Option<&str>) -> String {
+    let mut text = format!("CTY {version} is available. You have {current}.");
+    if let Some(notes) = notes.map(str::trim).filter(|n| !n.is_empty()) {
+        text.push_str(&format!("\n\nWhat's new: {notes}"));
     }
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
-    Ok(update.map(|u| UpdateInfo { version: u.version, notes: u.body }))
+    text.push_str("\n\nYour return in progress is kept.");
+    text
 }
 
-/// Download the update, verify its signature, install it and restart. On
-/// Windows the installer runs in update mode, without the reinstall page
-/// whose uninstaller can delete the app data.
-#[tauri::command]
-async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+/// Before the window opens, ask whether to install a newer CTY. The
+/// manifest's address and the key that must have signed the update are
+/// compiled in (`tauri.conf.json`). Update downloads, installs and restarts;
+/// Skip, no update, or any failure to check opens CTY as it is.
+async fn offer_update_then_open(app: tauri::AppHandle) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
     use tauri_plugin_updater::UpdaterExt;
-    if UPDATES_OFF {
-        return Err("This build does not update itself".into());
-    }
-    let update = app
-        .updater()
-        .map_err(|e| e.to_string())?
-        .check()
+    let found = if UPDATES_OFF {
+        None
+    } else {
+        match app.updater_builder().timeout(UPDATE_CHECK_TIMEOUT).build() {
+            Ok(updater) => updater.check().await.ok().flatten(),
+            Err(_) => None,
+        }
+    };
+    if let Some(update) = found {
+        let question = update_question(&update.version, &update.current_version, update.body.as_deref());
+        let asker = app.clone();
+        let install = tauri::async_runtime::spawn_blocking(move || {
+            asker
+                .dialog()
+                .message(question)
+                .title("A new version of CTY")
+                .buttons(MessageDialogButtons::OkCancelCustom("Update".into(), "Skip".into()))
+                .blocking_show()
+        })
         .await
-        .map_err(|e| e.to_string())?
-        .ok_or("No update is available")?;
-    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
-    app.restart()
+        .unwrap_or(false);
+        if install {
+            // The window opens on an "Updating" screen, so the owner sees the
+            // download rather than an empty desktop.
+            show_window(&app);
+            let version = update.version.clone();
+            let _ = app.emit("update-progress", UpdateProgress { version: version.clone(), percent: None });
+            let progress = app.clone();
+            let mut downloaded: u64 = 0;
+            let mut shown: Option<u8> = None;
+            let result = update
+                .download_and_install(
+                    move |chunk, total| {
+                        downloaded += chunk as u64;
+                        let percent = total.filter(|t| *t > 0).map(|t| (downloaded * 100 / t).min(100) as u8);
+                        if percent != shown {
+                            shown = percent;
+                            let _ = progress.emit("update-progress", UpdateProgress { version: version.clone(), percent });
+                        }
+                    },
+                    || {},
+                )
+                .await;
+            match result {
+                Ok(()) => app.restart(),
+                Err(e) => {
+                    let _ = app.emit("update-progress", Option::<UpdateProgress>::None);
+                    let teller = app.clone();
+                    let _ = tauri::async_runtime::spawn_blocking(move || {
+                        teller
+                            .dialog()
+                            .message(format!(
+                                "The update could not be installed: {e}\n\nDownload it from datamediate.com/cty instead. CTY opens as it is."
+                            ))
+                            .kind(MessageDialogKind::Warning)
+                            .blocking_show()
+                    })
+                    .await;
+                }
+            }
+        }
+    }
+    show_window(&app);
+}
+
+/// Show the main window and bring CTY to the front. On macOS a restart after
+/// an update runs the new binary directly, which leaves it behind other apps
+/// until something activates it; focusing the window does.
+fn show_window(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// How far the update download has got, for the "Updating" screen.
+#[derive(Clone, serde::Serialize)]
+struct UpdateProgress {
+    version: String,
+    percent: Option<u8>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -272,6 +342,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(|app| {
+            tauri::async_runtime::spawn(offer_update_then_open(app.handle().clone()));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             submit_return,
             recover_submissions,
@@ -282,9 +356,7 @@ pub fn run() {
             show_folder,
             reports::error_reports_enabled,
             reports::send_error_report,
-            open_tip_page,
-            update_available,
-            install_update
+            open_tip_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running application");
