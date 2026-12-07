@@ -414,7 +414,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       { when: notLong, then: [{ reveals: ["participatorLoans.confirmedNoPart3Claim", "participatorLoans.repaidBeforePeriodEnd"] }] },
       { when: { and: [{ longPeriod: true }, { present: "participatorLoans.loans" }] }, then: [{ refuses: "scope.long-period.ct600a" }] },
     ],
-    ["D3", "D30"],
+    ["D3", "D32"],
     notCasc,
   ),
   confirmation("participatorLoans.confirmedNoPart3Claim", 3, {

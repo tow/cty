@@ -1009,7 +1009,7 @@ function renderIncome(): HTMLElement {
       labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v)), "income.turnover"),
       labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Bank and other interest received (£)",
         moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
-      // Grants are not interest (D28): one for running the business is turnover; one towards equipment reduces its cost.
+      // Grants are not interest (D30): one for running the business is turnover; one towards equipment reduces its cost.
       ...(casc ? [] : [h("p", { class: "muted" },
         "A grant towards running the business goes in turnover. A grant towards buying equipment comes off what the equipment cost.")]),
       fieldErrorSlot("income"),

@@ -1298,7 +1298,7 @@ improve the service, the owner is told, and objecting is simple and free
 processor and does not use the data for its own purposes. The privacy
 policy says what is sent and how to switch it off.
 
-## D28 (2026-12-07) — A grant is turnover or comes off the equipment's cost; the interest line is interest
+## D30 (2026-12-07) — A grant is turnover or comes off the equipment's cost; the interest line is interest
 
 **Decision.** The income line beside turnover is "Bank and other interest
 received", and under it the owner reads that a grant towards running the
@@ -1314,7 +1314,7 @@ by a public grant is not qualifying expenditure (CAA 2001 s532). Both are
 served by figures the owner already has, so neither needs a new input or a
 refusal. Found by the situation catalogue (`grant`, plan 1.19).
 
-## D29 (2026-12-07) — A leased car's 15% is the owner's figure, named on the expenses card
+## D31 (2026-12-07) — A leased car's 15% is the owner's figure, named on the expenses card
 
 **Decision.** CTY does not ask a leased car's emissions. The expenses card's
 list of what is not allowable names "15% of the lease or hire payments for
@@ -1330,7 +1330,7 @@ leased high-emission car (D14's price). A car hired for 45 days or less is
 exempt (s57); an owner with one simply leaves it out. Found by the
 situation catalogue (`leased-petrol-car`, plan 1.21).
 
-## D30 (2026-12-07) — A loan is asked about by who the borrower is to a shareholder; s456's working-shareholder case is served by leaving it out
+## D32 (2026-12-07) — A loan is asked about by who the borrower is to a shareholder; s456's working-shareholder case is served by leaving it out
 
 **Decision.** The loans section's opening line names the people s455
 charges: "A shareholder, or a relative or business partner of one, owed
