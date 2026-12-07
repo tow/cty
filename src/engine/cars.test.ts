@@ -363,6 +363,18 @@ describe("cars over 50g/km: the special rate pool (D6)", () => {
     expect(unmappedLeafPaths(buildIRenvelope(i, compute(i), ATTACHMENTS))).toEqual([]);
   });
 
+  it("puts the main pool's AIA in box 705 as well as 690, as the CT600 guide says", () => {
+    const i = base();
+    i.capitalAllowances.mainPoolBroughtForward = 10_000_00;
+    i.capitalAllowances.additionsQualifyingForAIA = 3_000_00;
+    const b = boxes(i);
+    expect(b["690"]).toBe("3000.00");
+    expect(b["705"]).toBe("4800.00");
+    // An AIA claim alone still fills 705.
+    i.capitalAllowances.mainPoolBroughtForward = 0;
+    expect(boxes(i)["705"]).toBe("3000.00");
+  });
+
   it("chains the pool across a long period, with cars and proceeds where they fell", () => {
     const i = base();
     i.company.periodStart = "2024-04-01";

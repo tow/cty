@@ -132,9 +132,10 @@ export const VALUE_BOUNDARIES: readonly ValueBoundary[] = [
       setTradingProfit(input, 20_000_00 + additions);
     },
     expect: {
-      below: [{ box: "690", text: "999999.00" }, { box: "705", is: "absent" }],
-      at: [{ box: "690", text: "1000000.00" }, { box: "705", is: "absent" }],
-      above: [{ box: "690", text: "1000000.00" }, { box: "705", text: "18.00" }],
+      // Box 705 includes the AIA claimed for the main pool (CT600 guide).
+      below: [{ box: "690", text: "999999.00" }, { box: "705", text: "999999.00" }],
+      at: [{ box: "690", text: "1000000.00" }, { box: "705", text: "1000000.00" }],
+      above: [{ box: "690", text: "1000000.00" }, { box: "705", text: "1000018.00" }],
     },
   },
   {
@@ -149,8 +150,8 @@ export const VALUE_BOUNDARIES: readonly ValueBoundary[] = [
       setTradingProfit(input, 20_000_00 + additions);
     },
     expect: {
-      below: [{ box: "690", text: "501368.00" }, { box: "705", is: "absent" }],
-      at: [{ box: "690", text: "501369.00" }, { box: "705", is: "absent" }],
+      below: [{ box: "690", text: "501368.00" }, { box: "705", text: "501368.00" }],
+      at: [{ box: "690", text: "501369.00" }, { box: "705", text: "501369.00" }],
       above: [{ box: "690", text: "501369.00" }, { box: "705", is: "positive" }],
     },
   },

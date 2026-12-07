@@ -310,15 +310,19 @@ export function buildCT600(
                   : undefined,
               )
             : undefined,
-          comp.wdaClaimed > 0 || comp.balancingCharge > 0
+          // Box 705 is the main pool's total allowances "including any
+          // Annual Investment Allowance claimed" (CT600 guide), so the AIA
+          // appears both here and on its own in box 690. All AIA CTY claims
+          // is main-pool expenditure.
+          comp.aiaClaimed > 0 || comp.wdaClaimed > 0 || comp.balancingCharge > 0
             ? ct(
                 "MachineryAndPlantMainPool",
                 {},
                 comp.balancingCharge > 0
                   ? ct("BalancingCharges", {}, pounds(comp.balancingCharge))
                   : undefined,
-                comp.wdaClaimed > 0
-                  ? ct("CapitalAllowances", {}, pounds(comp.wdaClaimed))
+                comp.aiaClaimed + comp.wdaClaimed > 0
+                  ? ct("CapitalAllowances", {}, pounds(comp.aiaClaimed + comp.wdaClaimed))
                   : undefined,
               )
             : undefined,
