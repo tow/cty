@@ -756,7 +756,8 @@ describe("the reserve explanation", () => {
 describe("the expenses total", () => {
   it("adds the categories and depreciation as figures are typed", () => {
     goToStep("Income & expenses");
-    const inputs = [...document.querySelectorAll<HTMLInputElement>(".grid input")];
+    // The expenses grid only: the list under it is a grid of its own.
+    const inputs = [...document.querySelector(".grid")!.querySelectorAll<HTMLInputElement>("input")];
     for (const input of inputs) type(input, "0"); // earlier tests leave figures behind
     // One total per row; the last input is depreciation.
     const [firstTotal, secondTotal] = inputs as [HTMLInputElement, HTMLInputElement];

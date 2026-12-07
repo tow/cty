@@ -116,6 +116,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .grid .grid-total { font-weight: 600; border-top: 1px solid var(--ink); padding-top: 0.35rem; text-align: right; font-variant-numeric: tabular-nums; }
 .grid .row-label.grid-total { text-align: left; }
 .row-label { font-size: 0.9rem; }
+.grid label.row-label { margin-top: 0; color: inherit; }
 .row-hint { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; max-width: 30rem; }
 .derived { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; padding-right: 0.6rem; }
 .confirm { display: flex; gap: 0.6rem; align-items: start; margin: 0.8rem 0; }

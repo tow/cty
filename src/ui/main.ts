@@ -950,9 +950,12 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | "carHi
 
 /** "Of those expenses": how much of them went on each cost that can't be claimed. */
 function renderNotAllowable(): HTMLElement {
+  // The same two columns as the expenses grid above: label, then figure.
+  const grid = h("div", { class: "grid two" }, h("span", { class: "head" }, ""), h("span", { class: "head" }, ""));
   const card = h("div", { class: "card" },
     h("h2", {}, "Of those expenses"),
     h("p", { class: "muted" }, "How much of the expenses above went on each of these. Leave at zero if none."),
+    grid,
   );
   for (const [key, label, hint] of NOT_ALLOWABLE_ROWS) {
     const motor = state.expenses.motorAndTravel;
@@ -960,8 +963,16 @@ function renderNotAllowable(): HTMLElement {
     const control = key === "carHire"
       ? moneyInput(() => motor.highEmissionCarHire ?? 0, (v) => (motor.highEmissionCarHire = v))
       : moneyInput(() => state.expenses.notAllowable?.[key] ?? 0, (v) => ((state.expenses.notAllowable ??= {})[key] = v));
-    card.append(labelled(`${label} (£)`, control, field));
-    if (hint) card.append(h("p", { class: "muted" }, hint));
+    const id = `not-allowable-${key}`;
+    control.id = id;
+    wireTouch(control, field);
+    grid.append(
+      h("div", {},
+        h("label", { class: "row-label", for: id }, `${label} (£)`),
+        ...(hint ? [h("span", { class: "row-hint" }, hint)] : []),
+        fieldErrorSlot(field)),
+      control,
+    );
   }
   card.append(fieldErrorSlot("expenses.notAllowable"));
   return card;
