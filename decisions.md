@@ -1497,3 +1497,33 @@ so `validate()` refuses a period ending after 31 March 2027 and says a
 newer CTY will file it, rather than the engine guessing a rate. Tabling
 FY2027 is plan item 1.8; `mainPoolWdaRateFor` already weights a period
 across any rate change on 1 April.
+
+## D27 (2026-12-07) — A short period reduces every limit by days
+
+**Decision.** Where a period shorter than 12 months reduces a yearly
+figure, CTY reduces it by the period's days over 365: the AIA cap (CAA
+2001 s51A(6)), the writing-down allowances (s56(3), s104D), the grassroots
+sport cap on direct payments (CTA 2010 s217A(9)) and the CASC trading and
+property limits (ss662(5), 663(5)). A period of 365 or 366 days is a full
+year. The marginal-relief limits follow the financial year's own days
+(plan 1.16).
+
+**Why days.** Every one of those provisions says only "proportionately
+reduced". CTA 2010 s1172 apportions "on a time basis according to the
+respective lengths of the periods", and a period's length is exact in days
+and only approximate in months. HMRC's examples are split: its WDA example
+(GOV.UK, "accounting periods which are more or less than a year": 187/365)
+and its marginal-relief examples (CTM03654: 273/365; CTM03955) count days, while
+its two AIA examples (9/12, 6/12) and the CASC guidance's (10/12) count
+months for periods that are whole months. Days give one rule for every
+limit and every period, whole months or not.
+
+**What it changes.** Nothing in the engine: it already counted days. For
+a period of whole months the AIA cap is a little higher than HMRC's
+month-based figure (1 April–31 December 2026: £753,424.66 by days,
+£750,000 by months). A micro company cannot spend enough on plant to reach
+either figure, so no claim changes. The same holds for the CASC limits
+and the grassroots cap, where the difference is a few pounds. HMRC's two
+AIA examples are checked in `hmrcExamples.test.ts` against the day figure,
+with the reason.
+

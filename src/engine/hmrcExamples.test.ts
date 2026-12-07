@@ -373,24 +373,27 @@ const EXAMPLES: HmrcExample[] = [
     rule: "ca.aia",
     url: `${GOV}/capital-allowances/annual-investment-allowance`,
     example: "If your accounting period is 9 months, the AIA will be 9/12 × £1,000,000 = £750,000",
-    adapted: "A nine-month period from 1 April 2026 to 31 December 2026, with £1,000,000 of plant.",
-    disagreement: "1.15",
+    adapted:
+      "A nine-month period from 1 April 2026 to 31 December 2026, with £1,000,000 of plant. CTY reduces the cap by days, " +
+      "275/365, to £753,424.66, not by months (D27): s51A(6) says only \"proportionately\", CTA 2010 s1172 apportions by " +
+      "length, and HMRC's own WDA and marginal-relief examples count days.",
     check: () => {
       const input = company("2026-04-01", "2026-12-31");
       input.capitalAllowances.additionsQualifyingForAIA = pounds(1_000_000);
-      expect(compute(input).aiaClaimed).toBe(pounds(750_000));
+      expect(compute(input).aiaClaimed).toBe(75_342_466);
     },
   },
   {
     rule: "ca.aia",
     url: `${GOV}/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year`,
     example: "If your accounting period is 6 months, the maximum AIA you can claim is £500,000 (6 ÷ 12 × £1 million)",
-    adapted: "A six-month period from 1 April 2026 to 30 September 2026, with £1,000,000 of plant.",
-    disagreement: "1.15",
+    adapted:
+      "A six-month period from 1 April 2026 to 30 September 2026, with £1,000,000 of plant. By days (D27), 183/365 of the " +
+      "cap: £501,369.86, not the example's £500,000.",
     check: () => {
       const input = company("2026-04-01", "2026-09-30");
       input.capitalAllowances.additionsQualifyingForAIA = pounds(1_000_000);
-      expect(compute(input).aiaClaimed).toBe(pounds(500_000));
+      expect(compute(input).aiaClaimed).toBe(50_136_986);
     },
   },
 
