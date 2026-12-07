@@ -204,12 +204,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     wording: {
       reveal: {},
       anchor: "company.associatedCompanies",
-      states: [/controlled by the same people/],
-      gap: {
-        plan: "1.27",
-        missing: [/(no|not|didn't) (trade|business)|dormant/i],
-        omits: "that a company which did no business in the period is not counted, so a dormant sister company lowers the limits CTY applies",
-      },
+      states: [/controlled by the same people/, /Leave out a company that did no business at all in the period/],
     },
   },
   {

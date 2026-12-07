@@ -906,6 +906,8 @@ function renderCompany(): HTMLElement {
       (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
     )), "company.associatedCompanies"),
+    // A company with no trade or business in the period is not associated (CTA 2010 s18E(4)).
+    h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one."),
     labelled("Average employees during the period", shortInput(textInput(
       () => String(c.averageEmployees),
       (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),

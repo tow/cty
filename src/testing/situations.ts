@@ -801,11 +801,10 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "dormant-sister-company", owner: "I also own a company that did nothing all year",
     covers: [line("associated.control", "outside")],
-    natural: { why: "The Company details step asks for other companies controlled by the same people; the sister company is one.", entries: [{ step: DETAILS, label: ["Other companies controlled by the same people"], text: "1" }] },
+    natural: { why: "The line under the count says to leave out a company that did no business at all in the period.", entries: [{ step: DETAILS, label: ["Other companies controlled by the same people"], text: "0" }] },
     belongs: "A company that carried on no trade or business in the period is not an associated company (CTA 2010 s18E(4); CTM03940): the limits are not divided.",
     must: "Box 326 absent; box 440 £20,100 (25% of £90,000 less 3/200 × £160,000).",
-    expect: [{ ...box.associated, absent: true }, { ...box.netTax, pounds: 20_100 }],
-    status: { finding: "A dormant sister company counted as the label invites halves the marginal relief limits: box 440 is £21,975 where it should be £20,100, £1,875 overpaid.", found: "2026-12-07", plan: "1.27" },
+    expect: [{ ...box.associated, absent: true }, { ...box.netTax, pounds: 20_100 }], status: HOLDS,
   },
   {
     id: "interest-only", owner: "We stopped trading; the only thing that happened was £20 of bank interest",
