@@ -933,23 +933,20 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
 ];
 
 /**
- * What an owner's accounts put in the expense rows that is not allowable,
- * named where the figures are typed (D14). Each line answers a situation in
- * the catalogue (testing.md, kind 6) that the grid's earlier examples misrouted.
+ * What an owner's accounts put in an expense row that can't be claimed,
+ * named under that row, so an owner reads only what applies to the costs
+ * they have (D14). Each answers a situation in the catalogue (testing.md,
+ * kind 6) that the grid's earlier examples misrouted.
  */
-const NOT_ALLOWABLE: readonly string[] = [
-  "Client entertaining, and fines or penalties.",
-  "Improvements to a building, such as knocking two rooms into one. A repair only puts back what was there.",
-  "A director's own costs, such as travel from home to work, everyday clothes or childcare, unless reported to HMRC as the director's benefit.",
-  "Legal and other fees for buying a building or land.",
-  "Pay or bonuses not paid within nine months of the period end.",
-  "Donations to charity or to sport. Enter them in the donations section below as well: that is where they reduce the tax.",
-];
-
-/** Costs the accounts may show as expenses that the return takes elsewhere. */
-const EXPENSES_ELSEWHERE: readonly string[] = [
-  "Insulation added to a building, and building work done to fit new equipment, go in “Equipment bought this period” on the next step, not here.",
-];
+const ROW_HINTS: Partial<Record<keyof ReturnInput["expenses"], string>> = {
+  staffCosts: "Can't be claimed: pay or bonuses still unpaid nine months after the period end.",
+  repairsAndMaintenance: "Can't be claimed: improvements, such as knocking two rooms into one. Insulation, and work to fit new equipment, go under Equipment on the next step.",
+  generalAdmin: "Can't be claimed: fines and penalties, and a director's personal costs such as clothes or childcare, unless taxed as the director's benefit.",
+  motorAndTravel: "Can't be claimed: a director's travel between home and work.",
+  advertising: "Can't be claimed: entertaining clients.",
+  legalAndProfessional: "Can't be claimed: fees for buying a building or land.",
+  otherExpenses: "Can't be claimed: donations. Enter them in the donations section below as well, where they reduce the tax.",
+};
 
 /** An exempt CASC's return (D24): a private company with the CASC box ticked. */
 function cascReturn(): boolean {
@@ -961,7 +958,7 @@ function renderIncome(): HTMLElement {
   // An exempt CASC has nothing disallowable: nothing of the club's is taxed (D24).
   const grid = h("div", { class: casc ? "grid two" : "grid" },
     h("span", { class: "head" }, ""), h("span", { class: "head" }, "Total (£)"),
-    ...(casc ? [] : [h("span", { class: "head" }, "of which disallowable (£)")]),
+    ...(casc ? [] : [h("span", { class: "head" }, "of which can't be claimed (£)")]),
   );
   for (const [key, label] of EXPENSE_ROWS) {
     const entry = state.expenses[key] as { total: number; disallowable: number };
@@ -970,7 +967,9 @@ function renderIncome(): HTMLElement {
     const disallowable = moneyInput(() => entry.disallowable, (v) => (entry.disallowable = v));
     for (const inp of [total, disallowable]) wireTouch(inp, fieldKey);
     grid.append(
-      h("div", {}, h("span", { class: "row-label" }, label), fieldErrorSlot(fieldKey)),
+      h("div", {}, h("span", { class: "row-label" }, label),
+        ...(!casc && ROW_HINTS[key] ? [h("span", { class: "row-hint" }, ROW_HINTS[key]!)] : []),
+        fieldErrorSlot(fieldKey)),
       total,
       ...(casc ? [] : [disallowable]),
     );
@@ -985,7 +984,7 @@ function renderIncome(): HTMLElement {
           labelled("Of that, lease or hire payments for a car emitting more than 50g/km of CO2 (£)", hire, "expenses.motorAndTravel.highEmissionCarHire"),
           h("p", { class: "muted" },
             "The CO2 is on the car's V5C logbook; for a lease begun before April 2021 the line is 110g/km. " +
-            "Leave out a car hired for 45 days or less. CTY adds back 15% of these payments, so leave that out of the column beside it.")));
+            "Leave out a car hired for 45 days or less. CTY works out the part that can't be claimed itself.")));
       }
     }
   }
@@ -999,7 +998,7 @@ function renderIncome(): HTMLElement {
       h("span", { class: "row-label" }, "Depreciation and losses on disposal"),
       fieldErrorSlot("expenses.depreciationAndDisposalLosses")),
     depreciation,
-    ...(casc ? [] : [h("span", { class: "muted" }, "always disallowable")]),
+    ...(casc ? [] : [h("span", { class: "muted" }, "never claimed")]),
   );
   // The running total, kept current as each figure is typed.
   const totalCell = h("span", { class: "grid-total", "data-total": "expenses" });
@@ -1032,9 +1031,7 @@ function renderIncome(): HTMLElement {
       ...(casc
         ? [h("p", { class: "muted" }, "For each category, give the total per your accounts.")]
         : [
-            h("p", { class: "muted" }, "For each category, give the total per your accounts and the part of it that is not allowable for tax:"),
-            h("ul", { class: "muted" }, ...NOT_ALLOWABLE.map((line) => h("li", {}, line))),
-            ...EXPENSES_ELSEWHERE.map((line) => h("p", { class: "muted" }, line)),
+            h("p", { class: "muted" }, "For each category, give the total from your accounts, and in the second column any part of it that can't be claimed."),
           ]),
       grid),
     ...(casc ? [renderCasc()] : [renderDonations()]),
@@ -1134,7 +1131,7 @@ function renderDonations(): HTMLElement {
       "Leave at zero if none. If the company got something in return — a logo, a mention, " +
         "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
     h("p", { class: "muted" },
-      "If the accounts count a donation among the expenses above, put it in that row's not-allowable column too."),
+      "If the accounts count a donation among the expenses above, put it in that row's can't-be-claimed column too."),
     labelled("Donations to charities and CASCs (£)",
       moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
     labelled("Grassroots sport payments through a qualifying sport governing body (£)",
