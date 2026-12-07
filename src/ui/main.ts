@@ -1194,7 +1194,13 @@ function renderAllowances(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Equipment"),
       h("p", { class: "muted" },
-        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: anything the company bought to keep and use. Cars go in the next section."),
+        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business. Cars go in the next section."),
+      // What the AIA does not take (D28): a building, land or a structure,
+      // anything used only for entertaining, and anything given to the
+      // company or owned before it was used in the business.
+      h("p", { class: "muted" },
+        "Leave out buildings and land, and work on them such as a car park, fencing or a road. " +
+        "Leave out anything used only for entertaining clients, and anything given to the company or owned before the business used it."),
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       // Fixtures are special-rate expenditure inside the equipment (D6),
       // asked only once there is equipment for them to be part of.

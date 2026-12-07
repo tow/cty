@@ -390,6 +390,7 @@ describe("the parity form sections", () => {
   it("asks for things built into a building only once equipment is entered, and their sale once the pool exists", () => {
     goToStep("Allowances & losses");
     expect(bodyText()).not.toContain("Of that, things built into a building");
+    expect(bodyText()).toContain("Leave out buildings and land, and work on them");
     expect(bodyText()).not.toContain("or things built into a building, sold or scrapped");
     const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
     type(additions, "3000");

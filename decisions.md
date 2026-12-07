@@ -1590,3 +1590,26 @@ a few pounds. The 366-day year moves the marginal-relief limits of a short
 period beginning March 2023–February 2024 down by about 0.3%. HMRC's AIA
 examples and CTM03955 are checked in `hmrcExamples.test.ts`, with the
 reasons.
+
+## D28 (2026-12-07) — The Equipment card says what is not equipment
+
+**Decision.** Under "Equipment bought this period" the card says what to
+leave out: buildings and land, and work on them such as a car park,
+fencing or a road; anything used only for entertaining clients; and
+anything given to the company or owned before the business used it.
+
+**Why.** "Anything the company bought to keep and use" took all of these,
+and box 690 relieved each in full. None takes the AIA: buildings and land
+(CAA 2001 s21), structures such as car parks, roads and fences (s22, List
+B), assets used for business entertainment (s269), and assets given to the
+company or owned before it used them (s38B; GOV.UK "Annual investment
+allowance"). An owner reads a workshop or a car park as something bought
+to keep and use, and the line about things built into a building names
+fixtures, which a buyer of the whole building does not read as theirs.
+
+**What it gives up.** An asset the company already owned, or that a
+director brought in, can still enter the main pool at its market value
+(s13) for writing-down allowances; CTY does not ask for it. Leaving it out
+under-claims a little; entering it as equipment over-claimed in full.
+Found by the situation catalogue (plan 1.18; situations `bought-workshop`,
+`bought-land`, `car-park`, `karaoke`, `director-laptop`).
