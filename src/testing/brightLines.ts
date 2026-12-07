@@ -131,13 +131,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     wording: {
       reveal: { participatorLoans: { loans: [], repayments: [] } },
       anchor: "participatorLoans",
-      states: [/shareholder/, /family/],
-      gap: {
-        plan: "1.25",
-        missing: [/business partner/i],
-        omits:
-          "business partners and trustees; and it names any director, though a director with no shares is a participator only through a relative or partner",
-      },
+      states: [/shareholder/, /relative or business partner/, /£15,000 or less to someone who works full-time/],
     },
   },
   {

@@ -1330,6 +1330,29 @@ leased high-emission car (D14's price). A car hired for 45 days or less is
 exempt (s57); an owner with one simply leaves it out. Found by the
 situation catalogue (`leased-petrol-car`, plan 1.21).
 
+## D30 (2026-12-07) — A loan is asked about by who the borrower is to a shareholder; s456's working-shareholder case is served by leaving it out
+
+**Decision.** The loans section's opening line names the people s455
+charges: "A shareholder, or a relative or business partner of one, owed
+the company money at the end of the period". An overdrawn director's loan
+account is named as included if the director owns shares. Beside it, the
+owner reads: "Leave out a loan of £15,000 or less to someone who works
+full-time for the company and owns 5% or less of it: no tax is due on it."
+CTY serves that case; it is not refused.
+
+**Why.** s455 charges a loan to a participator or an associate of one
+(CTA 2010 s455, s448; CTM60107): a business partner is an associate, and a
+director with no shares is not a participator. The old line ("a director,
+shareholder or one of their family") left business partners out and took
+every director in. s456(4)–(5) exempts a loan of £15,000 or less to a
+full-time worker without a material interest (more than 5%); its effect is
+that nothing is charged, so leaving the loan out of the section files the
+right return without a new input, and the facts that decide it are ones
+the owner knows. Trustees, and loan creditors who are participators, are
+left to the word "shareholder" and the owner's accounts: a micro-company
+rarely has either. Found by the situation catalogue
+(`loan-to-business-partner`, plan 1.25).
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

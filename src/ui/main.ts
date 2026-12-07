@@ -1399,10 +1399,10 @@ function renderParticipatorLoans(): HTMLElement {
   const on = state.participatorLoans !== undefined;
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
-    h("p", { class: "muted" },
-      "Including an overdrawn director's loan account. The company pays tax on it at 33.75%, refunded when it is repaid."),
+    h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid."),
+    h("p", { class: "muted" }, "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it."),
     checkbox("has-participator-loans",
-      "A director, shareholder or one of their family owed the company money at the end of the period",
+      "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
       () => on,
       (v) => {
         if (v) state.participatorLoans = { loans: [], repayments: [] };
@@ -2920,7 +2920,7 @@ function renderHelp(): HTMLElement {
     section("Allowances & losses",
       "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's computation. Cars have their own boxes. CTY works out the allowances and shows the working at review.",
       "If the year made a loss, CTY carries it forward against future profits. You can instead use it now: against this year's other income, or against last year's profits for a repayment.",
-      "If a director or shareholder owed the company money at the year end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
+      "If a shareholder, or a relative or business partner of one, owed the company money at the year end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
 
     section("Balance sheet",
       "Enter the year-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this year's profit after tax and any dividends. If this isn't the company's first year of accounts, last year's column is entered alongside."),

@@ -777,7 +777,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "loan-to-employee", owner: "Lent our office manager £5,000; she has no shares and isn't related to anyone who does",
     covers: [line("loan.participatorOrAssociate", "outside")],
-    natural: { why: "The loans card asks about a director, shareholder or one of their family; she is none, so the owner leaves it.", entries: [] },
+    natural: { why: "The loans card asks about a shareholder or a relative or business partner of one; she is none, so the owner leaves it.", entries: [] },
     belongs: "s455 charges only a loan to a participator or an associate of one (CTA 2010 s455; CTM60107).",
     must: "No s455: box 480 absent.",
     expect: [{ ...box.loansToParticipators, absent: true }], status: HOLDS,
@@ -785,11 +785,18 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "loan-to-business-partner", owner: "My business partner in another venture borrowed £5,000 from the company; still owed at the year end",
     covers: [line("loan.participatorOrAssociate", "inside")],
-    natural: { why: "The loans card asks about a director, shareholder or one of their family; a business partner is none, so the owner leaves it.", entries: [] },
+    natural: { why: "The loans card names a shareholder's business partner.", entries: loan("5000") },
     belongs: "An associate of a participator includes a business partner (CTA 2010 s448; CT600A guide), so s455 charges the loan at 33.75%.",
     must: "Box 480 £1,687.50.",
-    expect: [{ ...box.loansToParticipators, pounds: 1_687.5 }],
-    status: { finding: "A loan to a shareholder's business partner is not caught: the loans card names directors, shareholders and family only, so box 480 is empty where s455 is £1,687.50.", found: "2026-12-07", plan: "1.25" },
+    expect: [{ ...box.loansToParticipators, pounds: 1_687.5 }], status: HOLDS,
+  },
+  {
+    id: "loan-to-working-shareholder", owner: "Lent our full-time manager £10,000; she owns 3% of the shares",
+    covers: [],
+    natural: { why: "The loans card says to leave out a loan of £15,000 or less to someone working full-time who owns 5% or less.", entries: [] },
+    belongs: "No s455 charge on a loan of £15,000 or less to a full-time worker with no material interest (CTA 2010 s456(4), (5)).",
+    must: "No s455: box 480 absent.",
+    expect: [{ ...box.loansToParticipators, absent: true }], status: HOLDS,
   },
   {
     id: "dormant-sister-company", owner: "I also own a company that did nothing all year",
