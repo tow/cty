@@ -11,14 +11,19 @@ import type { ISODate, Pence } from "../model/types.ts";
  * Nine months and a day after the period ends. A period ending on a month's
  * last day is due on the first of the tenth month after (31 March → 1
  * January, 30 June → 1 April, as HMRC's examples give); any other day, the
- * same day nine months on, plus one.
+ * same day nine months on (or that month's last day, if it is shorter), plus one.
  */
 export function paymentDueDate(periodEnd: ISODate): ISODate {
   const [y, m, d] = periodEnd.split("-").map(Number) as [number, number, number];
   const lastOfMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const due = d === lastOfMonth
     ? new Date(Date.UTC(y, m - 1 + 10, 1))
-    : new Date(Date.UTC(y, m - 1 + 9, d + 1));
+    : (() => {
+        // Nine months on keeps the day where that month has it, else its last
+        // day (29 or 30 May → 28 or 29 February); then one day more.
+        const daysThere = new Date(Date.UTC(y, m - 1 + 10, 0)).getUTCDate();
+        return new Date(Date.UTC(y, m - 1 + 9, Math.min(d, daysThere) + 1));
+      })();
   return due.toISOString().slice(0, 10);
 }
 
