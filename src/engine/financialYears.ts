@@ -24,6 +24,8 @@ export interface FYParams {
    * see `mainPoolWdaRateFor` in compute.ts.
    */
   mainPoolWdaRate: number;
+  /** Special rate pool writing-down allowance rate (s104D CAA 2001): cars over 50g/km. */
+  specialPoolWdaRate: number;
 }
 
 // Sources (architecture.md §3.1, "Statutory figures"; re-checked per
@@ -41,6 +43,7 @@ const FY_TABLE: Record<number, Omit<FYParams, "year">> = {
     marginalReliefFraction: 3 / 200,
     aiaCap: 1_000_000_00,
     mainPoolWdaRate: 0.18,
+    specialPoolWdaRate: 0.06,
   },
   // Finance Act 2026 s28 (c. 11, Royal Assent 18 March 2026): the main-pool
   // rate in s56(1) CAA 2001 is 14% for chargeable periods beginning on or
@@ -54,6 +57,7 @@ const FY_TABLE: Record<number, Omit<FYParams, "year">> = {
     marginalReliefFraction: 3 / 200,
     aiaCap: 1_000_000_00,
     mainPoolWdaRate: 0.14,
+    specialPoolWdaRate: 0.06,
   },
 };
 

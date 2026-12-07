@@ -332,7 +332,8 @@ a micro-company can buy:
   with no first-year relief.
 - **A car over 50g/km** is **refused**. It belongs in the special rate
   pool at 6%, which CTY does not model, and the main pool would relieve
-  it three times too fast.
+  it three times too fast. *(Served since 2026-12-07: see the amendment
+  below.)*
 
 **Why now, and why all three.** This closes Q3's first bullet, which was
 the only item in that question that could produce a **wrong return rather
@@ -375,12 +376,32 @@ allowance was not taken.
 
 **Deliberately left open.**
 
-- *The special rate pool itself.* Refusing is the answer for now, not a
-  promise to build it. If it is ever built, the >50g/km question becomes
-  a figure rather than a refusal.
+- *The special rate pool itself.* Built on 2026-12-07 for cars (below).
 - *The remaining bullets of Q3* — CT600E and the non-limited organisation
   types — are untouched and stay open. CT600J was subsequently resolved by
   D8.
+
+**Amended 2026-12-07: cars over 50g/km are served.** Almost every new
+petrol or diesel car emits more than 50g/km, so the refusal turned away
+nearly every company that bought one. A car over 50g/km now has its own
+figure and goes to the special rate pool (s104A CAA 2001), written down at
+6% (s104D; Finance Act 2026 changed only the main rate), with the same
+short-period reduction and long-period split as the main pool. The pool's
+brought-forward value is asked beside the main pool's, and money for a car
+over 50g/km sold or scrapped is its own figure, shown once the pool exists:
+proceeds must leave the pool the car is in, and one figure split by the
+owner would ask a question about an allocation, where two figures ask only
+what happened. A negative pool is a balancing charge. The CT600 carries
+boxes 695 (allowance) and 700 (balancing charge); the computation shows
+the pool's allowance, charge and carried-forward value. The car stays out
+of the AIA, as s38B requires.
+
+Still refused under `specialRatePool`: anything else that belongs in the
+special rate pool — integral features (lifts, air conditioning, wiring,
+plumbing), long-life assets, thermal insulation — and, under
+`carDisposal`, the sale of a new electric car whose full cost was relieved.
+The carOverEmissions line leaves the equipment list. CTY does not apply
+the small-pools write-off (s56A) to either pool, a claim it never makes.
 
 ---
 
@@ -645,7 +666,8 @@ result is recorded in `testing.md`).
   page CTY does not prepare (CTM93140, checked 2026-09-13).
 - **The car answers have one authority.** `taxPath` owns the over-50g/km and
   relieved zero-emission disposal answers; the duplicate capital-allowance
-  flags are removed and the duplicate refusals with them.
+  flags are removed and the duplicate refusals with them. (The over-50g/km
+  answer became a figure when D6 was amended on 2026-12-07.)
 
 **Relevance.** Every eligibility question after the legal entity applies only
 to a UK private company; any other entity is already refused, so its other

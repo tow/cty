@@ -79,6 +79,19 @@ export const POOL_STATES = [
   "balancing-first",
   "balancing-second",
   "balancing-both",
+  // The special rate pool (cars over 50g/km, D6; boxes 695/700). Its own
+  // states sit in this factor rather than multiplying it: no HMRC rule reads
+  // either pool's boxes, the two meet only as siblings in one sequence
+  // (both-wda) and as one sum into the trading result, which the main
+  // pool's states already carry through every other factor. Each return
+  // sees each special-pool class — allowance, charge — in both positions of
+  // a long period: special-wda writes a brought-forward pool down in both
+  // returns, special-balancing has a disposal in each part, and both-wda
+  // buys the car (in a long period's second part, so its first return has
+  // the main pool alone).
+  "special-wda",
+  "special-balancing",
+  "both-wda",
 ] as const;
 export type PoolState = (typeof POOL_STATES)[number];
 
@@ -260,6 +273,16 @@ export const OBSERVATIONAL_EQUIVALENCES = {
     canonical: "pool-outcome",
     equivalents: ["below-pool", "equal-pool", "above-pool"] as const,
     reason: "The relations map respectively to wda, none, and balancing pool output states; exact arithmetic is a valued obligation.",
+  },
+  specialPoolSource: {
+    canonical: "special-pool-state",
+    equivalents: ["brought-forward-special-pool", "car-over-50g-km"] as const,
+    reason: "Once in the special rate pool, whether a car was bought this period or brought forward does not alter emission: neither has a box of its own, and both reach 695/700 only through the pool (D6). special-wda takes the brought-forward source and both-wda the car, in a long period's second part.",
+  },
+  poolPairing: {
+    canonical: "pool-state",
+    equivalents: ["main-pool-state-x-special-pool-state"] as const,
+    reason: "No HMRC rule reads boxes 695, 700, 705 or 710; the pools meet as schema siblings (both-wda holds their order) and as one sum into the trading result, whose classes the main pool's states already carry through every factor.",
   },
 } as const;
 
@@ -474,7 +497,7 @@ export function isLegalStructuralSignature(s: FilingStructuralSignature): boolea
     const nilWithoutAllowance = s.profitPath === "nil"
       && s.aia === "absent"
       && s.zeroEmissionCar === "absent"
-      && (s.pool === "none" || s.pool.startsWith("balancing-"));
+      && (s.pool === "none" || s.pool.startsWith("balancing-") || s.pool === "special-balancing");
     if (!lossPath && !nilWithoutAllowance) return false;
   }
   return true;
@@ -631,7 +654,15 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
   const zeroCarTotal = s.zeroEmissionCar === "absent" ? 0 : 6_000_00;
   const balancing = s.pool.startsWith("balancing");
   const disposalTotal = balancing ? 5_000_00 : 0;
-  const poolBf = s.pool === "wda" ? 10_000_00 : 0;
+  const poolBf = s.pool === "wda" || s.pool === "both-wda" ? 10_000_00 : 0;
+  // special-wda writes down a brought-forward pool; both-wda's special pool
+  // is a car over 50g/km bought this period, in a long period in the second
+  // part (the special pool's own wda-second: its first return has the main
+  // pool alone).
+  const specialPoolBf = s.pool === "special-wda" ? 8_000_00 : 0;
+  const specialCarTotal = s.pool === "both-wda" ? 8_000_00 : 0;
+  const specialDisposalTotal = s.pool === "special-balancing" ? 3_000_00 : 0;
+  const specialPool = specialPoolBf > 0 || specialCarTotal > 0 || specialDisposalTotal > 0;
   const mainPoolCarTotal = s.pool === "wda-second" ? 10_000_00 : 0;
   const aiaSecond = splitAmount(aiaTotal, s.aia);
   const zeroCarSecond = splitAmount(zeroCarTotal, s.zeroEmissionCar);
@@ -699,6 +730,20 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
       disposalProceeds: disposalTotal,
       ...(disposalSecond !== undefined
         ? { disposalsInSecondPeriod: disposalSecond }
+        : {}),
+      ...(specialPool
+        ? {
+            specialPoolBroughtForward: specialPoolBf,
+            carAdditionsToSpecialPool: specialCarTotal,
+            ...(isLongPeriodState(s.period) && specialCarTotal > 0
+              ? { carAdditionsToSpecialPoolInSecondPeriod: specialCarTotal }
+              : {}),
+            specialPoolDisposalProceeds: specialDisposalTotal,
+            // A disposal in each part of a long period: a charge in each return.
+            ...(isLongPeriodState(s.period) && specialDisposalTotal > 0
+              ? { specialPoolDisposalsInSecondPeriod: specialDisposalTotal / 2 }
+              : {}),
+          }
         : {}),
     },
     losses: { broughtForward: 0 },
@@ -1182,17 +1227,21 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   // zero. Nil/zero-turnover adds two special capital configurations: no pool
   // or a balancing charge, in both cases without AIA or car FYA.
   const ordinaryZeroTurnoverLossStates = 21;
-  const ordinaryCapitalConfigurations = 3 * 2 * 2;
+  // Pool: none, wda, balancing-single and the three special-rate-pool
+  // states (D6); x AIA 2 x car FYA 2. The nil zero-turnover return takes no
+  // pool or either pool's balancing charge: 3.
+  const ordinaryCapitalConfigurations = 6 * 2 * 2;
+  const ordinaryZeroTurnoverNilCapitalConfigurations = 3;
   const ordinaryCalculationCapitalTurnoverStates =
     (ordinaryCalculationStates * ordinaryCapitalConfigurations)
     + (ordinaryZeroTurnoverLossStates * ordinaryCapitalConfigurations)
-    + 2;
+    + ordinaryZeroTurnoverNilCapitalConfigurations;
   const ordinary = {
     periodTopologies: 4,
     positiveTurnoverCalculationStates: ordinaryCalculationStates,
     zeroTurnoverLossCalculationStates: ordinaryZeroTurnoverLossStates,
     capitalConfigurations: ordinaryCapitalConfigurations,
-    zeroTurnoverNilCapitalConfigurations: 2,
+    zeroTurnoverNilCapitalConfigurations: ordinaryZeroTurnoverNilCapitalConfigurations,
     calculationCapitalTurnoverStates: ordinaryCalculationCapitalTurnoverStates,
     associatedCompanyStates: 2,
     dormantCases: 0,
@@ -1232,17 +1281,21 @@ export function filingUniverseCountProof(): FilingUniverseCountProof {
   // turnover. Nil adds four pool shapes (none/three balancing timings), with
   // AIA and car FYA absent.
   const longZeroTurnoverLossStates = 40;
-  const longCapitalConfigurations = 6 * 4 * 4;
+  // Pool: six main-pool timings and the three special-rate-pool states;
+  // the nil return takes none, three balancing timings or the special
+  // pool's charge: 5.
+  const longCapitalConfigurations = 9 * 4 * 4;
+  const longZeroTurnoverNilCapitalConfigurations = 5;
   const longCalculationCapitalTurnoverStates =
     (longCalculationStates * longCapitalConfigurations)
     + (longZeroTurnoverLossStates * longCapitalConfigurations)
-    + 4;
+    + longZeroTurnoverNilCapitalConfigurations;
   const long = {
     periodTopologies: 3,
     positiveTurnoverCalculationStates: longCalculationStates,
     zeroTurnoverLossCalculationStates: longZeroTurnoverLossStates,
     capitalConfigurations: longCapitalConfigurations,
-    zeroTurnoverNilCapitalConfigurations: 4,
+    zeroTurnoverNilCapitalConfigurations: longZeroTurnoverNilCapitalConfigurations,
     calculationCapitalTurnoverStates: longCalculationCapitalTurnoverStates,
     associatedCompanyStates: 2,
     dormantCases: 0,

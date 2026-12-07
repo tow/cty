@@ -91,7 +91,9 @@
           "mainPoolBroughtForward": 2051700,
           "additionsQualifyingForAIA": 3053223,
           "zeroEmissionCarAdditions": 3000123,
-          "disposalProceeds": 3782600
+          "disposalProceeds": 3782600,
+          "carAdditionsToSpecialPool": 2250000,
+          "specialPoolBroughtForward": 412300
         },
         "losses": {
           "broughtForward": 15,
@@ -239,7 +241,9 @@
         "capitalAllowances": {
           "mainPoolBroughtForward": 14771000,
           "additionsQualifyingForAIA": 10402429,
-          "disposalProceeds": 2496300
+          "disposalProceeds": 2496300,
+          "specialPoolBroughtForward": 150000,
+          "specialPoolDisposalProceeds": 410000
         },
         "losses": {
           "broughtForward": 0,

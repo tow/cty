@@ -68,9 +68,9 @@ CTY can't prepare the return for a company that:
 Nor for a PLC, an LLP, a partnership, a sole trader, a registered society or
 an unincorporated association, which CTY reads from the Companies House
 register. Where the company is outside that line, CTY says so and says why,
-rather than filing wrong numbers. Cars with emissions over 50g/km, loans or a
-carry-back in a long first period, and amended returns are also refused by
-name. The full boundary and its reasoning are in `architecture.md` and
+rather than filing wrong numbers. Equipment built into a building, loans
+or a carry-back in a long first period, and amended returns are also
+refused by name. The full boundary and its reasoning are in `architecture.md` and
 `decisions.md`.
 
 ## What you do
@@ -173,9 +173,9 @@ npx tauri dev             # run the app
 ```
 
 The tests find `./.venv` on their own. Three testing universes back the
-product: every CT600 submission structure the model can produce (17,945,
+product: every CT600 submission structure the model can produce (33,181,
 through HMRC's schema, business rules and IRmark), every iXBRL obligation
-the emitters own (260, through Arelle), and every question on the form (held
+the emitters own (266, through Arelle), and every question on the form (held
 to a contract and a cost model). How they are counted and when to recount is
 in `testing.md` and `filing-universe-methodology.md`.
 

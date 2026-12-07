@@ -87,7 +87,11 @@ export const FACTOR_ELEMENTS: Record<Factor, readonly string[]> = {
   rateBand: [...PROFITS_FED],
   donationRelief: [...PROFITS_FED],
   donations: [...TAX_TOTALS, ...RELIEF_PRESENTATION],
-  pool: ["AllowancesAndCharges", "AllowancesAndCharges/MachineryAndPlantMainPool", "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances", "AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges", ...TRADE_FED], // 705, 710
+  pool: [
+    "AllowancesAndCharges", "AllowancesAndCharges/MachineryAndPlantMainPool", "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances", "AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges", // 705, 710
+    "AllowancesAndCharges/MachineryAndPlantSpecialRatePool", "AllowancesAndCharges/MachineryAndPlantSpecialRatePool/CapitalAllowances", "AllowancesAndCharges/MachineryAndPlantSpecialRatePool/BalancingCharges", // 695, 700 (D6)
+    ...TRADE_FED,
+  ],
   aia: ["AllowancesAndCharges", "AllowancesAndCharges/AIACapitalAllowancesInc", ...TRADE_FED], // 690
   zeroEmissionCar: ["AllowancesAndCharges", "AllowancesAndCharges/ZeroEmissionsCars", "AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances", "QualifyingExpenditure", "QualifyingExpenditure/MachineryAndPlantExpenditure", ...TRADE_FED], // 726, 760
   loans: [

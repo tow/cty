@@ -192,17 +192,16 @@ describe("inline validation", () => {
     type(fixed, "0");
     fixed.dispatchEvent(new Event("change", { bubbles: true }));
     goToStep("Allowances & losses");
-    expect(bodyText()).not.toContain("more than 50g/km");
-    const other = labelInput("Any other car");
+    expect(bodyText()).not.toContain("an electric car it bought new");
+    const other = labelInput("Any other car emitting 50g/km");
     type(other, "5000");
     other.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).toContain("more than 50g/km");
     expect(bodyText()).toContain("an electric car it bought new");
     expect(bodyText()).toContain("built into a building");
     const reset = labelInput("Any other car");
     type(reset, "0");
     reset.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).not.toContain("more than 50g/km");
+    expect(bodyText()).not.toContain("an electric car it bought new");
     goToStep("Company details");
   });
 

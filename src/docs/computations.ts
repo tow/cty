@@ -154,6 +154,9 @@ export const COMPUTATIONS_IXBRL_FACT_SITES = defineFactSites({
   "allowances.wda": fact("ct-comp:MainPoolWritingDownAllowances", "trade", "money", "conditional"),
   "allowances.balancing-charge": fact("ct-comp:MainPoolBalancingCharges", "trade", "money", "conditional"),
   "allowances.pool-carried-forward": fact("ct-comp:MainPoolWrittenDownValue", "trade-end"),
+  "allowances.special-pool-wda": fact("ct-comp:SpecialRatePoolWritingDownAllowance", "trade", "money", "conditional"),
+  "allowances.special-pool-balancing-charge": fact("ct-comp:SpecialRatePoolBalancingCharge", "trade", "money", "conditional"),
+  "allowances.special-pool-carried-forward": fact("ct-comp:SpecialRatePoolWrittenDownValue", "trade-end", "money", "conditional"),
   "trade.adjusted-profit": fact("ct-comp:AdjustedProfitForThePeriod", "trade", "money", "conditional"),
   "trade.adjusted-loss": fact("ct-comp:AdjustedLossOfPeriod", "trade", "money", "conditional"),
   "company.adjusted-profit": fact("ct-comp:AdjustedTradingProfitOfThisPeriod", "company", "money", "conditional"),
@@ -420,6 +423,19 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       ? line("Balancing charge", emit("allowances.balancing-charge", comp.balancingCharge))
       : "",
     line("Main pool written down value carried forward", emit("allowances.pool-carried-forward", comp.mainPoolCarriedForward)),
+    // Cars over 50g/km (D6): shown only for a company that has the pool.
+    comp.specialPoolWdaClaimed > 0
+      ? line(
+          `Special rate pool writing down allowance (${percent(comp.specialPoolWdaRate)})`,
+          emit("allowances.special-pool-wda", comp.specialPoolWdaClaimed),
+        )
+      : "",
+    comp.specialPoolBalancingCharge > 0
+      ? line("Special rate pool balancing charge", emit("allowances.special-pool-balancing-charge", comp.specialPoolBalancingCharge))
+      : "",
+    comp.specialPoolAfterAdditionsAndDisposals > 0 || comp.specialPoolBalancingCharge > 0
+      ? line("Special rate pool written down value carried forward", emit("allowances.special-pool-carried-forward", comp.specialPoolCarriedForward))
+      : "",
     comp.tradingProfit > 0
       ? line(
           "Adjusted profit for the period",

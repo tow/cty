@@ -31,6 +31,7 @@ export interface LongPeriodComputation {
   totalCorporationTaxDue: Pence;
   /** Pool and losses leaving the second period, for next year */
   mainPoolCarriedForward: Pence;
+  specialPoolCarriedForward: Pence;
   lossesCarriedForward: Pence;
   /**
    * Whole-period view for the (single) accounts document and summary
@@ -70,6 +71,14 @@ function combine(a: Computation, b: Computation): Computation {
       (a.periodDays + b.periodDays),
     totalCapitalAllowances: a.totalCapitalAllowances + b.totalCapitalAllowances,
     mainPoolCarriedForward: b.mainPoolCarriedForward,
+    specialPoolAfterAdditionsAndDisposals:
+      a.specialPoolAfterAdditionsAndDisposals + b.specialPoolAfterAdditionsAndDisposals,
+    specialPoolBalancingCharge: a.specialPoolBalancingCharge + b.specialPoolBalancingCharge,
+    specialPoolWdaClaimed: a.specialPoolWdaClaimed + b.specialPoolWdaClaimed,
+    specialPoolWdaRate:
+      (a.specialPoolWdaRate * a.periodDays + b.specialPoolWdaRate * b.periodDays) /
+      (a.periodDays + b.periodDays),
+    specialPoolCarriedForward: b.specialPoolCarriedForward,
     tradingProfit: a.tradingProfit + b.tradingProfit,
     tradingLossArising: a.tradingLossArising + b.tradingLossArising,
     lossesBroughtForward: a.lossesBroughtForward,
@@ -153,6 +162,12 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
   const disposals2 = ca.disposalsInSecondPeriod ?? 0;
   const zeroEmissionCars2 = ca.zeroEmissionCarsInSecondPeriod ?? 0;
   const poolCars2 = ca.carAdditionsToMainPoolInSecondPeriod ?? 0;
+  const specialCars2 = ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0;
+  const specialDisposals2 = ca.specialPoolDisposalsInSecondPeriod ?? 0;
+  // The special pool's fields stay absent when the input has none, so a
+  // part's input is what the same company would have entered for it.
+  const specialPool = ca.specialPoolBroughtForward !== undefined
+    || ca.carAdditionsToSpecialPool !== undefined || ca.specialPoolDisposalProceeds !== undefined;
 
   // Donations are relieved in the AP they were paid in (like capital
   // allowances): the user allocates the second period's portion.
@@ -214,6 +229,13 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
             zeroEmissionCarAdditions: (ca.zeroEmissionCarAdditions ?? 0) - zeroEmissionCars2,
             carAdditionsToMainPool: (ca.carAdditionsToMainPool ?? 0) - poolCars2,
             disposalProceeds: ca.disposalProceeds - disposals2,
+            ...(specialPool
+              ? {
+                  specialPoolBroughtForward: ca.specialPoolBroughtForward ?? 0,
+                  carAdditionsToSpecialPool: (ca.carAdditionsToSpecialPool ?? 0) - specialCars2,
+                  specialPoolDisposalProceeds: (ca.specialPoolDisposalProceeds ?? 0) - specialDisposals2,
+                }
+              : {}),
           }
         : {
             // Brought-forward pool is patched in below once AP1 is computed.
@@ -222,6 +244,13 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
             zeroEmissionCarAdditions: zeroEmissionCars2,
             carAdditionsToMainPool: poolCars2,
             disposalProceeds: disposals2,
+            ...(specialPool
+              ? {
+                  specialPoolBroughtForward: 0,
+                  carAdditionsToSpecialPool: specialCars2,
+                  specialPoolDisposalProceeds: specialDisposals2,
+                }
+              : {}),
           },
     losses: {
       broughtForward: idx === 0 ? input.losses.broughtForward : 0,
@@ -234,6 +263,7 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
 
   const input2 = partInput(1, ap2);
   input2.capitalAllowances.mainPoolBroughtForward = comp1.mainPoolCarriedForward;
+  if (specialPool) input2.capitalAllowances.specialPoolBroughtForward = comp1.specialPoolCarriedForward;
   input2.losses.broughtForward = comp1.lossesCarriedForward;
   const comp2 = compute(input2);
 
@@ -244,6 +274,7 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
     ],
     totalCorporationTaxDue: comp1.corporationTaxDue + comp2.corporationTaxDue,
     mainPoolCarriedForward: comp2.mainPoolCarriedForward,
+    specialPoolCarriedForward: comp2.specialPoolCarriedForward,
     lossesCarriedForward: comp2.lossesCarriedForward,
     combined: combine(comp1, comp2),
   };

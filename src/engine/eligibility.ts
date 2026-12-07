@@ -93,8 +93,10 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
   const tax = input.taxPath;
   const ca = input.capitalAllowances;
   const carsBought = (ca.zeroEmissionCarAdditions !== undefined && ca.zeroEmissionCarAdditions !== 0)
-    || (ca.carAdditionsToMainPool !== undefined && ca.carAdditionsToMainPool !== 0);
-  const equipmentRevealed = carsBought || ca.additionsQualifyingForAIA !== 0 || ca.disposalProceeds !== 0
+    || (ca.carAdditionsToMainPool !== undefined && ca.carAdditionsToMainPool !== 0)
+    || (ca.carAdditionsToSpecialPool !== undefined && ca.carAdditionsToSpecialPool !== 0);
+  const specialPool = (ca.specialPoolBroughtForward ?? 0) !== 0 || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
+  const equipmentRevealed = carsBought || specialPool || ca.additionsQualifyingForAIA !== 0 || ca.disposalProceeds !== 0
     || ca.mainPoolBroughtForward !== 0 || input.balanceSheet.current.fixedAssets !== 0;
   if (!casc && equipmentRevealed && (tax === undefined || tax.confirmedNoExclusions !== true)) {
     findings.push(unanswered("taxPath.confirmedNoExclusions", "Tick to confirm that none of these applies to the company's equipment and cars."));

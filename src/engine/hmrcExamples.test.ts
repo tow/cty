@@ -38,6 +38,7 @@ type RuleId =
   | "ca.shortPeriodWda"
   | "ca.balancingCharge"
   | "ca.zeroEmissionCarFya"
+  | "ca.specialPoolWda"
   | "ct.marginalRelief"
   | "ct.associatedCompanies"
   | "ct.fyApportionment"
@@ -69,6 +70,12 @@ interface Rule {
 const ENGINE_RULES: Record<RuleId, Rule> = {
   "ca.aia": { what: "Annual Investment Allowance: £1m cap, proportionately reduced for a short period (CAA 2001 s51A)" },
   "ca.mainPoolWda": { what: "Main pool: additions after AIA plus disposals, WDA at the year's rate, written-down value carried forward (CAA 2001 s55–56)" },
+  "ca.specialPoolWda": {
+    what: "Special rate pool (cars over 50g/km): WDA at 6%, balancing charge on disposals, value carried forward (CAA 2001 ss104A, 104D)",
+    noHmrcExample:
+      "Searched 2026-12-07: CA23210, CA23220, CA23230, CA23250, GOV.UK 'Rates and pools'. The 6% rate is stated without figures; " +
+      "the only worked example (CA23230) is a main pool one.",
+  },
   "ca.hybridRate": { what: "A chargeable period straddling a change of main rate takes one day-weighted rate (FA 2026 s28)" },
   "ca.shortPeriodWda": { what: "WDA proportionately reduced for a chargeable period under a year (CAA 2001 s56(3))" },
   "ca.balancingCharge": {
@@ -147,6 +154,11 @@ const COMPUTATION_FIELDS: Record<keyof Computation, Disposition> = {
   mainPoolWdaRate: "ca.hybridRate",
   totalCapitalAllowances: "sum",
   mainPoolCarriedForward: "ca.mainPoolWda",
+  specialPoolAfterAdditionsAndDisposals: "ca.specialPoolWda",
+  specialPoolBalancingCharge: "ca.specialPoolWda",
+  specialPoolWdaClaimed: "ca.specialPoolWda",
+  specialPoolWdaRate: "ca.specialPoolWda",
+  specialPoolCarriedForward: "ca.specialPoolWda",
   tradingProfit: "sum",
   tradingLossArising: "sum",
   lossesBroughtForward: "input",
@@ -186,6 +198,7 @@ const FY_PARAMETERS: Record<Exclude<keyof FYParams, "year">, RuleId> = {
   marginalReliefFraction: "ct.marginalRelief",
   aiaCap: "ca.aia",
   mainPoolWdaRate: "ca.mainPoolWda",
+  specialPoolWdaRate: "ca.specialPoolWda",
 };
 
 interface HmrcExample {

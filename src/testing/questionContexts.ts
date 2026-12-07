@@ -141,10 +141,14 @@ export function buildContext(factors: ContextFactors): ReturnInput {
   if (factors.equipment === "additions") {
     input.capitalAllowances.additionsQualifyingForAIA = 1_000_00;
     input.capitalAllowances.mainPoolBroughtForward = 2_000_00;
+    // An earlier car over 50g/km, sold this period (D6).
+    input.capitalAllowances.specialPoolBroughtForward = 1_500_00;
+    input.capitalAllowances.specialPoolDisposalProceeds = 300_00;
   }
   if (factors.equipment === "cars") {
     input.capitalAllowances.zeroEmissionCarAdditions = 3_000_00;
     input.capitalAllowances.carAdditionsToMainPool = 5_000_00;
+    input.capitalAllowances.carAdditionsToSpecialPool = 4_000_00;
     input.capitalAllowances.disposalProceeds = 200_00;
   }
   return input;

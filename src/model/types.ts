@@ -197,12 +197,20 @@ export interface CapitalAllowancesInput {
   carAdditionsToMainPool?: Pence;
   /** As additionsInSecondPeriod, for main-pool car additions. */
   carAdditionsToMainPoolInSecondPeriod?: Pence;
-  // Over-50g/km cars and relieved zero-emission car disposals are answered
-  // once, in taxPath; schema 10 removed the capital-allowance copies.
+  /** Cars over 50g/km: the special rate pool, written down at 6% (s104A, s104D CAA 2001; D6). */
+  carAdditionsToSpecialPool?: Pence;
+  /** As additionsInSecondPeriod, for special-rate-pool car additions. */
+  carAdditionsToSpecialPoolInSecondPeriod?: Pence;
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
   /** As additionsInSecondPeriod, for disposal proceeds. */
   disposalsInSecondPeriod?: Pence;
+  /** Special rate pool written-down value brought forward. Absent in saves before D6's amendment: 0. */
+  specialPoolBroughtForward?: Pence;
+  /** Proceeds of disposals of special-rate-pool cars. */
+  specialPoolDisposalProceeds?: Pence;
+  /** As additionsInSecondPeriod, for special-rate-pool disposal proceeds. */
+  specialPoolDisposalsInSecondPeriod?: Pence;
 }
 
 /**

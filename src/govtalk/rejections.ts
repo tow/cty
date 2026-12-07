@@ -72,7 +72,7 @@ const TRANSPORT: Record<string, { kind: "auth" | "integrity"; guidance: string }
 function stepForBox(box: string): number {
   const COMPANY = new Set(["1", "2", "3", "4", "30", "35", "326", "975", "985"]);
   const INCOME = new Set(["145", "155", "165", "170", "235", "300", "305", "315"]);
-  const ALLOWANCES = new Set(["45", "160", "275", "285", "295", "480", "690", "705", "710", "725", "726", "727", "760", "780", "920", "925", "930", "935"]);
+  const ALLOWANCES = new Set(["45", "160", "275", "285", "295", "480", "690", "695", "700", "705", "710", "725", "726", "727", "760", "780", "920", "925", "930", "935"]);
   if (box.startsWith("A")) return 2;
   if (COMPANY.has(box)) return 0;
   if (INCOME.has(box)) return 1;

@@ -132,9 +132,9 @@ export const VALUE_BOUNDARIES: readonly ValueBoundary[] = [
       setTradingProfit(input, 20_000_00 + additions);
     },
     expect: {
-      below: [{ box: "690", text: "999999.00" }, { box: "710", is: "absent" }],
-      at: [{ box: "690", text: "1000000.00" }, { box: "710", is: "absent" }],
-      above: [{ box: "690", text: "1000000.00" }, { box: "710", text: "18.00" }],
+      below: [{ box: "690", text: "999999.00" }, { box: "705", is: "absent" }],
+      at: [{ box: "690", text: "1000000.00" }, { box: "705", is: "absent" }],
+      above: [{ box: "690", text: "1000000.00" }, { box: "705", text: "18.00" }],
     },
   },
   {
@@ -149,9 +149,9 @@ export const VALUE_BOUNDARIES: readonly ValueBoundary[] = [
       setTradingProfit(input, 20_000_00 + additions);
     },
     expect: {
-      below: [{ box: "690", text: "501368.00" }, { box: "710", is: "absent" }],
-      at: [{ box: "690", text: "501369.00" }, { box: "710", is: "absent" }],
-      above: [{ box: "690", text: "501369.00" }, { box: "710", is: "positive" }],
+      below: [{ box: "690", text: "501368.00" }, { box: "705", is: "absent" }],
+      at: [{ box: "690", text: "501369.00" }, { box: "705", is: "absent" }],
+      above: [{ box: "690", text: "501369.00" }, { box: "705", is: "positive" }],
     },
   },
   {
@@ -163,9 +163,9 @@ export const VALUE_BOUNDARIES: readonly ValueBoundary[] = [
       input.capitalAllowances.disposalProceeds = pool + STEP[side] * (side === "below" ? 100 * POUND : POUND);
     },
     expect: {
-      below: [{ box: "710", text: "18.00" }, { box: "705", is: "absent" }],
-      at: [{ box: "710", is: "absent" }, { box: "705", is: "absent" }],
-      above: [{ box: "710", is: "absent" }, { box: "705", text: "1.00" }],
+      below: [{ box: "705", text: "18.00" }, { box: "710", is: "absent" }],
+      at: [{ box: "705", is: "absent" }, { box: "710", is: "absent" }],
+      above: [{ box: "705", is: "absent" }, { box: "710", text: "1.00" }],
     },
   },
   {

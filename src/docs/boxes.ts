@@ -66,8 +66,12 @@ export const BOX_MAP: Record<string, [string, string]> = {
   "CalculationOfTaxOutstandingOrOverpaid/TaxChargeable": ["510", "Tax chargeable"],
   "CalculationOfTaxOutstandingOrOverpaid/TaxPayable": ["525", "Self-assessment of tax payable"],
   "AllowancesAndCharges/AIACapitalAllowancesInc": ["690", "Annual investment allowance"],
-  "AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges": ["705", "Main pool: balancing charges"],
-  "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances": ["710", "Main pool: capital allowances"],
+  // The form prints allowances in the left column and balancing charges in
+  // the right: 695 | 700 for the special rate pool, 705 | 710 for the main.
+  "AllowancesAndCharges/MachineryAndPlantSpecialRatePool/CapitalAllowances": ["695", "Special rate pool: capital allowances"],
+  "AllowancesAndCharges/MachineryAndPlantSpecialRatePool/BalancingCharges": ["700", "Special rate pool: balancing charges"],
+  "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances": ["705", "Main pool: capital allowances"],
+  "AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges": ["710", "Main pool: balancing charges"],
   "AllowancesAndCharges/Others/CapitalAllowances": ["725", "Other capital allowances"],
   // 726/727 from rejection-map.json rules 9388 and 8009, not the spec doc.
   "AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances": ["726", "Zero-emission cars: first-year allowance"],

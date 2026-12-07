@@ -287,12 +287,28 @@ export function buildCT600(
     comp.aiaClaimed > 0 ||
     comp.zeroEmissionCarFyaClaimed > 0 ||
     comp.wdaClaimed > 0 ||
-    comp.balancingCharge > 0
+    comp.balancingCharge > 0 ||
+    comp.specialPoolWdaClaimed > 0 ||
+    comp.specialPoolBalancingCharge > 0
       ? ct(
           "AllowancesAndCharges",
           {},
           comp.aiaClaimed > 0
             ? ct("AIACapitalAllowancesInc", {}, pounds(comp.aiaClaimed))
+            : undefined,
+          // Boxes 695/700: cars over 50g/km (D6). The schema puts the
+          // special rate pool before the main pool.
+          comp.specialPoolWdaClaimed > 0 || comp.specialPoolBalancingCharge > 0
+            ? ct(
+                "MachineryAndPlantSpecialRatePool",
+                {},
+                comp.specialPoolBalancingCharge > 0
+                  ? ct("BalancingCharges", {}, pounds(comp.specialPoolBalancingCharge))
+                  : undefined,
+                comp.specialPoolWdaClaimed > 0
+                  ? ct("CapitalAllowances", {}, pounds(comp.specialPoolWdaClaimed))
+                  : undefined,
+              )
             : undefined,
           comp.wdaClaimed > 0 || comp.balancingCharge > 0
             ? ct(

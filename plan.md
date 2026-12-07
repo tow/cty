@@ -286,8 +286,8 @@ Not scheduled; recorded so they are not forgotten.
   through to the dormant path, a decision entry, and its contract. Check
   PIM1075 and TSEM5730 first; competitors (Simple CompanyTax) already
   market to them.
-- **The special rate pool** (D6): refused; if built, the over-50g/km question
-  becomes a figure.
+- **The rest of the special rate pool** (D6): integral features, long-life
+  assets and thermal insulation are refused; cars over 50g/km are built.
 - **Long-period allocation** for loans to participators (D8/D9 territory),
   carry-back and CT600J rows: refused by name; per-return inputs would lift it.
 - **CT600A Part 3** (later s458 relief): a separate claim CTY does not prepare.

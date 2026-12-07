@@ -101,6 +101,12 @@ export interface Computation {
   mainPoolWdaRate: number;
   totalCapitalAllowances: Pence;
   mainPoolCarriedForward: Pence;
+  /** Special rate pool (cars over 50g/km, D6): after additions and disposals, floored at 0 */
+  specialPoolAfterAdditionsAndDisposals: Pence;
+  specialPoolBalancingCharge: Pence;
+  specialPoolWdaClaimed: Pence;
+  specialPoolWdaRate: number;
+  specialPoolCarriedForward: Pence;
 
   // Result of the trade
   tradingProfit: Pence;
@@ -292,8 +298,21 @@ export function taxOnProfits(
  * Computed in hundredths of a percent so the rounding is exact.
  */
 export function mainPoolWdaRateFor(slices: readonly FYSlice[], periodDays: number): number {
+  return hybridRate(slices, periodDays, (p) => p.mainPoolWdaRate);
+}
+
+/** The special rate pool's 6% (s104D CAA 2001), by the same rule should it ever change. */
+export function specialPoolWdaRateFor(slices: readonly FYSlice[], periodDays: number): number {
+  return hybridRate(slices, periodDays, (p) => p.specialPoolWdaRate);
+}
+
+function hybridRate(
+  slices: readonly FYSlice[],
+  periodDays: number,
+  rate: (p: ReturnType<typeof fyParams>) => number,
+): number {
   const weighted = slices.reduce(
-    (acc, s) => acc + Math.round(fyParams(s.fy).mainPoolWdaRate * 10_000) * s.days,
+    (acc, s) => acc + Math.round(rate(fyParams(s.fy)) * 10_000) * s.days,
     0,
   );
   return Math.ceil(weighted / periodDays) / 10_000;
@@ -347,8 +366,20 @@ export function compute(input: ReturnInput): Computation {
   const wdaClaimed =
     poolBeforeWda > 0 ? Math.round(poolBeforeWda * wdaRate * apFraction) : 0;
   const mainPoolCarriedForward = poolBeforeWda > 0 ? poolBeforeWda - wdaClaimed : 0;
+  // Cars over 50g/km go to the special rate pool (s104A CAA 2001, D6),
+  // written down at 6% with the same short-period reduction; disposal
+  // proceeds of those cars come out of it, not the main pool.
+  const specialPoolBeforeWda = (ca.specialPoolBroughtForward ?? 0)
+    + (ca.carAdditionsToSpecialPool ?? 0) - (ca.specialPoolDisposalProceeds ?? 0);
+  const specialPoolBalancingCharge = specialPoolBeforeWda < 0 ? -specialPoolBeforeWda : 0;
+  const specialPoolWdaRate = specialPoolWdaRateFor(slices, periodDays);
+  const specialPoolWdaClaimed = specialPoolBeforeWda > 0
+    ? Math.round(specialPoolBeforeWda * specialPoolWdaRate * apFraction)
+    : 0;
+  const specialPoolCarriedForward = specialPoolBeforeWda > 0 ? specialPoolBeforeWda - specialPoolWdaClaimed : 0;
   const totalCapitalAllowances =
-    aiaClaimed + zeroEmissionCarFyaClaimed + wdaClaimed - balancingCharge;
+    aiaClaimed + zeroEmissionCarFyaClaimed + wdaClaimed - balancingCharge
+    + specialPoolWdaClaimed - specialPoolBalancingCharge;
 
   // --- Trading result ---
   // An exempt CASC (D24) is taxed on nothing: the accounts keep their
@@ -498,6 +529,11 @@ export function compute(input: ReturnInput): Computation {
     mainPoolWdaRate: wdaRate,
     totalCapitalAllowances,
     mainPoolCarriedForward,
+    specialPoolAfterAdditionsAndDisposals: Math.max(0, specialPoolBeforeWda),
+    specialPoolBalancingCharge,
+    specialPoolWdaClaimed,
+    specialPoolWdaRate,
+    specialPoolCarriedForward,
     tradingProfit,
     tradingLossArising,
     lossesBroughtForward,

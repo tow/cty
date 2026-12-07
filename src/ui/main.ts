@@ -1136,11 +1136,22 @@ function renderCars(): HTMLElement {
   const tax = (state.taxPath ??= {});
   const zero = moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v));
   const other = moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v));
-  for (const input of [zero, other]) input.addEventListener("change", renderSoon);
+  const over50 = moneyInput(() => ca.carAdditionsToSpecialPool ?? 0, (v) => (ca.carAdditionsToSpecialPool = v));
+  for (const input of [zero, other, over50]) input.addEventListener("change", renderSoon);
+  // Cars over 50g/km go to the special rate pool (D6): money for one sold
+  // comes out of that pool, so it is asked here once the pool exists.
+  const specialPoolExists = (ca.specialPoolBroughtForward ?? 0) !== 0
+    || (ca.carAdditionsToSpecialPool ?? 0) !== 0 || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
     labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
-    labelled("Any other car, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
+    labelled("Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
+    labelled("Any car emitting more than 50g/km of CO2 — the figure is on its V5C logbook (£)", over50, "capitalAllowances.carAdditionsToSpecialPool"),
+    ...(specialPoolExists
+      ? [labelled("Money received for cars over 50g/km sold or scrapped this period (£)",
+          moneyInput(() => ca.specialPoolDisposalProceeds ?? 0, (v) => (ca.specialPoolDisposalProceeds = v)),
+          "capitalAllowances.specialPoolDisposalProceeds")]
+      : []),
   );
   if (stateIsLong()) {
     card.append(
@@ -1150,6 +1161,14 @@ function renderCars(): HTMLElement {
       labelled("Of the other cars: amount bought in the second period (£)",
         moneyInput(() => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v)),
         "capitalAllowances.carAdditionsToMainPoolInSecondPeriod"),
+      labelled("Of the cars over 50g/km: amount bought in the second period (£)",
+        moneyInput(() => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v)),
+        "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod"),
+      ...(specialPoolExists
+        ? [labelled("Of the money for cars over 50g/km sold: amount in the second period (£)",
+            moneyInput(() => ca.specialPoolDisposalsInSecondPeriod ?? 0, (v) => (ca.specialPoolDisposalsInSecondPeriod = v)),
+            "capitalAllowances.specialPoolDisposalsInSecondPeriod")]
+        : []),
     );
   }
   return card;
@@ -1166,10 +1185,13 @@ function renderAllowances(): HTMLElement {
   const broughtForward = moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v));
   const additions = moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v));
   const disposals = moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v));
-  for (const input of [broughtForward, additions, disposals]) input.addEventListener("change", renderSoon);
+  const specialBroughtForward = moneyInput(() => ca.specialPoolBroughtForward ?? 0, (v) => (ca.specialPoolBroughtForward = v));
+  for (const input of [broughtForward, additions, disposals, specialBroughtForward]) input.addEventListener("change", renderSoon);
   const equipmentRevealed = ca.additionsQualifyingForAIA !== 0 || ca.mainPoolBroughtForward !== 0
     || ca.disposalProceeds !== 0 || (ca.zeroEmissionCarAdditions ?? 0) !== 0
-    || (ca.carAdditionsToMainPool ?? 0) !== 0 || state.balanceSheet.current.fixedAssets !== 0;
+    || (ca.carAdditionsToMainPool ?? 0) !== 0 || (ca.carAdditionsToSpecialPool ?? 0) !== 0
+    || (ca.specialPoolBroughtForward ?? 0) !== 0 || (ca.specialPoolDisposalProceeds ?? 0) !== 0
+    || state.balanceSheet.current.fixedAssets !== 0;
   return h(
     "div",
     {},
@@ -1180,6 +1202,7 @@ function renderAllowances(): HTMLElement {
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
       labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
+      labelled("Cars over 50g/km: value carried forward from last year's tax computation — 0 if none (£)", specialBroughtForward, "capitalAllowances.specialPoolBroughtForward"),
       ...(stateIsLong()
         ? [
             h("p", { class: "muted" },

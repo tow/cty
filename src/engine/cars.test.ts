@@ -160,8 +160,9 @@ describe("cars that belong in the main pool", () => {
 });
 
 describe("cars this tool cannot handle", () => {
-  // The over-50g/km car and the disposal of a relieved zero-emission car are
-  // signposted beside the car figures and gated by one confirmation (D14).
+  // The disposal of a relieved zero-emission car and other special-rate
+  // expenditure are signposted beside the car figures and gated by one
+  // confirmation (D14).
   it("requires the equipment confirmation once a car or disposal figure is entered", () => {
     for (const reveal of [
       (i: ReturnInput) => { i.capitalAllowances.carAdditionsToMainPool = 5_000_00; },
@@ -293,5 +294,122 @@ describe("the computations carry the first-year allowance", () => {
     i.capitalAllowances.zeroEmissionCarAdditions = 30_000_00;
     const html = buildComputations(i, compute(i));
     expect(html).toContain('name="ct-comp:MainPoolFYAForCarsWithLowCO2Emissions"');
+  });
+});
+
+describe("cars over 50g/km: the special rate pool (D6)", () => {
+  const ATTACHMENTS = {
+    computationsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+    accountsBase64: Buffer.from("<html>placeholder</html>").toString("base64"),
+  };
+  const boxes = (i: ReturnInput) =>
+    Object.fromEntries(extractBoxes(buildIRenvelope(i, compute(i), ATTACHMENTS)).map((b) => [b.box, b.value]));
+
+  it("writes the pool down at 6%, outside the AIA and the main pool", () => {
+    const i = base();
+    i.capitalAllowances.carAdditionsToSpecialPool = 30_000_00;
+    i.capitalAllowances.specialPoolBroughtForward = 5_000_00;
+    const c = compute(i);
+    expect(c.aiaClaimed).toBe(0);
+    expect(c.wdaClaimed).toBe(0);
+    expect(c.specialPoolWdaRate).toBe(0.06);
+    expect(c.specialPoolWdaClaimed).toBe(2_100_00);
+    expect(c.specialPoolCarriedForward).toBe(32_900_00);
+    expect(c.totalCapitalAllowances).toBe(2_100_00);
+    expect(errors(i)).toEqual([]);
+  });
+
+  it("stays at 6% when the main rate falls in 2026", () => {
+    const i = base();
+    i.company.periodStart = "2026-01-01";
+    i.company.periodEnd = "2026-12-31";
+    i.capitalAllowances.specialPoolBroughtForward = 10_000_00;
+    expect(compute(i).specialPoolWdaClaimed).toBe(600_00);
+  });
+
+  it("is reduced for a short period like the main pool", () => {
+    const i = base();
+    i.company.periodEnd = "2024-09-30";
+    i.capitalAllowances.specialPoolBroughtForward = 10_000_00;
+    expect(compute(i).specialPoolWdaClaimed).toBe(Math.round(10_000_00 * 0.06 * (183 / 365)));
+  });
+
+  it("takes the proceeds of a car over 50g/km, with a balancing charge past nil", () => {
+    const i = base();
+    i.capitalAllowances.specialPoolBroughtForward = 4_000_00;
+    i.capitalAllowances.specialPoolDisposalProceeds = 5_000_00;
+    i.capitalAllowances.mainPoolBroughtForward = 10_000_00;
+    const c = compute(i);
+    expect(c.specialPoolBalancingCharge).toBe(1_000_00);
+    expect(c.specialPoolWdaClaimed).toBe(0);
+    expect(c.specialPoolCarriedForward).toBe(0);
+    // The main pool is untouched by the special pool's disposal.
+    expect(c.wdaClaimed).toBe(1_800_00);
+    expect(c.totalCapitalAllowances).toBe(1_800_00 - 1_000_00);
+  });
+
+  it("fills boxes 695 and 700 beside the main pool's 705 and 710", () => {
+    const i = base();
+    i.capitalAllowances.specialPoolBroughtForward = 10_000_00;
+    i.capitalAllowances.mainPoolBroughtForward = 10_000_00;
+    let b = boxes(i);
+    expect(b["695"]).toBe("600.00");
+    expect(b["705"]).toBe("1800.00");
+    expect(b["700"]).toBeUndefined();
+    i.capitalAllowances.specialPoolDisposalProceeds = 12_000_00;
+    b = boxes(i);
+    expect(b["700"]).toBe("2000.00");
+    expect(b["695"]).toBeUndefined();
+    expect(unmappedLeafPaths(buildIRenvelope(i, compute(i), ATTACHMENTS))).toEqual([]);
+  });
+
+  it("chains the pool across a long period, with cars and proceeds where they fell", () => {
+    const i = base();
+    i.company.periodStart = "2024-04-01";
+    i.company.periodEnd = "2025-09-30";
+    i.capitalAllowances.specialPoolBroughtForward = 10_000_00;
+    i.capitalAllowances.carAdditionsToSpecialPool = 20_000_00;
+    i.capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod = 20_000_00;
+    const { parts, specialPoolCarriedForward } = computeLongPeriod(i);
+    expect(parts[0].computation.specialPoolWdaClaimed).toBe(600_00);
+    const ap2Pool = 10_000_00 - 600_00 + 20_000_00;
+    expect(parts[1].input.capitalAllowances.specialPoolBroughtForward).toBe(9_400_00);
+    expect(parts[1].computation.specialPoolAfterAdditionsAndDisposals).toBe(ap2Pool);
+    expect(specialPoolCarriedForward).toBe(parts[1].computation.specialPoolCarriedForward);
+  });
+
+  it("shows the pool's allowance and carried-forward value in the computations", () => {
+    const i = base();
+    i.capitalAllowances.specialPoolBroughtForward = 10_000_00;
+    const html = buildComputations(i, compute(i));
+    expect(html).toContain("Special rate pool writing down allowance (6%)");
+    expect(html).toContain('name="ct-comp:SpecialRatePoolWritingDownAllowance"');
+    expect(html).toContain('name="ct-comp:SpecialRatePoolWrittenDownValue"');
+  });
+
+  it("requires the equipment confirmation once a special-pool figure is entered", () => {
+    for (const reveal of [
+      (i: ReturnInput) => { i.capitalAllowances.carAdditionsToSpecialPool = 5_000_00; },
+      (i: ReturnInput) => { i.capitalAllowances.specialPoolBroughtForward = 5_000_00; },
+      (i: ReturnInput) => { i.capitalAllowances.specialPoolDisposalProceeds = 100_00; },
+    ]) {
+      const i = base();
+      i.balanceSheet.current.cashAtBankAndInHand += i.balanceSheet.current.fixedAssets;
+      i.balanceSheet.current.fixedAssets = 0;
+      delete i.taxPath!.confirmedNoExclusions;
+      expect(errors(i).some((f) => f.field === "taxPath.confirmedNoExclusions")).toBe(false);
+      reveal(i);
+      expect(errors(i).some((f) => f.field === "taxPath.confirmedNoExclusions")).toBe(true);
+    }
+  });
+
+  it("refuses second-period figures above their totals, and outside a long period", () => {
+    const i = base();
+    i.capitalAllowances.carAdditionsToSpecialPool = 1_000_00;
+    i.capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod = 1_000_00;
+    expect(errors(i).some((f) => f.field === "capitalAllowances")).toBe(true);
+    i.company.periodEnd = "2025-09-30";
+    i.capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod = 2_000_00;
+    expect(errors(i).some((f) => f.field === "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod")).toBe(true);
   });
 });

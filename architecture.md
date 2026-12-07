@@ -34,7 +34,7 @@ Deliberately narrow — what CATO covered for a micro-entity, and what keeps the
 - A loss carry-back claim in a long period — the single whole-period claim cannot express the per-return allocation
 - CT600J in a long period of account — the whole-period rows do not establish which of the two returns each reference belongs on; CTY refuses instead of duplicating or inferring an allocation
 - CT600A Part 3 relief for a repayment belonging to an earlier return — a separate claim CTY does not prepare
-- Special-rate-pool (6%) assets, including cars over 50g/km, and the disposal of a zero-emission car previously relieved in full — refuse rather than compute wrongly
+- Special-rate-pool (6%) assets other than cars — integral features, long-life assets, thermal insulation — and the disposal of a zero-emission car previously relieved in full — refuse rather than compute wrongly. Cars over 50g/km are served in the special rate pool (D6)
 - Amended returns — CTY files originals only, with a message pointing at HMRC's amendment routes
 - Owner distributions by a guarantee CIC; a share CIC's dividends must be classified against the 35% aggregate cap (D10)
 
@@ -91,7 +91,7 @@ The input categories aggregate onto the FRS 105 statutory P&L lines (turnover / 
 
 ### 3.1 Tax engine
 
-Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, AIA, the main-pool WDA (one hybrid rate, rounded up to 2dp, for a period spanning a change of rate: FA 2026 s28, D26), the car allowances, loss-offset ordering, donations relief, s455, CT due. The marginal relief thresholds (£50k/£250k) are divided by (1 + associated companies) and prorated for short periods — the "simple count" from the form feeds the engine, not just the display. Rates and thresholds live in per-financial-year parameter tables, and an accounting period straddling 1 April is apportioned between the two FYs — the CT600 has two financial-year columns, so the form structure demands this even while rates are stable. Every intermediate figure is exposed so the computations document and the CT600 boxes derive from one source of truth — the accounts and the return cannot disagree. All money is integer pence.
+Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, AIA, the main-pool WDA (one hybrid rate, rounded up to 2dp, for a period spanning a change of rate: FA 2026 s28, D26), the special rate pool at 6% for cars over 50g/km (D6), the car allowances, loss-offset ordering, donations relief, s455, CT due. The marginal relief thresholds (£50k/£250k) are divided by (1 + associated companies) and prorated for short periods — the "simple count" from the form feeds the engine, not just the display. Rates and thresholds live in per-financial-year parameter tables, and an accounting period straddling 1 April is apportioned between the two FYs — the CT600 has two financial-year columns, so the form structure demands this even while rates are stable. Every intermediate figure is exposed so the computations document and the CT600 boxes derive from one source of truth — the accounts and the return cannot disagree. All money is integer pence.
 
 **Statutory figures.** Every statutory rate, limit, cap and date the engine relies on, with the HMRC or GOV.UK page it is checked against and the legislation behind it. HMRC's business rules hard-code only some of these, and CTY's own tests derive their expectations from these same constants, so nothing but this table catches a figure Parliament has changed; re-checking it is a release step (`testing.md`, "Statutory figures"). The source comment beside each constant names the same source. A financial year is 1 April to 31 March, named for the year it starts in.
 
@@ -104,7 +104,8 @@ Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, 
 | `fyParams().aiaCap` | £1,000,000, FY2023–FY2027 | [OOTLAR] (CAA 2001 s51A(5), F(No.2)A 2023 s8) | 2026-12-07 |
 | `fyParams().mainPoolWdaRate` | 18% to 31 March 2026; 14% FY2026; a period spanning the change takes one hybrid rate, day-weighted and rounded up to 2dp (D26). 12% from FY2027 is announced (Budget 2026), not tabled: a period ending after 31 March 2027 is refused (`LAST_SUPPORTED_PERIOD_END`, plan 1.8) | [Rates and pools], [OOTLAR] (CAA 2001 s56(1), FA 2026 s28) | 2026-12-07 |
 | `ZERO_EMISSION_CAR_FYA_LAST_DAY` | 2027-03-31: 100% FYA on new zero-emission cars | [ZEC FYA] (CAA 2001 s45D(1B)(a), FA 2026 s30) | 2026-12-07 |
-| over-50g/km car refusal (`carOverEmissions`) | above 50g/km CO2 a car bought from April 2021 is special-rate | [Business cars] (CAA 2001 s104AA(4)) | 2026-12-07 |
+| `fyParams().specialPoolWdaRate` | 6%, FY2023–FY2026, unchanged by FA 2026 | [Rates and pools] (CAA 2001 s104D) | 2026-12-07 |
+| cars over 50g/km to the special rate pool (D6) | above 50g/km CO2 a car bought from April 2021 is special-rate | [Business cars] (CAA 2001 s104AA(4)) | 2026-12-07 |
 | `S455_RATE` | 33.75% for loans made 6 April 2022–5 April 2026; 35.75% from 6 April 2026 (refused, `loanFromApril2026`, D23) | [CTM61505], [OOTLAR] dividend upper rate (CTA 2010 s455(2), ITA 2007 s8(2)) | 2026-12-07 |
 | s455 relief window, `paymentDueDate()` | nine months and one day after the period end | (CTA 2010 ss455(3), 458; TMA 1970 s59D(1)) | 2026-12-07 |
 | s455 bed-and-breakfasting warning | repayments of £5,000 or more re-borrowed within 30 days | [CTM61630] (CTA 2010 s464ZA(1), FA 2025, replacing s464C) | 2026-12-07 |

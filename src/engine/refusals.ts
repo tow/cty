@@ -430,19 +430,29 @@ export function validate(input: ReturnInput): Finding[] {
   const disposals2 = ca.disposalsInSecondPeriod ?? 0;
   const zeroEmissionCars2 = ca.zeroEmissionCarsInSecondPeriod ?? 0;
   const poolCars2 = ca.carAdditionsToMainPoolInSecondPeriod ?? 0;
+  const specialCars = ca.carAdditionsToSpecialPool ?? 0;
+  const specialCars2 = ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0;
+  const specialDisposals = ca.specialPoolDisposalProceeds ?? 0;
+  const specialDisposals2 = ca.specialPoolDisposalsInSecondPeriod ?? 0;
   for (const [field, v] of [
     ["mainPoolBroughtForward", ca.mainPoolBroughtForward],
     ["additionsQualifyingForAIA", ca.additionsQualifyingForAIA],
     ["disposalProceeds", ca.disposalProceeds],
     ["zeroEmissionCarAdditions", zeroEmissionCars],
     ["carAdditionsToMainPool", poolCars],
+    ["specialPoolBroughtForward", ca.specialPoolBroughtForward ?? 0],
+    ["carAdditionsToSpecialPool", specialCars],
+    ["specialPoolDisposalProceeds", specialDisposals],
   ] as const) {
     if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
   }
   // The second-period figures are only asked for a long period; anywhere
   // else they are a stray value, reported once against the section.
   if (!longPeriodOrFalse(c.periodStart, c.periodEnd)) {
-    if (additions2 !== 0 || disposals2 !== 0 || zeroEmissionCars2 !== 0 || poolCars2 !== 0) {
+    if (
+      additions2 !== 0 || disposals2 !== 0 || zeroEmissionCars2 !== 0 || poolCars2 !== 0
+      || specialCars2 !== 0 || specialDisposals2 !== 0
+    ) {
       err("capitalAllowances", "Second-period equipment and car amounts only apply to a period longer than 12 months.");
     }
   } else {
@@ -451,6 +461,8 @@ export function validate(input: ReturnInput): Finding[] {
       ["disposalsInSecondPeriod", disposals2],
       ["zeroEmissionCarsInSecondPeriod", zeroEmissionCars2],
       ["carAdditionsToMainPoolInSecondPeriod", poolCars2],
+      ["carAdditionsToSpecialPoolInSecondPeriod", specialCars2],
+      ["specialPoolDisposalsInSecondPeriod", specialDisposals2],
     ] as const) {
       if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
     }
@@ -478,10 +490,23 @@ export function validate(input: ReturnInput): Finding[] {
         "The other cars bought in the second period cannot exceed the total.",
       );
     }
+    if (specialCars2 > specialCars) {
+      err(
+        "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod",
+        "The cars over 50g/km bought in the second period cannot exceed the total.",
+      );
+    }
+    if (specialDisposals2 > specialDisposals) {
+      err(
+        "capitalAllowances.specialPoolDisposalsInSecondPeriod",
+        "The money for cars over 50g/km sold in the second period cannot exceed the total.",
+      );
+    }
   }
   // --- Cars: outside the AIA entirely (s38B CAA 2001); see D6 ---
-  // Over-50g/km cars and relieved zero-emission disposals are refused by the
-  // eligibility gate from taxPath, their single authority (D12).
+  // Relieved zero-emission disposals are refused by the eligibility gate
+  // from taxPath, their single authority (D12); over-50g/km cars go to the
+  // special rate pool (D6).
   if (zeroEmissionCars > 0) {
     // HMRC rejects box 726 outright once the period starts after the
     // relief ended (rule 9388), so this is an error, not a warning.
