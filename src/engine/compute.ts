@@ -5,6 +5,7 @@
  * happens only where noted. Whole-pound box rounding is the renderer's job.
  */
 
+import { FIGURES } from "./statutoryFigures.ts";
 import { isCasc } from "./casc.ts";
 import type { Pence, ReturnInput, ExpensesInput } from "../model/types.ts";
 import { fyParams } from "./financialYears.ts";
@@ -34,7 +35,7 @@ export interface FYTaxPart {
  * governing body) is capped at £2,500 a year, proportionately reduced for a
  * short period (s217A(9) CTA 2010). Payments to a governing body are uncapped.
  */
-export const GRASSROOTS_DIRECT_CAP = 2_500_00;
+export const GRASSROOTS_DIRECT_CAP = FIGURES.grassrootsDirectCap;
 
 /** Whole-pound (but pence-denominated) CT600 box values; see Computation. */
 export interface WholePoundBoxes {

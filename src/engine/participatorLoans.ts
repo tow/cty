@@ -16,6 +16,7 @@
  * boxes and the tax can never disagree.
  */
 
+import { FIGURES } from "./statutoryFigures.ts";
 import type {
   ISODate,
   ParticipatorLoansInput,
@@ -32,7 +33,7 @@ import { parseISO } from "./dates.ts";
  * Company Taxation Manual CTM61505 tables the rate by loan date; OOTLAR
  * Annex A gives the dividend upper rate.
  */
-export const S455_RATE = 0.3375;
+export const S455_RATE = FIGURES.s455Rate;
 
 export interface RepaymentClassified extends ParticipatorRepayment {
   /** Within nine months and one day of the period end: relief due now (part 2) */
@@ -95,7 +96,7 @@ const wholePounds = (p: Pence): Pence => Math.floor(p / 100) * 100;
  */
 export function withinNineMonths(periodEnd: string, date: string): boolean {
   const end = parseISO(periodEnd);
-  const targetMonth = end.getUTCMonth() + 9;
+  const targetMonth = end.getUTCMonth() + FIGURES.s455ReliefWindowMonths;
   const lastDayOfTargetMonth = new Date(Date.UTC(end.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
   const limit = new Date(
     Date.UTC(end.getUTCFullYear(), targetMonth, Math.min(end.getUTCDate(), lastDayOfTargetMonth)),

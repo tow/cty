@@ -93,7 +93,11 @@ The input categories aggregate onto the FRS 105 statutory P&L lines (turnover / 
 
 Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, AIA, the main-pool WDA (one hybrid rate, rounded up to 2dp, for a period spanning a change of rate: FA 2026 s28, D26), the special rate pool at 6% for cars over 50g/km and things built into a building (D6), the car allowances, loss-offset ordering, donations relief, s455, CT due. The marginal relief thresholds (£50k/£250k) are divided by (1 + associated companies) and prorated for short periods — the "simple count" from the form feeds the engine, not just the display. Rates and thresholds live in per-financial-year parameter tables, and an accounting period straddling 1 April is apportioned between the two FYs — the CT600 has two financial-year columns, so the form structure demands this even while rates are stable. Every intermediate figure is exposed so the computations document and the CT600 boxes derive from one source of truth — the accounts and the return cannot disagree. All money is integer pence.
 
-**Statutory figures.** Every statutory rate, limit, cap and date the engine relies on, with the HMRC or GOV.UK page it is checked against and the legislation behind it. HMRC's business rules hard-code only some of these, and CTY's own tests derive their expectations from these same constants, so nothing but this table catches a figure Parliament has changed; re-checking it is a release step (`testing.md`, "Statutory figures"). The source comment beside each constant names the same source. A financial year is 1 April to 31 March, named for the year it starts in.
+**Statutory figures.** Every statutory rate, limit, cap and date the engine relies on, with the HMRC or GOV.UK page it is checked against and the legislation behind it. HMRC's business rules hard-code only some of these, and CTY's own tests derive their expectations from these same constants, so nothing but this table catches a figure Parliament has changed; re-checking it is a release step (`testing.md`, "Statutory figures"). The figures, their sources and check dates live in one file, `src/engine/statutoryFigures.json`: the engine reads them from it, and the table below is generated from it (`npm run statutory:table`; `statutory:table:check` and `statutoryFigures.test.ts` fail when the two differ). A financial year is 1 April to 31 March, named for the year it starts in.
+
+Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIMIT` (£5,200, what CATO accepted; D5) and `EARLIEST_SUPPORTED_FY` (2023) are product limits; `ZERO_EMISSION_CAR_OTHER_ALLOWANCES_FROM` and `CT600E_ASSETS_ADDED_FROM` (both 2026-04-01) follow HMRC's form and online service (D24, `decisions.md` on box 725), and move with a schema adoption (`plan.md` 1.7).
+
+<!-- statutory-figures:begin (generated from src/engine/statutoryFigures.json by `npm run statutory:table`; do not edit) -->
 
 | Constant | Value | Source (legislation) | Checked |
 |---|---|---|---|
@@ -119,8 +123,6 @@ Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, 
 | CIC dividend cap (`refusals.ts`) | 35% of distributable profits, aggregate | (CIC Regulations 2005 reg 22(1)(b), SI 2014/2483) | 2026-12-07 |
 | long periods (`longPeriod.ts`) | an accounting period is at most 12 months | (CTA 2009 s10(1)(a)) | 2026-12-07 |
 
-Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIMIT` (£5,200, what CATO accepted; D5) and `EARLIEST_SUPPORTED_FY` (2023) are product limits; `ZERO_EMISSION_CAR_OTHER_ALLOWANCES_FROM` and `CT600E_ASSETS_ADDED_FROM` (both 2026-04-01) follow HMRC's form and online service (D24, `decisions.md` on box 725), and move with a schema adoption (`plan.md` 1.7).
-
 [CT rates]: https://www.gov.uk/government/publications/rates-and-allowances-corporation-tax/rates-and-allowances-corporation-tax
 [OOTLAR]: https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances
 [Rates and pools]: https://www.gov.uk/work-out-capital-allowances/rates-and-pools
@@ -132,6 +134,8 @@ Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIM
 [CTM61505]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505
 [CTM61630]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61630
 [CASC income]: https://www.gov.uk/work-out-taxable-income-for-a-casc
+
+<!-- statutory-figures:end -->
 
 ### 3.2 iXBRL accounts generator (FRS 105)
 
