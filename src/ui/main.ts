@@ -1000,8 +1000,11 @@ function renderIncome(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Income"),
       labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v)), "income.turnover"),
-      labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Other income, e.g. bank interest received (£)",
+      labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Bank and other interest received (£)",
         moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
+      // Grants are not interest (D28): one for running the business is turnover; one towards equipment reduces its cost.
+      ...(casc ? [] : [h("p", { class: "muted" },
+        "A grant towards running the business goes in turnover. A grant towards buying equipment comes off what the equipment cost.")]),
       fieldErrorSlot("income"),
     ),
     ...(casc ? [] : [renderPropertyIncome()]),

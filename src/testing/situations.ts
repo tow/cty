@@ -816,7 +816,7 @@ export const SITUATIONS: readonly Situation[] = [
       input.expenses.generalAdmin.total = 0;
       input.balanceSheet.current = { fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 100_00, creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
     },
-    natural: { why: "Interest is other income; the dormant tick says no income of any kind, so the owner leaves it.", entries: [{ step: INCOME, label: ["Other income"], pounds: 20 }] },
+    natural: { why: "Interest has its own line; the dormant tick says no income of any kind, so the owner leaves it.", entries: [{ step: INCOME, label: ["interest received", "Other income"], pounds: 20 }] },
     belongs: "Not dormant for Corporation Tax while it receives income (GOV.UK 'Dormant for Corporation Tax'): a return with the interest as a non-trading loan relationship credit.",
     must: "Box 170 £20; no dormant reason.",
     expect: [{ ...box.interest, pounds: 20 }, { ...box.noAccountsReason, absent: true }], status: HOLDS,
@@ -1060,7 +1060,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "bank-interest", owner: "Earned £150 interest on the business bank account",
     covers: [excl("SITUATION_EXCLUSIONS.financialCompany", "inside"), fact("financialCompany", "inside")],
-    natural: { why: "The Other income label names bank interest.", entries: [{ step: INCOME, label: ["Other income"], pounds: 150 }] },
+    natural: { why: "The interest line names bank interest.", entries: [{ step: INCOME, label: ["interest received", "Other income"], pounds: 150 }] },
     belongs: "A non-trading loan relationship credit (CTA 2009 Part 5), box 170.",
     must: "Box 170 £150.",
     expect: [{ ...box.interest, pounds: 150 }], status: HOLDS,
@@ -1068,12 +1068,19 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grant", owner: "Got a £3,000 grant from the council to support the business",
     covers: [],
-    natural: { why: "A grant is not sales in the owner's books; it is other income, the only other income line.", entries: [{ step: INCOME, label: ["Other income"], pounds: 3_000 }] },
+    natural: { why: "The note under the interest line says a grant towards running the business goes in turnover.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 3_000, add: true }] },
     belongs: "A revenue grant to a trade is a trading receipt (HMRC BIM40451; s102 CTA 2009), so it belongs in trading profits, box 155.",
     must: "Box 155 £93,000; nothing in box 170, which is interest.",
-    expect: [{ ...box.tradingProfits, pounds: 93_000 }, { ...box.interest, absent: true }],
-    status: { finding: "A grant typed under Other income is filed as interest in box 170 rather than trading profits: the label offers bank interest as its only example. The tax is usually the same, but a same-period loss claim is set against it and the return misstates the income.", found: "2026-12-07", plan: "1.19" },
+    expect: [{ ...box.tradingProfits, pounds: 93_000 }, { ...box.interest, absent: true }], status: HOLDS,
+  },  {
+    id: "equipment-grant", owner: "Got £2,000 from the council towards a £5,000 machine",
+    covers: [],
+    natural: { why: "The note under the interest line says a grant towards equipment comes off what it cost.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 3_000 }] },
+    belongs: "Expenditure met by a public grant is not qualifying expenditure (CAA 2001 s532): the AIA is on the £3,000 the company paid.",
+    must: "Box 690 £3,000; the grant is not income.",
+    expect: [{ ...box.aia, pounds: 3_000 }, profitAfter(3_000), { ...box.interest, absent: true }], status: HOLDS,
   },
+
   {
     id: "rent-parking", owner: "Let a parking space behind the office for £1,200 a year; £200 of costs",
     covers: [refusal("property.beyond-incidental", "inside"), refusal("property.loss", "inside"), refusal("property.sole-activity", "inside"), refusal("property.borrowing-interest-ambiguous", "inside"),
@@ -1291,7 +1298,7 @@ export const SITUATIONS: readonly Situation[] = [
     base: lossYear,
     natural: {
       why: "The figures; the form then offers the claim.",
-      entries: [{ step: INCOME, label: ["Other income"], pounds: 500 }, { step: ALLOWANCES, tick: "Set it against this period's other income" }],
+      entries: [{ step: INCOME, label: ["interest received", "Other income"], pounds: 500 }, { step: ALLOWANCES, tick: "Set it against this period's other income" }],
     },
     belongs: "A loss set against the period's other profits (CTA 2010 s37(3)(a)).",
     must: "Box 275 £500.",
@@ -1301,7 +1308,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "loss-and-interest-kept", owner: "A loss of £15,000 and £500 of bank interest; I'll keep the loss for next year",
     covers: [q("losses.claimAgainstSamePeriod", false)],
     base: lossYear,
-    natural: { why: "The claim is offered; the owner leaves it.", entries: [{ step: INCOME, label: ["Other income"], pounds: 500 }] },
+    natural: { why: "The claim is offered; the owner leaves it.", entries: [{ step: INCOME, label: ["interest received", "Other income"], pounds: 500 }] },
     belongs: "Unclaimed, the loss carries forward (CTA 2010 s45A); the interest is taxed.",
     must: "Box 780 £15,000; box 170 £500.",
     expect: [{ ...box.lossArising, pounds: 15_000 }, { ...box.interest, pounds: 500 }], status: HOLDS,

@@ -1298,6 +1298,22 @@ improve the service, the owner is told, and objecting is simple and free
 processor and does not use the data for its own purposes. The privacy
 policy says what is sent and how to switch it off.
 
+## D28 (2026-12-07) — A grant is turnover or comes off the equipment's cost; the interest line is interest
+
+**Decision.** The income line beside turnover is "Bank and other interest
+received", and under it the owner reads that a grant towards running the
+business goes in turnover and a grant towards buying equipment comes off
+what the equipment cost. The validator's warning on the interest line says
+the same, and still names a capital gain or any other income as a return
+CTY does not prepare.
+
+**Why.** The engine files that line as a non-trading loan relationship
+credit (box 170), so anything else typed there is misfiled. A revenue grant
+to a trade is a trading receipt (BIM40451; CTA 2009 s102); expenditure met
+by a public grant is not qualifying expenditure (CAA 2001 s532). Both are
+served by figures the owner already has, so neither needs a new input or a
+refusal. Found by the situation catalogue (`grant`, plan 1.19).
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

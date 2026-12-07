@@ -948,8 +948,8 @@ export function validate(input: ReturnInput): Finding[] {
   if (input.income.otherIncome > 0) {
     warn(
       "income.otherIncome",
-      "Other income is taxed as bank interest. Rent goes in the property section below. " +
-        "If this is a grant, a capital gain or anything else, CTY cannot prepare this return.",
+      "This figure is taxed as interest. Rent goes in the property section below, and a grant towards running the business in turnover. " +
+        "If it includes a capital gain or anything else, CTY cannot prepare this return.",
     );
   }
 
