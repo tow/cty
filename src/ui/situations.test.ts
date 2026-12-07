@@ -142,7 +142,9 @@ function confirmAsTheOwner(situation: Situation): string[] {
       // The signpost list is the nearest list before the confirmation in the same card.
       const card = box.closest(".card") ?? app();
       const lists = [...card.querySelectorAll("ul")].filter((ul) => ul.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING);
-      const lines = [...(lists.at(-1)?.querySelectorAll("li") ?? [])].map((li) => li.textContent!);
+      // A confirmation may name its one case in its own label instead of a list.
+      const label = card.querySelector(`label[for="${id}"]`)?.textContent;
+      const lines = [...[...(lists.at(-1)?.querySelectorAll("li") ?? [])].map((li) => li.textContent!), ...(label ? [label] : [])];
       const named = situation.recognises ? lines.filter((line) => situation.recognises!.test(line)) : [];
       if (named.length > 0) {
         touch(box);

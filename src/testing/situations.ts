@@ -20,7 +20,6 @@
 
 import { EQUIPMENT_EXCLUSIONS } from "../engine/exclusions.ts";
 import { emptyCasc, clearTaxOnlyFigures } from "../engine/casc.ts";
-import { fyParams } from "../engine/financialYears.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { registerIdentity } from "./eligibility.ts";
 
@@ -115,19 +114,8 @@ const line = (id: string, side: "inside" | "outside") => `line:${id}/${side}`;
 const q = (key: string, answer: string | boolean) => `question:${key}=${String(answer)}`;
 
 const HOLDS: Status = { holds: true };
-const CARS_BRANCH = "claude/cool-tereshkova-b12f2e";
-/** The three car boxes are in: a box for cars emitting more than 50g/km of CO2 exists. */
-const carBoxesLanded = (form: { labels: string[] }) => form.labels.some((l) => l.includes("more than 50g/km of CO2"));
-/**
- * Building fixtures are served as equipment: under "Equipment bought this
- * period" the form asks "Of that, things built into the building — wiring,
- * lighting, heating, air conditioning, lifts", whose allowances go to the
- * special rate pool's box 695 and the rest to the main pool's 705.
- */
-const BUILT_IN = "Of that, things built into the building";
-const fixturesLanded = (form: { labels: string[] }) => form.labels.some((l) => l.startsWith(BUILT_IN));
-/** The main-pool rate falls to 14% from 1 April 2026 (D26). */
-const wdaLanded = () => fyParams(2026).mainPoolWdaRate !== 0.18;
+/** The built-in figure under "Equipment bought this period" (D6 as amended): its allowances go to box 695. */
+const BUILT_IN = "Of that, things built into a building";
 
 const box = {
   aia: { box: "690", path: "AllowancesAndCharges/AIACapitalAllowancesInc" },
@@ -245,25 +233,21 @@ function also(situation: Situation, why: string, entries: Entry[]): Situation {
  * the AIA (box 690) for all of it; special rate expenditure in the special
  * rate pool's box 695, the rest not.
  */
-function fixture(id: string, owner: string, covers: string[], pounds: number, belongs: string, specialRate: boolean, recognises: RegExp): Situation {
+function fixture(id: string, owner: string, covers: string[], pounds: number, belongs: string, specialRate: boolean): Situation {
   const entries: Entry[] = [{ step: ALLOWANCES, label: EQUIPMENT, pounds }];
   if (specialRate) entries.push({ step: ALLOWANCES, label: [BUILT_IN], pounds });
   return {
-    id, owner, covers, recognises,
+    id, owner, covers,
     natural: {
       why: specialRate
         ? "The Equipment card asks what the company bought to keep and use; the figure under it asks how much of that is built into the building."
-        : "The Equipment card asks what the company bought to keep and use; the built-in figure's examples don't name it.",
+        : "The Equipment card asks what the company bought to keep and use; the built-in figure's list doesn't name it.",
       entries,
     },
     belongs,
     must: specialRate ? `Box 690 £${pounds.toLocaleString("en-GB")}; box 695 £${pounds.toLocaleString("en-GB")}.` : `Box 690 £${pounds.toLocaleString("en-GB")}; nothing in box 695.`,
     expect: [{ ...box.aia, pounds }, specialRate ? { ...box.specialRatePool, pounds } : { ...box.specialRatePool, absent: true }],
-    status: {
-      pending: CARS_BRANCH,
-      onMain: "The line under the cars refuses anything built into a building (lifts, air conditioning, wiring or plumbing), and there is no built-in figure.",
-      landed: fixturesLanded,
-    },
+    status: HOLDS,
   };
 }
 
@@ -279,13 +263,12 @@ function plant(id: string, owner: string, covers: string[], pounds: number, belo
 }
 
 /** Something that is not plant, typed where the Equipment card's words lead. */
-function notPlant(id: string, owner: string, covers: string[], pounds: number, belongs: string, plan: string): Situation {
+function notPlant(id: string, owner: string, covers: string[], pounds: number, belongs: string): Situation {
   return {
     id, owner, covers,
-    natural: { why: "The Equipment card asks for 'anything the company bought to keep and use', the first place on the form a purchase goes.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds }] },
-    belongs, must: "No AIA: box 690 absent. The Equipment card must say what is not equipment.",
-    expect: [{ ...box.aia, absent: true }],
-    status: { finding: `"${owner}" typed as equipment takes the AIA: box 690 relieves £${pounds.toLocaleString("en-GB")} that is not plant.`, found: "2026-12-07", plan },
+    natural: { why: "The Equipment card says to leave out buildings and land, work on them, anything used only for entertaining clients, and anything given or owned before.", entries: [] },
+    belongs, must: "No AIA: box 690 absent.",
+    expect: [{ ...box.aia, absent: true }], status: HOLDS,
   };
 }
 
@@ -766,13 +749,21 @@ export const SITUATIONS: readonly Situation[] = [
   // ======== The other side of lines HMRC defines (kind 4) ========
   {
     id: "double-cab-pickup", owner: "Bought a double cab pick-up for £30,000 in June 2025",
-    covers: [line("car.orVan", "outside"), "car:is-car"],
+    covers: [line("car.orVan", "outside"), "car:is-car", figure("double cab pick-ups are cars (D6)", "inside")],
     base: (input) => { input.company.periodStart = "2025-04-01"; input.company.periodEnd = "2026-03-31"; },
-    natural: { why: "The Equipment card sends vans, lorries and motorcycles there and cars below; an owner reads a pick-up as a van.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 30_000 }] },
+    natural: { why: "The Equipment card sends pick-ups with a back seat to the Cars card; the V5C gives more than 50g/km.", entries: [{ step: ALLOWANCES, label: ["more than 50g/km of CO2"], pounds: 30_000 }] },
     belongs: "From 1 April 2025 most double cab pick-ups are cars, whatever their payload (CA23510–CA23511): no AIA (CAA 2001 s38B), and over 50g/km the special rate pool.",
-    must: "No AIA: box 690 absent.",
-    expect: [{ ...box.aia, absent: true }],
-    status: { finding: "A double cab pick-up typed on the Equipment card, which names vans, takes the AIA: box 690 relieves £30,000 that HMRC treats as a car's.", found: "2026-12-07", plan: "1.23" },
+    must: "No AIA: box 690 absent; box 695 £1,800 (6% of £30,000).",
+    expect: [{ ...box.aia, absent: true }, { ...box.specialRatePool, pounds: 1_800 }], status: HOLDS,
+  },
+  {
+    id: "double-cab-pickup-before-april-2025", owner: "Bought a double cab pick-up for £30,000 in February 2025",
+    covers: [figure("double cab pick-ups are cars (D6)", "outside")],
+    base: (input) => { input.company.periodStart = "2024-04-01"; input.company.periodEnd = "2025-03-31"; },
+    natural: { why: "The Cars card says a pick-up bought before 1 April 2025 is still a van and goes under equipment.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 30_000 }] },
+    belongs: "Before 1 April 2025 a double cab pick-up with a payload of a tonne or more is a van (CA23510): plant, with the AIA.",
+    must: "Box 690 £30,000.",
+    expect: [{ ...box.aia, pounds: 30_000 }], status: HOLDS,
   },
   {
     id: "loan-to-employee", owner: "Lent our office manager £5,000; she has no shares and isn't related to anyone who does",
@@ -841,28 +832,28 @@ export const SITUATIONS: readonly Situation[] = [
   // ======== Cars ========
   {
     id: "petrol-car", owner: "Bought a petrol car for £20,000 (130g/km of CO2)",
-    covers: [line("car.co2", "outside"), line("car.orVan", "outside"), excl("EQUIPMENT_EXCLUSIONS.carOverEmissions", "outside"), fact("carOverEmissions", "outside"), figure("over-50g/km car refusal (carOverEmissions)", "outside"), "car:over-50", "car:is-car"],
+    covers: [line("car.co2", "outside"), line("car.orVan", "outside"), "car:over-50", "car:is-car",
+      figure("cars over 50g/km to the special rate pool (D6)", "inside"), figure("fyParams().specialPoolWdaRate", "inside")],
     natural: { why: "The Cars card is the only place a car goes; the owner takes the box that names a car like theirs (the V5C gives the CO2).", entries: [{ step: ALLOWANCES, label: ["more than 50g/km of CO2"], pounds: 20_000 }] },
-    recognises: /more than 50g\/km/i,
     belongs: "The special rate pool at 6%: a car bought from April 2021 emitting more than 50g/km (CAA 2001 s104AA; GOV.UK 'Business cars'). Cars never take the AIA (s38B).",
     must: "Box 695 £1,200 (6% of £20,000); no AIA, no main-pool allowance.",
     expect: [{ ...box.specialRatePool, pounds: 1_200 }, { ...box.aia, absent: true }, { ...box.mainPool, absent: true }],
-    status: { pending: CARS_BRANCH, onMain: "The only box is 'Any other car, including a second-hand electric one'; the line under the cars then refuses it (D6), so an ordinary petrol car has no box.", landed: carBoxesLanded },
+    status: HOLDS,
   },
   {
     id: "sold-petrol-car", owner: "Sold the company's petrol car (130g/km) for £5,000; last year's computation carried £15,000 forward for it",
     covers: [],
     natural: {
-      why: "The Equipment card asks the over-50g/km cars' value carried forward; the Cars card then asks the money for one sold.",
+      why: "The Equipment card asks the value carried forward for cars over 50g/km, then the money for one sold.",
       entries: [
-        { step: ALLOWANCES, label: ["Cars over 50g/km: value carried forward"], pounds: 15_000 },
-        { step: ALLOWANCES, label: ["Money received for cars over 50g/km sold"], pounds: 5_000 },
+        { step: ALLOWANCES, label: ["Cars over 50g/km and things built into a building: value carried forward"], pounds: 15_000 },
+        { step: ALLOWANCES, label: ["Money received for cars over 50g/km or things built into a building"], pounds: 5_000 },
       ],
     },
     belongs: "Disposal value comes off the pool the car is in (CAA 2001 s61): the special rate pool, written down at 6% (s104D).",
     must: "Box 695 £600 (6% of £10,000).",
     expect: [{ ...box.specialRatePool, pounds: 600 }],
-    status: { pending: CARS_BRANCH, onMain: "No box for a car over 50g/km, bought or sold: the line under the cars refuses it (D6).", landed: carBoxesLanded },
+    status: HOLDS,
   },
   {
     id: "long-period-petrol-car", owner: "18-month period; bought a petrol car (130g/km) for £20,000 in the last six months",
@@ -872,11 +863,11 @@ export const SITUATIONS: readonly Situation[] = [
     belongs: "Special rate expenditure in the second period (s5, s104AA).",
     must: "Two returns; nothing in box 695 on the first.",
     expect: [{ returns: 2 }, { ...box.specialRatePool, absent: true }],
-    status: { pending: CARS_BRANCH, onMain: "No box for a car over 50g/km (D6).", landed: carBoxesLanded },
+    status: HOLDS,
   },
   {
     id: "car-at-50g", owner: "Bought a plug-in hybrid for £25,000 (exactly 50g/km)",
-    covers: [line("car.co2", "inside"), excl("EQUIPMENT_EXCLUSIONS.carOverEmissions", "inside"), fact("carOverEmissions", "inside"), figure("over-50g/km car refusal (carOverEmissions)", "inside"), "car:up-to-50"],
+    covers: [line("car.co2", "inside"), "car:up-to-50", figure("cars over 50g/km to the special rate pool (D6)", "outside")],
     natural: { why: "A car, not new-electric: the box for 50g/km or less where the form asks, else other cars.", entries: [{ step: ALLOWANCES, label: ["50g/km of CO2 or less", "Any other car"], pounds: 25_000 }] },
     belongs: "The main pool at 18% for a 2024–25 period: 50g/km or less (s104AA(4)).",
     must: "Box 705 £4,500; no AIA.",
@@ -948,7 +939,7 @@ export const SITUATIONS: readonly Situation[] = [
     must: "Box 690 £6,000.",
     expect: [{ ...box.aia, pounds: 6_000 }], status: HOLDS,
   },
-  plant("van", "Bought a van for £18,000", [line("car.orVan", "inside"), "car:van", excl("EQUIPMENT_EXCLUSIONS.specialRatePool", "inside"), fact("specialRatePool", "inside"), q("taxPath.confirmedNoExclusions", true)], 18_000,
+  plant("van", "Bought a van for £18,000", [line("car.orVan", "inside"), "car:van", q("taxPath.confirmedNoExclusions", true)], 18_000,
     "Plant; a van is not a car, being built to carry goods (s268A CAA 2001), so it takes the AIA (s38A)."),
 
   // ======== Equipment, fixtures and buildings ========
@@ -961,25 +952,22 @@ export const SITUATIONS: readonly Situation[] = [
   plant("partitions", "Bought moveable partition screens for the office, £2,000", ["listC:13"], 2_000, "Moveable partitions intended to be moved (s23 List C item 13)."),
   plant("shop-sign", "Put up a new shop sign, £1,800", ["listC:15"], 1_800, "Signs and displays (s23 List C item 15)."),
   fixture("solar-panels", "Put solar panels on the workshop roof, £7,000", ["pool:solar-panels"], 7_000,
-    "Special rate expenditure (GOV.UK 'Rates and pools'), which the AIA covers (CAA 2001 s38A with s38B).", true, /built into a building/),
-  fixture("air-conditioning", "Had an air-conditioning unit fitted in the office, £8,000", [line("plant.integralFeature", "outside"), "integral:air-conditioning", "plant:integral-features", excl("EQUIPMENT_EXCLUSIONS.specialRatePool", "outside"), fact("specialRatePool", "outside"), q("taxPath.confirmedNoExclusions", false)], 8_000,
-    "An integral feature (CAA 2001 s33A(5)), special rate expenditure (s104A(1)(b)), which the AIA covers (s38A with s38B).", true, /air conditioning/i),
+    "Special rate expenditure (GOV.UK 'Rates and pools'), which the AIA covers (CAA 2001 s38A with s38B).", true),
+  fixture("air-conditioning", "Had an air-conditioning unit fitted in the office, £8,000", [line("plant.integralFeature", "outside"), figure("fixtures to the special rate pool (D6)", "inside"), "integral:air-conditioning", "plant:integral-features", q("taxPath.confirmedNoExclusions", false)], 8_000,
+    "An integral feature (CAA 2001 s33A(5)), special rate expenditure (s104A(1)(b)), which the AIA covers (s38A with s38B).", true),
   fixture("new-boiler", "Replaced the office's heating with a new boiler and radiators, £6,000", ["integral:heating", "integral:water"], 6_000,
-    "Space and water heating: an integral feature (s33A), special rate, AIA (s38A). Replacing more than half of an integral feature is capital (s33B).", true, /plumbing/i),
+    "Space and water heating: an integral feature (s33A), special rate, AIA (s38A). Replacing more than half of an integral feature is capital (s33B).", true),
   fixture("rewiring", "Had the office rewired with new lighting, £5,000", ["integral:electrical", "listA:mains-services"], 5_000,
-    "Electrical systems including lighting: an integral feature (s33A), taken out of List A's mains services, special rate, AIA.", true, /wiring/i),
+    "Electrical systems including lighting: an integral feature (s33A), taken out of List A's mains services, special rate, AIA.", true),
   fixture("lift", "Had a passenger lift put in the shop, £40,000", ["integral:lifts"], 40_000,
-    "Lifts are an integral feature (CAA 2001 s33A(5)), special rate expenditure, which the AIA covers (s38A with s38B). The shaft is part of the building (s21 List A item 5).", true, /lifts/i),
+    "Lifts are an integral feature (CAA 2001 s33A(5)), special rate expenditure, which the AIA covers (s38A with s38B). The shaft is part of the building (s21 List A item 5).", true),
   fixture("solar-shading", "Fitted external sun blinds over the shop front, £3,000", ["integral:solar-shading"], 3_000,
-    "External solar shading is an integral feature (s33A(5)), special rate, which the AIA covers.", true, /built into a building/),
+    "External solar shading is an integral feature (s33A(5)), special rate, which the AIA covers.", true),
   fixture("fitted-kitchen", "Fitted a staff kitchen with sink and units, £5,000", ["plant:fitted-kitchen", "plant:bathroom-suite"], 5_000,
-    "A fixture that is plant (GOV.UK 'What you can claim on'; s23 List C item 5: sinks, sanitary ware): main pool, AIA.", false, /plumbing/i),
-  {
-    ...fixture("network-cabling", "Had network cabling and CCTV put in for the office, £2,500", ["listC:8", "plant:fire-alarm-cctv", "listC:10"], 2_500,
-      "Computer, telecommunication and surveillance systems including their wiring (s23 List C item 8): main pool plant, not an integral feature; AIA.", false, /wiring/i),
-    natural: { why: "The built-in figure names wiring, and cabling is wiring to an owner.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 2_500 }, { step: ALLOWANCES, label: [BUILT_IN], pounds: 2_500 }] },
-    status: { finding: "On main the line under the cars names wiring, and the owner is refused. With the built-in figure (WDA branch) the owner reads 'wiring' and types the cabling there, so it is filed in the special rate pool (box 695) though List C item 8 makes it main-pool plant: the same tax while the AIA covers it, 6% a year instead of the main rate once it does not.", found: "2026-12-07", plan: "1.28" },
-  },
+    "A fixture that is plant (GOV.UK 'What you can claim on'; s23 List C item 5: sinks, sanitary ware): main pool, AIA.", false),
+  fixture("network-cabling", "Had network cabling and CCTV put in for the office, £2,500", [figure("fixtures to the special rate pool (D6)", "outside"), "listC:8", "plant:fire-alarm-cctv", "listC:10"], 2_500,
+    "Computer, telecommunication and surveillance systems including their wiring (s23 List C item 8): main pool plant, not an integral feature; AIA.", false),
+
   {
     id: "roof-insulation", owner: "Insulated the workshop roof, £4,000",
     covers: ["pool:thermal-insulation"],
@@ -1007,11 +995,11 @@ export const SITUATIONS: readonly Situation[] = [
     must: "Box 690 £2,000; box 155 £88,000, the trading profit after the allowance.",
     expect: [{ ...box.aia, pounds: 2_000 }, profitAfter(2_000)], status: HOLDS,
   },
-  notPlant("bought-workshop", "Bought a small workshop for the business, £150,000", ["plant:not-buildings"], 150_000, "A building is not plant (CAA 2001 s21); the structures and buildings allowance (Part 2A) is a claim CTY does not make.", "1.18"),
-  notPlant("bought-land", "Bought the plot next door for parking, £40,000", ["plant:not-land"], 40_000, "Land is not plant (CAA 2001 s21–s22).", "1.18"),
-  notPlant("car-park", "Had a car park laid behind the unit, £12,000", ["plant:not-structures"], 12_000, "A park for vehicles is a structure (CAA 2001 s22 List B item 2), not plant.", "1.18"),
-  notPlant("karaoke", "Bought a karaoke machine for client parties, £2,000", ["plant:not-entertainment", "cato:adjust-entertaining"], 2_000, "Plant used for business entertainment takes no allowance (CAA 2001 s269; s1298 CTA 2009).", "1.18"),
-  notPlant("director-laptop", "I gave the company the laptop I already owned", ["aia:owned-before", "aia:gift"], 1_000, "No AIA on an item owned for another purpose before, or given (GOV.UK 'Annual investment allowance'); it joins the main pool at market value.", "1.18"),
+  notPlant("bought-workshop", "Bought a small workshop for the business, £150,000", ["plant:not-buildings"], 150_000, "A building is not plant (CAA 2001 s21); the structures and buildings allowance (Part 2A) is a claim CTY does not make."),
+  notPlant("bought-land", "Bought the plot next door for parking, £40,000", ["plant:not-land"], 40_000, "Land is not plant (CAA 2001 s21–s22)."),
+  notPlant("car-park", "Had a car park laid behind the unit, £12,000", ["plant:not-structures"], 12_000, "A park for vehicles is a structure (CAA 2001 s22 List B item 2), not plant."),
+  notPlant("karaoke", "Bought a karaoke machine for client parties, £2,000", ["plant:not-entertainment", "cato:adjust-entertaining"], 2_000, "Plant used for business entertainment takes no allowance (CAA 2001 s269; s1298 CTA 2009)."),
+  notPlant("director-laptop", "I gave the company the laptop I already owned", ["aia:owned-before", "aia:gift"], 1_000, "No AIA on an item owned for another purpose before, or given (GOV.UK 'Annual investment allowance'); it joins the main pool at market value."),
   {
     id: "sold-van", owner: "Sold the old van for £5,000; everything in the pool was claimed in earlier years",
     covers: [excl("SITUATION_EXCLUSIONS.gains", "inside"), fact("gains", "inside")],
@@ -1033,12 +1021,12 @@ export const SITUATIONS: readonly Situation[] = [
     covers: [figure("fyParams().aiaCap", "outside")],
     natural: { why: "Machinery: the Equipment card.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 1_000_100 }] },
     belongs: "The excess over £1,000,000 joins the main pool at 18% (s51A, s56).",
-    must: "Box 690 £1,000,000; box 705 £18.",
-    expect: [{ ...box.aia, pounds: 1_000_000 }, { ...box.mainPool, pounds: 18 }], status: HOLDS,
+    must: "Box 690 £1,000,000; box 705 £1,000,018: the main pool's allowances include the AIA claimed on it (CT600 guide, box 705).",
+    expect: [{ ...box.aia, pounds: 1_000_000 }, { ...box.mainPool, pounds: 1_000_018 }], status: HOLDS,
   },
   {
     id: "pool-wda-2025", owner: "Last year's computation carried £10,000 forward in the pool; no purchases in the year to March 2026",
-    covers: [figure("fyParams().mainPoolWdaRate", "inside")],
+    covers: [figure("fyParams().mainPoolWdaRate", "inside"), figure("short-period WDA (compute.ts)", "outside")],
     base: (input) => { input.company.periodStart = "2025-04-01"; input.company.periodEnd = "2026-03-31"; },
     natural: { why: "The Equipment card's carried-forward box.", entries: [{ step: ALLOWANCES, label: ["Equipment value carried forward"], pounds: 10_000 }] },
     belongs: "18% for a period ending by 31 March 2026 (CAA 2001 s56(1)).",
@@ -1053,7 +1041,16 @@ export const SITUATIONS: readonly Situation[] = [
     belongs: "A hybrid rate for a period spanning 1 April 2026: 182/365 × 18 + 183/365 × 14 = 15.9945, rounded up to 2 decimal places, 16.00% (GOV.UK 'Calculate your hybrid rate of writing down allowance', step 8).",
     must: "Box 705 £1,600.",
     expect: [{ ...box.mainPool, pounds: 1_600 }],
-    status: { pending: CARS_BRANCH, onMain: "The main pool is written down at 18% throughout: box 705 £1,800.", landed: wdaLanded },
+    status: HOLDS,
+  },
+  {
+    id: "pool-wda-short-period", owner: "£10,000 in the pool; our first accounts ran six months, April to September 2025",
+    covers: [figure("short-period WDA (compute.ts)", "inside")],
+    base: (input) => { input.company.periodStart = "2025-04-01"; input.company.periodEnd = "2025-09-30"; },
+    natural: { why: "The Equipment card's carried-forward box.", entries: [{ step: ALLOWANCES, label: ["Equipment value carried forward"], pounds: 10_000 }] },
+    belongs: "18% scaled by the period's 183 days over 365 (CAA 2001 s56(3); CTM03955): £902.47, the most that may be claimed.",
+    must: "Box 705 £902.",
+    expect: [{ ...box.mainPool, pounds: 902 }], status: HOLDS,
   },
 
   // ======== Income ========

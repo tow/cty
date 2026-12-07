@@ -54,13 +54,13 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
   {
     id: "car.co2",
     definition:
-      "Cars bought from April 2021: CO2 50g/km or less, new or second hand, main rate; over 50g/km, special rate (CTY refuses the special rate pool).",
+      "Cars bought from April 2021: CO2 50g/km or less, new or second hand, main rate; over 50g/km, special rate.",
     source: `${GOV}/capital-allowances/business-cars`,
     appliedBy: "owner",
     wording: {
-      reveal: { "capitalAllowances.carAdditionsToMainPool": 20_000_00 },
-      anchor: "taxPath.confirmedNoExclusions",
-      states: [/more than 50g\/km/],
+      reveal: {},
+      anchor: "capitalAllowances.carAdditionsToSpecialPool",
+      states: [/more than 50g\/km of CO2/],
     },
   },
   {
@@ -95,30 +95,20 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     wording: {
       reveal: { "capitalAllowances.additionsQualifyingForAIA": 5_000_00 },
       anchor: "capitalAllowances.additionsQualifyingForAIA",
-      states: [/vans, lorries and motorcycles/, /Cars go in the next section/],
-      gap: {
-        plan: "1.23",
-        missing: [/pick-?up/i],
-        omits: "double cab pick-ups, which an owner reads as vans but HMRC treats as cars from April 2025",
-      },
+      states: [/vans, lorries and motorcycles/, /Cars, and pick-ups with a back seat, go in the next section/],
     },
   },
   {
     id: "plant.integralFeature",
     definition:
       "Integral features (CAA 2001 s33A): electrical systems including lighting, cold water, space or water heating, powered ventilation or air cooling, " +
-      "lifts and escalators, external solar shading; with solar panels, thermal insulation and long-life assets they go in the special rate pool (CTY refuses it).",
+      "lifts and escalators, external solar shading; with solar panels, thermal insulation and long-life assets they go in the special rate pool.",
     source: `${CA}/ca22320`,
     appliedBy: "owner",
     wording: {
       reveal: { "capitalAllowances.additionsQualifyingForAIA": 5_000_00 },
-      anchor: "taxPath.confirmedNoExclusions",
-      states: [/built into a building/, /lifts/, /air conditioning/, /wiring/, /plumbing/],
-      gap: {
-        plan: "1.24",
-        missing: [/heating/i, /lighting/i, /solar panels/i, /insulation/i],
-        omits: "heating and hot water, lighting, solar panels and insulation, which are special-rate too",
-      },
+      anchor: "capitalAllowances.fixturesInAdditions",
+      states: [/built into a building/, /electrical system or lighting/, /heating or hot water/, /air conditioning/, /lifts/, /insulation/, /solar panels or shading/],
     },
   },
   {

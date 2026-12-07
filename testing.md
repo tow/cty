@@ -17,9 +17,9 @@ the gap is invisible. CTY has no independent accountant review (decided
 | 1. The return is malformed or inconsistent | HMRC's schema, business rules and IRmark vectors; Arelle for iXBRL | rungs 1, 4–6 | Every reachable structure |
 | 2. A statutory figure is out of date | HMRC's rates pages and each Budget's rates annex, read by a person | Statutory figures | Since 2026-12-07 |
 | 3. A rule is applied differently from HMRC | HMRC's worked examples and calculators, expected values copied, never computed by CTY | rung 3, `hmrcExamples.test.ts` | 17 of 23 engine rules have an HMRC example; the other six have none HMRC publishes in a form CTY can take, each with the search recorded. No disagreements open |
-| 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | Situation catalogue (each line in `src/testing/brightLines.ts` is an inside and an outside item the coverage guard requires); `src/ui/brightLines.test.ts` (the card beside the figure states it) | 16 lines from HMRC's definitions, each walked through the form on both sides; 13 the owner applies, each stated beside its figure, two with a recorded wording gap (`plan.md` 1.23, 1.24); three CTY applies itself, its refusal naming the limit |
+| 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | Situation catalogue (each line in `src/testing/brightLines.ts` is an inside and an outside item the coverage guard requires); `src/ui/brightLines.test.ts` (the card beside the figure states it) | 16 lines from HMRC's definitions, each walked through the form on both sides; 13 the owner applies, each stated beside its figure; three CTY applies itself, its refusal naming the limit |
 | 5. A case outside CTY gets through, or one inside is refused | refusal classes, question contracts, the eligibility universe | rung 2, Three universes | Every reviewed class |
-| 6. An owner enters a real situation in the wrong place | the situation catalogue: real purchases and events, each with where it belongs (HMRC's definition or a decision) and what CTY must do, walked through the form where the labels lead | Situation catalogue | 179 situations derived from the boundaries (HMRC's lines among them), the form's inputs and HMRC's and CATO's lists, guarded for coverage, since 2026-12-07: 7 findings open (`plan.md` 1.18, 1.23, 1.28; the expense, income, loan and associated-company findings fixed the same day) and 11 pending the WDA branch |
+| 6. An owner enters a real situation in the wrong place | the situation catalogue: real purchases and events, each with where it belongs (HMRC's definition or a decision) and what CTY must do, walked through the form where the labels lead | Situation catalogue | 181 situations derived from the boundaries (HMRC's lines among them), the form's inputs and HMRC's and CATO's lists, guarded for coverage, since 2026-12-07; every one holds, the findings it raised fixed the same day |
 | 7. A save, the filing transport or HMRC's reply is mishandled | saves from each release, the rejection map, Test in Live | rungs 5, 7–9; `src/model/saves/` | Covered |
 
 ## The ladder
@@ -391,7 +391,7 @@ apart from it:
    and s23 List C, and the adjustments, reliefs and eligibility conditions
    CATO asked about (`cato-comparison.md`).
 
-`src/testing/situations.ts` then holds 179 situations in the owner's words.
+`src/testing/situations.ts` then holds 181 situations in the owner's words.
 Each names the inventory items it covers, where an owner would naturally
 enter it and why (the labels as a newcomer reads them), where it belongs
 (the Act, HMRC's manual or a `decisions.md` entry), and what CTY must do: a
@@ -407,7 +407,7 @@ The test walks each situation through the real form. It starts from an
 ordinary year with the confirmations cleared, types each figure into the
 first control whose label names the thing (later labels in the list are
 fallbacks for a form without the earlier one), reads every signposted list
-and ticks its confirmation unless a line names the owner's case, enters a
+and ticks its confirmation unless a line, or the confirmation itself, names the owner's case, enters a
 balance sheet that balances, and holds the prepared CT600 to the expected
 boxes. The yardstick is HMRC's, not CTY's own computation: a box is checked
 against the figure the cited rule gives.
@@ -415,10 +415,9 @@ against the figure the cited rule gives.
 A situation is `holds`, a `finding` (the form misroutes it today; the test
 requires it still to fail, so a fix shows as a failure that says to make it
 hold), or `pending` a named branch, which the test detects from the form or
-the engine and then requires to hold. On 2026-12-07: 7 findings
-open (`plan.md` 1.18, 1.23, 1.28) and 11 pending the WDA branch
-(`claude/cool-tereshkova-b12f2e`): three over-50g/km car cases, seven
-fixtures served through its built-in figure, and the 14% hybrid rate. The walk takes about 30
+the engine and then requires to hold. On 2026-12-07 every situation
+holds: the findings it raised were fixed that day, and the cars, fixtures
+and 14% hybrid rate it awaited landed with the WDA branch. The walk takes about 30
 seconds. `SITUATIONS_REPORT=<file> npx vitest run src/ui/situations.test.ts`
 writes what each walk saw.
 

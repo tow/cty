@@ -218,6 +218,8 @@ export const EXTERNAL_INVENTORY: readonly InventoryItem[] = [
  * real owner's situation cannot be misrouted there, not that it is rare.
  */
 export const NOT_NEEDED: Readonly<Record<string, string>> = {
+  "figure:fyParams().specialPoolWdaRate/outside":
+    "6% in every financial year CTY files (FY2023 onward; FY_TABLE), so no period meets another special rate. Add the situation when a year's rate changes.",
   "line:car.fyaLastDay/outside":
     "The same date as figure:ZERO_EMISSION_CAR_FYA_LAST_DAY/outside: a car bought after 31 March 2027 is in a period that has not ended on 2026-12-07. Add the situation with that one.",
   "figure:ZERO_EMISSION_CAR_FYA_LAST_DAY/outside":
