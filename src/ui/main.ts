@@ -930,6 +930,21 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
   ["otherExpenses", "Other expenses"],
 ];
 
+/**
+ * What an owner's accounts put in the expense rows that is not allowable,
+ * named where the figures are typed (D14). Each line answers a situation in
+ * the catalogue (testing.md, kind 6) that the grid's earlier examples misrouted.
+ */
+const NOT_ALLOWABLE: readonly string[] = [
+  "Client entertaining, and fines or penalties.",
+  "Improvements to a building, such as knocking two rooms into one. A repair only puts back what was there.",
+];
+
+/** Costs the accounts may show as expenses that the return takes elsewhere. */
+const EXPENSES_ELSEWHERE: readonly string[] = [
+  "Insulation added to a building, and building work done to fit new equipment, go in “Equipment bought this period” on the next step, not here.",
+];
+
 /** An exempt CASC's return (D24): a private company with the CASC box ticked. */
 function cascReturn(): boolean {
   return state.eligibility?.legalEntity === "uk-private-company" && state.company.casc === true;
@@ -991,9 +1006,13 @@ function renderIncome(): HTMLElement {
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
-      h("p", { class: "muted" }, casc
-        ? "For each category, give the total per your accounts."
-        : "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
+      ...(casc
+        ? [h("p", { class: "muted" }, "For each category, give the total per your accounts.")]
+        : [
+            h("p", { class: "muted" }, "For each category, give the total per your accounts and the part of it that is not allowable for tax:"),
+            h("ul", { class: "muted" }, ...NOT_ALLOWABLE.map((line) => h("li", {}, line))),
+            ...EXPENSES_ELSEWHERE.map((line) => h("p", { class: "muted" }, line)),
+          ]),
       grid),
     ...(casc ? [renderCasc()] : [renderDonations()]),
   );

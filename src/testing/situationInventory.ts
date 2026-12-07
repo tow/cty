@@ -227,15 +227,15 @@ export const NOT_NEEDED: Readonly<Record<string, string>> = {
   "pool:short-life":
     "An election (CAA 2001 s85), not a kind of thing bought: nothing the owner types changes with it, and with the AIA relieving the whole cost there is nothing left to pool.",
   "listA:waste":
-    "Part of the building (CAA 2001 s21 List A), like the walls in building-alteration: the owner types the builder's bill under Repairs and maintenance, the same place and the same finding (plan.md 1.17).",
+    "Part of the building (CAA 2001 s21 List A), like the walls in building-alteration: the owner types the builder's bill under Repairs and maintenance and, as the expenses card says of improvements, in its not-allowable column too.",
   "listA:drainage":
-    "Part of the building (CAA 2001 s21 List A), like the walls in building-alteration: the owner types the builder's bill under Repairs and maintenance, the same place and the same finding (plan.md 1.17).",
+    "Part of the building (CAA 2001 s21 List A), like the walls in building-alteration: the owner types the builder's bill under Repairs and maintenance and, as the expenses card says of improvements, in its not-allowable column too.",
   "listA:fire-safety":
-    "Part of the building (CAA 2001 s21 List A), like the walls in building-alteration: the owner types the builder's bill under Repairs and maintenance, the same place and the same finding (plan.md 1.17). Fire alarms and sprinklers are List C item 10, walked in network-cabling.",
+    "Part of the building (CAA 2001 s21 List A), like the walls in building-alteration: the owner types the builder's bill under Repairs and maintenance and, as the expenses card says of improvements, in its not-allowable column too. Fire alarms and sprinklers are List C item 10, walked in network-cabling.",
   "listA:lift-shafts":
     "Built with the lift (situation lift): the shaft is building work, typed with the builder's bill like building-alteration.",
   "listC:7":
-    "Sound insulation is typed where roof-insulation's thermal insulation is, under Repairs and maintenance, with the same finding (plan.md 1.17).",
+    "Sound insulation goes where the expenses card sends roof-insulation's thermal insulation: Equipment bought this period, as plant (List C item 7).",
   "cato:not-liquidation":
     "Once a winding-up starts, the liquidator, not the owner, runs the company and files its returns; no owner is at the form, so there is no owner's situation to misroute.",
   "field:company.name":
