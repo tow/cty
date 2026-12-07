@@ -352,7 +352,7 @@ describe("the parity form sections", () => {
     goToStep("Allowances & losses");
     expect(bodyText()).toContain("Loans to directors and shareholders");
     expect(bodyText()).not.toContain("Loans outstanding at the end of the period");
-    tickCheckbox("The company lent money to a director");
+    tickCheckbox("A director, shareholder or one of their family owed");
     expect(bodyText()).toContain("Loans outstanding at the end of the period");
     clickButton("Add a loan");
     expect(bodyText()).toContain("Amount owed");

@@ -1139,8 +1139,6 @@ function renderCars(): HTMLElement {
   for (const input of [zero, other]) input.addEventListener("change", renderSoon);
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
-    h("p", { class: "muted" },
-      "Cars go here, not in the equipment box above. A van, lorry or motorcycle is not a car."),
     labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
     labelled("Other cars — second-hand electric, or petrol, diesel or hybrid at 50g/km CO2 or less (£)", other, "capitalAllowances.carAdditionsToMainPool"),
   );
@@ -1178,8 +1176,8 @@ function renderAllowances(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Equipment"),
       h("p", { class: "muted" },
-        "Computers, tools, machinery, furniture, vans — anything the company bought to keep and use."),
-      labelled("Equipment bought this period — not cars (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
+        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: anything the company bought to keep and use. Cars go in the next section."),
+      labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
       labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
       ...(equipmentRevealed
@@ -1338,7 +1336,7 @@ function renderRepayment(): HTMLElement {
   const rep = state.repayment;
   const card = h("div", { class: "card" },
     h("h2", {}, "Where HMRC should pay any repayment"),
-    checkbox("repay-bank", "Have any repayment paid into the company's bank account",
+    checkbox("repay-bank", "Pay any repayment into the company's bank account",
       () => !!rep,
       (v) => {
         if (v) state.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
@@ -1373,10 +1371,9 @@ function renderParticipatorLoans(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
     h("p", { class: "muted" },
-      "This covers a loan to a director or shareholder, or an overdrawn loan account, still owed " +
-        "at the end of the period. The company pays tax on it at 33.75%, refunded when it is repaid."),
+      "Including an overdrawn director's loan account. The company pays tax on it at 33.75%, refunded when it is repaid."),
     checkbox("has-participator-loans",
-      "The company lent money to a director, shareholder or their family",
+      "A director, shareholder or one of their family owed the company money at the end of the period",
       () => on,
       (v) => {
         if (v) state.participatorLoans = { loans: [], repayments: [] };

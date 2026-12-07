@@ -387,7 +387,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   sectionToggle(
     "repayment",
     3,
-    { label: "Have any repayment paid into the company's bank account" },
+    { label: "Pay any repayment into the company's bank account" },
     notCasc,
     (input) => { input.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" }; },
     (input) => { delete input.repayment; },
@@ -401,8 +401,8 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     "participatorLoans",
     3,
     {
-      label: "The company lent money to a director, shareholder or their family",
-      help: ["This covers a loan to a director or shareholder, or an overdrawn loan account, still owed at the end of the period. The company pays tax on it at 33.75%, refunded when it is repaid."],
+      label: "A director, shareholder or one of their family owed the company money at the end of the period",
+      help: ["Including an overdrawn director's loan account. The company pays tax on it at 33.75%, refunded when it is repaid."],
     },
     notCasc,
     (input) => { input.participatorLoans ??= { loans: [], repayments: [] }; },
