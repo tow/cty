@@ -5,10 +5,11 @@
  * happens only where noted. Whole-pound box rounding is the renderer's job.
  */
 
+import { FIGURES } from "./statutoryFigures.ts";
 import { isCasc } from "./casc.ts";
 import type { Pence, ReturnInput, ExpensesInput } from "../model/types.ts";
 import { fyParams } from "./financialYears.ts";
-import { daysInclusive, fySlices } from "./dates.ts";
+import { daysInclusive, fySlices, yearFraction, type FYSlice } from "./dates.ts";
 import {
   computeParticipatorLoans,
   hasParticipatorLoans,
@@ -34,7 +35,7 @@ export interface FYTaxPart {
  * governing body) is capped at £2,500 a year, proportionately reduced for a
  * short period (s217A(9) CTA 2010). Payments to a governing body are uncapped.
  */
-export const GRASSROOTS_DIRECT_CAP = 2_500_00;
+export const GRASSROOTS_DIRECT_CAP = FIGURES.grassrootsDirectCap;
 
 /** Whole-pound (but pence-denominated) CT600 box values; see Computation. */
 export interface WholePoundBoxes {
@@ -92,6 +93,8 @@ export interface Computation {
 
   // Capital allowances
   aiaClaimed: Pence;
+  /** Of aiaClaimed, the part on fixtures: special-rate expenditure, in box 695 (D6) */
+  aiaOnFixtures: Pence;
   /** 100% first-year allowance on new, unused zero-emission cars */
   zeroEmissionCarFyaClaimed: Pence;
   mainPoolAfterAdditionsAndDisposals: Pence;
@@ -101,6 +104,12 @@ export interface Computation {
   mainPoolWdaRate: number;
   totalCapitalAllowances: Pence;
   mainPoolCarriedForward: Pence;
+  /** Special rate pool (cars over 50g/km, D6): after additions and disposals, floored at 0 */
+  specialPoolAfterAdditionsAndDisposals: Pence;
+  specialPoolBalancingCharge: Pence;
+  specialPoolWdaClaimed: Pence;
+  specialPoolWdaRate: number;
+  specialPoolCarriedForward: Pence;
 
   // Result of the trade
   tradingProfit: Pence;
@@ -213,7 +222,7 @@ export function taxOnProfits(
   associatedCompanies: number,
 ): { fyParts: FYTaxPart[]; totalMarginalRelief: Pence; corporationTaxDue: Pence } {
   const periodDays = daysInclusive(periodStart, periodEnd);
-  const apFraction = periodDays >= 365 ? 1 : periodDays / 365;
+  const apFraction = yearFraction(periodStart, periodEnd);
   const slices = fySlices(periodStart, periodEnd);
   // Already whole pounds when it comes from wholePounds.taxableTotalProfits;
   // floored anyway so a carry-back's re-pricing of an earlier period behaves
@@ -281,12 +290,44 @@ export function taxOnProfits(
   };
 }
 
+/**
+ * The main-pool writing-down rate for one chargeable period (s56(1) CAA 2001).
+ * A period straddling a change of rate takes a single hybrid rate (Finance
+ * Act 2026 s28(3)-(6), GOV.UK "Calculate your hybrid rate of writing down
+ * allowance"): each rate weighted by the period's days before and from the
+ * change, rounded UP to two decimal places of a percent. The whole pool is
+ * written down at that one rate; any short-period reduction applies after.
+ * A change always falls on 1 April, so the FY slices are the split.
+ * Computed in hundredths of a percent so the rounding is exact.
+ */
+export function mainPoolWdaRateFor(slices: readonly FYSlice[], periodDays: number): number {
+  return hybridRate(slices, periodDays, (p) => p.mainPoolWdaRate);
+}
+
+/** The special rate pool's 6% (s104D CAA 2001), by the same rule should it ever change. */
+export function specialPoolWdaRateFor(slices: readonly FYSlice[], periodDays: number): number {
+  return hybridRate(slices, periodDays, (p) => p.specialPoolWdaRate);
+}
+
+function hybridRate(
+  slices: readonly FYSlice[],
+  periodDays: number,
+  rate: (p: ReturnType<typeof fyParams>) => number,
+): number {
+  const weighted = slices.reduce(
+    (acc, s) => acc + Math.round(rate(fyParams(s.fy)) * 10_000) * s.days,
+    0,
+  );
+  return Math.ceil(weighted / periodDays) / 10_000;
+}
+
 export function compute(input: ReturnInput): Computation {
   const { periodStart, periodEnd, associatedCompanies } = input.company;
   const periodDays = daysInclusive(periodStart, periodEnd);
-  // A full 12-month period (365 or 366 days) gets whole-year allowances and
-  // limits; only genuinely short periods are proportionately reduced.
-  const apFraction = periodDays >= 365 ? 1 : periodDays / 365;
+  // A full 12-month period gets whole-year allowances and limits; a shorter
+  // one is proportionately reduced, by days over the days in the 12 months
+  // from its start (D27).
+  const apFraction = yearFraction(periodStart, periodEnd);
 
   // --- Profit per accounts ---
   const { total: categoryExpenses, disallowable: otherDisallowables } = sumExpenses(input.expenses);
@@ -321,20 +362,35 @@ export function compute(input: ReturnInput): Computation {
   // Cars never get the AIA (s38B CAA 2001): a new zero-emission one takes a
   // 100% FYA and skips the pool, any other joins the pool with no FYA.
   const zeroEmissionCarFyaClaimed = ca.zeroEmissionCarAdditions ?? 0;
+  // Fixtures are special-rate expenditure inside the AIA additions (D6).
+  // The AIA goes to them first, which leaves any excess over the cap in the
+  // faster main pool, as a company may choose (s51A allocates nothing).
+  const fixtures = ca.fixturesInAdditions ?? 0;
+  const aiaOnFixtures = Math.min(fixtures, aiaClaimed);
+  const aiaOnMainRate = aiaClaimed - aiaOnFixtures;
   const additionsToPool =
-    ca.additionsQualifyingForAIA - aiaClaimed + (ca.carAdditionsToMainPool ?? 0);
+    ca.additionsQualifyingForAIA - fixtures - aiaOnMainRate + (ca.carAdditionsToMainPool ?? 0);
   const poolBeforeWda = ca.mainPoolBroughtForward + additionsToPool - ca.disposalProceeds;
   const balancingCharge = poolBeforeWda < 0 ? -poolBeforeWda : 0;
-  // Weighted across FY slices for the same reason the AIA cap above is.
-  const wdaRate = slices.reduce(
-    (acc, s) => acc + fyParams(s.fy).mainPoolWdaRate * (s.days / periodDays),
-    0,
-  );
+  const wdaRate = mainPoolWdaRateFor(slices, periodDays);
   const wdaClaimed =
     poolBeforeWda > 0 ? Math.round(poolBeforeWda * wdaRate * apFraction) : 0;
   const mainPoolCarriedForward = poolBeforeWda > 0 ? poolBeforeWda - wdaClaimed : 0;
+  // Cars over 50g/km go to the special rate pool (s104A CAA 2001, D6),
+  // written down at 6% with the same short-period reduction; disposal
+  // proceeds of those cars come out of it, not the main pool.
+  const specialPoolBeforeWda = (ca.specialPoolBroughtForward ?? 0)
+    + (ca.carAdditionsToSpecialPool ?? 0) + (fixtures - aiaOnFixtures)
+    - (ca.specialPoolDisposalProceeds ?? 0);
+  const specialPoolBalancingCharge = specialPoolBeforeWda < 0 ? -specialPoolBeforeWda : 0;
+  const specialPoolWdaRate = specialPoolWdaRateFor(slices, periodDays);
+  const specialPoolWdaClaimed = specialPoolBeforeWda > 0
+    ? Math.round(specialPoolBeforeWda * specialPoolWdaRate * apFraction)
+    : 0;
+  const specialPoolCarriedForward = specialPoolBeforeWda > 0 ? specialPoolBeforeWda - specialPoolWdaClaimed : 0;
   const totalCapitalAllowances =
-    aiaClaimed + zeroEmissionCarFyaClaimed + wdaClaimed - balancingCharge;
+    aiaClaimed + zeroEmissionCarFyaClaimed + wdaClaimed - balancingCharge
+    + specialPoolWdaClaimed - specialPoolBalancingCharge;
 
   // --- Trading result ---
   // An exempt CASC (D24) is taxed on nothing: the accounts keep their
@@ -477,6 +533,7 @@ export function compute(input: ReturnInput): Computation {
     nonTradeIncomeDeducted: otherIncome + propertyBusinessProfit,
     tradingProfitBeforeCapitalAllowances,
     aiaClaimed,
+    aiaOnFixtures,
     zeroEmissionCarFyaClaimed,
     mainPoolAfterAdditionsAndDisposals: Math.max(0, poolBeforeWda),
     balancingCharge,
@@ -484,6 +541,11 @@ export function compute(input: ReturnInput): Computation {
     mainPoolWdaRate: wdaRate,
     totalCapitalAllowances,
     mainPoolCarriedForward,
+    specialPoolAfterAdditionsAndDisposals: Math.max(0, specialPoolBeforeWda),
+    specialPoolBalancingCharge,
+    specialPoolWdaClaimed,
+    specialPoolWdaRate,
+    specialPoolCarriedForward,
     tradingProfit,
     tradingLossArising,
     lossesBroughtForward,

@@ -5,45 +5,34 @@
  * period and financial year.
  */
 
-export interface FYParams {
+import { FIGURES, STATUTORY_FIGURES, type FinancialYearFigures } from "./statutoryFigures.ts";
+
+export interface FYParams extends FinancialYearFigures {
   /** e.g. 2023 = FY2023, 1 Apr 2023 – 31 Mar 2024 */
   year: number;
-  smallProfitsRate: number;
-  mainRate: number;
-  /** Annual lower limit for the small profits rate, in pence */
-  lowerLimit: number;
-  /** Annual upper limit above which the main rate applies throughout, in pence */
-  upperLimit: number;
-  /** Marginal relief standard fraction, e.g. 3/200 */
-  marginalReliefFraction: number;
-  /** Annual Investment Allowance cap, in pence */
-  aiaCap: number;
-  /** Main pool writing-down allowance rate */
-  mainPoolWdaRate: number;
 }
 
-// Sources (architecture.md §3.1, "Statutory figures"; re-checked per
-// testing.md "Statutory figures"): rates, limits and fraction from HMRC's
-// "Rates and allowances: Corporation Tax" and the Budget OOTLAR Annex A
-// (CTA 2010 Part 3A, ss18A–18N); AIA from GOV.UK "Work out capital
-// allowances" and OOTLAR (CAA 2001 s51A); main-pool WDA from the same
-// (CAA 2001 s56(1)).
-const FY_TABLE: Record<number, Omit<FYParams, "year">> = {
-  2023: {
-    smallProfitsRate: 0.19,
-    mainRate: 0.25,
-    lowerLimit: 50_000_00,
-    upperLimit: 250_000_00,
-    marginalReliefFraction: 3 / 200,
-    aiaCap: 1_000_000_00,
-    mainPoolWdaRate: 0.18,
-  },
-};
+// The rows, their sources and the dates they were checked are in
+// statutoryFigures.json (architecture.md §3.1 is generated from it). A row
+// applies to its year and every later one until the next row: FY2023's to
+// FY2024 and FY2025; FY2026's differs only in the main-pool rate (Finance
+// Act 2026 s28: 14% for chargeable periods beginning on or after 1 April
+// 2026, a straddling period taking the s28(3)-(6) hybrid rate).
+const FY_TABLE = STATUTORY_FIGURES.financialYears;
+const TABLED_YEARS = Object.keys(FY_TABLE).map(Number).sort((a, b) => a - b);
 
-/** FY2023 parameters have applied unchanged since 1 April 2023. */
-const LATEST_TABLED_FY = 2026;
+const LATEST_TABLED_FY = STATUTORY_FIGURES.lastTabledFinancialYear;
 
 export const EARLIEST_SUPPORTED_FY = 2023;
+
+/**
+ * The last period end the tables cover. A later one is refused by
+ * `validate()` until its FY row is tabled; the engine never guesses a rate.
+ * Budget 2026 announced a 12% main-pool rate from 1 April 2027 (OOTLAR
+ * annex A); FY2027 is tabled once that is enacted (plan item 1.8), and
+ * `mainPoolWdaRateFor` already takes a period straddling the change.
+ */
+export const LAST_SUPPORTED_PERIOD_END = `${LATEST_TABLED_FY + 1}-03-31`;
 
 /**
  * Last day of expenditure qualifying for the 100% first-year allowance on
@@ -52,7 +41,7 @@ export const EARLIEST_SUPPORTED_FY = 2023;
  * paper "Capital allowances: extension of first-year allowances for
  * zero-emission cars and electric vehicle charging points".
  */
-export const ZERO_EMISSION_CAR_FYA_LAST_DAY = "2027-03-31";
+export const ZERO_EMISSION_CAR_FYA_LAST_DAY = FIGURES.zeroEmissionCarFyaLastDay;
 
 /**
  * HMRC's current online service still closes dedicated box 726 for periods
@@ -65,6 +54,6 @@ export function fyParams(year: number): FYParams {
   if (year < EARLIEST_SUPPORTED_FY || year > LATEST_TABLED_FY) {
     throw new Error(`Financial year ${year} is outside the supported range`);
   }
-  const base = FY_TABLE[year] ?? FY_TABLE[2023]!;
-  return { year, ...base };
+  const row = TABLED_YEARS.filter((y) => y <= year).at(-1)!;
+  return { year, ...FY_TABLE[String(row)]! };
 }

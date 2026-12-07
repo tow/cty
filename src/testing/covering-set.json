@@ -2,7 +2,7 @@
   "meaning": "The structures the deterministic corpus prepares and puts through HMRC's rules: a small set reaching every rule-input class combination and every factor value the universe reaches",
   "targets": {
     "ruleInputCombinations": 394,
-    "factorValues": 83
+    "factorValues": 86
   },
   "cases": [
     {
@@ -90,27 +90,6 @@
       }
     },
     {
-      "id": "long-two-one-fy__turnover-positive__loss-same-period__none__don-absent-absent__pool-wda__aia-first__zec-first__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero__property",
-      "signature": {
-        "period": "long-two-one-fy",
-        "turnover": "positive",
-        "profitPath": "loss-same-period",
-        "rateBand": "none",
-        "donationRelief": "absent",
-        "donations": "absent",
-        "pool": "wda",
-        "aia": "first",
-        "zeroEmissionCar": "first",
-        "loans": "absent",
-        "loansBeforeEnd": "no",
-        "avoidanceSchemes": "absent",
-        "repaymentBank": "absent",
-        "associatedCompanies": "zero",
-        "trade": "trading",
-        "property": "incidental"
-      }
-    },
-    {
       "id": "long-two-one-fy__turnover-positive__loss-unclaimed-with-other-income__main__don-exact-second__pool-balancing-second__aia-first__zec-first__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero__property",
       "signature": {
         "period": "long-two-one-fy",
@@ -174,6 +153,27 @@
       }
     },
     {
+      "id": "long-two-one-fy__turnover-positive__profit-brought-forward-against-other-income__main__don-exact-first__pool-both-wda__aia-first__zec-first__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero",
+      "signature": {
+        "period": "long-two-one-fy",
+        "turnover": "positive",
+        "profitPath": "profit-brought-forward-against-other-income",
+        "rateBand": "main",
+        "donationRelief": "exact",
+        "donations": "first",
+        "pool": "both-wda",
+        "aia": "first",
+        "zeroEmissionCar": "first",
+        "loans": "absent",
+        "loansBeforeEnd": "no",
+        "avoidanceSchemes": "absent",
+        "repaymentBank": "absent",
+        "associatedCompanies": "zero",
+        "trade": "trading",
+        "property": "none"
+      }
+    },
+    {
       "id": "long-two-one-fy__turnover-positive__profit-brought-forward-against-other-income__main__don-exact-first__pool-none__aia-first__zec-both__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero",
       "signature": {
         "period": "long-two-one-fy",
@@ -195,6 +195,27 @@
       }
     },
     {
+      "id": "long-two-one-fy__turnover-positive__profit-brought-forward-against-other-income__main__don-exact-first__pool-special-wda__aia-first__zec-first__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero",
+      "signature": {
+        "period": "long-two-one-fy",
+        "turnover": "positive",
+        "profitPath": "profit-brought-forward-against-other-income",
+        "rateBand": "main",
+        "donationRelief": "exact",
+        "donations": "first",
+        "pool": "special-wda",
+        "aia": "first",
+        "zeroEmissionCar": "first",
+        "loans": "absent",
+        "loansBeforeEnd": "no",
+        "avoidanceSchemes": "absent",
+        "repaymentBank": "absent",
+        "associatedCompanies": "zero",
+        "trade": "trading",
+        "property": "none"
+      }
+    },
+    {
       "id": "long-two-one-fy__turnover-positive__profit-brought-forward-against-other-income__main__don-exact-first__pool-wda-second__aia-first__zec-first__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero",
       "signature": {
         "period": "long-two-one-fy",
@@ -204,6 +225,27 @@
         "donationRelief": "exact",
         "donations": "first",
         "pool": "wda-second",
+        "aia": "first",
+        "zeroEmissionCar": "first",
+        "loans": "absent",
+        "loansBeforeEnd": "no",
+        "avoidanceSchemes": "absent",
+        "repaymentBank": "absent",
+        "associatedCompanies": "zero",
+        "trade": "trading",
+        "property": "none"
+      }
+    },
+    {
+      "id": "long-two-one-fy__turnover-positive__profit-brought-forward-against-other-income__main__don-exact-first__pool-wda__aia-first__zec-first__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero",
+      "signature": {
+        "period": "long-two-one-fy",
+        "turnover": "positive",
+        "profitPath": "profit-brought-forward-against-other-income",
+        "rateBand": "main",
+        "donationRelief": "exact",
+        "donations": "first",
+        "pool": "wda",
         "aia": "first",
         "zeroEmissionCar": "first",
         "loans": "absent",
@@ -330,6 +372,27 @@
         "donationRelief": "exact",
         "donations": "both",
         "pool": "balancing-second",
+        "aia": "first",
+        "zeroEmissionCar": "first",
+        "loans": "absent",
+        "loansBeforeEnd": "no",
+        "avoidanceSchemes": "absent",
+        "repaymentBank": "absent",
+        "associatedCompanies": "zero",
+        "trade": "trading",
+        "property": "none"
+      }
+    },
+    {
+      "id": "long-two-one-fy__turnover-zero__loss-same-period__none__don-absent-absent__pool-special-balancing__aia-first__zec-first__loans-absent__loans-before-end-no__ct600j-absent__repayment-bank-absent__assoc-zero",
+      "signature": {
+        "period": "long-two-one-fy",
+        "turnover": "zero",
+        "profitPath": "loss-same-period",
+        "rateBand": "none",
+        "donationRelief": "absent",
+        "donations": "absent",
+        "pool": "special-balancing",
         "aia": "first",
         "zeroEmissionCar": "first",
         "loans": "absent",

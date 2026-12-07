@@ -150,9 +150,10 @@ describe("inline validation", () => {
 
   it("keeps the thing being clicked in place when leaving a figure re-draws the page", async () => {
     goToStep("Allowances & losses");
-    const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
-    type(additions, "2400");
-    additions.dispatchEvent(new Event("change", { bubbles: true }));
+    // Money for something sold reveals the car confirmation (D6).
+    const sold = fieldInput("capitalAllowances.disposalProceeds");
+    type(sold, "2400");
+    sold.dispatchEvent(new Event("change", { bubbles: true }));
     const pool = fieldInput("capitalAllowances.mainPoolBroughtForward");
     type(pool, "1800");
     const box = () => document.querySelector('[data-field-control="taxPath.confirmedNoExclusions"]');
@@ -165,7 +166,7 @@ describe("inline validation", () => {
     document.dispatchEvent(new Event("pointerup"));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(box()).not.toBe(before);
-    for (const input of [fieldInput("capitalAllowances.additionsQualifyingForAIA"), fieldInput("capitalAllowances.mainPoolBroughtForward")]) {
+    for (const input of [fieldInput("capitalAllowances.disposalProceeds"), fieldInput("capitalAllowances.mainPoolBroughtForward")]) {
       type(input, "0");
       input.dispatchEvent(new Event("change", { bubbles: true }));
     }
@@ -192,17 +193,16 @@ describe("inline validation", () => {
     type(fixed, "0");
     fixed.dispatchEvent(new Event("change", { bubbles: true }));
     goToStep("Allowances & losses");
-    expect(bodyText()).not.toContain("more than 50g/km");
-    const other = labelInput("Any other car");
+    expect(bodyText()).not.toContain("an electric car it bought new");
+    const other = labelInput("Any other car emitting 50g/km");
     type(other, "5000");
     other.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).toContain("more than 50g/km");
     expect(bodyText()).toContain("an electric car it bought new");
     expect(bodyText()).toContain("built into a building");
     const reset = labelInput("Any other car");
     type(reset, "0");
     reset.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).not.toContain("more than 50g/km");
+    expect(bodyText()).not.toContain("an electric car it bought new");
     goToStep("Company details");
   });
 
@@ -376,16 +376,38 @@ describe("the parity form sections", () => {
     expect(maximum.disabled).toBe(true);
   });
 
-  it("gates the equipment figures on one confirmation that none of the signposted situations applies", () => {
+  it("gates the car figures on one confirmation, a single sentence", () => {
     goToStep("Allowances & losses");
     const other = labelInput("Any other car");
     type(other, "5000");
     other.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).toContain("sold or scrapped an electric car");
-    tick("None of these apply", false);
-    expect(findings().some((f) => f.includes("Tick to confirm that none of these applies to the company's equipment"))).toBe(true);
-    tick("None of these apply", true);
-    expect(findings().some((f) => f.includes("equipment and cars"))).toBe(false);
+    tick("The company has not sold or scrapped an electric car it bought new", false);
+    expect(findings().some((f) => f.includes("Tick to confirm that the company has not sold or scrapped"))).toBe(true);
+    tick("The company has not sold or scrapped an electric car it bought new", true);
+    expect(findings().some((f) => f.includes("Tick to confirm that the company has not sold"))).toBe(false);
+  });
+
+  it("asks for things built into a building only once equipment is entered, and their sale once the pool exists", () => {
+    goToStep("Allowances & losses");
+    expect(bodyText()).not.toContain("Of that, things built into a building");
+    expect(bodyText()).toContain("Leave out buildings and land, and work on them");
+    expect(bodyText()).toContain("A pick-up with a back seat (a double cab) bought from 1 April 2025 is a car.");
+    expect(bodyText()).not.toContain("or things built into a building, sold or scrapped");
+    const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
+    type(additions, "3000");
+    additions.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).toContain("Of that, things built into a building");
+    expect(bodyText()).toContain("Cabling for computers, phones or alarms is equipment");
+    const fixtures = fieldInput("capitalAllowances.fixturesInAdditions");
+    type(fixtures, "4000");
+    fixtures.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(bodyText()).toContain("or things built into a building, sold or scrapped");
+    expect(findings().some((f) => f.includes("cannot come to more than it"))).toBe(true);
+    for (const key of ["capitalAllowances.fixturesInAdditions", "capitalAllowances.additionsQualifyingForAIA"]) {
+      const input = fieldInput(key);
+      type(input, "0");
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   });
 });
 

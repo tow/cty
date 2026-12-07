@@ -6,6 +6,7 @@
  */
 
 import type { ISODate, Pence } from "../model/types.ts";
+import { FIGURES } from "./statutoryFigures.ts";
 
 /**
  * Nine months and a day after the period ends. A period ending on a month's
@@ -16,13 +17,14 @@ import type { ISODate, Pence } from "../model/types.ts";
 export function paymentDueDate(periodEnd: ISODate): ISODate {
   const [y, m, d] = periodEnd.split("-").map(Number) as [number, number, number];
   const lastOfMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const { months, days } = FIGURES.paymentDue;
   const due = d === lastOfMonth
-    ? new Date(Date.UTC(y, m - 1 + 10, 1))
+    ? new Date(Date.UTC(y, m - 1 + months + 1, days))
     : (() => {
         // Nine months on keeps the day where that month has it, else its last
         // day (29 or 30 May → 28 or 29 February); then one day more.
-        const daysThere = new Date(Date.UTC(y, m - 1 + 10, 0)).getUTCDate();
-        return new Date(Date.UTC(y, m - 1 + 9, Math.min(d, daysThere) + 1));
+        const daysThere = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+        return new Date(Date.UTC(y, m - 1 + months, Math.min(d, daysThere) + days));
       })();
   return due.toISOString().slice(0, 10);
 }

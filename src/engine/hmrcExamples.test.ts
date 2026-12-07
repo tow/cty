@@ -38,6 +38,7 @@ type RuleId =
   | "ca.shortPeriodWda"
   | "ca.balancingCharge"
   | "ca.zeroEmissionCarFya"
+  | "ca.specialPoolWda"
   | "ct.marginalRelief"
   | "ct.associatedCompanies"
   | "ct.fyApportionment"
@@ -69,6 +70,12 @@ interface Rule {
 const ENGINE_RULES: Record<RuleId, Rule> = {
   "ca.aia": { what: "Annual Investment Allowance: £1m cap, proportionately reduced for a short period (CAA 2001 s51A)" },
   "ca.mainPoolWda": { what: "Main pool: additions after AIA plus disposals, WDA at the year's rate, written-down value carried forward (CAA 2001 s55–56)" },
+  "ca.specialPoolWda": {
+    what: "Special rate pool (cars over 50g/km): WDA at 6%, balancing charge on disposals, value carried forward (CAA 2001 ss104A, 104D)",
+    noHmrcExample:
+      "Searched 2026-12-07: CA23210, CA23220, CA23230, CA23250, GOV.UK 'Rates and pools'. The 6% rate is stated without figures; " +
+      "the only worked example (CA23230) is a main pool one.",
+  },
   "ca.hybridRate": { what: "A chargeable period straddling a change of main rate takes one day-weighted rate (FA 2026 s28)" },
   "ca.shortPeriodWda": { what: "WDA proportionately reduced for a chargeable period under a year (CAA 2001 s56(3))" },
   "ca.balancingCharge": {
@@ -86,10 +93,7 @@ const ENGINE_RULES: Record<RuleId, Rule> = {
   "ct.associatedCompanies": { what: "Limits divided by one plus the associated companies (CTA 2010 s18D)" },
   "ct.fyApportionment": { what: "Profits and limits apportioned by days to the financial years the period straddles (CTA 2010 s8(5)–(6))" },
   "ct.shortPeriodLimits": {
-    what: "Limits proportionately reduced for a period under 12 months (CTA 2010 s18D)",
-    noHmrcExample:
-      "Searched 2026-12-07: CTM03650–CTM03958 and GOV.UK 'Marginal Relief for Corporation Tax'. The one short-period example, " +
-      "CTM03654 (nine months to 30 September 2007), uses 2007 limits and fractions CTY does not table; it prorates by days (273/365), as CTY does.",
+    what: "Limits proportionately reduced for a period under 12 months, by its days over the days in the 12 months from its start (CTA 2010 s18D(4), D27)",
   },
   "loss.carryForward": {
     what: "Losses brought forward set against trading profits, then other profits (CTA 2010 s45A)",
@@ -140,6 +144,7 @@ const COMPUTATION_FIELDS: Record<keyof Computation, Disposition> = {
   nonTradeIncomeDeducted: "accounts",
   tradingProfitBeforeCapitalAllowances: "accounts",
   aiaClaimed: "ca.aia",
+  aiaOnFixtures: "ca.aia",
   zeroEmissionCarFyaClaimed: "ca.zeroEmissionCarFya",
   mainPoolAfterAdditionsAndDisposals: "ca.mainPoolWda",
   balancingCharge: "ca.balancingCharge",
@@ -147,6 +152,11 @@ const COMPUTATION_FIELDS: Record<keyof Computation, Disposition> = {
   mainPoolWdaRate: "ca.hybridRate",
   totalCapitalAllowances: "sum",
   mainPoolCarriedForward: "ca.mainPoolWda",
+  specialPoolAfterAdditionsAndDisposals: "ca.specialPoolWda",
+  specialPoolBalancingCharge: "ca.specialPoolWda",
+  specialPoolWdaClaimed: "ca.specialPoolWda",
+  specialPoolWdaRate: "ca.specialPoolWda",
+  specialPoolCarriedForward: "ca.specialPoolWda",
   tradingProfit: "sum",
   tradingLossArising: "sum",
   lossesBroughtForward: "input",
@@ -186,6 +196,7 @@ const FY_PARAMETERS: Record<Exclude<keyof FYParams, "year">, RuleId> = {
   marginalReliefFraction: "ct.marginalRelief",
   aiaCap: "ca.aia",
   mainPoolWdaRate: "ca.mainPoolWda",
+  specialPoolWdaRate: "ca.specialPoolWda",
 };
 
 interface HmrcExample {
@@ -277,7 +288,6 @@ const EXAMPLES: HmrcExample[] = [
     rule: "ca.hybridRate",
     url: `${CA_MANUAL}/ca23222`,
     example: "Example of hybrid rate for FA 2026 changes: 1 Jan–31 Dec 2026, main pool £10,000 → 14.99%, WDA £1,499",
-    disagreement: "1.13",
     check: () => {
       const input = company("2026-01-01", "2026-12-31");
       input.capitalAllowances.mainPoolBroughtForward = pounds(10_000);
@@ -290,7 +300,6 @@ const EXAMPLES: HmrcExample[] = [
     rule: "ca.hybridRate",
     url: `${GOV}/guidance/calculate-your-hybrid-rate-of-writing-down-allowance`,
     example: "Example: 1 January to 31 December 2026, 90 days before and 275 days from 1 April 2026 → hybrid rate 14.99%",
-    disagreement: "1.13",
     check: () => {
       const slices = fySlices("2026-01-01", "2026-12-31");
       expect(slices.map((s) => s.days)).toEqual([90, 275]);
@@ -307,7 +316,6 @@ const EXAMPLES: HmrcExample[] = [
       "The page states no period: a year beginning 1 April 2026, when 14% applies. The machine joins the pool without AIA, " +
       "as the example has it; CTY claims the AIA on every plant addition, so the machine is entered through the one input " +
       "that joins the main pool without it (a main-rate car).",
-    disagreement: "1.13",
     check: () => {
       const input = company("2026-04-01", "2027-03-31");
       input.capitalAllowances = {
@@ -329,7 +337,6 @@ const EXAMPLES: HmrcExample[] = [
     adapted:
       "HMRC's example is a partnership's year to 31 December 2027; here a company's year beginning 1 April 2026, the " +
       "nearest period CTY tables in which 14% applies throughout. The pool arithmetic and the AIA-before-WDA order do not depend on it.",
-    disagreement: "1.13",
     check: () => {
       const input = company("2026-04-01", "2027-03-31");
       input.capitalAllowances = {
@@ -349,37 +356,42 @@ const EXAMPLES: HmrcExample[] = [
     rule: "ca.shortPeriodWda",
     url: `${GOV}/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year`,
     example: "187-day period, main pool £2,000: £2,000 × 14% = £280; 187/365 × £280 = £143.45; WDA you can claim £144",
-    adapted: "The page states no dates: 187 days from 1 April 2026 (to 4 October 2026), when 14% applies.",
-    disagreement: "1.14",
+    adapted:
+      "The page states no dates: 187 days from 1 April 2026 (to 4 October 2026), when 14% applies. CTY claims £143.45, not " +
+      "the example's £144: CAA 2001 s56(3) reduces the allowance proportionately and s56(5) allows a claim of less than " +
+      "that, never more, so £144 is the maximum rounded up for the page, not the law (settled 2026-12-07, plan 1.14).",
     check: () => {
       const input = company("2026-04-01", "2026-10-04");
       expect(daysInclusive("2026-04-01", "2026-10-04")).toBe(187);
       input.capitalAllowances.mainPoolBroughtForward = pounds(2_000);
-      expect(compute(input).wdaClaimed).toBe(pounds(144));
+      expect(compute(input).wdaClaimed).toBe(14_345);
     },
   },
   {
     rule: "ca.aia",
     url: `${GOV}/capital-allowances/annual-investment-allowance`,
     example: "If your accounting period is 9 months, the AIA will be 9/12 × £1,000,000 = £750,000",
-    adapted: "A nine-month period from 1 April 2026 to 31 December 2026, with £1,000,000 of plant.",
-    disagreement: "1.15",
+    adapted:
+      "A nine-month period from 1 April 2026 to 31 December 2026, with £1,000,000 of plant. CTY reduces the cap by days, " +
+      "275/365, to £753,424.66, not by months (D27): s51A(6) says only \"proportionately\", CTA 2010 s1172 apportions by " +
+      "length, and HMRC's own WDA and marginal-relief examples count days.",
     check: () => {
       const input = company("2026-04-01", "2026-12-31");
       input.capitalAllowances.additionsQualifyingForAIA = pounds(1_000_000);
-      expect(compute(input).aiaClaimed).toBe(pounds(750_000));
+      expect(compute(input).aiaClaimed).toBe(75_342_466);
     },
   },
   {
     rule: "ca.aia",
     url: `${GOV}/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year`,
     example: "If your accounting period is 6 months, the maximum AIA you can claim is £500,000 (6 ÷ 12 × £1 million)",
-    adapted: "A six-month period from 1 April 2026 to 30 September 2026, with £1,000,000 of plant.",
-    disagreement: "1.15",
+    adapted:
+      "A six-month period from 1 April 2026 to 30 September 2026, with £1,000,000 of plant. By days (D27), 183/365 of the " +
+      "cap: £501,369.86, not the example's £500,000.",
     check: () => {
       const input = company("2026-04-01", "2026-09-30");
       input.capitalAllowances.additionsQualifyingForAIA = pounds(1_000_000);
-      expect(compute(input).aiaClaimed).toBe(pounds(500_000));
+      expect(compute(input).aiaClaimed).toBe(50_136_986);
     },
   },
 
@@ -394,6 +406,23 @@ const EXAMPLES: HmrcExample[] = [
       const c = compute(trading("2023-10-01", "2024-09-30", 55_000, 2));
       expect(c.totalMarginalRelief).toBe(pounds(425));
       expect(c.corporationTaxDue).toBe(pounds(13_325));
+    },
+  },
+  {
+    rule: "ct.shortPeriodLimits",
+    url: `${CTM}/ctm03955`,
+    example:
+      "1 Jan–31 Dec 2023, notional period 1 Apr–31 Dec 2023 (275 days) in FY2023, a leap year: lower £50,000 × 275/366 = £37,568, " +
+      "upper £250,000 × 275/366 = £187,841; divided by 3 for the associated companies, £12,522 and £62,614",
+    adapted:
+      "HMRC's notional period after 1 April 2023 taken as a company's own short period, 1 April–31 December 2023, since the " +
+      "example's earlier part falls in FY2022, which CTY does not table. HMRC rounds its intermediate figures to the pound, " +
+      "in places down and in places to nearest; CTY keeps pence, so each limit is checked to within £1.",
+    check: () => {
+      const c = compute(trading("2023-04-01", "2023-12-31", 175_000, 2));
+      expect(c.fyParts).toHaveLength(1);
+      expect(Math.abs(c.fyParts[0]!.proratedLowerLimit / 100 - 12_522)).toBeLessThan(1);
+      expect(Math.abs(c.fyParts[0]!.proratedUpperLimit / 100 - 62_614)).toBeLessThan(1);
     },
   },
   {

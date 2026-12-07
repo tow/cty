@@ -332,7 +332,8 @@ a micro-company can buy:
   with no first-year relief.
 - **A car over 50g/km** is **refused**. It belongs in the special rate
   pool at 6%, which CTY does not model, and the main pool would relieve
-  it three times too fast.
+  it three times too fast. *(Served since 2026-12-07: see the amendment
+  below.)*
 
 **Why now, and why all three.** This closes Q3's first bullet, which was
 the only item in that question that could produce a **wrong return rather
@@ -375,12 +376,93 @@ allowance was not taken.
 
 **Deliberately left open.**
 
-- *The special rate pool itself.* Refusing is the answer for now, not a
-  promise to build it. If it is ever built, the >50g/km question becomes
-  a figure rather than a refusal.
+- *The special rate pool itself.* Built on 2026-12-07 for cars (below).
 - *The remaining bullets of Q3* — CT600E and the non-limited organisation
   types — are untouched and stay open. CT600J was subsequently resolved by
   D8.
+
+**Amended 2026-12-07: cars over 50g/km are served.** Almost every new
+petrol or diesel car emits more than 50g/km, so the refusal turned away
+nearly every company that bought one. A car over 50g/km now has its own
+figure and goes to the special rate pool (s104A CAA 2001), written down at
+6% (s104D; Finance Act 2026 changed only the main rate), with the same
+short-period reduction and long-period split as the main pool. The pool's
+brought-forward value is asked beside the main pool's, and money for a car
+over 50g/km sold or scrapped is its own figure, shown once the pool exists:
+proceeds must leave the pool the car is in, and one figure split by the
+owner would ask a question about an allocation, where two figures ask only
+what happened. A negative pool is a balancing charge. The CT600 carries
+boxes 695 (allowance) and 700 (balancing charge); the computation shows
+the pool's allowance, charge and carried-forward value. The car stays out
+of the AIA, as s38B requires.
+
+Still refused, under `carDisposal`: the sale of a new electric car whose
+full cost was relieved. The carOverEmissions line leaves the equipment
+list. CTY does not apply the small-pools write-off (s56A) to either pool,
+a claim it never makes.
+
+**Amended 2026-12-07: things built into a building are served.** An owner
+who bought an air-conditioning unit or a boiler typed it into "Equipment
+bought this period", and only the list below the cars refused it
+(`specialRatePool`). For a micro company the refusal bought nothing: the
+AIA relieves integral features in full, like any plant, and a micro
+company's spending stays far below the £1m cap. What the special rate
+pool changes is only where the AIA is reported, a brought-forward special
+pool, and the sale of a fixture. So:
+
+- *One figure, asked once there is equipment:* "Of that, things built
+  into a building — its electrical system or lighting, heating or hot
+  water, air conditioning, lifts, insulation, solar panels or shading".
+  It names the integral features of s33A CAA 2001 an owner meets
+  (electrical and lighting systems, heating and hot water, air
+  conditioning, lifts, external solar shading; cold water is plumbing a
+  micro company rarely buys apart from a building), thermal insulation
+  (s28) and solar panels (s104A). A note beside it says cabling for
+  computers, phones or alarms is equipment: it is List C item 8 (s23),
+  main-pool plant, and "electrical system" alone pulls it in. The same
+  note asks for long-life assets (s91) only past the s99 de minimis of
+  £100,000 a year, below which they are ordinary plant. It is a figure
+  within the equipment, not a second list or a refusal: the cost model
+  (D14) prices a conditional figure behind the equipment box below a
+  list line everyone with equipment reads, and the split it carries
+  cannot be derived from anything else entered.
+- *Why it is asked, not derived.* The CT600 guide puts "any Annual
+  Investment Allowance claimed" in box 695 for the special rate pool and
+  box 705 for the main pool, and box 770 takes the expenditure on integral
+  features and long-life assets "including any Annual Investment
+  Allowance". Nothing else on the form tells CTY how much of the
+  equipment was fixtures. The validator refuses a fixtures figure above
+  the equipment figure.
+- *The AIA goes to the fixtures first.* s51A leaves the allocation to the
+  company; the AIA on fixtures saves 6% writing down rather than the main
+  rate's, so any excess over the cap stays in the faster main pool.
+  Fixtures past the cap join the special rate pool.
+- *Sales and balances.* Money received for a fixture sold leaves the
+  special rate pool, with cars over 50g/km: one figure, "Money received for
+  cars over 50g/km or things built into a building, sold or scrapped",
+  asked in the Equipment card once that pool exists, with the pool's
+  brought-forward value beside the main pool's.
+- *The car line becomes a sentence.* With fixtures gone, the equipment
+  list held one line, the sale of an electric car bought new. One fact is
+  confirmed as one sentence (D14), "The company has not sold or scrapped
+  an electric car it bought new", shown once a car is bought or money is
+  received for something sold, the figures that reveal it. Equipment
+  bought, a pool's value and fixed assets no longer ask it.
+
+Box 775 (other machinery and plant) now carries the equipment bought
+outside boxes 760 and 770, and every car without a first-year allowance.
+
+**Amended 2026-12-07: double cab pick-ups are named with the cars.** The
+Equipment card sent "vans, lorries and motorcycles" there, and an owner
+reads a double cab pick-up as a van, so it took the AIA. HMRC treats one
+as a car from 1 April 2025 whatever its payload (CA23510–CA23511), except
+under a contract made before then with the spending incurred before 1
+October 2025. The equipment description now sends "pick-ups with a back
+seat" to the cars, and the Cars card says when one is still a van, in
+the owner's words ("ordered before then and paid for by 30 September
+2025"). A pick-up is nearly always over 50g/km, so its own figure is the
+special rate pool's. Found by the situation catalogue (plan 1.23,
+situation `double-cab-pickup`).
 
 ---
 
@@ -645,7 +727,8 @@ result is recorded in `testing.md`).
   page CTY does not prepare (CTM93140, checked 2026-09-13).
 - **The car answers have one authority.** `taxPath` owns the over-50g/km and
   relieved zero-emission disposal answers; the duplicate capital-allowance
-  flags are removed and the duplicate refusals with them.
+  flags are removed and the duplicate refusals with them. (The over-50g/km
+  answer became a figure when D6 was amended on 2026-12-07.)
 
 **Relevance.** Every eligibility question after the legal entity applies only
 to a UK private company; any other entity is already refused, so its other
@@ -1442,3 +1525,103 @@ and 2 at the time; D6 closed them).
 
 *Since written: low-emission cars were decided by D6 and CT600J by D8.
 CT600E and the organisation types remain undecided.*
+
+## D26 (2026-12-07) — The main pool is written down at 14% from 1 April 2026
+
+**Decision.** For chargeable periods beginning on or after 1 April 2026
+the main-pool writing-down allowance is 14%, not 18% (s56(1) CAA 2001 as
+amended by Finance Act 2026 s28, c. 11, Royal Assent 18 March 2026). A
+period that begins before 1 April 2026 and ends on or after it takes one
+hybrid rate for the whole period, by s28(3)–(6): 18% weighted by the days
+before 1 April plus 14% weighted by the days from it, rounded up to two
+decimal places. HMRC's worked example, 1 January–31 December 2026, gives
+14.99%. The whole pool is written down at that rate and a short period's
+reduction applies after it, as before.
+
+**Why it needed an entry.** Until now CTY wrote the pool down at 18% in
+every year, so every return for a period ending after 31 March 2026 that
+had a main pool over-claimed allowances. The fix changes the figures on
+those returns and the rate their computations show. It is a single
+rate per period, not a split of the allowance between financial years:
+the engine computes it in `mainPoolWdaRateFor` (`compute.ts`) from the
+FY2026 row of `financialYears.ts`. A long period's two CT accounting
+periods each take their own rate.
+
+**Not changed.** The same Act's 40% first-year allowance for new main-rate
+plant (s45U CAA 2001, inserted by s29, expenditure from 1 January 2026, not
+cars) is not claimed: equipment goes to the AIA, which relieves 100% and
+whose £1m cap a micro company does not reach. It stays with plan item 1.7.
+
+**Later years.** Budget 2026 announced 12% from 1 April 2027 (GOV.UK
+Budget 2026 OOTLAR, annex A), not yet enacted. The tables stop at FY2026,
+so `validate()` refuses a period ending after 31 March 2027 and says a
+newer CTY will file it, rather than the engine guessing a rate. Tabling
+FY2027 is plan item 1.8; `mainPoolWdaRateFor` already weights a period
+across any rate change on 1 April.
+
+## D27 (2026-12-07) — A short period reduces every limit by days
+
+**Decision.** Where a period shorter than 12 months reduces a yearly
+figure, CTY reduces it by the period's days over the days in the 12
+months from its start: 365, or 366 when those months include a 29
+February. That covers the marginal-relief limits (CTA 2010 s18D(4)), the
+AIA cap (CAA 2001 s51A(6)), the writing-down allowances (s56(3), s104D),
+the grassroots sport cap on direct payments (CTA 2010 s217A(9)) and the
+CASC trading and property limits (ss662(5), 663(5)). A period of 12
+calendar months is a full year, whatever its days (`yearFraction`,
+`dates.ts`).
+
+**Why days.** Every one of those provisions says only "proportionately
+reduced". CTA 2010 s1172 apportions "on a time basis according to the
+respective lengths of the periods", and a period's length is exact in days
+and only approximate in months. HMRC's examples are split: its WDA example
+(GOV.UK, "accounting periods which are more or less than a year": 187/365)
+and its marginal-relief examples (CTM03654: 273/365; CTM03955: 275/366)
+count days, while its two AIA examples (9/12, 6/12) and the CASC
+guidance's (10/12) count months for periods that are whole months. Days
+give one rule for every limit and every period, whole months or not.
+
+**Why a leap year counts 366 (plan 1.16).** CTM03955 reduces FY2023's
+limits for the 275 days from 1 April 2023 by 275/366, the days in the 12
+months from that date, which include 29 February 2024. CTY divided by 365
+whatever the year, so a short period whose next 12 months include a 29
+February — one beginning between 1 March 2023 and 29 February 2024 —
+had its limits and allowances very slightly too high, and a 365-day
+period ending on 28 February 2024 counted as a full year when it is a day
+short of 12 months. Within the years CTY tables the limits do not change
+between financial years, so a period straddling 1 April has one limit for
+the whole period (s18D), split across the CT600's financial-year columns
+by days.
+
+**What it changes.** For a period of whole months the AIA cap is a
+little higher than HMRC's month-based figure (1 April–31 December 2026:
+£753,424.66 by days, £750,000 by months). A micro company cannot spend
+enough on plant to reach either figure, so no claim changes. The same
+holds for the CASC limits and the grassroots cap, where the difference is
+a few pounds. The 366-day year moves the marginal-relief limits of a short
+period beginning March 2023–February 2024 down by about 0.3%. HMRC's AIA
+examples and CTM03955 are checked in `hmrcExamples.test.ts`, with the
+reasons.
+
+## D28 (2026-12-07) — The Equipment card says what is not equipment
+
+**Decision.** Under "Equipment bought this period" the card says what to
+leave out: buildings and land, and work on them such as a car park,
+fencing or a road; anything used only for entertaining clients; and
+anything given to the company or owned before the business used it.
+
+**Why.** "Anything the company bought to keep and use" took all of these,
+and box 690 relieved each in full. None takes the AIA: buildings and land
+(CAA 2001 s21), structures such as car parks, roads and fences (s22, List
+B), assets used for business entertainment (s269), and assets given to the
+company or owned before it used them (s38B; GOV.UK "Annual investment
+allowance"). An owner reads a workshop or a car park as something bought
+to keep and use, and the line about things built into a building names
+fixtures, which a buyer of the whole building does not read as theirs.
+
+**What it gives up.** An asset the company already owned, or that a
+director brought in, can still enter the main pool at its market value
+(s13) for writing-down allowances; CTY does not ask for it. Leaving it out
+under-claims a little; entering it as equipment over-claimed in full.
+Found by the situation catalogue (plan 1.18; situations `bought-workshop`,
+`bought-land`, `car-park`, `karaoke`, `director-laptop`).

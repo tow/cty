@@ -161,8 +161,7 @@ export function ledger(facts: readonly ScopeFact[], p = PARAMETERS): Ledger {
 // ---------------------------------------------------------------------------
 
 const register = (field: string): Derivation => ({ source: "register", field });
-const ADDITIONS = "capitalAllowances.additionsQualifyingForAIA";
-const CARS = ["capitalAllowances.zeroEmissionCarAdditions", "capitalAllowances.carAdditionsToMainPool"];
+const CARS = ["capitalAllowances.zeroEmissionCarAdditions", "capitalAllowances.carAdditionsToMainPool", "capitalAllowances.carAdditionsToSpecialPool"];
 const PROPERTY = ["property.grossReceipts", "property.expenses"];
 
 export const SCOPE_FACTS: readonly ScopeFact[] = [
@@ -194,9 +193,12 @@ export const SCOPE_FACTS: readonly ScopeFact[] = [
   { id: "gains", refuses: ["scope.tax.chargeable-gains"], jargon: 1, prevalence: 0.01, situation: "It sold property, shares or an investment for more than it paid" },
   { id: "rAndD", refuses: ["scope.tax.r-and-d"], jargon: 0, prevalence: 0.01, situation: "It is claiming Research & Development tax relief" },
   { id: "extraPages", refuses: ["scope.tax.other-supplementary-pages"], jargon: 1, prevalence: 0.002, situation: "HMRC or an accountant has said the return needs supplementary pages" },
-  { id: "carOverEmissions", refuses: ["scope.tax.car-over-emissions-boundary"], revealedBy: { figures: [...CARS, ADDITIONS], share: 0.35 }, jargon: 1, prevalence: 0.02, situation: "It bought a car" },
-  { id: "carDisposal", refuses: ["scope.tax.car-disposal-balancing-treatment"], revealedBy: { figures: [...CARS, "capitalAllowances.disposalProceeds"], share: 0.15 }, jargon: 2, prevalence: 0.002, situation: "It sold a car" },
-  { id: "specialRatePool", refuses: ["scope.tax.special-rate-pool"], revealedBy: { figures: [ADDITIONS, "capitalAllowances.mainPoolBroughtForward", "balanceSheet.current.fixedAssets"], share: 0.5 }, jargon: 2, prevalence: 0.01, situation: "Its equipment includes things built into a building" },
+  // A car over 50g/km and a thing built into a building are figures, not
+  // facts (D6, amended 2026-12-07): both go to the special rate pool, with
+  // that pool's brought-forward value and disposal proceeds asked beside
+  // them; the fixtures are a part of the equipment figure, asked once it is
+  // non-zero.
+  { id: "carDisposal", refuses: ["scope.tax.car-disposal-balancing-treatment"], revealedBy: { figures: [...CARS, "capitalAllowances.disposalProceeds", "capitalAllowances.specialPoolDisposalProceeds"], share: 0.15 }, jargon: 2, prevalence: 0.002, situation: "It sold a car" },
   { id: "propertyOverseas", refuses: ["scope.property.overseas"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 0, prevalence: 0.002, situation: "Any of the property is outside the UK" },
   { id: "propertyFhl", refuses: ["scope.property.furnished-holiday-letting"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 2, prevalence: 0.002, situation: "A furnished holiday letting" },
   { id: "propertyBorrowing", refuses: ["scope.property.borrowing-interest"], revealedBy: { figures: PROPERTY, share: 0.1 }, jargon: 1, prevalence: 0.01, situation: "Interest on borrowing for the property" },
@@ -243,9 +245,7 @@ export const FACT_QUESTIONS: Readonly<Record<string, readonly string[]>> = {
   gains: ["eligibility.confirmedNoSituations"],
   rAndD: ["eligibility.confirmedNoSituations"],
   extraPages: ["eligibility.confirmedNoSituations"],
-  carOverEmissions: ["taxPath.confirmedNoExclusions"],
   carDisposal: ["taxPath.confirmedNoExclusions"],
-  specialRatePool: ["taxPath.confirmedNoExclusions"],
   propertyOverseas: ["property.confirmedIncidental"],
   propertyFhl: ["property.confirmedIncidental"],
   propertyBorrowing: ["property.confirmedIncidental"],

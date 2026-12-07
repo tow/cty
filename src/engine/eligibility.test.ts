@@ -156,7 +156,8 @@ const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
   },
   {
     id: "scope.unanswered.taxPath.confirmedNoExclusions",
-    mutate: (input) => { delete input.taxPath!.confirmedNoExclusions; }, // the baseline has fixed assets
+    // A car bought reveals the confirmation (D6).
+    mutate: (input) => { input.capitalAllowances.carAdditionsToMainPool = 5_000_00; delete input.taxPath!.confirmedNoExclusions; },
   },
   {
     id: "scope.unanswered.property.confirmedIncidental",

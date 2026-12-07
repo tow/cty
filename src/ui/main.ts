@@ -21,7 +21,7 @@ import { priorYearContradictsRegister, registerPriorYear } from "../engine/regis
 import {
   CASC_EXCLUSIONS,
   CASC_SIGNPOST,
-  EQUIPMENT_EXCLUSIONS,
+  EQUIPMENT_CONFIRMATION,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
   PROPERTY_EXCLUSIONS,
@@ -1136,11 +1136,18 @@ function renderCars(): HTMLElement {
   const tax = (state.taxPath ??= {});
   const zero = moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v));
   const other = moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v));
-  for (const input of [zero, other]) input.addEventListener("change", renderSoon);
+  const over50 = moneyInput(() => ca.carAdditionsToSpecialPool ?? 0, (v) => (ca.carAdditionsToSpecialPool = v));
+  for (const input of [zero, other, over50]) input.addEventListener("change", renderSoon);
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
+    // HMRC treats a double cab pick-up as a car from 1 April 2025
+    // (CA23510–CA23511), whatever its payload (D6).
+    h("p", { class: "muted" },
+      "A pick-up with a back seat (a double cab) bought from 1 April 2025 is a car. " +
+      "One ordered before then and paid for by 30 September 2025 is still a van, and goes under equipment."),
     labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
-    labelled("Any other car, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
+    labelled("Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
+    labelled("Any car emitting more than 50g/km of CO2 — the figure is on its V5C logbook (£)", over50, "capitalAllowances.carAdditionsToSpecialPool"),
   );
   if (stateIsLong()) {
     card.append(
@@ -1150,6 +1157,9 @@ function renderCars(): HTMLElement {
       labelled("Of the other cars: amount bought in the second period (£)",
         moneyInput(() => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v)),
         "capitalAllowances.carAdditionsToMainPoolInSecondPeriod"),
+      labelled("Of the cars over 50g/km: amount bought in the second period (£)",
+        moneyInput(() => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v)),
+        "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod"),
     );
   }
   return card;
@@ -1166,20 +1176,55 @@ function renderAllowances(): HTMLElement {
   const broughtForward = moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v));
   const additions = moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v));
   const disposals = moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v));
-  for (const input of [broughtForward, additions, disposals]) input.addEventListener("change", renderSoon);
-  const equipmentRevealed = ca.additionsQualifyingForAIA !== 0 || ca.mainPoolBroughtForward !== 0
-    || ca.disposalProceeds !== 0 || (ca.zeroEmissionCarAdditions ?? 0) !== 0
-    || (ca.carAdditionsToMainPool ?? 0) !== 0 || state.balanceSheet.current.fixedAssets !== 0;
+  const specialBroughtForward = moneyInput(() => ca.specialPoolBroughtForward ?? 0, (v) => (ca.specialPoolBroughtForward = v));
+  const fixtures = moneyInput(() => ca.fixturesInAdditions ?? 0, (v) => (ca.fixturesInAdditions = v));
+  const specialDisposals = moneyInput(() => ca.specialPoolDisposalProceeds ?? 0, (v) => (ca.specialPoolDisposalProceeds = v));
+  for (const input of [broughtForward, additions, disposals, specialBroughtForward, fixtures, specialDisposals]) {
+    input.addEventListener("change", renderSoon);
+  }
+  // Cars over 50g/km and things built into a building go to the special
+  // rate pool (D6): money for one sold comes out of that pool, so it is
+  // asked once the pool exists.
+  const specialPoolExists = (ca.specialPoolBroughtForward ?? 0) !== 0
+    || (ca.carAdditionsToSpecialPool ?? 0) !== 0 || (ca.fixturesInAdditions ?? 0) !== 0
+    || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
+  // The one exclusion left is a car sold (D6): a car bought, or money for
+  // something sold, reveals it.
+  const equipmentRevealed = ca.disposalProceeds !== 0 || (ca.zeroEmissionCarAdditions ?? 0) !== 0
+    || (ca.carAdditionsToMainPool ?? 0) !== 0 || (ca.carAdditionsToSpecialPool ?? 0) !== 0
+    || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
   return h(
     "div",
     {},
     h("div", { class: "card" },
       h("h2", {}, "Equipment"),
       h("p", { class: "muted" },
-        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: anything the company bought to keep and use. Cars go in the next section."),
+        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business. Cars, and pick-ups with a back seat, go in the next section."),
+      // What the AIA does not take (D28): a building, land or a structure,
+      // anything used only for entertaining, and anything given to the
+      // company or owned before it was used in the business.
+      h("p", { class: "muted" },
+        "Leave out buildings and land, and work on them such as a car park, fencing or a road. " +
+        "Leave out anything used only for entertaining clients, and anything given to the company or owned before the business used it."),
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
+      // Fixtures are special-rate expenditure inside the equipment (D6),
+      // asked only once there is equipment for them to be part of.
+      ...(ca.additionsQualifyingForAIA !== 0 || (ca.fixturesInAdditions ?? 0) !== 0
+        ? [
+            labelled("Of that, things built into a building — its electrical system or lighting, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
+              fixtures, "capitalAllowances.fixturesInAdditions"),
+            h("p", { class: "muted" },
+              "Cabling for computers, phones or alarms is equipment, not part of the building's electrical system. " +
+              "If the company spent more than £100,000 this period on equipment expected to last 25 years or more, include that here too."),
+          ]
+        : []),
       labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
       labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
+      labelled("Cars over 50g/km and things built into a building: value carried forward from last year's tax computation — 0 if none (£)", specialBroughtForward, "capitalAllowances.specialPoolBroughtForward"),
+      ...(specialPoolExists
+        ? [labelled("Money received for cars over 50g/km or things built into a building, sold or scrapped this period (£)",
+            specialDisposals, "capitalAllowances.specialPoolDisposalProceeds")]
+        : []),
       ...(stateIsLong()
         ? [
             h("p", { class: "muted" },
@@ -1187,9 +1232,19 @@ function renderAllowances(): HTMLElement {
             labelled("Of the equipment bought: amount bought in the second period (£)",
               moneyInput(() => ca.additionsInSecondPeriod ?? 0, (v) => (ca.additionsInSecondPeriod = v)),
               "capitalAllowances.additionsInSecondPeriod"),
+            ...((ca.fixturesInAdditions ?? 0) !== 0
+              ? [labelled("Of the things built into a building: amount bought in the second period (£)",
+                  moneyInput(() => ca.fixturesInSecondPeriod ?? 0, (v) => (ca.fixturesInSecondPeriod = v)),
+                  "capitalAllowances.fixturesInSecondPeriod")]
+              : []),
             labelled("Of the disposal proceeds: amount sold in the second period (£)",
               moneyInput(() => ca.disposalsInSecondPeriod ?? 0, (v) => (ca.disposalsInSecondPeriod = v)),
               "capitalAllowances.disposalsInSecondPeriod"),
+            ...(specialPoolExists
+              ? [labelled("Of the money for cars over 50g/km or things built into a building sold: amount in the second period (£)",
+                  moneyInput(() => ca.specialPoolDisposalsInSecondPeriod ?? 0, (v) => (ca.specialPoolDisposalsInSecondPeriod = v)),
+                  "capitalAllowances.specialPoolDisposalsInSecondPeriod")]
+              : []),
           ]
         : []),
       fieldErrorSlot("capitalAllowances"),
@@ -1198,8 +1253,7 @@ function renderAllowances(): HTMLElement {
     // Below the cars, so it follows whichever figure revealed it.
     ...(equipmentRevealed
       ? [h("div", { class: "card" },
-          ...signpost("CTY can't prepare the return if any of these apply to the company's equipment or cars:", EQUIPMENT_EXCLUSIONS),
-          checkbox("equipment-none", "None of these apply",
+          checkbox("equipment-none", EQUIPMENT_CONFIRMATION,
             () => tax.confirmedNoExclusions === true,
             (v) => { if (v) tax.confirmedNoExclusions = true; else delete tax.confirmedNoExclusions; },
             "taxPath.confirmedNoExclusions"))]

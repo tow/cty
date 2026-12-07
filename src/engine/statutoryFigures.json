@@ -1,0 +1,239 @@
+{
+  "$comment": "Every statutory rate, limit and date the engine uses, with its source and the date it was last checked (decisions D26, D27; testing.md 'Statutory figures'). The engine reads this file through src/engine/statutoryFigures.ts; architecture.md §3.1's table is generated from `table` and `sources` by `npm run statutory:table`, and `npm run statutory:table -- --check` fails if the committed table differs. Money is in pence. A financial year row applies until the next tabled one; the last tabled year is `lastTabledFinancialYear`.",
+  "financialYears": {
+    "2023": {
+      "smallProfitsRate": 0.19,
+      "mainRate": 0.25,
+      "lowerLimit": 5000000,
+      "upperLimit": 25000000,
+      "marginalReliefFraction": 0.015,
+      "aiaCap": 100000000,
+      "mainPoolWdaRate": 0.18,
+      "specialPoolWdaRate": 0.06
+    },
+    "2026": {
+      "smallProfitsRate": 0.19,
+      "mainRate": 0.25,
+      "lowerLimit": 5000000,
+      "upperLimit": 25000000,
+      "marginalReliefFraction": 0.015,
+      "aiaCap": 100000000,
+      "mainPoolWdaRate": 0.14,
+      "specialPoolWdaRate": 0.06
+    }
+  },
+  "lastTabledFinancialYear": 2026,
+  "values": {
+    "zeroEmissionCarFyaLastDay": "2027-03-31",
+    "s455Rate": 0.3375,
+    "s455ReliefWindowMonths": 9,
+    "paymentDue": {
+      "months": 9,
+      "days": 1
+    },
+    "bedAndBreakfastingThreshold": 500000,
+    "grassrootsDirectCap": 250000,
+    "cascTradingLimit": 5000000,
+    "cascPropertyLimit": 3000000,
+    "microEntity": {
+      "turnoverBefore": 63200000,
+      "balanceSheetBefore": 31600000,
+      "turnoverFrom": 100000000,
+      "balanceSheetFrom": 50000000,
+      "changeFrom": "2025-04-06",
+      "employees": 10
+    },
+    "cicDividendCapPercent": 35
+  },
+  "table": [
+    {
+      "constant": "`fyParams().smallProfitsRate`",
+      "value": "19%, FY2023–FY2028",
+      "source": "[CT rates], [OOTLAR] (CTA 2010 Part 3A)",
+      "checked": "2026-12-07",
+      "figures": [
+        "financialYears.smallProfitsRate"
+      ]
+    },
+    {
+      "constant": "`fyParams().mainRate`",
+      "value": "25%, FY2023–FY2028",
+      "source": "[CT rates], [OOTLAR] (CTA 2010 Part 3A)",
+      "checked": "2026-12-07",
+      "figures": [
+        "financialYears.mainRate"
+      ]
+    },
+    {
+      "constant": "`fyParams().lowerLimit`, `.upperLimit`",
+      "value": "£50,000 / £250,000, FY2023–FY2028; divided by 1 + associated companies; a short period reduces them by days over the days in the 12 months from its start (D27)",
+      "source": "[CT rates], [OOTLAR] (CTA 2010 Part 3A)",
+      "checked": "2026-12-07",
+      "figures": [
+        "financialYears.lowerLimit",
+        "financialYears.upperLimit"
+      ]
+    },
+    {
+      "constant": "`fyParams().marginalReliefFraction`",
+      "value": "3/200, FY2023–FY2028",
+      "source": "[CT rates], [OOTLAR] (CTA 2010 Part 3A)",
+      "checked": "2026-12-07",
+      "figures": [
+        "financialYears.marginalReliefFraction"
+      ]
+    },
+    {
+      "constant": "`fyParams().aiaCap`",
+      "value": "£1,000,000, FY2023–FY2027; a short period reduces it by days (D27)",
+      "source": "[OOTLAR] (CAA 2001 s51A(5), F(No.2)A 2023 s8)",
+      "checked": "2026-12-07",
+      "figures": [
+        "financialYears.aiaCap"
+      ]
+    },
+    {
+      "constant": "`fyParams().mainPoolWdaRate`",
+      "value": "18% to 31 March 2026; 14% FY2026; a period spanning the change takes one hybrid rate, day-weighted and rounded up to 2dp (D26). 12% from FY2027 is announced (Budget 2026), not tabled: a period ending after 31 March 2027 is refused (`LAST_SUPPORTED_PERIOD_END`, plan 1.8)",
+      "source": "[Rates and pools], [OOTLAR] (CAA 2001 s56(1), FA 2026 s28)",
+      "checked": "2026-12-07",
+      "figures": [
+        "financialYears.mainPoolWdaRate"
+      ]
+    },
+    {
+      "constant": "short-period WDA (`compute.ts`)",
+      "value": "the year's allowance × the period's days over the days in the 12 months from its start (365, or 366 with a 29 February) for a period under 12 months (D27), kept in pence and not rounded up: the reduced figure is the most a claim may be. HMRC's GOV.UK example rounds £143.45 up to £144",
+      "source": "[Short periods] (CAA 2001 s56(3), (5)), [CTM03955]",
+      "checked": "2026-12-07"
+    },
+    {
+      "constant": "`ZERO_EMISSION_CAR_FYA_LAST_DAY`",
+      "value": "2027-03-31: 100% FYA on new zero-emission cars",
+      "source": "[ZEC FYA] (CAA 2001 s45D(1B)(a), FA 2026 s30)",
+      "checked": "2026-12-07",
+      "figures": [
+        "zeroEmissionCarFyaLastDay"
+      ]
+    },
+    {
+      "constant": "`fyParams().specialPoolWdaRate`",
+      "value": "6%, FY2023–FY2026, unchanged by FA 2026",
+      "source": "[Rates and pools] (CAA 2001 s104D)",
+      "checked": "2026-12-07",
+      "figures": [
+        "financialYears.specialPoolWdaRate"
+      ]
+    },
+    {
+      "constant": "cars over 50g/km to the special rate pool (D6)",
+      "value": "above 50g/km CO2 a car bought from April 2021 is special-rate",
+      "source": "[Business cars] (CAA 2001 s104AA(4))",
+      "checked": "2026-12-07"
+    },
+    {
+      "constant": "double cab pick-ups are cars (D6)",
+      "value": "from 1 April 2025, unless contracted before then and incurred before 1 October 2025",
+      "source": "[CA23510]",
+      "checked": "2026-12-07"
+    },
+    {
+      "constant": "fixtures to the special rate pool (D6)",
+      "value": "integral features (electrical and lighting, cold water, heating and hot water, air conditioning, lifts, external solar shading), thermal insulation, solar panels; long-life assets only past £100,000 a year",
+      "source": "[Rates and pools] (CAA 2001 ss33A, 28, 104A, 99)",
+      "checked": "2026-12-07"
+    },
+    {
+      "constant": "`S455_RATE`",
+      "value": "33.75% for loans made 6 April 2022–5 April 2026; 35.75% from 6 April 2026 (refused, `loanFromApril2026`, D23)",
+      "source": "[CTM61505], [OOTLAR] dividend upper rate (CTA 2010 s455(2), ITA 2007 s8(2))",
+      "checked": "2026-12-07",
+      "figures": [
+        "s455Rate"
+      ]
+    },
+    {
+      "constant": "s455 relief window, `paymentDueDate()`",
+      "value": "nine months and one day after the period end",
+      "source": "(CTA 2010 ss455(3), 458; TMA 1970 s59D(1))",
+      "checked": "2026-12-07",
+      "figures": [
+        "s455ReliefWindowMonths",
+        "paymentDue"
+      ]
+    },
+    {
+      "constant": "s455 bed-and-breakfasting warning",
+      "value": "repayments of £5,000 or more re-borrowed within 30 days",
+      "source": "[CTM61630] (CTA 2010 s464ZA(1), FA 2025, replacing s464C)",
+      "checked": "2026-12-07",
+      "figures": [
+        "bedAndBreakfastingThreshold"
+      ]
+    },
+    {
+      "constant": "`GRASSROOTS_DIRECT_CAP`",
+      "value": "£2,500 a year on direct payments, reduced by days for a short period (D27)",
+      "source": "(CTA 2010 s217A(9))",
+      "checked": "2026-12-07",
+      "figures": [
+        "grassrootsDirectCap"
+      ]
+    },
+    {
+      "constant": "`CASC_TRADING_LIMIT`",
+      "value": "£50,000 gross trading receipts a year, prorated by days (D27), since 1 April 2015",
+      "source": "[CASC income] (CTA 2010 s662(5), SI 2014/3327)",
+      "checked": "2026-12-07",
+      "figures": [
+        "cascTradingLimit"
+      ]
+    },
+    {
+      "constant": "`CASC_PROPERTY_LIMIT`",
+      "value": "£30,000 gross property income a year, prorated by days (D27)",
+      "source": "[CASC income] (CTA 2010 s663(5), SI 2014/3327)",
+      "checked": "2026-12-07",
+      "figures": [
+        "cascPropertyLimit"
+      ]
+    },
+    {
+      "constant": "micro-entity limits (`refusals.ts`)",
+      "value": "turnover £632,000 / balance sheet £316,000 before 6 April 2025, then £1m / £500,000; 10 employees; two of three",
+      "source": "(Companies Act 2006 s384A(4), SI 2024/1303 reg 9(3))",
+      "checked": "2026-12-07",
+      "figures": [
+        "microEntity"
+      ]
+    },
+    {
+      "constant": "CIC dividend cap (`refusals.ts`)",
+      "value": "35% of distributable profits, aggregate",
+      "source": "(CIC Regulations 2005 reg 22(1)(b), SI 2014/2483)",
+      "checked": "2026-12-07",
+      "figures": [
+        "cicDividendCapPercent"
+      ]
+    },
+    {
+      "constant": "long periods (`longPeriod.ts`)",
+      "value": "an accounting period is at most 12 months",
+      "source": "(CTA 2009 s10(1)(a))",
+      "checked": "2026-12-07"
+    }
+  ],
+  "sources": {
+    "CT rates": "https://www.gov.uk/government/publications/rates-and-allowances-corporation-tax/rates-and-allowances-corporation-tax",
+    "OOTLAR": "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
+    "Rates and pools": "https://www.gov.uk/work-out-capital-allowances/rates-and-pools",
+    "Short periods": "https://www.gov.uk/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year",
+    "CTM03955": "https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm03955",
+    "Business cars": "https://www.gov.uk/capital-allowances/business-cars",
+    "CA23510": "https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23510",
+    "ZEC FYA": "https://www.gov.uk/government/publications/first-year-allowances-for-zero-emission-cars-and-electric-vehicle-chargepoints/capital-allowances-extension-of-first-year-allowances-for-zero-emission-cars-and-chargepoints",
+    "CTM61505": "https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505",
+    "CTM61630": "https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61630",
+    "CASC income": "https://www.gov.uk/work-out-taxable-income-for-a-casc"
+  }
+}

@@ -11,7 +11,7 @@ import { clearTaxOnlyFigures, CASC_TAX_ONLY_PATHS, emptyCasc } from "../engine/c
 import {
   CASC_EXCLUSIONS,
   CASC_SIGNPOST,
-  EQUIPMENT_EXCLUSIONS,
+  EQUIPMENT_CONFIRMATION,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
   PROPERTY_EXCLUSIONS,
@@ -305,19 +305,19 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     help: signpost("CTY can't prepare the return if any of these apply to the property income:", PROPERTY_EXCLUSIONS),
   }, { and: [notCasc, { or: [{ nonzero: "property.grossReceipts" }, { nonzero: "property.expenses" }] }] }, ["D5", "D14"]),
 
-  // ---- Step 3: the equipment and car exclusions, beside the figures that reveal them (D6, D14) ----
+  // ---- Step 3: the car exclusion, beside the figures that reveal it (D6, D14) ----
+  // Things built into a building left this list on 2026-12-07: they are a
+  // figure within the equipment (D6), so equipment alone reveals nothing.
   confirmation("taxPath.confirmedNoExclusions", 3, {
-    label: "None of these apply",
-    help: signpost("CTY can't prepare the return if any of these apply to the company's equipment or cars:", EQUIPMENT_EXCLUSIONS),
+    label: EQUIPMENT_CONFIRMATION,
   }, {
     and: [notCasc, {
       or: [
-        { nonzero: "capitalAllowances.additionsQualifyingForAIA" },
-        { nonzero: "capitalAllowances.mainPoolBroughtForward" },
         { nonzero: "capitalAllowances.disposalProceeds" },
         { nonzero: "capitalAllowances.zeroEmissionCarAdditions" },
         { nonzero: "capitalAllowances.carAdditionsToMainPool" },
-        { nonzero: "balanceSheet.current.fixedAssets" },
+        { nonzero: "capitalAllowances.carAdditionsToSpecialPool" },
+        { nonzero: "capitalAllowances.specialPoolDisposalProceeds" },
       ],
     }],
   }, ["D6", "D14"]),

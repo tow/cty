@@ -188,6 +188,16 @@ export interface CapitalAllowancesInput {
    * Absent or 0 otherwise; never more than the additions total.
    */
   additionsInSecondPeriod?: Pence;
+  /**
+   * Of the AIA additions, the special-rate expenditure: things built into a
+   * building (integral features, s33A CAA 2001), thermal insulation, solar
+   * panels, and long-life assets past the s99 de minimis (D6). The AIA goes
+   * to it first; any excess over the cap joins the special rate pool.
+   * Absent in saves before D6's fixtures amendment: 0.
+   */
+  fixturesInAdditions?: Pence;
+  /** As additionsInSecondPeriod, for the fixtures within the additions. */
+  fixturesInSecondPeriod?: Pence;
   // Cars are outside the AIA entirely (s38B CAA 2001); D6 has the reasoning.
   /** New, unused zero-emission cars: 100% FYA (s45DA CAA 2001), no pool entry. */
   zeroEmissionCarAdditions?: Pence;
@@ -197,12 +207,20 @@ export interface CapitalAllowancesInput {
   carAdditionsToMainPool?: Pence;
   /** As additionsInSecondPeriod, for main-pool car additions. */
   carAdditionsToMainPoolInSecondPeriod?: Pence;
-  // Over-50g/km cars and relieved zero-emission car disposals are answered
-  // once, in taxPath; schema 10 removed the capital-allowance copies.
+  /** Cars over 50g/km: the special rate pool, written down at 6% (s104A, s104D CAA 2001; D6). */
+  carAdditionsToSpecialPool?: Pence;
+  /** As additionsInSecondPeriod, for special-rate-pool car additions. */
+  carAdditionsToSpecialPoolInSecondPeriod?: Pence;
   /** Proceeds of disposals of main-pool assets */
   disposalProceeds: Pence;
   /** As additionsInSecondPeriod, for disposal proceeds. */
   disposalsInSecondPeriod?: Pence;
+  /** Special rate pool written-down value brought forward. Absent in saves before D6's amendment: 0. */
+  specialPoolBroughtForward?: Pence;
+  /** Proceeds of disposals of special-rate-pool assets: cars over 50g/km and fixtures. */
+  specialPoolDisposalProceeds?: Pence;
+  /** As additionsInSecondPeriod, for special-rate-pool disposal proceeds. */
+  specialPoolDisposalsInSecondPeriod?: Pence;
 }
 
 /**

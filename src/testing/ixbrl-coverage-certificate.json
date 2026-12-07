@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "obligationCount": 260,
+  "obligationCount": 266,
   "uncovered": [],
   "unknown": [],
   "inputCount": 4,
@@ -608,6 +608,24 @@
           "contextRef": "trade-end",
           "kind": "money",
           "presence": "always"
+        },
+        "allowances.special-pool-wda": {
+          "concept": "ct-comp:SpecialRatePoolWritingDownAllowance",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "allowances.special-pool-balancing-charge": {
+          "concept": "ct-comp:SpecialRatePoolBalancingCharge",
+          "contextRef": "trade",
+          "kind": "money",
+          "presence": "conditional"
+        },
+        "allowances.special-pool-carried-forward": {
+          "concept": "ct-comp:SpecialRatePoolWrittenDownValue",
+          "contextRef": "trade-end",
+          "kind": "money",
+          "presence": "conditional"
         },
         "trade.adjusted-profit": {
           "concept": "ct-comp:AdjustedProfitForThePeriod",
@@ -1662,6 +1680,33 @@
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-guarantee-first-year-carryback-computation.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:allowances.special-pool-balancing-charge:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:allowances.special-pool-balancing-charge:present": [
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:allowances.special-pool-carried-forward:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html"
+    ],
+    "computation:fact-site:allowances.special-pool-carried-forward:present": [
+      "ixbrl-guarantee-first-year-carryback-computation.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:allowances.special-pool-wda:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:allowances.special-pool-wda:present": [
       "ixbrl-prior-paid-hostile-computation.html"
     ],
     "computation:fact-site:allowances.wda:absent": [

@@ -17,6 +17,8 @@
     "eligibility:locality": "node scripts/analyze-eligibility-locality.mjs --write",
     "eligibility:locality:check": "node scripts/analyze-eligibility-locality.mjs --check",
     "ixbrl:certificate": "node --experimental-strip-types scripts/gen-ixbrl-certificate.mjs",
+    "statutory:table": "node scripts/gen-statutory-table.mjs",
+    "statutory:table:check": "node scripts/gen-statutory-table.mjs --check",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "build": "vite build",

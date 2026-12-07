@@ -4,6 +4,7 @@
  * submission; warnings require acknowledgement on the review screen.
  */
 
+import { FIGURES } from "./statutoryFigures.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { validateEligibility } from "./eligibility.ts";
 import { compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
@@ -14,7 +15,11 @@ import {
   parseISO,
   splitFirstPeriod,
 } from "./dates.ts";
-import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financialYears.ts";
+import {
+  EARLIEST_SUPPORTED_FY,
+  LAST_SUPPORTED_PERIOD_END,
+  ZERO_EMISSION_CAR_FYA_LAST_DAY,
+} from "./financialYears.ts";
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
 import { figuresEntered, isDormant } from "./dormant.ts";
@@ -68,12 +73,12 @@ const CRN_PREFIXES = new Set([
 // Micro-entity limits: s384A(4) Companies Act 2006; turnover and balance
 // sheet raised by SI 2024/1303 reg 9(3) for financial years beginning on or
 // after 6 April 2025.
-const OLD_MICRO_TURNOVER_LIMIT = 632_000_00;
-const OLD_MICRO_BALANCE_SHEET_LIMIT = 316_000_00;
-const NEW_MICRO_TURNOVER_LIMIT = 1_000_000_00;
-const NEW_MICRO_BALANCE_SHEET_LIMIT = 500_000_00;
-const MICRO_LIMIT_CHANGE_START = "2025-04-06";
-const MICRO_EMPLOYEE_LIMIT = 10;
+const OLD_MICRO_TURNOVER_LIMIT = FIGURES.microEntity.turnoverBefore;
+const OLD_MICRO_BALANCE_SHEET_LIMIT = FIGURES.microEntity.balanceSheetBefore;
+const NEW_MICRO_TURNOVER_LIMIT = FIGURES.microEntity.turnoverFrom;
+const NEW_MICRO_BALANCE_SHEET_LIMIT = FIGURES.microEntity.balanceSheetFrom;
+const MICRO_LIMIT_CHANGE_START = FIGURES.microEntity.changeFrom;
+const MICRO_EMPLOYEE_LIMIT = FIGURES.microEntity.employees;
 /** The maximum gross property income accepted by HMRC's former CATO service: a product limit (D5), not statutory. */
 export const CATO_PROPERTY_RECEIPTS_LIMIT = 5_200_00;
 
@@ -356,6 +361,12 @@ export function validate(input: ReturnInput): Finding[] {
         `This tool supports accounting periods starting on or after 1 April ${EARLIEST_SUPPORTED_FY}.`,
       );
     }
+    if (c.periodEnd > LAST_SUPPORTED_PERIOD_END) {
+      err(
+        "company.periodEnd",
+        `This version of CTY has the tax rates for periods ending by ${LAST_SUPPORTED_PERIOD_END}. A newer CTY will file this one.`,
+      );
+    }
     const outside = taxonomyOutsideWindow(c.periodStart, c.periodEnd);
     if (outside) {
       err(
@@ -420,19 +431,39 @@ export function validate(input: ReturnInput): Finding[] {
   const disposals2 = ca.disposalsInSecondPeriod ?? 0;
   const zeroEmissionCars2 = ca.zeroEmissionCarsInSecondPeriod ?? 0;
   const poolCars2 = ca.carAdditionsToMainPoolInSecondPeriod ?? 0;
+  const specialCars = ca.carAdditionsToSpecialPool ?? 0;
+  const specialCars2 = ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0;
+  const specialDisposals = ca.specialPoolDisposalProceeds ?? 0;
+  const specialDisposals2 = ca.specialPoolDisposalsInSecondPeriod ?? 0;
+  const fixtures = ca.fixturesInAdditions ?? 0;
+  const fixtures2 = ca.fixturesInSecondPeriod ?? 0;
   for (const [field, v] of [
     ["mainPoolBroughtForward", ca.mainPoolBroughtForward],
     ["additionsQualifyingForAIA", ca.additionsQualifyingForAIA],
     ["disposalProceeds", ca.disposalProceeds],
     ["zeroEmissionCarAdditions", zeroEmissionCars],
     ["carAdditionsToMainPool", poolCars],
+    ["specialPoolBroughtForward", ca.specialPoolBroughtForward ?? 0],
+    ["carAdditionsToSpecialPool", specialCars],
+    ["specialPoolDisposalProceeds", specialDisposals],
+    ["fixturesInAdditions", fixtures],
   ] as const) {
     if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
+  }
+  // The fixtures are a part of the equipment bought, not an addition to it (D6).
+  if (fixtures > ca.additionsQualifyingForAIA) {
+    err(
+      "capitalAllowances.fixturesInAdditions",
+      "The things built into a building are part of the equipment bought, so they cannot come to more than it.",
+    );
   }
   // The second-period figures are only asked for a long period; anywhere
   // else they are a stray value, reported once against the section.
   if (!longPeriodOrFalse(c.periodStart, c.periodEnd)) {
-    if (additions2 !== 0 || disposals2 !== 0 || zeroEmissionCars2 !== 0 || poolCars2 !== 0) {
+    if (
+      additions2 !== 0 || disposals2 !== 0 || zeroEmissionCars2 !== 0 || poolCars2 !== 0
+      || specialCars2 !== 0 || specialDisposals2 !== 0 || fixtures2 !== 0
+    ) {
       err("capitalAllowances", "Second-period equipment and car amounts only apply to a period longer than 12 months.");
     }
   } else {
@@ -441,6 +472,9 @@ export function validate(input: ReturnInput): Finding[] {
       ["disposalsInSecondPeriod", disposals2],
       ["zeroEmissionCarsInSecondPeriod", zeroEmissionCars2],
       ["carAdditionsToMainPoolInSecondPeriod", poolCars2],
+      ["carAdditionsToSpecialPoolInSecondPeriod", specialCars2],
+      ["specialPoolDisposalsInSecondPeriod", specialDisposals2],
+      ["fixturesInSecondPeriod", fixtures2],
     ] as const) {
       if (v < 0) err(`capitalAllowances.${field}`, "Amounts cannot be negative.");
     }
@@ -468,10 +502,34 @@ export function validate(input: ReturnInput): Finding[] {
         "The other cars bought in the second period cannot exceed the total.",
       );
     }
+    if (specialCars2 > specialCars) {
+      err(
+        "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod",
+        "The cars over 50g/km bought in the second period cannot exceed the total.",
+      );
+    }
+    if (specialDisposals2 > specialDisposals) {
+      err(
+        "capitalAllowances.specialPoolDisposalsInSecondPeriod",
+        "The money for cars over 50g/km or things built into a building sold in the second period cannot exceed the total.",
+      );
+    }
+    if (fixtures2 > fixtures) {
+      err(
+        "capitalAllowances.fixturesInSecondPeriod",
+        "The things built into a building bought in the second period cannot exceed the total.",
+      );
+    } else if (fixtures2 > additions2) {
+      err(
+        "capitalAllowances.fixturesInSecondPeriod",
+        "The things built into a building bought in the second period are part of the equipment bought then, so they cannot come to more than it.",
+      );
+    }
   }
   // --- Cars: outside the AIA entirely (s38B CAA 2001); see D6 ---
-  // Over-50g/km cars and relieved zero-emission disposals are refused by the
-  // eligibility gate from taxPath, their single authority (D12).
+  // Relieved zero-emission disposals are refused by the eligibility gate
+  // from taxPath, their single authority (D12); over-50g/km cars go to the
+  // special rate pool (D6).
   if (zeroEmissionCars > 0) {
     // HMRC rejects box 726 outright once the period starts after the
     // relief ended (rule 9388), so this is an error, not a warning.
@@ -733,7 +791,7 @@ export function validate(input: ReturnInput): Finding[] {
           );
         }
         // £5,000 within 30 days: s464ZA(1) CTA 2010 (FA 2025, replacing s464C); CTM61630.
-        if (r.amount >= 5_000_00 && !r.releasedOrWrittenOff) {
+        if (r.amount >= FIGURES.bedAndBreakfastingThreshold && !r.releasedOrWrittenOff) {
           warn(
             "participatorLoans",
             `Repayments of £5,000 or more ("${name}"): if a similar amount was re-borrowed within ` +
@@ -984,7 +1042,7 @@ export function validate(input: ReturnInput): Finding[] {
       }
       if (isCic && !isGuarantee && cappedCicDividends !== undefined) {
         // Aggregate dividend cap: CIC Regulations 2005 (SI 2005/1788) reg 22, as amended by SI 2014/2483.
-        const cicCap = Math.floor(Math.max(0, distributable) * 35 / 100);
+        const cicCap = Math.floor(Math.max(0, distributable) * FIGURES.cicDividendCapPercent / 100);
         if (cappedCicDividends > cicCap) {
           warn(
             "company.cic.dividendsSubjectToCap",
@@ -1021,7 +1079,7 @@ export function validate(input: ReturnInput): Finding[] {
         warn(
           "donations",
           `Relief on direct grassroots sport payments is capped at ` +
-            `${fmt(Math.round(GRASSROOTS_DIRECT_CAP * Math.min(1, comp.periodDays / 365)))} for this ` +
+            `${fmt(comp.grassrootsDirectAllowed)} for this ` +
             `period — ${fmt(don.grassrootsDirect - comp.grassrootsDirectAllowed)} of the amount ` +
             `entered gets no relief. Payments made through a qualifying sport governing body ` +
             `are not capped.`,

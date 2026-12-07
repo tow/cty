@@ -165,6 +165,56 @@ describe("capital allowances", () => {
     expect(compute(input).wdaClaimed).toBe(1_800_00);
   });
 
+  // Finance Act 2026 s28: 14% for periods beginning on or after 1 April
+  // 2026; a straddling period takes one hybrid rate, rounded up to 2dp.
+  describe("main-pool rate from 1 April 2026", () => {
+    const rateFor = (periodStart: string, periodEnd: string) => {
+      const input = withProfit(100_000_00, { periodStart, periodEnd });
+      input.capitalAllowances.mainPoolBroughtForward = 10_000_00;
+      return compute(input);
+    };
+
+    it("gives HMRC's worked example: 1 Jan–31 Dec 2026 is 14.99%", () => {
+      // 90 days × 18% + 275 days × 14%, over 365 = 14.986…% → 14.99%
+      const c = rateFor("2026-01-01", "2026-12-31");
+      expect(c.mainPoolWdaRate).toBe(0.1499);
+      expect(c.wdaClaimed).toBe(1_499_00);
+      expect(c.mainPoolCarriedForward).toBe(8_501_00);
+    });
+
+    it("keeps 18% for a period ending 31 March 2026", () => {
+      const c = rateFor("2025-04-01", "2026-03-31");
+      expect(c.mainPoolWdaRate).toBe(0.18);
+      expect(c.wdaClaimed).toBe(1_800_00);
+    });
+
+    it("is 14% for a period beginning 1 April 2026", () => {
+      const c = rateFor("2026-04-01", "2027-03-31");
+      expect(c.mainPoolWdaRate).toBe(0.14);
+      expect(c.wdaClaimed).toBe(1_400_00);
+    });
+
+    it("rounds up even a period with one day from 1 April", () => {
+      // 364 × 18 + 1 × 14 over 365 = 17.989…% → 17.99%
+      const c = rateFor("2025-04-02", "2026-04-01");
+      expect(c.periodDays).toBe(365);
+      expect(c.mainPoolWdaRate).toBe(0.1799);
+    });
+
+    it("rounds up a period with one day before 1 April", () => {
+      // 1 × 18 + 364 × 14 over 365 = 14.010…% → 14.02%
+      expect(rateFor("2026-03-31", "2027-03-30").mainPoolWdaRate).toBe(0.1402);
+    });
+
+    it("applies the hybrid rate first, then the short-period reduction", () => {
+      // 1 Jan–30 Jun 2026: 90 × 18 + 91 × 14 over 181 = 15.989…% → 15.99%,
+      // then × 181/365 for the short period.
+      const c = rateFor("2026-01-01", "2026-06-30");
+      expect(c.mainPoolWdaRate).toBe(0.1599);
+      expect(c.wdaClaimed).toBe(Math.round(10_000_00 * 0.1599 * (181 / 365)));
+    });
+  });
+
   it("raises a balancing charge when disposals exceed the pool", () => {
     const input = withProfit(50_000_00);
     input.capitalAllowances = {

@@ -4,18 +4,18 @@
   "modelStatus": "audited",
   "sourceStateModel": {
     "meaning": "Legal assignments in the symbolic input/computation factor model; not distinct documents",
-    "assignments": 191454,
-    "ordinaryAssignments": 12864,
-    "longAssignments": 178590,
-    "generatedDocumentInstances": 370044,
+    "assignments": 293516,
+    "ordinaryAssignments": 25640,
+    "longAssignments": 267876,
+    "generatedDocumentInstances": 561392,
     "countProof": {
       "ordinary": {
         "periodTopologies": 4,
         "positiveTurnoverCalculationStates": 112,
         "zeroTurnoverLossCalculationStates": 21,
-        "capitalConfigurations": 12,
-        "zeroTurnoverNilCapitalConfigurations": 2,
-        "calculationCapitalTurnoverStates": 1598,
+        "capitalConfigurations": 24,
+        "zeroTurnoverNilCapitalConfigurations": 3,
+        "calculationCapitalTurnoverStates": 3195,
         "associatedCompanyStates": 2,
         "dormantCases": 8,
         "cascCases": 8,
@@ -26,100 +26,103 @@
           "repaymentBankStates": 1,
           "cases": 64
         },
-        "structuralCases": 12864,
+        "structuralCases": 25640,
         "documentsPerCase": 1,
-        "documents": 12864
+        "documents": 25640
       },
       "long": {
         "periodTopologies": 3,
         "positiveTurnoverCalculationStates": 270,
         "zeroTurnoverLossCalculationStates": 40,
-        "capitalConfigurations": 96,
-        "zeroTurnoverNilCapitalConfigurations": 4,
-        "calculationCapitalTurnoverStates": 29764,
+        "capitalConfigurations": 144,
+        "zeroTurnoverNilCapitalConfigurations": 5,
+        "calculationCapitalTurnoverStates": 44645,
         "associatedCompanyStates": 2,
         "dormantCases": 6,
-        "structuralCases": 178590,
+        "structuralCases": 267876,
         "documentsPerCase": 2,
-        "documents": 357180
+        "documents": 535752
       },
-      "structuralCases": 191454,
-      "documents": 370044
+      "structuralCases": 293516,
+      "documents": 561392
     },
     "dimensionCounts": {
       "period": {
-        "short-one-fy": 3200,
-        "short-two-fy": 3200,
-        "ordinary-one-fy": 3264,
-        "ordinary-two-fy": 3200,
-        "long-one-one-fy": 59530,
-        "long-two-one-fy": 59530,
-        "long-two-two-fy": 59530
+        "short-one-fy": 6394,
+        "short-two-fy": 6394,
+        "ordinary-one-fy": 6458,
+        "ordinary-two-fy": 6394,
+        "long-one-one-fy": 89292,
+        "long-two-one-fy": 89292,
+        "long-two-two-fy": 89292
       },
       "turnover": {
-        "zero": 25110,
-        "positive": 166344
+        "zero": 38660,
+        "positive": 254856
       },
       "profitPath": {
-        "nil": 766,
-        "loss-unclaimed": 1344,
-        "loss-unclaimed-with-other-income": 34848,
-        "loss-same-period": 2016,
-        "loss-same-period-partial": 34848,
-        "loss-carry-back": 288,
-        "loss-carry-back-no-current-profits": 288,
-        "loss-carry-back-prior-smaller": 288,
-        "loss-carry-back-prior-equal": 288,
-        "loss-carry-back-no-relief": 288,
-        "profit-trade-only": 23264,
-        "profit-mixed-income": 23232,
-        "profit-brought-forward-against-trade": 23232,
-        "profit-brought-forward-against-other-income": 23232,
-        "profit-brought-forward-against-trade-and-other-income": 23232
+        "nil": 1164,
+        "loss-unclaimed": 2112,
+        "loss-unclaimed-with-other-income": 53280,
+        "loss-same-period": 3168,
+        "loss-same-period-partial": 53280,
+        "loss-carry-back": 576,
+        "loss-carry-back-no-current-profits": 576,
+        "loss-carry-back-prior-smaller": 576,
+        "loss-carry-back-prior-equal": 576,
+        "loss-carry-back-no-relief": 576,
+        "profit-trade-only": 35552,
+        "profit-mixed-income": 35520,
+        "profit-brought-forward-against-trade": 35520,
+        "profit-brought-forward-against-other-income": 35520,
+        "profit-brought-forward-against-trade-and-other-income": 35520
       },
       "rateBand": {
-        "none": 16318,
-        "small": 58400,
-        "marginal": 58368,
-        "main": 58368
+        "none": 26220,
+        "small": 89120,
+        "marginal": 89088,
+        "main": 89088
       },
       "donationRelief": {
-        "absent": 37854,
-        "exact": 66048,
-        "partial": 87552
+        "absent": 60044,
+        "exact": 99840,
+        "partial": 133632
       },
       "donations": {
-        "absent": 37854,
-        "single": 6144,
-        "both": 36864,
-        "first": 55296,
-        "second": 55296
+        "absent": 60044,
+        "single": 12288,
+        "both": 55296,
+        "first": 82944,
+        "second": 82944
       },
       "pool": {
         "none": 34116,
         "balancing-single": 4264,
+        "special-balancing": 34030,
         "wda": 34016,
+        "special-wda": 34016,
+        "both-wda": 34016,
         "balancing-first": 29766,
         "balancing-second": 29766,
         "balancing-both": 29766,
         "wda-second": 29760
       },
       "aia": {
-        "absent": 51150,
-        "single": 6384,
-        "first": 44640,
-        "second": 44640,
-        "both": 44640
+        "absent": 79868,
+        "single": 12768,
+        "first": 66960,
+        "second": 66960,
+        "both": 66960
       },
       "zeroEmissionCar": {
-        "absent": 51150,
-        "single": 6384,
-        "first": 44640,
-        "second": 44640,
-        "both": 44640
+        "absent": 79868,
+        "single": 12768,
+        "first": 66960,
+        "second": 66960,
+        "both": 66960
       },
       "loans": {
-        "absent": 191398,
+        "absent": 293460,
         "earlier-only": 4,
         "current-one": 4,
         "current-many": 4,
@@ -136,41 +139,41 @@
         "current-many-same-name": 4
       },
       "loansBeforeEnd": {
-        "no": 191426,
+        "no": 293488,
         "yes": 28
       },
       "avoidanceSchemes": {
-        "absent": 191448,
+        "absent": 293510,
         "one": 2,
         "many": 2,
         "maximum": 2
       },
       "repaymentBank": {
-        "absent": 191452,
+        "absent": 293514,
         "present": 2
       },
       "associatedCompanies": {
-        "zero": 95759,
-        "positive": 95695
+        "zero": 146790,
+        "positive": 146726
       },
       "trade": {
-        "trading": 191432,
+        "trading": 293494,
         "dormant": 14,
         "casc": 8
       },
       "property": {
-        "none": 108990,
-        "incidental": 82464
+        "none": 167180,
+        "incidental": 126336
       }
     }
   },
   "submissionStructureModel": {
     "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
-    "individualShapes": 17945,
-    "ordinaryShapes": 6064,
-    "longShapes": 11881,
-    "longFirstShapes": 6452,
-    "longSecondShapes": 5433,
+    "individualShapes": 32026,
+    "ordinaryShapes": 11068,
+    "longShapes": 20958,
+    "longFirstShapes": 10515,
+    "longSecondShapes": 10447,
     "ordinaryLongOverlap": 0,
     "longPartOverlap": 4,
     "exhaustiveCoverageTarget": "100%",
@@ -195,12 +198,12 @@
   },
   "packageStructureDiagnostic": {
     "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
-    "shapes": 152880,
-    "largestSourceAssignmentEquivalenceClass": 6
+    "shapes": 214132,
+    "largestSourceAssignmentEquivalenceClass": 14
   },
   "mappedBoxOnlyDiagnostic": {
     "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
-    "shapes": 17941
+    "shapes": 32022
   },
   "valuedLayer": {
     "penceProfiles": [
@@ -212,9 +215,9 @@
       99
     ],
     "exhaustiveOverValues": false,
-    "submissionShapeProfileWitnesses": 107670,
-    "sourceAssignmentProfileInputs": 1148724,
-    "sourceAssignmentProfileDocumentInstances": 2220264
+    "submissionShapeProfileWitnesses": 192156,
+    "sourceAssignmentProfileInputs": 1761096,
+    "sourceAssignmentProfileDocumentInstances": 3368352
   },
   "rowMultiplicityEquivalences": {
     "ct600a": {
@@ -320,6 +323,21 @@
         "above-pool"
       ],
       "reason": "The relations map respectively to wda, none, and balancing pool output states; exact arithmetic is a valued obligation."
+    },
+    "specialPoolSource": {
+      "canonical": "special-pool-state",
+      "equivalents": [
+        "brought-forward-special-pool",
+        "car-over-50g-km"
+      ],
+      "reason": "Once in the special rate pool, whether a car was bought this period or brought forward does not alter emission: neither has a box of its own, and both reach 695/700 only through the pool (D6). special-wda takes the brought-forward source and both-wda the car, in a long period's second part."
+    },
+    "poolPairing": {
+      "canonical": "pool-state",
+      "equivalents": [
+        "main-pool-state-x-special-pool-state"
+      ],
+      "reason": "No HMRC rule reads boxes 695, 700, 705 or 710; the pools meet as schema siblings (both-wda holds their order) and as one sum into the trading result, whose classes the main pool's states already carry through every factor."
     }
   },
   "factorCoupling": {
@@ -362,14 +380,14 @@
         "movedNotDeclared": []
       },
       "pool": {
-        "declared": 32,
-        "observed": 32,
+        "declared": 38,
+        "observed": 38,
         "declaredNotMoved": [],
         "movedNotDeclared": []
       },
       "aia": {
-        "declared": 30,
-        "observed": 30,
+        "declared": 35,
+        "observed": 35,
         "declaredNotMoved": [],
         "movedNotDeclared": []
       },
@@ -3053,7 +3071,7 @@
   },
   "inputCoverage": {
     "meaning": "Leaves of ReturnInput the universe's materialised inputs vary (some factor moves them) or hold constant; inputInventory.ts accounts for every leaf the type declares that is not varied",
-    "inputs": 191454,
+    "inputs": 293516,
     "varied": [
       "avoidanceSchemes.length",
       "avoidanceSchemes[].referenceNumber",
@@ -3064,9 +3082,16 @@
       "capitalAllowances.additionsQualifyingForAIA",
       "capitalAllowances.carAdditionsToMainPool",
       "capitalAllowances.carAdditionsToMainPoolInSecondPeriod",
+      "capitalAllowances.carAdditionsToSpecialPool",
+      "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod",
       "capitalAllowances.disposalProceeds",
       "capitalAllowances.disposalsInSecondPeriod",
+      "capitalAllowances.fixturesInAdditions",
+      "capitalAllowances.fixturesInSecondPeriod",
       "capitalAllowances.mainPoolBroughtForward",
+      "capitalAllowances.specialPoolBroughtForward",
+      "capitalAllowances.specialPoolDisposalProceeds",
+      "capitalAllowances.specialPoolDisposalsInSecondPeriod",
       "capitalAllowances.zeroEmissionCarAdditions",
       "capitalAllowances.zeroEmissionCarsInSecondPeriod",
       "casc.assets.tangibleAddedOrHeld",
@@ -3426,7 +3451,7 @@
     "ruleContexts": 620,
     "reachable": 72,
     "unreachable": 548,
-    "emittedElementPaths": 152,
+    "emittedElementPaths": 157,
     "unreachableContexts": [
       "CompanyTaxReturn/AllowancesAndCharges/BusinessPremisesRenovationIncluded",
       "CompanyTaxReturn/AllowancesAndCharges/ElectricChargePoints",
@@ -3984,6 +4009,9 @@
       "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantMainPool",
       "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantMainPool/BalancingCharges",
       "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances",
+      "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantSpecialRatePool",
+      "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantSpecialRatePool/BalancingCharges",
+      "CompanyTaxReturn/AllowancesAndCharges/MachineryAndPlantSpecialRatePool/CapitalAllowances",
       "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars",
       "CompanyTaxReturn/AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances",
       "CompanyTaxReturn/AttachedFiles",
@@ -4104,6 +4132,8 @@
       "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/SortCode",
       "CompanyTaxReturn/QualifyingExpenditure",
       "CompanyTaxReturn/QualifyingExpenditure/MachineryAndPlantExpenditure",
+      "CompanyTaxReturn/QualifyingExpenditure/MachineryAndPlantLongLife",
+      "CompanyTaxReturn/QualifyingExpenditure/OtherMachineryAndPlant",
       "CompanyTaxReturn/ReturnInfoSummary",
       "CompanyTaxReturn/ReturnInfoSummary/Accounts",
       "CompanyTaxReturn/ReturnInfoSummary/Accounts/DifferentPeriod",
