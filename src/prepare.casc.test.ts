@@ -81,7 +81,7 @@ describe("prepare for an exempt CASC", () => {
     expect(prepared.computation.wholePounds.taxableTotalProfits).toBe(0);
     check(prepared.ct600Xml, "envelope");
     expect(schematron(prepared.submissionXml)).toBe("");
-  }, 30_000);
+  }, 120_000); // runs Arelle; under the corpus load it has passed 30s
 
   it("keeps the accounts' own figures: the profit is reported, with no tax", () => {
     const comp = compute(cascInput());
@@ -111,7 +111,7 @@ describe("prepare for an exempt CASC", () => {
     expect(prepared.ct600Xml).not.toContain("<ct:Assets>");
     check(prepared.ct600Xml, "empty");
     expect(schematron(prepared.submissionXml)).toBe("");
-  }, 30_000);
+  }, 120_000); // as above
 
   it("the filing plan attaches the accounts and the note, never computations", () => {
     const plan = filingPlan(cascInput());
