@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { compute } from "./compute.ts";
 import { computeLongPeriod } from "./longPeriod.ts";
-import { fySlices, daysInclusive } from "./dates.ts";
+import { fySlices } from "./dates.ts";
 import { fyParams, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financialYears.ts";
 import { validate } from "./refusals.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
@@ -223,20 +223,13 @@ describe("cars across a long period of account", () => {
 });
 
 describe("the main-pool writing-down rate follows the whole period", () => {
-  it("is the day-weighted rate across every financial year the period touches", () => {
-    // The rate has been 18% for the whole supported range, so this only
-    // bites once a future FY row differs — which is exactly the asymmetry
-    // TODO item 4 was about: the AIA cap was weighted and the rate was not.
+  it("is one hybrid rate for a period straddling 1 April 2026", () => {
+    // Finance Act 2026 s28(3)-(6); the cases are in compute.test.ts.
     const i = base();
-    i.company.periodStart = "2024-01-01";
-    i.company.periodEnd = "2024-12-31";
-    const days = daysInclusive(i.company.periodStart, i.company.periodEnd);
-    const expected = fySlices(i.company.periodStart, i.company.periodEnd).reduce(
-      (acc, s) => acc + fyParams(s.fy).mainPoolWdaRate * (s.days / days),
-      0,
-    );
+    i.company.periodStart = "2026-01-01";
+    i.company.periodEnd = "2026-12-31";
     expect(fySlices(i.company.periodStart, i.company.periodEnd).length).toBe(2);
-    expect(compute(i).mainPoolWdaRate).toBeCloseTo(expected, 12);
+    expect(compute(i).mainPoolWdaRate).toBe(0.1499);
   });
 
   it("is reported in the computations document rather than hard-coded", () => {

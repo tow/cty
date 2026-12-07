@@ -18,7 +18,11 @@ export interface FYParams {
   marginalReliefFraction: number;
   /** Annual Investment Allowance cap, in pence */
   aiaCap: number;
-  /** Main pool writing-down allowance rate */
+  /**
+   * Main pool writing-down allowance rate (s56(1) CAA 2001). A period that
+   * straddles a change takes one hybrid rate, not a split of the allowance:
+   * see `mainPoolWdaRateFor` in compute.ts.
+   */
   mainPoolWdaRate: number;
 }
 
@@ -38,12 +42,37 @@ const FY_TABLE: Record<number, Omit<FYParams, "year">> = {
     aiaCap: 1_000_000_00,
     mainPoolWdaRate: 0.18,
   },
+  // Finance Act 2026 s28 (c. 11, Royal Assent 18 March 2026): the main-pool
+  // rate in s56(1) CAA 2001 is 14% for chargeable periods beginning on or
+  // after 1 April 2026; a period straddling that day takes the s28(3)-(6)
+  // hybrid rate. Nothing else changed from FY2023.
+  2026: {
+    smallProfitsRate: 0.19,
+    mainRate: 0.25,
+    lowerLimit: 50_000_00,
+    upperLimit: 250_000_00,
+    marginalReliefFraction: 3 / 200,
+    aiaCap: 1_000_000_00,
+    mainPoolWdaRate: 0.14,
+  },
 };
 
-/** FY2023 parameters have applied unchanged since 1 April 2023. */
+/**
+ * FY2023 parameters applied unchanged to FY2024 and FY2025; FY2026 differs
+ * only in the main-pool writing-down rate.
+ */
 const LATEST_TABLED_FY = 2026;
 
 export const EARLIEST_SUPPORTED_FY = 2023;
+
+/**
+ * The last period end the tables cover. A later one is refused by
+ * `validate()` until its FY row is tabled; the engine never guesses a rate.
+ * Budget 2026 announced a 12% main-pool rate from 1 April 2027 (OOTLAR
+ * annex A); FY2027 is tabled once that is enacted (plan item 1.8), and
+ * `mainPoolWdaRateFor` already takes a period straddling the change.
+ */
+export const LAST_SUPPORTED_PERIOD_END = `${LATEST_TABLED_FY + 1}-03-31`;
 
 /**
  * Last day of expenditure qualifying for the 100% first-year allowance on

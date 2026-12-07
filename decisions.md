@@ -1442,3 +1442,36 @@ and 2 at the time; D6 closed them).
 
 *Since written: low-emission cars were decided by D6 and CT600J by D8.
 CT600E and the organisation types remain undecided.*
+
+## D26 (2026-12-07) — The main pool is written down at 14% from 1 April 2026
+
+**Decision.** For chargeable periods beginning on or after 1 April 2026
+the main-pool writing-down allowance is 14%, not 18% (s56(1) CAA 2001 as
+amended by Finance Act 2026 s28, c. 11, Royal Assent 18 March 2026). A
+period that begins before 1 April 2026 and ends on or after it takes one
+hybrid rate for the whole period, by s28(3)–(6): 18% weighted by the days
+before 1 April plus 14% weighted by the days from it, rounded up to two
+decimal places. HMRC's worked example, 1 January–31 December 2026, gives
+14.99%. The whole pool is written down at that rate and a short period's
+reduction applies after it, as before.
+
+**Why it needed an entry.** Until now CTY wrote the pool down at 18% in
+every year, so every return for a period ending after 31 March 2026 that
+had a main pool over-claimed allowances. The fix changes the figures on
+those returns and the rate their computations show. It is a single
+rate per period, not a split of the allowance between financial years:
+the engine computes it in `mainPoolWdaRateFor` (`compute.ts`) from the
+FY2026 row of `financialYears.ts`. A long period's two CT accounting
+periods each take their own rate.
+
+**Not changed.** The same Act's 40% first-year allowance for new main-rate
+plant (s45U CAA 2001, inserted by s29, expenditure from 1 January 2026, not
+cars) is not claimed: equipment goes to the AIA, which relieves 100% and
+whose £1m cap a micro company does not reach. It stays with plan item 1.7.
+
+**Later years.** Budget 2026 announced 12% from 1 April 2027 (GOV.UK
+Budget 2026 OOTLAR, annex A), not yet enacted. The tables stop at FY2026,
+so `validate()` refuses a period ending after 31 March 2027 and says a
+newer CTY will file it, rather than the engine guessing a rate. Tabling
+FY2027 is plan item 1.8; `mainPoolWdaRateFor` already weights a period
+across any rate change on 1 April.

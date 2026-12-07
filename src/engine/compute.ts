@@ -8,7 +8,7 @@
 import { isCasc } from "./casc.ts";
 import type { Pence, ReturnInput, ExpensesInput } from "../model/types.ts";
 import { fyParams } from "./financialYears.ts";
-import { daysInclusive, fySlices } from "./dates.ts";
+import { daysInclusive, fySlices, type FYSlice } from "./dates.ts";
 import {
   computeParticipatorLoans,
   hasParticipatorLoans,
@@ -281,6 +281,24 @@ export function taxOnProfits(
   };
 }
 
+/**
+ * The main-pool writing-down rate for one chargeable period (s56(1) CAA 2001).
+ * A period straddling a change of rate takes a single hybrid rate (Finance
+ * Act 2026 s28(3)-(6), GOV.UK "Calculate your hybrid rate of writing down
+ * allowance"): each rate weighted by the period's days before and from the
+ * change, rounded UP to two decimal places of a percent. The whole pool is
+ * written down at that one rate; any short-period reduction applies after.
+ * A change always falls on 1 April, so the FY slices are the split.
+ * Computed in hundredths of a percent so the rounding is exact.
+ */
+export function mainPoolWdaRateFor(slices: readonly FYSlice[], periodDays: number): number {
+  const weighted = slices.reduce(
+    (acc, s) => acc + Math.round(fyParams(s.fy).mainPoolWdaRate * 10_000) * s.days,
+    0,
+  );
+  return Math.ceil(weighted / periodDays) / 10_000;
+}
+
 export function compute(input: ReturnInput): Computation {
   const { periodStart, periodEnd, associatedCompanies } = input.company;
   const periodDays = daysInclusive(periodStart, periodEnd);
@@ -325,11 +343,7 @@ export function compute(input: ReturnInput): Computation {
     ca.additionsQualifyingForAIA - aiaClaimed + (ca.carAdditionsToMainPool ?? 0);
   const poolBeforeWda = ca.mainPoolBroughtForward + additionsToPool - ca.disposalProceeds;
   const balancingCharge = poolBeforeWda < 0 ? -poolBeforeWda : 0;
-  // Weighted across FY slices for the same reason the AIA cap above is.
-  const wdaRate = slices.reduce(
-    (acc, s) => acc + fyParams(s.fy).mainPoolWdaRate * (s.days / periodDays),
-    0,
-  );
+  const wdaRate = mainPoolWdaRateFor(slices, periodDays);
   const wdaClaimed =
     poolBeforeWda > 0 ? Math.round(poolBeforeWda * wdaRate * apFraction) : 0;
   const mainPoolCarriedForward = poolBeforeWda > 0 ? poolBeforeWda - wdaClaimed : 0;

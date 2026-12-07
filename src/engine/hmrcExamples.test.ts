@@ -277,7 +277,6 @@ const EXAMPLES: HmrcExample[] = [
     rule: "ca.hybridRate",
     url: `${CA_MANUAL}/ca23222`,
     example: "Example of hybrid rate for FA 2026 changes: 1 Jan–31 Dec 2026, main pool £10,000 → 14.99%, WDA £1,499",
-    disagreement: "1.13",
     check: () => {
       const input = company("2026-01-01", "2026-12-31");
       input.capitalAllowances.mainPoolBroughtForward = pounds(10_000);
@@ -290,7 +289,6 @@ const EXAMPLES: HmrcExample[] = [
     rule: "ca.hybridRate",
     url: `${GOV}/guidance/calculate-your-hybrid-rate-of-writing-down-allowance`,
     example: "Example: 1 January to 31 December 2026, 90 days before and 275 days from 1 April 2026 → hybrid rate 14.99%",
-    disagreement: "1.13",
     check: () => {
       const slices = fySlices("2026-01-01", "2026-12-31");
       expect(slices.map((s) => s.days)).toEqual([90, 275]);
@@ -307,7 +305,6 @@ const EXAMPLES: HmrcExample[] = [
       "The page states no period: a year beginning 1 April 2026, when 14% applies. The machine joins the pool without AIA, " +
       "as the example has it; CTY claims the AIA on every plant addition, so the machine is entered through the one input " +
       "that joins the main pool without it (a main-rate car).",
-    disagreement: "1.13",
     check: () => {
       const input = company("2026-04-01", "2027-03-31");
       input.capitalAllowances = {
@@ -329,7 +326,6 @@ const EXAMPLES: HmrcExample[] = [
     adapted:
       "HMRC's example is a partnership's year to 31 December 2027; here a company's year beginning 1 April 2026, the " +
       "nearest period CTY tables in which 14% applies throughout. The pool arithmetic and the AIA-before-WDA order do not depend on it.",
-    disagreement: "1.13",
     check: () => {
       const input = company("2026-04-01", "2027-03-31");
       input.capitalAllowances = {

@@ -14,7 +14,11 @@ import {
   parseISO,
   splitFirstPeriod,
 } from "./dates.ts";
-import { EARLIEST_SUPPORTED_FY, ZERO_EMISSION_CAR_FYA_LAST_DAY } from "./financialYears.ts";
+import {
+  EARLIEST_SUPPORTED_FY,
+  LAST_SUPPORTED_PERIOD_END,
+  ZERO_EMISSION_CAR_FYA_LAST_DAY,
+} from "./financialYears.ts";
 import { computeLongPeriod, isLongPeriod } from "./longPeriod.ts";
 import { withinNineMonths } from "./participatorLoans.ts";
 import { figuresEntered, isDormant } from "./dormant.ts";
@@ -354,6 +358,12 @@ export function validate(input: ReturnInput): Finding[] {
       err(
         "company.periodStart",
         `This tool supports accounting periods starting on or after 1 April ${EARLIEST_SUPPORTED_FY}.`,
+      );
+    }
+    if (c.periodEnd > LAST_SUPPORTED_PERIOD_END) {
+      err(
+        "company.periodEnd",
+        `This version of CTY has the tax rates for periods ending by ${LAST_SUPPORTED_PERIOD_END}. A newer CTY will file this one.`,
       );
     }
     const outside = taxonomyOutsideWindow(c.periodStart, c.periodEnd);

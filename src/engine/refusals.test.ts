@@ -202,6 +202,24 @@ describe("the prior-year column against the register (D14)", () => {
   });
 });
 
+describe("periods past the tabled financial years", () => {
+  it("refuses a period ending after the last tabled FY rather than guessing its rates", () => {
+    const i = base();
+    i.company.periodStart = "2026-04-02";
+    i.company.periodEnd = "2027-04-01";
+    expect(errors(i).map((f) => f.message)).toContainEqual(
+      expect.stringContaining("tax rates for periods ending by 2027-03-31"),
+    );
+  });
+
+  it("accepts the last tabled period end", () => {
+    const i = base();
+    i.company.periodStart = "2026-04-01";
+    i.company.periodEnd = "2027-03-31";
+    expect(errors(i).map((f) => f.message).join("\n")).not.toContain("tax rates for periods");
+  });
+});
+
 describe("input plausibility checks", () => {
   it("accepts the base case with no errors", () => {
     expect(errors(base())).toEqual([]);
