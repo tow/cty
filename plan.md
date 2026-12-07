@@ -29,6 +29,15 @@ built: the loader brings any earlier schema forward through `migrate.ts`'s
 chain, and every release's save in `src/model/saves/` must open and
 validate. Cutting it:
 
+- **The tax law checked against HMRC, not only against CTY (held back
+  2026-12-07).** The engine still writes the main pool down at 18%
+  for periods after 1 April 2026, where the law is 14%. Building the special
+  rate pool lets CTY serve cars over 50g/km and building fixtures, which it
+  refuses today. HMRC's worked examples and bright lines (testing.md, kinds
+  3 and 4) and the situation catalogue (kind 6, item 1.12) must be in
+  place too. There is no lawyer's review or insurance (decided 2026-12-07):
+  the shown diligence is the testing in testing.md and the statutory-figures
+  register.
 - **The updater proven.** A 0.5.4 install on each platform takes 1.0.
   0.5.3 → 0.5.4 updated on a Mac on 2026-12-07, but the relaunched app
   stayed hidden until its Dock icon was clicked; from 1.0 the offer is a
