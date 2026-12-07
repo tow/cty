@@ -193,8 +193,16 @@ export function carHireAddBack(e: ExpensesInput): Pence {
 }
 
 /** A row's disallowable part: the owner's column, and for motor and travel the car-hire add-back. */
-export function disallowableOf(e: ExpensesInput, key: Exclude<keyof ExpensesInput, "depreciationAndDisposalLosses">): Pence {
+export function disallowableOf(e: ExpensesInput, key: Exclude<keyof ExpensesInput, "depreciationAndDisposalLosses" | "notAllowable">): Pence {
   return e[key].disallowable + (key === "motorAndTravel" ? carHireAddBack(e) : 0);
+}
+
+/** The list of costs that can't be claimed, under the grid (D30 as amended 2026-12-07); the car hire is the seventh. */
+export const NOT_ALLOWABLE_KEYS = ["entertaining", "finesAndPenalties", "donations", "buildingOrLandFees", "unpaidPay", "other"] as const;
+
+/** The list's figures, added back in full. */
+export function notAllowableTotal(e: ExpensesInput): Pence {
+  return NOT_ALLOWABLE_KEYS.reduce((sum, key) => sum + (e.notAllowable?.[key] ?? 0), 0);
 }
 
 function sumExpenses(e: ExpensesInput): { total: Pence; disallowable: Pence } {
@@ -216,7 +224,7 @@ function sumExpenses(e: ExpensesInput): { total: Pence; disallowable: Pence } {
     total += entry.total;
     disallowable += entry.disallowable;
   }
-  return { total: total + e.depreciationAndDisposalLosses, disallowable: disallowable + carHireAddBack(e) };
+  return { total: total + e.depreciationAndDisposalLosses, disallowable: disallowable + carHireAddBack(e) + notAllowableTotal(e) };
 }
 
 /**

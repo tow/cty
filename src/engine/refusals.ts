@@ -7,7 +7,7 @@
 import { FIGURES } from "./statutoryFigures.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { validateEligibility } from "./eligibility.ts";
-import { carHireAddBack, compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
+import { compute, GRASSROOTS_DIRECT_CAP, NOT_ALLOWABLE_KEYS } from "./compute.ts";
 import {
   daysInclusive,
   longerThanEighteenMonths,
@@ -411,8 +411,11 @@ export function validate(input: ReturnInput): Finding[] {
     );
   }
 
+  const EXPENSE_ROWS = ["costOfSales", "staffCosts", "premisesCosts", "repairsAndMaintenance", "generalAdmin",
+    "motorAndTravel", "advertising", "legalAndProfessional", "bankChargesAndInterest", "otherExpenses"] as const;
   // Per-category sanity
   for (const [key, entry] of Object.entries(input.expenses)) {
+    if (key === "notAllowable") continue;
     if (typeof entry === "number") {
       if (entry < 0) err(`expenses.${key}`, "Amounts cannot be negative.");
       continue;
@@ -423,15 +426,22 @@ export function validate(input: ReturnInput): Finding[] {
       err(`expenses.${key}`, "The disallowable portion cannot exceed the category total.");
     }
   }
-  // The car hire is a part of motor and travel, and 15% of it is added back (D30).
-  const motor = input.expenses.motorAndTravel;
-  const hire = motor.highEmissionCarHire ?? 0;
-  const hireField = "expenses.motorAndTravel.highEmissionCarHire";
-  if (hire < 0) err(hireField, "Amounts cannot be negative.");
-  else if (hire > motor.total) {
-    err(hireField, "The lease or hire payments are part of motor and travel, so they cannot come to more than it.");
-  } else if (motor.disallowable + carHireAddBack(input.expenses) > motor.total) {
-    err(hireField, "With 15% of the car payments added back, the disallowable part of motor and travel comes to more than its total. Leave that 15% out of the column beside it.");
+  // The list of costs that can't be claimed (D30 as amended 2026-12-07):
+  // each is part of the expenses, and together they cannot exceed them.
+  const ex = input.expenses;
+  const rowsTotal = EXPENSE_ROWS.reduce((sum, key) => sum + ex[key].total, 0);
+  const listFields: [string, number][] = [
+    ...NOT_ALLOWABLE_KEYS.map((key): [string, number] => [`expenses.notAllowable.${key}`, ex.notAllowable?.[key] ?? 0]),
+    ["expenses.motorAndTravel.highEmissionCarHire", ex.motorAndTravel.highEmissionCarHire ?? 0],
+  ];
+  let listOk = true;
+  for (const [field, v] of listFields) {
+    if (v < 0) { err(field, "Amounts cannot be negative."); listOk = false; }
+    else if (v > rowsTotal) { err(field, "This is part of the expenses above, so it cannot come to more than their total."); listOk = false; }
+  }
+  const rowParts = EXPENSE_ROWS.reduce((sum, key) => sum + ex[key].disallowable, 0);
+  if (listOk && rowParts + listFields.reduce((sum, [, v]) => sum + v, 0) > rowsTotal) {
+    err("expenses.notAllowable", "These are parts of the expenses above, so together they cannot come to more than their total.");
   }
 
   const ca = input.capitalAllowances;

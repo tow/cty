@@ -15,7 +15,7 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
-import { disallowableOf, type Computation, type FYTaxPart } from "../engine/compute.ts";
+import { carHireAddBack, type Computation, type FYTaxPart } from "../engine/compute.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
   context,
@@ -87,31 +87,19 @@ const tradeTyped = (name: string) => ({
   "ct-comp:BusinessNameDimension": { element: "ct-comp:BusinessNameDomain", value: name },
 });
 
-/** CATO category → trade-level disallowable adjustment concept. */
-type DisallowableSiteId =
-  | "adjust.disallowable.staff"
-  | "adjust.disallowable.premises"
-  | "adjust.disallowable.repairs"
-  | "adjust.disallowable.admin"
-  | "adjust.disallowable.motor"
-  | "adjust.disallowable.advertising"
-  | "adjust.disallowable.legal"
-  | "adjust.disallowable.finance"
-  | "adjust.disallowable.cost-sales"
-  | "adjust.disallowable.other";
-
-const DISALLOWABLE_SITES: [keyof ReturnInput["expenses"], DisallowableSiteId, string][] = [
-  ["staffCosts", "adjust.disallowable.staff", "Disallowable staff costs"],
-  ["premisesCosts", "adjust.disallowable.premises", "Disallowable premises costs"],
-  ["repairsAndMaintenance", "adjust.disallowable.repairs", "Disallowable repairs"],
-  ["generalAdmin", "adjust.disallowable.admin", "Disallowable administrative expenses"],
-  ["motorAndTravel", "adjust.disallowable.motor", "Disallowable motor and travel"],
-  ["advertising", "adjust.disallowable.advertising", "Disallowable advertising"],
-  ["legalAndProfessional", "adjust.disallowable.legal", "Disallowable legal and professional fees"],
-  ["bankChargesAndInterest", "adjust.disallowable.finance", "Disallowable interest and financial charges"],
-  ["costOfSales", "adjust.disallowable.cost-sales", "Disallowable cost of sales"],
-  ["otherExpenses", "adjust.disallowable.other", "Disallowable other expenses"],
-];
+/**
+ * The list of costs that can't be claimed (D30 as amended 2026-12-07), each
+ * on its own line under HMRC's concept for why it is not allowable.
+ * Donations share the donations section's line, and an amount a save from
+ * before the list gave per row joins "anything else": one concept per context.
+ */
+type AddBackSiteId =
+  | "adjust.entertaining"
+  | "adjust.penalties-fines"
+  | "adjust.capital-expenditure"
+  | "adjust.unpaid-remuneration"
+  | "adjust.leased-cars"
+  | "adjust.other-additions";
 
 const fact = (
   concept: string,
@@ -138,16 +126,12 @@ export const COMPUTATIONS_IXBRL_FACT_SITES = defineFactSites({
   "adjust.profit-accounts": fact("ct-comp:ProfitLossPerAccounts", "trade"),
   "adjust.depreciation": fact("ct-comp:AdjustmentsDepreciationAmortisationAndLossOrProfitOnSale", "trade"),
   "adjust.donations": fact("ct-comp:AdjustmentsDonations", "trade", "money", "conditional"),
-  "adjust.disallowable.staff": fact("ct-comp:AdjustmentsOtherStaffCosts", "trade", "money", "conditional"),
-  "adjust.disallowable.premises": fact("ct-comp:AdjustmentsRentRatesPowerAndOtherPremisesCosts", "trade", "money", "conditional"),
-  "adjust.disallowable.repairs": fact("ct-comp:AdjustmentsRepairsAndRenewals", "trade", "money", "conditional"),
-  "adjust.disallowable.admin": fact("ct-comp:AdjustmentsTelephoneFaxStationeryAndOtherOfficeCosts", "trade", "money", "conditional"),
-  "adjust.disallowable.motor": fact("ct-comp:AdjustmentsMotorTravelAndSubsistence", "trade", "money", "conditional"),
-  "adjust.disallowable.advertising": fact("ct-comp:AdjustmentsAdvertisingAndPromotions", "trade", "money", "conditional"),
-  "adjust.disallowable.legal": fact("ct-comp:AdjustmentsAccountancyLegalAndProfessionalFees", "trade", "money", "conditional"),
-  "adjust.disallowable.finance": fact("ct-comp:AdjustmentsInterestAndOtherFinancialCharges", "trade", "money", "conditional"),
-  "adjust.disallowable.cost-sales": fact("ct-comp:AdjustmentsOtherExpenditureNotWhollyAndExclusivelyForPurposesOfTradeOrBusiness", "trade", "money", "conditional"),
-  "adjust.disallowable.other": fact("ct-comp:AdjustmentsOtherAdditions", "trade", "money", "conditional"),
+  "adjust.entertaining": fact("ct-comp:AdjustmentsEntertaining", "trade", "money", "conditional"),
+  "adjust.penalties-fines": fact("ct-comp:AdjustmentsPenaltiesAndFines", "trade", "money", "conditional"),
+  "adjust.capital-expenditure": fact("ct-comp:AdjustmentsCapitalExpenditure", "trade", "money", "conditional"),
+  "adjust.unpaid-remuneration": fact("ct-comp:AdjustmentsStaffRemunerationIncludingWagesSalariesAndSocialSecurity", "trade", "money", "conditional"),
+  "adjust.leased-cars": fact("ct-comp:AdjustmentsLeasedCars", "trade", "money", "conditional"),
+  "adjust.other-additions": fact("ct-comp:AdjustmentsOtherAdditions", "trade", "money", "conditional"),
   "adjust.non-trade-income": fact("ct-comp:AdjustmentsOtherDeductions", "trade", "money", "conditional"),
   "allowances.aia": fact("ct-comp:MainPoolAnnualInvestmentAllowance", "trade", "money", "conditional"),
   "allowances.zero-emission-car-fya": fact("ct-comp:MainPoolFYAForCarsWithLowCO2Emissions", "trade", "money", "conditional"),
@@ -275,14 +259,21 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     }),
   ];
 
-  const disallowableRows: XmlElement[] = [];
-  for (const [key, siteId, label] of DISALLOWABLE_SITES) {
-    if (key === "depreciationAndDisposalLosses") continue;
-    const disallowable = disallowableOf(e, key);
-    if (disallowable > 0) {
-      disallowableRows.push(line(label, emit(siteId, disallowable)));
-    }
-  }
+  const listed = (key: keyof NonNullable<typeof e.notAllowable>) => e.notAllowable?.[key] ?? 0;
+  const rowParts = (["costOfSales", "staffCosts", "premisesCosts", "repairsAndMaintenance", "generalAdmin", "motorAndTravel",
+    "advertising", "legalAndProfessional", "bankChargesAndInterest", "otherExpenses"] as const).reduce((sum, key) => sum + e[key].disallowable, 0);
+  const addBacks: [AddBackSiteId, string, number][] = [
+    ["adjust.entertaining", "Entertaining", listed("entertaining")],
+    ["adjust.penalties-fines", "Fines and penalties", listed("finesAndPenalties")],
+    ["adjust.capital-expenditure", "Fees for buying a building or land", listed("buildingOrLandFees")],
+    ["adjust.unpaid-remuneration", "Pay unpaid nine months after the period end", listed("unpaidPay")],
+    ["adjust.leased-cars", "15% of the lease or hire of a car over 50g/km", carHireAddBack(e)],
+    ["adjust.other-additions", "Other costs that can't be claimed", listed("other") + rowParts],
+  ];
+  const disallowableRows: XmlElement[] = addBacks
+    .filter(([, , pence]) => pence > 0)
+    .map(([siteId, label, pence]) => line(label, emit(siteId, pence)));
+  const donationsAddedBack = comp.donationsAddedBack + listed("donations");
 
   const fyBlock = (part: FYTaxPart, which: "FY1" | "FY2"): XmlElement[] => [
     line(
@@ -397,8 +388,8 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       "Depreciation added back",
       emit("adjust.depreciation", comp.depreciationAddedBack),
     ),
-    comp.donationsAddedBack > 0
-      ? line("Donations added back", emit("adjust.donations", comp.donationsAddedBack))
+    donationsAddedBack > 0
+      ? line("Donations added back", emit("adjust.donations", donationsAddedBack))
       : "",
     ...disallowableRows,
     comp.nonTradeIncomeDeducted > 0

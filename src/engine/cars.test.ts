@@ -522,23 +522,24 @@ describe("things built into a building: special-rate expenditure inside the equi
 });
 
 describe("a leased or hired car over 50g/km: 15% added back (CTA 2009 s56, D30)", () => {
-  it("adds back 15% of the payments, in the motor and travel adjustment of the computations", () => {
+  it("adds back 15% of the payments, as the leased-cars adjustment of the computations", () => {
     const i = base();
     i.expenses.motorAndTravel = { total: 4_000_00, disallowable: 0, highEmissionCarHire: 4_000_00 };
     const plain = base();
     plain.expenses.motorAndTravel = { total: 4_000_00, disallowable: 0 };
     expect(compute(i).tradingProfitBeforeCapitalAllowances - compute(plain).tradingProfitBeforeCapitalAllowances).toBe(600_00);
-    expect(buildComputations(i, compute(i))).toContain("AdjustmentsMotorTravelAndSubsistence");
-    expect(buildComputations(plain, compute(plain))).not.toContain("AdjustmentsMotorTravelAndSubsistence");
+    expect(buildComputations(i, compute(i))).toContain("AdjustmentsLeasedCars");
+    expect(buildComputations(plain, compute(plain))).not.toContain("AdjustmentsLeasedCars");
     expect(errors(i)).toEqual([]);
   });
 
-  it("refuses payments above the row, or a column that already holds the 15%", () => {
+  it("refuses payments above the expenses, or a list that comes to more than them", () => {
     const i = base();
-    i.expenses.motorAndTravel = { total: 1_000_00, disallowable: 0, highEmissionCarHire: 2_000_00 };
+    i.expenses.motorAndTravel = { total: 0, disallowable: 0, highEmissionCarHire: 20_000_00 };
     expect(errors(i).some((f) => f.field === "expenses.motorAndTravel.highEmissionCarHire")).toBe(true);
-    i.expenses.motorAndTravel = { total: 1_000_00, disallowable: 1_000_00, highEmissionCarHire: 1_000_00 };
-    expect(errors(i).some((f) => f.field === "expenses.motorAndTravel.highEmissionCarHire")).toBe(true);
+    i.expenses.motorAndTravel = { total: 0, disallowable: 0, highEmissionCarHire: 6_000_00 };
+    i.expenses.notAllowable = { other: 6_000_00 };
+    expect(errors(i).some((f) => f.field === "expenses.notAllowable")).toBe(true);
   });
 
   it("splits the payments across a long period with the row", () => {

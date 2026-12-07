@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "obligationCount": 266,
+  "obligationCount": 258,
   "uncovered": [],
   "unknown": [],
   "inputCount": 4,
@@ -513,61 +513,37 @@
           "kind": "money",
           "presence": "conditional"
         },
-        "adjust.disallowable.staff": {
-          "concept": "ct-comp:AdjustmentsOtherStaffCosts",
+        "adjust.entertaining": {
+          "concept": "ct-comp:AdjustmentsEntertaining",
           "contextRef": "trade",
           "kind": "money",
           "presence": "conditional"
         },
-        "adjust.disallowable.premises": {
-          "concept": "ct-comp:AdjustmentsRentRatesPowerAndOtherPremisesCosts",
+        "adjust.penalties-fines": {
+          "concept": "ct-comp:AdjustmentsPenaltiesAndFines",
           "contextRef": "trade",
           "kind": "money",
           "presence": "conditional"
         },
-        "adjust.disallowable.repairs": {
-          "concept": "ct-comp:AdjustmentsRepairsAndRenewals",
+        "adjust.capital-expenditure": {
+          "concept": "ct-comp:AdjustmentsCapitalExpenditure",
           "contextRef": "trade",
           "kind": "money",
           "presence": "conditional"
         },
-        "adjust.disallowable.admin": {
-          "concept": "ct-comp:AdjustmentsTelephoneFaxStationeryAndOtherOfficeCosts",
+        "adjust.unpaid-remuneration": {
+          "concept": "ct-comp:AdjustmentsStaffRemunerationIncludingWagesSalariesAndSocialSecurity",
           "contextRef": "trade",
           "kind": "money",
           "presence": "conditional"
         },
-        "adjust.disallowable.motor": {
-          "concept": "ct-comp:AdjustmentsMotorTravelAndSubsistence",
+        "adjust.leased-cars": {
+          "concept": "ct-comp:AdjustmentsLeasedCars",
           "contextRef": "trade",
           "kind": "money",
           "presence": "conditional"
         },
-        "adjust.disallowable.advertising": {
-          "concept": "ct-comp:AdjustmentsAdvertisingAndPromotions",
-          "contextRef": "trade",
-          "kind": "money",
-          "presence": "conditional"
-        },
-        "adjust.disallowable.legal": {
-          "concept": "ct-comp:AdjustmentsAccountancyLegalAndProfessionalFees",
-          "contextRef": "trade",
-          "kind": "money",
-          "presence": "conditional"
-        },
-        "adjust.disallowable.finance": {
-          "concept": "ct-comp:AdjustmentsInterestAndOtherFinancialCharges",
-          "contextRef": "trade",
-          "kind": "money",
-          "presence": "conditional"
-        },
-        "adjust.disallowable.cost-sales": {
-          "concept": "ct-comp:AdjustmentsOtherExpenditureNotWhollyAndExclusivelyForPurposesOfTradeOrBusiness",
-          "contextRef": "trade",
-          "kind": "money",
-          "presence": "conditional"
-        },
-        "adjust.disallowable.other": {
+        "adjust.other-additions": {
           "concept": "ct-comp:AdjustmentsOtherAdditions",
           "contextRef": "trade",
           "kind": "money",
@@ -1535,101 +1511,20 @@
       "ixbrl-guarantee-first-year-carryback-computation.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
+    "computation:fact-site:adjust.capital-expenditure:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.capital-expenditure:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
     "computation:fact-site:adjust.depreciation:present-in-every-document": [
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-guarantee-first-year-carryback-computation.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.admin:absent": [
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.admin:present": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.advertising:absent": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.advertising:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.cost-sales:absent": [
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.cost-sales:present": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.finance:absent": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.finance:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.legal:absent": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.legal:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.motor:absent": [
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.motor:present": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.other:absent": [
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.other:present": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.premises:absent": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.premises:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.repairs:absent": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.repairs:present": [
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.staff:absent": [
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:adjust.disallowable.staff:present": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
     "computation:fact-site:adjust.donations:absent": [
@@ -1641,6 +1536,24 @@
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
+    "computation:fact-site:adjust.entertaining:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.entertaining:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.leased-cars:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.leased-cars:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
     "computation:fact-site:adjust.non-trade-income:absent": [
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html"
     ],
@@ -1650,11 +1563,38 @@
       "ixbrl-guarantee-first-year-carryback-computation.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
+    "computation:fact-site:adjust.other-additions:absent": [
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.other-additions:present": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.penalties-fines:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.penalties-fines:present": [
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
     "computation:fact-site:adjust.profit-accounts:present-in-every-document": [
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-guarantee-first-year-carryback-computation.html",
+      "ixbrl-prior-paid-hostile-computation.html"
+    ],
+    "computation:fact-site:adjust.unpaid-remuneration:absent": [
+      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
+      "ixbrl-guarantee-first-year-carryback-computation.html"
+    ],
+    "computation:fact-site:adjust.unpaid-remuneration:present": [
       "ixbrl-prior-paid-hostile-computation.html"
     ],
     "computation:fact-site:allowances.aia:absent": [

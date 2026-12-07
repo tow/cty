@@ -12,7 +12,7 @@ import { documentDir } from "@tauri-apps/api/path";
 import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
 import LICENSE_TEXT from "../../LICENSE?raw";
-import { SCHEMA_VERSION, type CompanyLegalForm, type ReturnInput } from "../model/types.ts";
+import { SCHEMA_VERSION, type CompanyLegalForm, type NotAllowableExpenses, type ReturnInput } from "../model/types.ts";
 import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
 import { isDormant, noFiguresEntered } from "../engine/dormant.ts";
@@ -933,20 +933,39 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
 ];
 
 /**
- * What an owner's accounts put in an expense row that can't be claimed,
- * named under that row, so an owner reads only what applies to the costs
- * they have (D14). Each answers a situation in the catalogue (testing.md,
- * kind 6) that the grid's earlier examples misrouted.
+ * The costs within the expenses that can't be claimed, one figure each
+ * (D30 as amended 2026-12-07), CATO's adjustments in the owner's terms plus
+ * the car hire and anything else. The car hire's 15% is CTY's working,
+ * shown in the computation on review, never on the form.
  */
-const ROW_HINTS: Partial<Record<keyof ReturnInput["expenses"], string>> = {
-  staffCosts: "Can't be claimed: pay or bonuses still unpaid nine months after the period end.",
-  repairsAndMaintenance: "Can't be claimed: improvements, such as knocking two rooms into one. Insulation, and work to fit new equipment, go under Equipment on the next step.",
-  generalAdmin: "Can't be claimed: fines and penalties, and a director's personal costs such as clothes or childcare, unless taxed as the director's benefit.",
-  motorAndTravel: "Can't be claimed: a director's travel between home and work.",
-  advertising: "Can't be claimed: entertaining clients.",
-  legalAndProfessional: "Can't be claimed: fees for buying a building or land.",
-  otherExpenses: "Can't be claimed: donations. Enter them in the donations section below as well, where they reduce the tax.",
-};
+const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | "carHire" | "other", string, string?][] = [
+  ["entertaining", "Entertaining clients"],
+  ["finesAndPenalties", "Fines and penalties"],
+  ["donations", "Donations to charity or sport", "Enter them in the donations section below too, where they reduce the tax."],
+  ["buildingOrLandFees", "Fees for buying a building or land"],
+  ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
+  ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "The CO2 is on its V5C logbook."],
+  ["other", "Anything else in the expenses that can't be claimed", "Such as a director's personal costs, or improvements to a building."],
+];
+
+/** "Of those expenses": how much of them went on each cost that can't be claimed. */
+function renderNotAllowable(): HTMLElement {
+  const card = h("div", { class: "card" },
+    h("h2", {}, "Of those expenses"),
+    h("p", { class: "muted" }, "How much of the expenses above went on each of these. Leave at zero if none."),
+  );
+  for (const [key, label, hint] of NOT_ALLOWABLE_ROWS) {
+    const motor = state.expenses.motorAndTravel;
+    const field = key === "carHire" ? "expenses.motorAndTravel.highEmissionCarHire" : `expenses.notAllowable.${key}`;
+    const control = key === "carHire"
+      ? moneyInput(() => motor.highEmissionCarHire ?? 0, (v) => (motor.highEmissionCarHire = v))
+      : moneyInput(() => state.expenses.notAllowable?.[key] ?? 0, (v) => ((state.expenses.notAllowable ??= {})[key] = v));
+    card.append(labelled(`${label} (£)`, control, field));
+    if (hint) card.append(h("p", { class: "muted" }, hint));
+  }
+  card.append(fieldErrorSlot("expenses.notAllowable"));
+  return card;
+}
 
 /** An exempt CASC's return (D24): a private company with the CASC box ticked. */
 function cascReturn(): boolean {
@@ -955,10 +974,13 @@ function cascReturn(): boolean {
 
 function renderIncome(): HTMLElement {
   const casc = cascReturn();
-  // An exempt CASC has nothing disallowable: nothing of the club's is taxed (D24).
-  const grid = h("div", { class: casc ? "grid two" : "grid" },
+  // The part of each row that can't be claimed is asked as the list below
+  // (D30 as amended 2026-12-07). A save from before the list keeps its
+  // column, shown while any of it is non-zero so the owner can see and clear it.
+  const legacyColumn = !casc && EXPENSE_ROWS.some(([key]) => (state.expenses[key] as { disallowable: number }).disallowable !== 0);
+  const grid = h("div", { class: legacyColumn ? "grid" : "grid two" },
     h("span", { class: "head" }, ""), h("span", { class: "head" }, "Total (£)"),
-    ...(casc ? [] : [h("span", { class: "head" }, "of which can't be claimed (£)")]),
+    ...(legacyColumn ? [h("span", { class: "head" }, "of which can't be claimed (£)")] : []),
   );
   for (const [key, label] of EXPENSE_ROWS) {
     const entry = state.expenses[key] as { total: number; disallowable: number };
@@ -967,34 +989,10 @@ function renderIncome(): HTMLElement {
     const disallowable = moneyInput(() => entry.disallowable, (v) => (entry.disallowable = v));
     for (const inp of [total, disallowable]) wireTouch(inp, fieldKey);
     grid.append(
-      h("div", {}, h("span", { class: "row-label" }, label),
-        ...(!casc && ROW_HINTS[key] ? [h("span", { class: "row-hint" }, ROW_HINTS[key]!)] : []),
-        fieldErrorSlot(fieldKey)),
+      h("div", {}, h("span", { class: "row-label" }, label), fieldErrorSlot(fieldKey)),
       total,
-      ...(casc ? [] : [disallowable]),
+      ...(legacyColumn ? [disallowable] : []),
     );
-    // A leased car over 50g/km is common, so its payments are asked and
-    // CTY adds back the 15% (CTA 2009 s56, s58A; D30 as amended).
-    if (key === "motorAndTravel" && !casc) {
-      const motor = state.expenses.motorAndTravel;
-      total.addEventListener("change", renderSoon);
-      if (motor.total !== 0 || (motor.highEmissionCarHire ?? 0) !== 0) {
-        const hire = moneyInput(() => motor.highEmissionCarHire ?? 0, (v) => (motor.highEmissionCarHire = v));
-        wireTouch(hire, "expenses.motorAndTravel.highEmissionCarHire");
-        // A row of the grid, under the row it is part of: its figure in the
-        // total column, and the can't-be-claimed part worked out by CTY.
-        grid.append(
-          h("div", { class: "sub-row" },
-            h("span", { class: "row-label" }, "Of that, lease or hire payments for a car emitting more than 50g/km of CO2"),
-            h("span", { class: "row-hint" },
-              "The CO2 is on the car's V5C logbook; for a lease begun before April 2021 the line is 110g/km. " +
-              "Leave out a car hired for 45 days or less."),
-            fieldErrorSlot("expenses.motorAndTravel.highEmissionCarHire")),
-          hire,
-          h("span", { class: "muted" }, "15% worked out by CTY"),
-        );
-      }
-    }
   }
   const depreciation = moneyInput(
     () => state.expenses.depreciationAndDisposalLosses,
@@ -1006,7 +1004,7 @@ function renderIncome(): HTMLElement {
       h("span", { class: "row-label" }, "Depreciation and losses on disposal"),
       fieldErrorSlot("expenses.depreciationAndDisposalLosses")),
     depreciation,
-    ...(casc ? [] : [h("span", { class: "muted" }, "never claimed")]),
+    ...(legacyColumn ? [h("span", { class: "muted" }, "never claimed")] : []),
   );
   // The running total, kept current as each figure is typed.
   const totalCell = h("span", { class: "grid-total", "data-total": "expenses" });
@@ -1020,7 +1018,7 @@ function renderIncome(): HTMLElement {
   showTotals();
   grid.addEventListener("input", showTotals);
   grid.addEventListener("change", showTotals);
-  grid.append(h("span", { class: "row-label grid-total" }, "Total expenses"), totalCell, ...(casc ? [] : [disallowableCell]));
+  grid.append(h("span", { class: "row-label grid-total" }, "Total expenses"), totalCell, ...(legacyColumn ? [disallowableCell] : []));
   return h(
     "div",
     {},
@@ -1036,13 +1034,9 @@ function renderIncome(): HTMLElement {
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
-      ...(casc
-        ? [h("p", { class: "muted" }, "For each category, give the total per your accounts.")]
-        : [
-            h("p", { class: "muted" }, "For each category, give the total from your accounts, and in the second column any part of it that can't be claimed."),
-          ]),
+      h("p", { class: "muted" }, "For each category, give the total from your accounts."),
       grid),
-    ...(casc ? [renderCasc()] : [renderDonations()]),
+    ...(casc ? [renderCasc()] : [renderNotAllowable(), renderDonations()]),
   );
 }
 
@@ -1139,7 +1133,7 @@ function renderDonations(): HTMLElement {
       "Leave at zero if none. If the company got something in return — a logo, a mention, " +
         "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
     h("p", { class: "muted" },
-      "If the accounts count a donation among the expenses above, put it in that row's can't-be-claimed column too."),
+      "If the accounts count a donation among the expenses above, enter it under Of those expenses too."),
     labelled("Donations to charities and CASCs (£)",
       moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
     labelled("Grassroots sport payments through a qualifying sport governing body (£)",

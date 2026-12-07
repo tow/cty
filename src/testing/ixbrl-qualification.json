@@ -67,7 +67,8 @@
           },
           "motorAndTravel": {
             "total": 13452,
-            "disallowable": 4484
+            "disallowable": 4484,
+            "highEmissionCarHire": 1601
           },
           "advertising": {
             "total": 13483,
@@ -85,6 +86,14 @@
           "otherExpenses": {
             "total": 13576,
             "disallowable": 4525
+          },
+          "notAllowable": {
+            "entertaining": 1003,
+            "finesAndPenalties": 1105,
+            "donations": 1207,
+            "buildingOrLandFees": 1309,
+            "unpaidPay": 1411,
+            "other": 1513
           }
         },
         "capitalAllowances": {

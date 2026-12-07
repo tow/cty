@@ -758,18 +758,15 @@ describe("the expenses total", () => {
     goToStep("Income & expenses");
     const inputs = [...document.querySelectorAll<HTMLInputElement>(".grid input")];
     for (const input of inputs) type(input, "0"); // earlier tests leave figures behind
-    // Rows are total, disallowable; the last input is depreciation.
-    const [firstTotal, firstDisallowable, secondTotal] = inputs as [HTMLInputElement, HTMLInputElement, HTMLInputElement];
+    // One total per row; the last input is depreciation.
+    const [firstTotal, secondTotal] = inputs as [HTMLInputElement, HTMLInputElement];
     const depreciation = inputs.at(-1)!;
     type(firstTotal, "1000");
-    type(firstDisallowable, "100");
     type(secondTotal, "250.50");
     type(depreciation, "49.50");
-    const total = document.querySelector('[data-total="expenses"]')!.textContent;
-    const disallowable = document.querySelector('[data-total="disallowable"]')!.textContent;
-    expect(total).toBe("£1,300.00");
-    expect(disallowable).toBe("£149.50");
-    for (const input of [firstTotal, firstDisallowable, secondTotal, depreciation]) type(input, "0");
+    expect(document.querySelector('[data-total="expenses"]')!.textContent).toBe("£1,300.00");
+    expect(document.querySelector('[data-total="disallowable"]')).toBeNull();
+    for (const input of [firstTotal, secondTotal, depreciation]) type(input, "0");
     expect(document.querySelector('[data-total="expenses"]')!.textContent).toBe("£0.00");
   });
 });

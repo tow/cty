@@ -230,6 +230,10 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
       bankChargesAndInterest: splitEntry(input.expenses.bankChargesAndInterest, idx),
       depreciationAndDisposalLosses: split(input.expenses.depreciationAndDisposalLosses)[idx],
       otherExpenses: splitEntry(input.expenses.otherExpenses, idx),
+      // The list's figures are apportioned with the expenses they are part of.
+      ...(input.expenses.notAllowable
+        ? { notAllowable: Object.fromEntries(Object.entries(input.expenses.notAllowable).map(([k, v]) => [k, split(v)[idx]])) }
+        : {}),
     },
     capitalAllowances:
       idx === 0

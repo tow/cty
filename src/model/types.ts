@@ -128,9 +128,10 @@ export interface CompanyInput {
 }
 
 /**
- * An expense category, CATO-style: the user gives the category total and the
- * portion that is disallowable for tax. The per-category split is what makes
- * the add-backs computable rather than a question the user can't answer.
+ * An expense category, CATO-style: the category total, and the part that is
+ * disallowable for tax. The form no longer asks the part per row (the list
+ * of costs that can't be claimed replaced it, D30 as amended 2026-12-07); a
+ * save from before keeps it, and it is still added back.
  */
 export interface ExpenseEntry {
   total: Pence;
@@ -144,6 +145,26 @@ export interface ExpenseEntry {
  */
 export interface MotorExpenseEntry extends ExpenseEntry {
   highEmissionCarHire?: Pence;
+}
+
+/**
+ * How much of the expenses went on each cost that can't be claimed, asked
+ * as a list under the grid (D30, amended 2026-12-07). Each is part of the
+ * totals above and added back in full; the car hire, the seventh item, stays
+ * on motor and travel. Absent in saves from before the list: none.
+ */
+export interface NotAllowableExpenses {
+  /** Entertaining clients (CTA 2009 s1298). */
+  entertaining?: Pence;
+  finesAndPenalties?: Pence;
+  /** Donations within the expenses; relieved as donations, not as an expense. */
+  donations?: Pence;
+  /** Fees for buying a building or land: capital (CTA 2009 s53). */
+  buildingOrLandFees?: Pence;
+  /** Pay or bonuses unpaid nine months after the period end (CTA 2009 s1288). */
+  unpaidPay?: Pence;
+  /** Anything else that can't be claimed, such as a director's personal costs. */
+  other?: Pence;
 }
 
 /** CATO's guided expense categories. */
@@ -160,6 +181,7 @@ export interface ExpensesInput {
   /** Disallowable by definition; added back in full. */
   depreciationAndDisposalLosses: Pence;
   otherExpenses: ExpenseEntry;
+  notAllowable?: NotAllowableExpenses;
 }
 
 export interface IncomeInput {
