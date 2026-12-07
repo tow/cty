@@ -333,7 +333,7 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | the meaning of a question (the product boundary) | add or amend a `decisions.md` entry; never add an exception to the four rules — a case that does not fit is a decision to raise |
 | `validateEligibility()` | `npm run eligibility:locality` and commit the report (a drift test fails otherwise) |
 | accepted inputs, a computation, an emitted CT600/CT600A/CT600J branch, long-period splitting, attachment topology, the observer, or the pence profiles | `npm run filing:universe -- --write`, review the diff, and say in the commit which definition or branch changed; unexplained count drift is a failure, not a new baseline |
-| a rate, limit or cap in `financialYears.ts`, `compute.ts` or `refusals.ts` | `valueBoundaries.test.ts` reads the constant and places each named boundary a pound either side of it; a new limit needs a new boundary there, and its reviewed obligation cites it |
+| a rate, limit or cap in `financialYears.ts`, `compute.ts` or `refusals.ts` | `valueBoundaries.test.ts` reads the constant and places each named boundary a pound either side of it; a new limit needs a new boundary there, and its reviewed obligation cites it. Its row in `architecture.md`'s "Statutory figures" table gets the value, source and date checked, and the constant a source comment |
 | `src/docs/boxes.ts` | `boxes.index.test.ts` holds every mapped path that has HMRC rules to the box those rules name |
 | the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
 | a factor's meaning (which CT600 elements it moves) or a new factor | declare its elements in `factorElements.ts`; `factorCoupling.test.ts` holds the declaration to what the emitter moves and derives the coupling from HMRC's rules over it |
@@ -352,6 +352,29 @@ case is invalid; unanswered questions are a third, separate disposition. A
 structural cell may be classified unreachable only with a reviewed constraint
 or refusal reason — failure to generate it randomly is not evidence. The
 validator is the enforcement boundary; the UI is an early explanation of it.
+
+## Statutory figures
+
+The engine's rates, limits, caps and dates come from Parliament, not from
+HMRC's schema: HMRC's business rules check only some of them, and every
+CTY test derives its expected values from the same constants, so the suite
+proves consistency, never currency. (The main-pool writing-down allowance
+fell from 18% to 14% on 1 April 2026 and nothing failed.) Currency is a
+release step, by hand:
+
+- **After each Budget and each Finance Act**, read the Budget's OOTLAR
+  Annex A (rates and allowances) and HMRC's Corporation Tax rates page
+  against `architecture.md`'s "Statutory figures" table; for a figure
+  neither shows, its row's own source. A figure that has changed, or a
+  financial year the engine will reach that the table does not yet cover,
+  becomes a `plan.md` item; the date in each re-checked row moves.
+- **Before each release**, the same check if a Budget, Finance Act or
+  rates-page update has landed since the table's last dates.
+
+One guard is automatic: `statutoryFigures.test.ts` fails when a financial
+year beyond `CHECKED_THROUGH_FY` is tabled in `financialYears.ts`, or when a
+per-year parameter has no row in the table. Raising `CHECKED_THROUGH_FY`
+records that the new year's row was checked against its source.
 
 ## Running it
 

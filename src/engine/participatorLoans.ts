@@ -28,7 +28,9 @@ import { parseISO } from "./dates.ts";
  * s455(2): the rate is the dividend upper rate (s8(2) ITA 2007) for the tax
  * year the loan is made in: 33.75% from 6 April 2022, 35.75% from 6 April
  * 2026 (FA 2026). A loan made from 6 April 2026 is refused by the loan
- * confirmation (D23), so every loan CTY files carries 33.75%.
+ * confirmation (D23), so every loan CTY files carries 33.75%. HMRC's
+ * Company Taxation Manual CTM61505 tables the rate by loan date; OOTLAR
+ * Annex A gives the dividend upper rate.
  */
 export const S455_RATE = 0.3375;
 

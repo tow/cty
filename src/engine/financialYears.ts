@@ -22,6 +22,12 @@ export interface FYParams {
   mainPoolWdaRate: number;
 }
 
+// Sources (architecture.md §3.1, "Statutory figures"; re-checked per
+// testing.md "Statutory figures"): rates, limits and fraction from HMRC's
+// "Rates and allowances: Corporation Tax" and the Budget OOTLAR Annex A
+// (CTA 2010 Part 3A, ss18A–18N); AIA from GOV.UK "Work out capital
+// allowances" and OOTLAR (CAA 2001 s51A); main-pool WDA from the same
+// (CAA 2001 s56(1)).
 const FY_TABLE: Record<number, Omit<FYParams, "year">> = {
   2023: {
     smallProfitsRate: 0.19,
@@ -41,8 +47,10 @@ export const EARLIEST_SUPPORTED_FY = 2023;
 
 /**
  * Last day of expenditure qualifying for the 100% first-year allowance on
- * new, unused zero-emission cars (s45DA CAA 2001), following the extension
- * announced at Budget 2025.
+ * new, unused zero-emission cars (s45D(1B)(a) CAA 2001, as amended by FA 2026
+ * s30), following the extension announced at Budget 2025. GOV.UK policy
+ * paper "Capital allowances: extension of first-year allowances for
+ * zero-emission cars and electric vehicle charging points".
  */
 export const ZERO_EMISSION_CAR_FYA_LAST_DAY = "2027-03-31";
 

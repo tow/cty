@@ -32,7 +32,7 @@ export interface FYTaxPart {
 /**
  * Grassroots sport relief on DIRECT payments (not via a qualifying sport
  * governing body) is capped at £2,500 a year, proportionately reduced for a
- * short period (s217C CTA 2010). Payments to a governing body are uncapped.
+ * short period (s217A(9) CTA 2010). Payments to a governing body are uncapped.
  */
 export const GRASSROOTS_DIRECT_CAP = 2_500_00;
 

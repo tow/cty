@@ -56,6 +56,8 @@ export const PROPERTY_EXCLUSIONS: readonly Exclusion[] = [
 
 /** Beside the equipment and car figures. */
 export const EQUIPMENT_EXCLUSIONS: readonly Exclusion[] = [
+  // Over 50g/km goes in the special rate pool for cars bought from April 2021
+  // (s104AA CAA 2001; GOV.UK "Business cars").
   { id: "carOverEmissions", text: "It bought a car emitting more than 50g/km of CO2" },
   { id: "carDisposal", text: "It sold or scrapped an electric car it bought new" },
   { id: "specialRatePool", text: "The equipment includes anything built into a building — lifts, air conditioning, wiring or plumbing" },

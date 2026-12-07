@@ -13,9 +13,9 @@
 import type { CascInput, ReturnInput } from "../model/types.ts";
 import { daysInclusive } from "./dates.ts";
 
-/** Gross property income a CASC may have exempt in a 12-month period (CTA 2010 Part 13 Chapter 9). */
+/** Gross property income a CASC may have exempt in a 12-month period (s663(5) CTA 2010; GOV.UK "Work out taxable income for a CASC"). */
 export const CASC_PROPERTY_LIMIT = 30_000_00;
-/** Gross trading receipts from non-members exempt in a 12-month period, from October 2025. */
+/** Gross trading receipts exempt in a 12-month period (s662(5) CTA 2010, £50,000 since 1 April 2015 by SI 2014/3327; GOV.UK "Work out taxable income for a CASC"). */
 export const CASC_TRADING_LIMIT = 50_000_00;
 
 /** An exempt CASC's return: a private company with the CASC box ticked. Any other entity is refused upstream, and the tick is inert. */
@@ -25,7 +25,7 @@ export function isCasc(input: ReturnInput): boolean {
 
 /**
  * The limit for the period: a period under 12 months gets the proportion
- * its days bear to a year.
+ * its days bear to a year (ss662(5)(b), 663(5)(b) CTA 2010).
  */
 export function proratedCascLimit(limit: number, periodStart: string, periodEnd: string): number {
   const days = daysInclusive(periodStart, periodEnd);

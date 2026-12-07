@@ -2,7 +2,7 @@
  * What the company owes for an accounting period, and by when (plan 1.8).
  * A company below the quarterly-instalment threshold, which every company
  * CTY serves is, pays its Corporation Tax (with any CT600A charge) nine
- * months and one day after the accounting period ends.
+ * months and one day after the accounting period ends (s59D(1) TMA 1970).
  */
 
 import type { ISODate, Pence } from "../model/types.ts";

@@ -65,13 +65,16 @@ const CRN_PREFIXES = new Set([
   "SC", "NI", "OC", "SO", "NC", "SL", "IP", "SP", "RC", "SR", "NL", "FC", "SF", "NF", "CE", "CS", "ZC",
 ]);
 
+// Micro-entity limits: s384A(4) Companies Act 2006; turnover and balance
+// sheet raised by SI 2024/1303 reg 9(3) for financial years beginning on or
+// after 6 April 2025.
 const OLD_MICRO_TURNOVER_LIMIT = 632_000_00;
 const OLD_MICRO_BALANCE_SHEET_LIMIT = 316_000_00;
 const NEW_MICRO_TURNOVER_LIMIT = 1_000_000_00;
 const NEW_MICRO_BALANCE_SHEET_LIMIT = 500_000_00;
 const MICRO_LIMIT_CHANGE_START = "2025-04-06";
 const MICRO_EMPLOYEE_LIMIT = 10;
-/** The maximum gross property income accepted by HMRC's former CATO service. */
+/** The maximum gross property income accepted by HMRC's former CATO service: a product limit (D5), not statutory. */
 export const CATO_PROPERTY_RECEIPTS_LIMIT = 5_200_00;
 
 /**
@@ -729,6 +732,7 @@ export function validate(input: ReturnInput): Finding[] {
               "months after the end of the period the repayment was made in.",
           );
         }
+        // £5,000 within 30 days: s464ZA(1) CTA 2010 (FA 2025, replacing s464C); CTM61630.
         if (r.amount >= 5_000_00 && !r.releasedOrWrittenOff) {
           warn(
             "participatorLoans",
@@ -979,6 +983,7 @@ export function validate(input: ReturnInput): Finding[] {
         );
       }
       if (isCic && !isGuarantee && cappedCicDividends !== undefined) {
+        // Aggregate dividend cap: CIC Regulations 2005 (SI 2005/1788) reg 22, as amended by SI 2014/2483.
         const cicCap = Math.floor(Math.max(0, distributable) * 35 / 100);
         if (cappedCicDividends > cicCap) {
           warn(
