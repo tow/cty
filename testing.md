@@ -17,9 +17,9 @@ the gap is invisible. CTY has no independent accountant review (decided
 | 1. The return is malformed or inconsistent | HMRC's schema, business rules and IRmark vectors; Arelle for iXBRL | rungs 1, 4–6 | Every reachable structure |
 | 2. A statutory figure is out of date | HMRC's rates pages and each Budget's rates annex, read by a person | Statutory figures | Since 2026-12-07 |
 | 3. A rule is applied differently from HMRC | HMRC's worked examples and calculators, expected values copied, never computed by CTY | rung 3, `hmrcExamples.test.ts` | 17 of 23 engine rules have an HMRC example; the other six have none HMRC publishes in a form CTY can take, each with the search recorded. No disagreements open |
-| 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | rung 2, question contracts | Being built |
+| 4. A bright line is drawn in the wrong place (50g/km, new or second-hand, car or van, fixture or equipment, owed at the period end, micro-entity and CASC limits) | HMRC's definition, tested on both sides; the question states the line where the figure is entered | Situation catalogue (each line in `src/testing/brightLines.ts` is an inside and an outside item the coverage guard requires); `src/ui/brightLines.test.ts` (the card beside the figure states it) | 16 lines from HMRC's definitions, each walked through the form on both sides; 13 the owner applies, each stated beside its figure, two with a recorded wording gap (`plan.md` 1.23, 1.24); three CTY applies itself, its refusal naming the limit |
 | 5. A case outside CTY gets through, or one inside is refused | refusal classes, question contracts, the eligibility universe | rung 2, Three universes | Every reviewed class |
-| 6. An owner enters a real situation in the wrong place | a catalogue of situations derived from the product's boundaries, every input on the form, and HMRC's own lists of what companies have, each with where it belongs and what CTY must do, walked through the form | — | Not built: the car and fixture cases of 2026-12-07 were found by reading the screen |
+| 6. An owner enters a real situation in the wrong place | the situation catalogue: real purchases and events, each with where it belongs (HMRC's definition or a decision) and what CTY must do, walked through the form where the labels lead | Situation catalogue | 179 situations derived from the boundaries (HMRC's lines among them), the form's inputs and HMRC's and CATO's lists, guarded for coverage, since 2026-12-07: 7 findings open (`plan.md` 1.18, 1.23, 1.28; the expense, income, loan and associated-company findings fixed the same day) and 11 pending the WDA branch |
 | 7. A save, the filing transport or HMRC's reply is mishandled | saves from each release, the rejection map, Test in Live | rungs 5, 7–9; `src/model/saves/` | Covered |
 
 ## The ladder
@@ -367,6 +367,67 @@ six minutes: two for the model rules, four for the rendered form (which
 yields to the event loop every few contexts — happy-dom holds nodes through
 WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 
+## Situation catalogue
+
+The catalogue is derived, not chosen. `src/testing/situationInventory.ts`
+builds the list of what it must cover from three inventories that exist
+apart from it:
+
+1. **Boundaries.** Every scope refusal class (`scopeRefusalClasses.ts`),
+   every signposted line (`EXCLUSIONS` in `src/engine/exclusions.ts`),
+   every scope fact (`questionPlacement.ts`) and every statutory figure (the
+   table in `architecture.md` §3.1), each twice: one situation just inside,
+   one just outside. Every answer of every question contract
+   (`questionContracts.ts`) once. And every line HMRC defines that the
+   engine or a question relies on (`src/testing/brightLines.ts`, kind 4),
+   from both sides.
+2. **The form.** Every input the rendered form can show, read from the form
+   itself over returns that open each card (shares and guarantee, CIC, CASC,
+   a long period, every optional card on, the register unavailable).
+3. **HMRC's and CATO's own lists of what micro-companies have**, each item
+   with its source: GOV.UK's capital-allowances pages (what you can claim
+   on, integral features, the special rate pool, business cars, the AIA),
+   GOV.UK's allowable expenses for a limited company, CAA 2001 s21 List A
+   and s23 List C, and the adjustments, reliefs and eligibility conditions
+   CATO asked about (`cato-comparison.md`).
+
+`src/testing/situations.ts` then holds 179 situations in the owner's words.
+Each names the inventory items it covers, where an owner would naturally
+enter it and why (the labels as a newcomer reads them), where it belongs
+(the Act, HMRC's manual or a `decisions.md` entry), and what CTY must do: a
+figure in a CT600 box, a question, or a named refusal. The guard in
+`src/ui/situations.test.ts` fails while any inventory item has neither a
+situation (by its `covers` list, or for a form input, by a walk that typed
+there) nor a note in `NOT_NEEDED` saying why no owner's situation can be
+misrouted there; it also fails on a note for an item that is covered or
+gone. A new refusal class, exclusion line, answer, figure or form input is
+therefore a missing situation at once.
+
+The test walks each situation through the real form. It starts from an
+ordinary year with the confirmations cleared, types each figure into the
+first control whose label names the thing (later labels in the list are
+fallbacks for a form without the earlier one), reads every signposted list
+and ticks its confirmation unless a line names the owner's case, enters a
+balance sheet that balances, and holds the prepared CT600 to the expected
+boxes. The yardstick is HMRC's, not CTY's own computation: a box is checked
+against the figure the cited rule gives.
+
+A situation is `holds`, a `finding` (the form misroutes it today; the test
+requires it still to fail, so a fix shows as a failure that says to make it
+hold), or `pending` a named branch, which the test detects from the form or
+the engine and then requires to hold. On 2026-12-07: 7 findings
+open (`plan.md` 1.18, 1.23, 1.28) and 11 pending the WDA branch
+(`claude/cool-tereshkova-b12f2e`): three over-50g/km car cases, seven
+fixtures served through its built-in figure, and the 14% hybrid rate. The walk takes about 30
+seconds. `SITUATIONS_REPORT=<file> npx vitest run src/ui/situations.test.ts`
+writes what each walk saw.
+
+Its limit is the reading: where an owner would naturally go is a judgement,
+recorded with its reason so it can be argued with, and an inventory only
+covers what its source lists. A situation found by reading the screen or
+from a user's return that no inventory produced is a missing inventory item
+as well as a missing situation.
+
 ## Change discipline
 
 | If you change… | You must also… |
@@ -383,6 +444,8 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 | a side-section builder (`buildCT600A`, `buildCT600J`, `buildRepayment`) reading anything beyond its slice | its factor is a core factor again: move it into the multiplied loops and the count proof, and say so in the methodology |
 | which elements the CT600 emitter can produce (a new box, a dropped one) | `npm run filing:universe -- --write` recomputes `schematronRuleCoverage`; then give every newly unreachable HMRC rule context a reason in `src/testing/schematronReachability.ts`, or remove the reason for one now reached — `schematronReachability.test.ts` fails otherwise |
 | a new input leaf on `ReturnInput`, or a new element in `ct600.ts` | `inventories.test.ts` fails until the leaf is a factor's input or declared in `inputInventory.ts`, and until the element is emitted by the universe or listed in `emitterInventory.ts` |
+| a line HMRC defines that the engine or a question relies on (an emissions band, a date, a limit, who counts as what), or the wording beside its figure | its row in `src/testing/brightLines.ts` with HMRC's definition and source; the coverage guard in `situations.test.ts` then requires a situation on each side; for a line the owner applies, the phrases the card must state (`brightLines.test.ts`). A wording gap is a `plan.md` item and a `gap` entry, which fails once the wording is fixed until it is retired |
+| a form label, a card's wording, a box, a signposted line, a refusal class, a question answer or a statutory figure | run `src/ui/situations.test.ts`; a finding that now holds becomes `holds`, a situation the change misroutes is fixed, not re-read, and a new boundary or input gets its situations (or a `NOT_NEEDED` reason) before the coverage guard passes |
 | a defect found by an oracle (corpus, explore, a real HMRC rejection) | add its exact input to `src/testing/regressions/` with a liveness check in `regressions.test.ts`; it then runs in every `npm test` and in the deterministic corpus |
 | a scope refusal class or a confirmation | `scopeRefusalClasses.ts` and its witness in `eligibility.test.ts`; the filing report is untouched |
 | a taxonomy version an emitter references | its window in `src/engine/taxonomyWindows.ts` from HMRC's accepted-taxonomies page (a test fails until the version matches); rebuild `vendor/arelle/taxonomy-cache.tgz` by its README (CI validates offline and fails otherwise); a TPVS fixture with a period inside the new window and outside the old one |

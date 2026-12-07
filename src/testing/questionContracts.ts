@@ -401,8 +401,11 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     "participatorLoans",
     3,
     {
-      label: "A director, shareholder or one of their family owed the company money at the end of the period",
-      help: ["Including an overdrawn director's loan account. The company pays tax on it at 33.75%, refunded when it is repaid."],
+      label: "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
+      help: [
+        "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid.",
+        "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it.",
+      ],
     },
     notCasc,
     (input) => { input.participatorLoans ??= { loans: [], repayments: [] }; },
@@ -411,7 +414,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       { when: notLong, then: [{ reveals: ["participatorLoans.confirmedNoPart3Claim", "participatorLoans.repaidBeforePeriodEnd"] }] },
       { when: { and: [{ longPeriod: true }, { present: "participatorLoans.loans" }] }, then: [{ refuses: "scope.long-period.ct600a" }] },
     ],
-    ["D3"],
+    ["D3", "D31"],
     notCasc,
   ),
   confirmation("participatorLoans.confirmedNoPart3Claim", 3, {
@@ -437,7 +440,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     control: "select",
     copy: {
       label: "What happened",
-      help: ["Repayments, releases or write-offs made AFTER the period end. Those within nine months and a day of it cancel the tax on that amount in this return."],
+      help: ["Repayments, releases or write-offs made AFTER the period end. Those made by the day nine months after the period end (31 December, for a 31 March year end) cancel the tax on that amount in this return."],
       options: { repaid: "Repaid", "written-off": "Released or written off" },
     },
     shownWhen: { and: [loansInThisReturn, { present: "participatorLoans.repayments" }] },

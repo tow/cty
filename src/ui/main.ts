@@ -906,6 +906,8 @@ function renderCompany(): HTMLElement {
       (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
     )), "company.associatedCompanies"),
+    // A company with no trade or business in the period is not associated (CTA 2010 s18E(4)).
+    h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one."),
     labelled("Average employees during the period", shortInput(textInput(
       () => String(c.averageEmployees),
       (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
@@ -928,6 +930,26 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
   ["legalAndProfessional", "Legal and professional fees"],
   ["bankChargesAndInterest", "Bank charges and interest payable"],
   ["otherExpenses", "Other expenses"],
+];
+
+/**
+ * What an owner's accounts put in the expense rows that is not allowable,
+ * named where the figures are typed (D14). Each line answers a situation in
+ * the catalogue (testing.md, kind 6) that the grid's earlier examples misrouted.
+ */
+const NOT_ALLOWABLE: readonly string[] = [
+  "Client entertaining, and fines or penalties.",
+  "Improvements to a building, such as knocking two rooms into one. A repair only puts back what was there.",
+  "A director's own costs, such as travel from home to work, everyday clothes or childcare, unless reported to HMRC as the director's benefit.",
+  "Legal and other fees for buying a building or land.",
+  "Pay or bonuses not paid within nine months of the period end.",
+  "15% of the lease or hire payments for a car emitting more than 50g/km of CO2.",
+  "Donations to charity or to sport. Enter them in the donations section below as well: that is where they reduce the tax.",
+];
+
+/** Costs the accounts may show as expenses that the return takes elsewhere. */
+const EXPENSES_ELSEWHERE: readonly string[] = [
+  "Insulation added to a building, and building work done to fit new equipment, go in “Equipment bought this period” on the next step, not here.",
 ];
 
 /** An exempt CASC's return (D24): a private company with the CASC box ticked. */
@@ -985,15 +1007,22 @@ function renderIncome(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Income"),
       labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v)), "income.turnover"),
-      labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Other income, e.g. bank interest received (£)",
+      labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Bank and other interest received (£)",
         moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
+      // Grants are not interest (D29): one for running the business is turnover; one towards equipment reduces its cost.
+      ...(casc ? [] : [h("p", { class: "muted" },
+        "A grant towards running the business goes in turnover. A grant towards buying equipment comes off what the equipment cost.")]),
       fieldErrorSlot("income"),
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
-      h("p", { class: "muted" }, casc
-        ? "For each category, give the total per your accounts."
-        : "For each category, give the total per your accounts and the part not allowable for tax (e.g. client entertaining, fines)."),
+      ...(casc
+        ? [h("p", { class: "muted" }, "For each category, give the total per your accounts.")]
+        : [
+            h("p", { class: "muted" }, "For each category, give the total per your accounts and the part of it that is not allowable for tax:"),
+            h("ul", { class: "muted" }, ...NOT_ALLOWABLE.map((line) => h("li", {}, line))),
+            ...EXPENSES_ELSEWHERE.map((line) => h("p", { class: "muted" }, line)),
+          ]),
       grid),
     ...(casc ? [renderCasc()] : [renderDonations()]),
   );
@@ -1091,6 +1120,8 @@ function renderDonations(): HTMLElement {
     h("p", { class: "muted" },
       "Leave at zero if none. If the company got something in return — a logo, a mention, " +
         "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
+    h("p", { class: "muted" },
+      "If the accounts count a donation among the expenses above, put it in that row's not-allowable column too."),
     labelled("Donations to charities and CASCs (£)",
       moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
     labelled("Grassroots sport payments through a qualifying sport governing body (£)",
@@ -1424,10 +1455,10 @@ function renderParticipatorLoans(): HTMLElement {
   const on = state.participatorLoans !== undefined;
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
-    h("p", { class: "muted" },
-      "Including an overdrawn director's loan account. The company pays tax on it at 33.75%, refunded when it is repaid."),
+    h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid."),
+    h("p", { class: "muted" }, "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it."),
     checkbox("has-participator-loans",
-      "A director, shareholder or one of their family owed the company money at the end of the period",
+      "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
       () => on,
       (v) => {
         if (v) state.participatorLoans = { loans: [], repayments: [] };
@@ -1485,8 +1516,8 @@ function renderParticipatorLoans(): HTMLElement {
       "participatorLoans.earlier"),
     h("h2", {}, "Repaid since the period ended"),
     h("p", { class: "muted" },
-      "Repayments, releases or write-offs made AFTER the period end. Those within nine months " +
-        "and a day of it cancel the tax on that amount in this return."),
+      "Repayments, releases or write-offs made AFTER the period end. Those made by the day nine months after " +
+        "the period end (31 December, for a 31 March year end) cancel the tax on that amount in this return."),
   );
   pl.repayments.forEach((r, i) => {
     const row = `participatorLoans.repayments[${i}]`;
@@ -2945,7 +2976,7 @@ function renderHelp(): HTMLElement {
     section("Allowances & losses",
       "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's computation. Cars have their own boxes. CTY works out the allowances and shows the working at review.",
       "If the year made a loss, CTY carries it forward against future profits. You can instead use it now: against this year's other income, or against last year's profits for a repayment.",
-      "If a director or shareholder owed the company money at the year end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
+      "If a shareholder, or a relative or business partner of one, owed the company money at the year end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
 
     section("Balance sheet",
       "Enter the year-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this year's profit after tax and any dividends. If this isn't the company's first year of accounts, last year's column is entered alongside."),
