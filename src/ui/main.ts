@@ -1139,8 +1139,9 @@ function renderCars(): HTMLElement {
   for (const input of [zero, other]) input.addEventListener("change", renderSoon);
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
+    h("p", { class: "muted" }, "CTY can't prepare the return if the company bought a car emitting more than 50g/km of CO2."),
     labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
-    labelled("Other cars — second-hand electric, or petrol, diesel or hybrid at 50g/km CO2 or less (£)", other, "capitalAllowances.carAdditionsToMainPool"),
+    labelled("Other cars emitting 50g/km of CO2 or less, including second-hand electric cars (£)", other, "capitalAllowances.carAdditionsToMainPool"),
   );
   if (stateIsLong()) {
     card.append(
@@ -1180,15 +1181,6 @@ function renderAllowances(): HTMLElement {
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
       labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
-      ...(equipmentRevealed
-        ? [
-            ...signpost("CTY can't prepare the return if any of these apply to the company's equipment or cars:", EQUIPMENT_EXCLUSIONS),
-            checkbox("equipment-none", "None of these apply",
-              () => tax.confirmedNoExclusions === true,
-              (v) => { if (v) tax.confirmedNoExclusions = true; else delete tax.confirmedNoExclusions; },
-              "taxPath.confirmedNoExclusions"),
-          ]
-        : []),
       ...(stateIsLong()
         ? [
             h("p", { class: "muted" },
@@ -1204,6 +1196,15 @@ function renderAllowances(): HTMLElement {
       fieldErrorSlot("capitalAllowances"),
     ),
     renderCars(),
+    // Below the cars, so it follows whichever figure revealed it.
+    ...(equipmentRevealed
+      ? [h("div", { class: "card" },
+          ...signpost("CTY can't prepare the return if any of these apply to the company's equipment or cars:", EQUIPMENT_EXCLUSIONS),
+          checkbox("equipment-none", "None of these apply",
+            () => tax.confirmedNoExclusions === true,
+            (v) => { if (v) tax.confirmedNoExclusions = true; else delete tax.confirmedNoExclusions; },
+            "taxPath.confirmedNoExclusions"))]
+      : []),
     renderLosses(),
     renderParticipatorLoans(),
     renderRepayment(),
