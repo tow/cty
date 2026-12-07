@@ -94,7 +94,7 @@ export const FACTOR_ELEMENTS: Record<Factor, readonly string[]> = {
     "QualifyingExpenditure/MachineryAndPlantLongLife", // 770: special-wda's fixtures, where equipment was bought
     ...TRADE_FED,
   ],
-  aia: ["AllowancesAndCharges", "AllowancesAndCharges/AIACapitalAllowancesInc", "AllowancesAndCharges/MachineryAndPlantMainPool", "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances", "QualifyingExpenditure", "QualifyingExpenditure/OtherMachineryAndPlant", ...TRADE_FED], // 690, 705, 775
+  aia: ["AllowancesAndCharges", "AllowancesAndCharges/AIACapitalAllowancesInc", "AllowancesAndCharges/MachineryAndPlantMainPool", "AllowancesAndCharges/MachineryAndPlantMainPool/CapitalAllowances", "QualifyingExpenditure", "QualifyingExpenditure/OtherMachineryAndPlant", "QualifyingExpenditure/MachineryAndPlantLongLife", ...TRADE_FED], // 690, 705, 775; 770 with special-wda's fixtures
   zeroEmissionCar: ["AllowancesAndCharges", "AllowancesAndCharges/ZeroEmissionsCars", "AllowancesAndCharges/ZeroEmissionsCars/CapitalAllowances", "QualifyingExpenditure", "QualifyingExpenditure/MachineryAndPlantExpenditure", ...TRADE_FED], // 726, 760
   loans: [
     "LoansByCloseCompanies", "LoansByCloseCompanies/BeforeEndPeriod", "LoansByCloseCompanies/LoansInformation", "LoansByCloseCompanies/LoansInformation/Loan",

@@ -169,11 +169,11 @@
   },
   "submissionStructureModel": {
     "meaning": "Distinct individual CT600 IRenvelope structures after exact values are reduced to reviewed classes",
-    "individualShapes": 33181,
-    "ordinaryShapes": 12068,
-    "longShapes": 21113,
-    "longFirstShapes": 10689,
-    "longSecondShapes": 10428,
+    "individualShapes": 32026,
+    "ordinaryShapes": 11068,
+    "longShapes": 20958,
+    "longFirstShapes": 10515,
+    "longSecondShapes": 10447,
     "ordinaryLongOverlap": 0,
     "longPartOverlap": 4,
     "exhaustiveCoverageTarget": "100%",
@@ -198,12 +198,12 @@
   },
   "packageStructureDiagnostic": {
     "meaning": "Distinct ordered one- or two-submission package combinations; not an individual-document denominator",
-    "shapes": 231864,
-    "largestSourceAssignmentEquivalenceClass": 6
+    "shapes": 214132,
+    "largestSourceAssignmentEquivalenceClass": 14
   },
   "mappedBoxOnlyDiagnostic": {
     "meaning": "Deprecated individual-part observer; omits unmapped submission metadata and attachment topology",
-    "shapes": 33177
+    "shapes": 32022
   },
   "valuedLayer": {
     "penceProfiles": [
@@ -215,7 +215,7 @@
       99
     ],
     "exhaustiveOverValues": false,
-    "submissionShapeProfileWitnesses": 199086,
+    "submissionShapeProfileWitnesses": 192156,
     "sourceAssignmentProfileInputs": 1761096,
     "sourceAssignmentProfileDocumentInstances": 3368352
   },
@@ -380,14 +380,14 @@
         "movedNotDeclared": []
       },
       "pool": {
-        "declared": 35,
-        "observed": 35,
+        "declared": 38,
+        "observed": 38,
         "declaredNotMoved": [],
         "movedNotDeclared": []
       },
       "aia": {
-        "declared": 30,
-        "observed": 30,
+        "declared": 35,
+        "observed": 35,
         "declaredNotMoved": [],
         "movedNotDeclared": []
       },
@@ -3086,6 +3086,8 @@
       "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod",
       "capitalAllowances.disposalProceeds",
       "capitalAllowances.disposalsInSecondPeriod",
+      "capitalAllowances.fixturesInAdditions",
+      "capitalAllowances.fixturesInSecondPeriod",
       "capitalAllowances.mainPoolBroughtForward",
       "capitalAllowances.specialPoolBroughtForward",
       "capitalAllowances.specialPoolDisposalProceeds",
@@ -3449,7 +3451,7 @@
     "ruleContexts": 620,
     "reachable": 72,
     "unreachable": 548,
-    "emittedElementPaths": 155,
+    "emittedElementPaths": 157,
     "unreachableContexts": [
       "CompanyTaxReturn/AllowancesAndCharges/BusinessPremisesRenovationIncluded",
       "CompanyTaxReturn/AllowancesAndCharges/ElectricChargePoints",
@@ -4130,6 +4132,8 @@
       "CompanyTaxReturn/OverpaymentsAndRepayments/BankAccountDetails/SortCode",
       "CompanyTaxReturn/QualifyingExpenditure",
       "CompanyTaxReturn/QualifyingExpenditure/MachineryAndPlantExpenditure",
+      "CompanyTaxReturn/QualifyingExpenditure/MachineryAndPlantLongLife",
+      "CompanyTaxReturn/QualifyingExpenditure/OtherMachineryAndPlant",
       "CompanyTaxReturn/ReturnInfoSummary",
       "CompanyTaxReturn/ReturnInfoSummary/Accounts",
       "CompanyTaxReturn/ReturnInfoSummary/Accounts/DifferentPeriod",

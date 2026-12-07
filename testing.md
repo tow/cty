@@ -67,7 +67,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    technical pack's business rules into `src/govtalk/rejection-map.json`,
    resolve to the field or box each concerns (`src/govtalk/rejections.test.ts`).
    Schematron itself runs in CI (rung 6), not in the app.
-6. **The filing document corpus.** The 33,181 CT600 submission structures
+6. **The filing document corpus.** The 32,026 CT600 submission structures
    through XSD, independent IRmark and Schematron (below).
    Three surfaces run documents through HMRC's schema and business rules:
    `regressions.test.ts` (every `npm test`: one exact input per defect an
@@ -152,7 +152,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 33,181 distinct IRenvelope shapes, from 293,516 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~6 min, whenever the filing model changes) |
+| CT600 submission structures | 32,026 distinct IRenvelope shapes, from 293,516 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts`; `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~6 min, whenever the filing model changes) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 266 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
 | Eligibility questions | 18 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 3,456-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
@@ -167,9 +167,9 @@ distinct outcome, and each non-multiplication is proved rather than assumed:
   attachment.** Both are *attachment-composition equivalences*: the iXBRL
   universe covers each state, and a composition test proves the computation
   and CT600 are byte-identical across them. If either ever touches a CT600
-  field, it becomes a CT600 factor and the 33,181 must be recounted.
+  field, it becomes a CT600 factor and the 32,026 must be recounted.
 - **Value and structure are separate claims.** Six pence profiles over the
-  structures give 199,086 valued witnesses — broad deterministic boundary
+  structures give 192,156 valued witnesses — broad deterministic boundary
   coverage, never an exhaustive value universe; the covering set runs under
   all six in CI. The named limits (rate thresholds, caps, the s455 window,
   the half-pound apportionment) are explicit boundary obligations in
@@ -185,8 +185,8 @@ independent product/sum proof (`filingUniverseCountProof()`) reproduces the
 293,516 without calling the enumerator. Every assignment is materialised,
 the real IRenvelope built, normalised (element tree, cardinality, sign classes,
 yes/no, rate branches; not values, dates, text or attribute values) and
-deduplicated to 33,181 structures: 12,068 ordinary, 10,689 long first returns,
-10,428 long second returns, 4 of them shared between the two long sets (the
+deduplicated to 32,026 structures: 11,068 ordinary, 10,515 long first returns,
+10,447 long second returns, 4 of them shared between the two long sets (the
 dormant pairs, D15). The exempt CASC (D24) is the trade factor's third
 value: 8 assignments, 4 ordinary structures, each with its CT600E.
 
