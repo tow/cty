@@ -218,27 +218,19 @@ function expense(id: string, owner: string, covers: string[], row: string, pound
 }
 
 /**
- * A cost HMRC says can't be claimed. The owner types it where the grid
- * names it; only the costs the form's note names (client entertaining,
- * fines) would an owner also put in the disallowable column.
+ * A cost that is not allowable. The owner types it in the row the accounts
+ * put it in and, because the expenses card's list names it, in that row's
+ * not-allowable column too.
  */
-function disallowed(id: string, owner: string, covers: string[], row: string, pounds: number, formNamesIt: boolean, belongs: string, plan: string): Situation {
-  const entries: Entry[] = [{ step: INCOME, label: [row], pounds, add: true }];
-  if (formNamesIt) entries.push({ step: INCOME, label: [row], pounds, column: "disallowable", add: true });
+function disallowed(id: string, owner: string, covers: string[], row: string, pounds: number, belongs: string): Situation {
   return {
     id, owner, covers,
     natural: {
-      why: formNamesIt
-        ? `The "${row}" row, and the note above the grid names it as not allowable, so the owner puts it in that column too.`
-        : `The "${row}" row; the note above the grid names only client entertaining and fines as not allowable, so nothing tells the owner this is.`,
-      entries,
+      why: `The "${row}" row, and the expenses card's list names it as not allowable, so the owner puts it in that column too.`,
+      entries: [{ step: INCOME, label: [row], pounds, add: true }, { step: INCOME, label: [row], pounds, column: "disallowable", add: true }],
     },
     belongs, must: "Added back: box 155 stays £90,000.",
-    expect: [profitAfter(0)],
-    status: formNamesIt ? HOLDS : {
-      finding: `"${owner}" typed under ${row} is deducted in full: the form's only examples of a cost not allowable are client entertaining and fines, so box 155 is £${pounds.toLocaleString("en-GB")} too low.`,
-      found: "2026-12-07", plan,
-    },
+    expect: [profitAfter(0)], status: HOLDS,
   };
 }
 
@@ -1272,20 +1264,22 @@ export const SITUATIONS: readonly Situation[] = [
     must: "Box 155 stays £90,000.",
     expect: [profitAfter(0)], status: HOLDS,
   },
-  disallowed("client-entertaining", "Took clients out to dinner, £400", [], "Other expenses", 400, true, "Business entertainment is disallowed (s1298 CTA 2009).", ""),
-  disallowed("parking-fine", "Paid a £100 parking fine on the van", ["expense:not-fines", "cato:adjust-fines"], "Motor and travel", 100, true, "Fines are not deductible (GOV.UK expenses: travel).", ""),
-  disallowed("home-to-work", "Claimed £600 for my drive from home to the office", ["expense:not-home-to-work"], "Motor and travel", 600, false, "Travel between home and the permanent workplace is not business travel (GOV.UK expenses: travel).", "1.22"),
-  disallowed("everyday-clothing", "Bought a suit for client meetings, £500", ["expense:not-everyday-clothing"], "Other expenses", 500, false, "Everyday clothing is not deductible (GOV.UK expenses: clothing).", "1.22"),
-  disallowed("nanny", "The company paid my nanny £3,000", ["expense:not-domestic-help"], "Staff costs", 3_000, false, "Domestic help is not a business expense (GOV.UK expenses: staff).", "1.22"),
-  disallowed("legal-on-purchase", "Paid a solicitor £2,000 for buying the workshop", ["cato:adjust-legal"], "Legal and professional fees", 2_000, false, "Legal fees on acquiring a capital asset are capital (BIM35000 onwards; CATO's adjustment list).", "1.22"),
+  disallowed("client-entertaining", "Took clients out to dinner, £400", [], "Other expenses", 400, "Business entertainment is disallowed (s1298 CTA 2009)."),
+  disallowed("parking-fine", "Paid a £100 parking fine on the van", ["expense:not-fines", "cato:adjust-fines"], "Motor and travel", 100, "Fines are not deductible (GOV.UK expenses: travel)."),
+  disallowed("home-to-work", "Claimed £600 for my drive from home to the office", ["expense:not-home-to-work"], "Motor and travel", 600, "Travel between home and the usual workplace is not business travel (GOV.UK expenses: travel). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
+  disallowed("everyday-clothing", "Bought a suit for client meetings, £500", ["expense:not-everyday-clothing"], "Other expenses", 500, "Everyday clothing is a personal cost (GOV.UK expenses: clothing). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
+  disallowed("nanny", "The company paid my nanny £3,000", ["expense:not-domestic-help"], "Staff costs", 3_000, "Childcare is a personal cost (GOV.UK expenses: staff). Paid for a director, it is not allowable unless it is reported to HMRC as the director's benefit, when it is pay the company may deduct (GOV.UK 'Expenses and benefits for employers'); otherwise it is the director's own cost, owed to the company, not the company's expense (CTA 2009 s54)."),
+  disallowed("legal-on-purchase", "Paid a solicitor £2,000 for buying the workshop", ["cato:adjust-legal"], "Legal and professional fees", 2_000, "Legal fees on acquiring a capital asset are capital (BIM35000 onwards; CATO's adjustment list)."),
   {
     id: "unpaid-bonus", owner: "Accrued a £5,000 staff bonus at the year end, paid ten months later",
     covers: ["cato:adjust-unpaid-remuneration"],
-    natural: { why: "It is in the accounts' staff costs.", entries: [{ step: INCOME, label: ["Staff costs"], pounds: 5_000 }] },
+    natural: {
+      why: "It is in the accounts' staff costs; the expenses card's list names pay not paid within nine months of the period end.",
+      entries: [{ step: INCOME, label: ["Staff costs"], pounds: 5_000, add: true }, { step: INCOME, label: ["Staff costs"], pounds: 5_000, column: "disallowable", add: true }],
+    },
     belongs: "Remuneration unpaid nine months after the period end is deductible only when paid (s1288 CTA 2009).",
-    must: "Added back: box 155 stays £90,000. A question at the staff costs row would let the owner do it.",
-    expect: [profitAfter(0)],
-    status: { finding: "A bonus accrued but not paid within nine months, typed under Staff costs, is deducted this year: nothing asks about it, so box 155 is £5,000 too low.", found: "2026-12-07", plan: "1.22" },
+    must: "Added back: box 155 stays £90,000.",
+    expect: [profitAfter(0)], status: HOLDS,
   },
 
   // ======== Losses ========

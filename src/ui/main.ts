@@ -938,6 +938,9 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
 const NOT_ALLOWABLE: readonly string[] = [
   "Client entertaining, and fines or penalties.",
   "Improvements to a building, such as knocking two rooms into one. A repair only puts back what was there.",
+  "A director's own costs, such as travel from home to work, everyday clothes or childcare, unless reported to HMRC as the director's benefit.",
+  "Legal and other fees for buying a building or land.",
+  "Pay or bonuses not paid within nine months of the period end.",
   "15% of the lease or hire payments for a car emitting more than 50g/km of CO2.",
   "Donations to charity or to sport. Enter them in the donations section below as well: that is where they reduce the tax.",
 ];
