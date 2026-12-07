@@ -1140,6 +1140,11 @@ function renderCars(): HTMLElement {
   for (const input of [zero, other, over50]) input.addEventListener("change", renderSoon);
   const card = h("div", { class: "card" },
     h("h2", {}, "Cars"),
+    // HMRC treats a double cab pick-up as a car from 1 April 2025
+    // (CA23510–CA23511), whatever its payload (D6).
+    h("p", { class: "muted" },
+      "A pick-up with a back seat (a double cab) bought from 1 April 2025 is a car. " +
+      "One ordered before then and paid for by 30 September 2025 is still a van, and goes under equipment."),
     labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
     labelled("Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
     labelled("Any car emitting more than 50g/km of CO2 — the figure is on its V5C logbook (£)", over50, "capitalAllowances.carAdditionsToSpecialPool"),
@@ -1194,7 +1199,7 @@ function renderAllowances(): HTMLElement {
     h("div", { class: "card" },
       h("h2", {}, "Equipment"),
       h("p", { class: "muted" },
-        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business. Cars go in the next section."),
+        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business. Cars, and pick-ups with a back seat, go in the next section."),
       // What the AIA does not take (D28): a building, land or a structure,
       // anything used only for entertaining, and anything given to the
       // company or owned before it was used in the business.

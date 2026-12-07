@@ -452,6 +452,18 @@ pool, and the sale of a fixture. So:
 Box 775 (other machinery and plant) now carries the equipment bought
 outside boxes 760 and 770, and every car without a first-year allowance.
 
+**Amended 2026-12-07: double cab pick-ups are named with the cars.** The
+Equipment card sent "vans, lorries and motorcycles" there, and an owner
+reads a double cab pick-up as a van, so it took the AIA. HMRC treats one
+as a car from 1 April 2025 whatever its payload (CA23510–CA23511), except
+under a contract made before then with the spending incurred before 1
+October 2025. The equipment description now sends "pick-ups with a back
+seat" to the cars, and the Cars card says when one is still a van, in
+the owner's words ("ordered before then and paid for by 30 September
+2025"). A pick-up is nearly always over 50g/km, so its own figure is the
+special rate pool's. Found by the situation catalogue (plan 1.23,
+situation `double-cab-pickup`).
+
 ---
 
 ## D7 (2026-08-24) — ATED is asked about, because it cannot be derived

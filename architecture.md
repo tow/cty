@@ -107,6 +107,7 @@ Pure functions: `(inputs) → (computation)` in `src/engine/`. Marginal relief, 
 | `ZERO_EMISSION_CAR_FYA_LAST_DAY` | 2027-03-31: 100% FYA on new zero-emission cars | [ZEC FYA] (CAA 2001 s45D(1B)(a), FA 2026 s30) | 2026-12-07 |
 | `fyParams().specialPoolWdaRate` | 6%, FY2023–FY2026, unchanged by FA 2026 | [Rates and pools] (CAA 2001 s104D) | 2026-12-07 |
 | cars over 50g/km to the special rate pool (D6) | above 50g/km CO2 a car bought from April 2021 is special-rate | [Business cars] (CAA 2001 s104AA(4)) | 2026-12-07 |
+| double cab pick-ups are cars (D6) | from 1 April 2025, unless contracted before then and incurred before 1 October 2025 | [CA23510] | 2026-12-07 |
 | fixtures to the special rate pool (D6) | integral features (electrical and lighting, cold water, heating and hot water, air conditioning, lifts, external solar shading), thermal insulation, solar panels; long-life assets only past £100,000 a year | [Rates and pools] (CAA 2001 ss33A, 28, 104A, 99) | 2026-12-07 |
 | `S455_RATE` | 33.75% for loans made 6 April 2022–5 April 2026; 35.75% from 6 April 2026 (refused, `loanFromApril2026`, D23) | [CTM61505], [OOTLAR] dividend upper rate (CTA 2010 s455(2), ITA 2007 s8(2)) | 2026-12-07 |
 | s455 relief window, `paymentDueDate()` | nine months and one day after the period end | (CTA 2010 ss455(3), 458; TMA 1970 s59D(1)) | 2026-12-07 |
@@ -126,6 +127,7 @@ Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIM
 [Short periods]: https://www.gov.uk/guidance/capital-allowances-accounting-periods-which-are-more-or-less-than-a-year
 [CTM03955]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm03955
 [Business cars]: https://www.gov.uk/capital-allowances/business-cars
+[CA23510]: https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23510
 [ZEC FYA]: https://www.gov.uk/government/publications/first-year-allowances-for-zero-emission-cars-and-electric-vehicle-chargepoints/capital-allowances-extension-of-first-year-allowances-for-zero-emission-cars-and-chargepoints
 [CTM61505]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505
 [CTM61630]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61630

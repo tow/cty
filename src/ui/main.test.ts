@@ -391,6 +391,7 @@ describe("the parity form sections", () => {
     goToStep("Allowances & losses");
     expect(bodyText()).not.toContain("Of that, things built into a building");
     expect(bodyText()).toContain("Leave out buildings and land, and work on them");
+    expect(bodyText()).toContain("A pick-up with a back seat (a double cab) bought from 1 April 2025 is a car.");
     expect(bodyText()).not.toContain("or things built into a building, sold or scrapped");
     const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
     type(additions, "3000");
