@@ -184,6 +184,19 @@ export interface Computation {
   profitAfterTax: Pence;
 }
 
+/** The part of a car's lease or hire payments disallowed for a car over 50g/km (CTA 2009 s56; short hires excepted, s58A; D30). */
+export const CAR_HIRE_DISALLOWED_FRACTION = FIGURES.carHireDisallowedFraction;
+
+/** The add-back for leased or hired cars over 50g/km, in pence (D30). */
+export function carHireAddBack(e: ExpensesInput): Pence {
+  return Math.round((e.motorAndTravel.highEmissionCarHire ?? 0) * CAR_HIRE_DISALLOWED_FRACTION);
+}
+
+/** A row's disallowable part: the owner's column, and for motor and travel the car-hire add-back. */
+export function disallowableOf(e: ExpensesInput, key: Exclude<keyof ExpensesInput, "depreciationAndDisposalLosses">): Pence {
+  return e[key].disallowable + (key === "motorAndTravel" ? carHireAddBack(e) : 0);
+}
+
 function sumExpenses(e: ExpensesInput): { total: Pence; disallowable: Pence } {
   const entries = [
     e.costOfSales,
@@ -203,7 +216,7 @@ function sumExpenses(e: ExpensesInput): { total: Pence; disallowable: Pence } {
     total += entry.total;
     disallowable += entry.disallowable;
   }
-  return { total: total + e.depreciationAndDisposalLosses, disallowable };
+  return { total: total + e.depreciationAndDisposalLosses, disallowable: disallowable + carHireAddBack(e) };
 }
 
 /**

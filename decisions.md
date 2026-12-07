@@ -1502,21 +1502,38 @@ by a public grant is not qualifying expenditure (CAA 2001 s532). Both are
 served by figures the owner already has, so neither needs a new input or a
 refusal. Found by the situation catalogue (`grant`, plan 1.19).
 
-## D30 (2026-12-07) — A leased car's 15% is the owner's figure, named on the expenses card
+## D30 (2026-12-07, amended 2026-12-07) — A leased car over 50g/km is asked as a figure, and CTY adds back the 15%
 
-**Decision.** CTY does not ask a leased car's emissions. The expenses card's
-list of what is not allowable names "15% of the lease or hire payments for
-a car emitting more than 50g/km of CO2", and the owner puts that figure in
-the not-allowable column of the row holding the payments.
+**Decision.** Under the Motor and travel row, once it is non-zero, the
+expenses card asks "Of that, lease or hire payments for a car emitting more
+than 50g/km of CO2" (`expenses.motorAndTravel.highEmissionCarHire`). The
+help line says the CO2 is on the car's V5C logbook, that the line is
+110g/km for a lease begun before April 2021, and that a car hired for 45
+days or less is left out. CTY adds back 15% of the figure in the motor and
+travel adjustment (`CAR_HIRE_DISALLOWED_FRACTION`); the owner does no
+arithmetic, and is told to leave the 15% out of the not-allowable column.
+The validator refuses a figure above the row, and one that with the
+owner's column would disallow more than the row. A long period splits it
+with the row. An exempt CASC is not asked it, and one entered is refused
+with its other tax-only figures (D24).
 
-**Why.** CTA 2009 s56 disallows 15% of the hire of a car over 50g/km; the
-owner has the payments and the car's CO2 (its V5C logbook), so the figure
-is one multiplication away, and the existing column already adds it back.
-An emissions input per leased car, and the engine logic behind it, would
-add a question every owner with a vehicle reads to serve the few with a
-leased high-emission car (D14's price). A car hired for 45 days or less is
-exempt (s57); an owner with one simply leaves it out. Found by the
-situation catalogue (`leased-petrol-car`, plan 1.21).
+**Why.** CTA 2009 s56 disallows 15% of the hire of a car over 50g/km
+(HMRC BIM47740, BIM47745); s58A excepts a hire of 45 consecutive days or
+less (BIM47750). A company leasing a petrol, diesel or most hybrid cars is
+common, not a rare case, so the figure is worth its question (D14's
+price): an owner asked to work out 15% from a line in the not-allowable
+list is the misrouting the situation catalogue exists to catch. Found by
+the catalogue (`leased-petrol-car`, plan 1.21); the outside case is
+`leased-electric-car`.
+
+*Amended 2026-12-07.* First decided as the owner's figure: the
+not-allowable list named "15% of the lease or hire payments for a car
+emitting more than 50g/km of CO2" and the owner typed that 15% into the
+row's not-allowable column, on the premise that a leased high-emission
+car was rare. The premise did not hold, and that line has left the list.
+
+**Migration.** None: the figure is an optional field that older saves
+lack, which reads as none.
 
 ## D31 (2026-12-07) — A loan is asked about by who the borrower is to a shareholder; s456's working-shareholder case is served by leaving it out
 

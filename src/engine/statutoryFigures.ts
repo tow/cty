@@ -57,6 +57,7 @@ export const STATUTORY_FIGURES: {
       employees: number;
     };
     cicDividendCapPercent: number;
+    carHireDisallowedFraction: number;
   };
   table: StatutoryTableRow[];
   sources: Record<string, string>;

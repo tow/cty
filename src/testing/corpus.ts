@@ -173,6 +173,9 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
     notPaid: fc.boolean(),
     dividends: fc.oneof(fc.constant(0), amount(30_000)),
     hasPrior: fc.boolean(),
+    // The lease or hire of a car over 50g/km within motor and travel (D30),
+    // as a share of what the owner's disallowable column leaves room for.
+    carHireShare: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 100 })),
   })
   .map((r): CorpusCase => {
     const { periodStart, periodEnd, start, end } = r.period;
@@ -321,7 +324,11 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
         premisesCosts: r.premisesCosts,
         repairsAndMaintenance: r.repairsAndMaintenance,
         generalAdmin: r.generalAdmin,
-        motorAndTravel: r.motorAndTravel,
+        motorAndTravel: r.carHireShare === 0 ? r.motorAndTravel : {
+          ...r.motorAndTravel,
+          // At most the row, and at most what keeps the column plus the 15% within it.
+          highEmissionCarHire: Math.floor((Math.min(r.motorAndTravel.total, Math.floor(((r.motorAndTravel.total - r.motorAndTravel.disallowable) * 100) / 15)) * r.carHireShare) / 100),
+        },
         advertising: r.advertising,
         legalAndProfessional: r.legalAndProfessional,
         bankChargesAndInterest: r.property && r.turnover > 0 ? { total: 0, disallowable: 0 } : r.bankChargesAndInterest,

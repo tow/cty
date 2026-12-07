@@ -7,7 +7,7 @@
 import { FIGURES } from "./statutoryFigures.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { validateEligibility } from "./eligibility.ts";
-import { compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
+import { carHireAddBack, compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
 import {
   daysInclusive,
   longerThanEighteenMonths,
@@ -422,6 +422,16 @@ export function validate(input: ReturnInput): Finding[] {
     } else if (entry.disallowable > entry.total) {
       err(`expenses.${key}`, "The disallowable portion cannot exceed the category total.");
     }
+  }
+  // The car hire is a part of motor and travel, and 15% of it is added back (D30).
+  const motor = input.expenses.motorAndTravel;
+  const hire = motor.highEmissionCarHire ?? 0;
+  const hireField = "expenses.motorAndTravel.highEmissionCarHire";
+  if (hire < 0) err(hireField, "Amounts cannot be negative.");
+  else if (hire > motor.total) {
+    err(hireField, "The lease or hire payments are part of motor and travel, so they cannot come to more than it.");
+  } else if (motor.disallowable + carHireAddBack(input.expenses) > motor.total) {
+    err(hireField, "With 15% of the car payments added back, the disallowable part of motor and travel comes to more than its total. Leave that 15% out of the column beside it.");
   }
 
   const ca = input.capitalAllowances;

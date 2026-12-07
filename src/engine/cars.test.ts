@@ -520,3 +520,33 @@ describe("things built into a building: special-rate expenditure inside the equi
     expect(errors(i).some((f) => f.field === "capitalAllowances")).toBe(true);
   });
 });
+
+describe("a leased or hired car over 50g/km: 15% added back (CTA 2009 s56, D30)", () => {
+  it("adds back 15% of the payments, in the motor and travel adjustment of the computations", () => {
+    const i = base();
+    i.expenses.motorAndTravel = { total: 4_000_00, disallowable: 0, highEmissionCarHire: 4_000_00 };
+    const plain = base();
+    plain.expenses.motorAndTravel = { total: 4_000_00, disallowable: 0 };
+    expect(compute(i).tradingProfitBeforeCapitalAllowances - compute(plain).tradingProfitBeforeCapitalAllowances).toBe(600_00);
+    expect(buildComputations(i, compute(i))).toContain("AdjustmentsMotorTravelAndSubsistence");
+    expect(buildComputations(plain, compute(plain))).not.toContain("AdjustmentsMotorTravelAndSubsistence");
+    expect(errors(i)).toEqual([]);
+  });
+
+  it("refuses payments above the row, or a column that already holds the 15%", () => {
+    const i = base();
+    i.expenses.motorAndTravel = { total: 1_000_00, disallowable: 0, highEmissionCarHire: 2_000_00 };
+    expect(errors(i).some((f) => f.field === "expenses.motorAndTravel.highEmissionCarHire")).toBe(true);
+    i.expenses.motorAndTravel = { total: 1_000_00, disallowable: 1_000_00, highEmissionCarHire: 1_000_00 };
+    expect(errors(i).some((f) => f.field === "expenses.motorAndTravel.highEmissionCarHire")).toBe(true);
+  });
+
+  it("splits the payments across a long period with the row", () => {
+    const long = base();
+    long.company.periodEnd = "2025-09-30";
+    long.expenses.motorAndTravel = { total: 6_000_00, disallowable: 0, highEmissionCarHire: 6_000_00 };
+    const parts = computeLongPeriod(long).parts.map((p) => p.input.expenses.motorAndTravel.highEmissionCarHire ?? 0);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(6_000_00);
+    expect(parts.every((p) => p > 0)).toBe(true);
+  });
+});

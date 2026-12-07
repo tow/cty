@@ -137,6 +137,15 @@ export interface ExpenseEntry {
   disallowable: Pence;
 }
 
+/**
+ * Motor and travel, with the lease or hire payments within it for a car
+ * emitting more than 50g/km of CO2 (D30): 15% of them is added back
+ * (CTA 2009 s56; 110g/km for a hire begun before April 2021). Absent in saves from before it was asked: none.
+ */
+export interface MotorExpenseEntry extends ExpenseEntry {
+  highEmissionCarHire?: Pence;
+}
+
 /** CATO's guided expense categories. */
 export interface ExpensesInput {
   costOfSales: ExpenseEntry;
@@ -144,7 +153,7 @@ export interface ExpensesInput {
   premisesCosts: ExpenseEntry;
   repairsAndMaintenance: ExpenseEntry;
   generalAdmin: ExpenseEntry;
-  motorAndTravel: ExpenseEntry;
+  motorAndTravel: MotorExpenseEntry;
   advertising: ExpenseEntry;
   legalAndProfessional: ExpenseEntry;
   bankChargesAndInterest: ExpenseEntry;

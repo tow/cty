@@ -922,14 +922,25 @@ export const SITUATIONS: readonly Situation[] = [
   },
   {
     id: "leased-petrol-car", owner: "Leased a petrol car (130g/km); the lease payments came to £4,000",
-    covers: ["expense:vehicle-hire", "plant:not-leased"],
+    covers: ["expense:vehicle-hire", "plant:not-leased", line("carHire.co2", "inside"), figure("CAR_HIRE_DISALLOWED_FRACTION", "inside")],
     natural: {
-      why: "A lease is a running cost: the Motor and travel row; the card's not-allowable list names 15% of a lease for a car over 50g/km.",
-      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["Motor and travel"], pounds: 600, column: "disallowable", add: true }],
+      why: "A lease is a running cost: the Motor and travel row, then the figure under it for a car over 50g/km (D30).",
+      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["lease or hire payments for a car emitting more than 50g/km"], pounds: 4_000 }],
     },
     belongs: "15% of the hire of a car over 50g/km is disallowed (s56 CTA 2009; HMRC BIM47714).",
-    must: "£600 added back: box 155 £86,600.",
+    must: "CTY adds back £600, with no arithmetic from the owner: box 155 £86,600.",
     expect: [{ ...box.tradingProfits, pounds: 86_600 }], status: HOLDS,
+  },
+  {
+    id: "leased-electric-car", owner: "Leased an electric car; the lease payments came to £4,000",
+    covers: [line("carHire.co2", "outside"), figure("CAR_HIRE_DISALLOWED_FRACTION", "outside")],
+    natural: {
+      why: "The Motor and travel row; the figure under it asks only about a car over 50g/km, so the owner leaves it.",
+      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }],
+    },
+    belongs: "A car of 50g/km or less is outside the restriction (s56 CTA 2009; HMRC BIM47745): the whole lease is allowable.",
+    must: "Nothing added back: box 155 £86,000.",
+    expect: [{ ...box.tradingProfits, pounds: 86_000 }], status: HOLDS,
   },
   {
     id: "motorcycle", owner: "Bought a motorbike for deliveries, £6,000",

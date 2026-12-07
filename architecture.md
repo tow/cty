@@ -113,6 +113,7 @@ Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIM
 | cars over 50g/km to the special rate pool (D6) | above 50g/km CO2 a car bought from April 2021 is special-rate | [Business cars] (CAA 2001 s104AA(4)) | 2026-12-07 |
 | double cab pick-ups are cars (D6) | from 1 April 2025, unless contracted before then and incurred before 1 October 2025 | [CA23510] | 2026-12-07 |
 | fixtures to the special rate pool (D6) | integral features (electrical and lighting, cold water, heating and hot water, air conditioning, lifts, external solar shading), thermal insulation, solar panels; long-life assets only past £100,000 a year | [Rates and pools] (CAA 2001 ss33A, 28, 104A, 99) | 2026-12-07 |
+| `CAR_HIRE_DISALLOWED_FRACTION` | 15% of the lease or hire payments for a car emitting more than 50g/km of CO2 (110g/km for a hire begun before April 2021), unless hired for 45 consecutive days or less (D30) | [Car hire] (CTA 2009 ss56, 58A) | 2026-12-07 |
 | `S455_RATE` | 33.75% for loans made 6 April 2022–5 April 2026; 35.75% from 6 April 2026 (refused, `loanFromApril2026`, D23) | [CTM61505], [OOTLAR] dividend upper rate (CTA 2010 s455(2), ITA 2007 s8(2)) | 2026-12-07 |
 | s455 relief window, `paymentDueDate()` | nine months and one day after the period end | (CTA 2010 ss455(3), 458; TMA 1970 s59D(1)) | 2026-12-07 |
 | s455 bed-and-breakfasting warning | repayments of £5,000 or more re-borrowed within 30 days | [CTM61630] (CTA 2010 s464ZA(1), FA 2025, replacing s464C) | 2026-12-07 |
@@ -134,6 +135,7 @@ Not statutory, so not re-checked against the Budget: `CATO_PROPERTY_RECEIPTS_LIM
 [CTM61505]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505
 [CTM61630]: https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61630
 [CASC income]: https://www.gov.uk/work-out-taxable-income-for-a-casc
+[Car hire]: https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47714
 
 <!-- statutory-figures:end -->
 

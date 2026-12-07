@@ -15,7 +15,7 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
-import type { Computation, FYTaxPart } from "../engine/compute.ts";
+import { disallowableOf, type Computation, type FYTaxPart } from "../engine/compute.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
   context,
@@ -277,10 +277,10 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
 
   const disallowableRows: XmlElement[] = [];
   for (const [key, siteId, label] of DISALLOWABLE_SITES) {
-    const entry = e[key];
-    if (typeof entry === "number") continue;
-    if (entry.disallowable > 0) {
-      disallowableRows.push(line(label, emit(siteId, entry.disallowable)));
+    if (key === "depreciationAndDisposalLosses") continue;
+    const disallowable = disallowableOf(e, key);
+    if (disallowable > 0) {
+      disallowableRows.push(line(label, emit(siteId, disallowable)));
     }
   }
 

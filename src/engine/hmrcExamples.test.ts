@@ -54,7 +54,8 @@ type RuleId =
   | "payment.dueDate"
   | "longPeriod.split"
   | "longPeriod.apportionment"
-  | "casc.limits";
+  | "casc.limits"
+  | "expenses.carHire";
 
 interface Rule {
   what: string;
@@ -68,6 +69,7 @@ interface Rule {
 
 /** Every computational rule in `src/engine/`. A new rule needs a row here. */
 const ENGINE_RULES: Record<RuleId, Rule> = {
+  "expenses.carHire": { what: "15% of the hire of a car over 50g/km of CO2 disallowed, short hires excepted (CTA 2009 ss56, 58A; D30)" },
   "ca.aia": { what: "Annual Investment Allowance: £1m cap, proportionately reduced for a short period (CAA 2001 s51A)" },
   "ca.mainPoolWda": { what: "Main pool: additions after AIA plus disposals, WDA at the year's rate, written-down value carried forward (CAA 2001 s55–56)" },
   "ca.specialPoolWda": {
@@ -350,6 +352,19 @@ const EXAMPLES: HmrcExample[] = [
       expect(c.wdaClaimed).toBe(pounds(1_260));
       expect(c.totalCapitalAllowances).toBe(pounds(9_260));
       expect(c.mainPoolCarriedForward).toBe(pounds(7_740));
+    },
+  },
+  {
+    rule: "expenses.carHire",
+    url: `${GOV}/hmrc-internal-manuals/business-income-manual/bim47740`,
+    example: "A car with emissions of 168g/km rented for three years at £6,000 a year: the restriction is £6,000 × 15% = £900, and the allowable rent £5,100",
+    adapted: "One year of the rent, April 2025 to March 2026, entered as motor and travel with the whole of it as the hire of a car over 50g/km.",
+    check: () => {
+      const input = company("2025-04-01", "2026-03-31");
+      input.expenses.motorAndTravel = { total: pounds(6_000), disallowable: 0 };
+      const unrestricted = compute(input).tradingProfitBeforeCapitalAllowances;
+      input.expenses.motorAndTravel.highEmissionCarHire = pounds(6_000);
+      expect(compute(input).tradingProfitBeforeCapitalAllowances - unrestricted).toBe(pounds(900));
     },
   },
   {

@@ -64,6 +64,19 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     },
   },
   {
+    id: "carHire.co2",
+    definition:
+      "15% of the hire of a car is disallowed unless its CO2 is 50g/km or less (110g/km for a hire begun before April 2021); " +
+      "a hire of 45 consecutive days or less is excepted.",
+    source: `${GOV}/hmrc-internal-manuals/business-income-manual/bim47745; ${GOV}/hmrc-internal-manuals/business-income-manual/bim47750`,
+    appliedBy: "owner",
+    wording: {
+      reveal: { "expenses.motorAndTravel.total": 4_000_00 },
+      anchor: "expenses.motorAndTravel.highEmissionCarHire",
+      states: [/more than 50g\/km of CO2/, /V5C logbook/, /110g\/km/, /45 days or less/],
+    },
+  },
+  {
     id: "car.newAndUnused",
     definition: "The 100% first-year allowance is for a car that is unused and not second hand, with CO2 of 0g/km; a second-hand electric car is main rate.",
     source: `${CA}/ca23153`,

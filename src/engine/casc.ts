@@ -44,6 +44,7 @@ export function proratedCascLimit(limit: number, periodStart: string, periodEnd:
 export const CASC_TAX_ONLY_PATHS: readonly string[] = [
   "property.grossReceipts",
   "property.expenses",
+  "expenses.motorAndTravel.highEmissionCarHire",
   "capitalAllowances.mainPoolBroughtForward",
   "capitalAllowances.additionsQualifyingForAIA",
   "capitalAllowances.fixturesInAdditions",

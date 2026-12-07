@@ -217,7 +217,13 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
       premisesCosts: splitEntry(input.expenses.premisesCosts, idx),
       repairsAndMaintenance: splitEntry(input.expenses.repairsAndMaintenance, idx),
       generalAdmin: splitEntry(input.expenses.generalAdmin, idx),
-      motorAndTravel: splitEntry(input.expenses.motorAndTravel, idx),
+      motorAndTravel: {
+        ...splitEntry(input.expenses.motorAndTravel, idx),
+        // The car hire within it is apportioned with it (D30).
+        ...(input.expenses.motorAndTravel.highEmissionCarHire !== undefined
+          ? { highEmissionCarHire: split(input.expenses.motorAndTravel.highEmissionCarHire)[idx] }
+          : {}),
+      },
       advertising: splitEntry(input.expenses.advertising, idx),
       legalAndProfessional: splitEntry(input.expenses.legalAndProfessional, idx),
       bankChargesAndInterest: splitEntry(input.expenses.bankChargesAndInterest, idx),

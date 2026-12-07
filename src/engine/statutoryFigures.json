@@ -43,7 +43,8 @@
       "changeFrom": "2025-04-06",
       "employees": 10
     },
-    "cicDividendCapPercent": 35
+    "cicDividendCapPercent": 35,
+    "carHireDisallowedFraction": 0.15
   },
   "table": [
     {
@@ -144,6 +145,15 @@
       "checked": "2026-12-07"
     },
     {
+      "constant": "`CAR_HIRE_DISALLOWED_FRACTION`",
+      "value": "15% of the lease or hire payments for a car emitting more than 50g/km of CO2 (110g/km for a hire begun before April 2021), unless hired for 45 consecutive days or less (D30)",
+      "source": "[Car hire] (CTA 2009 ss56, 58A)",
+      "checked": "2026-12-07",
+      "figures": [
+        "carHireDisallowedFraction"
+      ]
+    },
+    {
       "constant": "`S455_RATE`",
       "value": "33.75% for loans made 6 April 2022–5 April 2026; 35.75% from 6 April 2026 (refused, `loanFromApril2026`, D23)",
       "source": "[CTM61505], [OOTLAR] dividend upper rate (CTA 2010 s455(2), ITA 2007 s8(2))",
@@ -234,6 +244,7 @@
     "ZEC FYA": "https://www.gov.uk/government/publications/first-year-allowances-for-zero-emission-cars-and-electric-vehicle-chargepoints/capital-allowances-extension-of-first-year-allowances-for-zero-emission-cars-and-chargepoints",
     "CTM61505": "https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505",
     "CTM61630": "https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61630",
-    "CASC income": "https://www.gov.uk/work-out-taxable-income-for-a-casc"
+    "CASC income": "https://www.gov.uk/work-out-taxable-income-for-a-casc",
+    "Car hire": "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47714"
   }
 }

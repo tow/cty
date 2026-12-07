@@ -943,7 +943,6 @@ const NOT_ALLOWABLE: readonly string[] = [
   "A director's own costs, such as travel from home to work, everyday clothes or childcare, unless reported to HMRC as the director's benefit.",
   "Legal and other fees for buying a building or land.",
   "Pay or bonuses not paid within nine months of the period end.",
-  "15% of the lease or hire payments for a car emitting more than 50g/km of CO2.",
   "Donations to charity or to sport. Enter them in the donations section below as well: that is where they reduce the tax.",
 ];
 
@@ -975,6 +974,20 @@ function renderIncome(): HTMLElement {
       total,
       ...(casc ? [] : [disallowable]),
     );
+    // A leased car over 50g/km is common, so its payments are asked and
+    // CTY adds back the 15% (CTA 2009 s56, s58A; D30 as amended).
+    if (key === "motorAndTravel" && !casc) {
+      const motor = state.expenses.motorAndTravel;
+      total.addEventListener("change", renderSoon);
+      if (motor.total !== 0 || (motor.highEmissionCarHire ?? 0) !== 0) {
+        const hire = moneyInput(() => motor.highEmissionCarHire ?? 0, (v) => (motor.highEmissionCarHire = v));
+        grid.append(h("div", { class: "sub-figure" },
+          labelled("Of that, lease or hire payments for a car emitting more than 50g/km of CO2 (£)", hire, "expenses.motorAndTravel.highEmissionCarHire"),
+          h("p", { class: "muted" },
+            "The CO2 is on the car's V5C logbook; for a lease begun before April 2021 the line is 110g/km. " +
+            "Leave out a car hired for 45 days or less. CTY adds back 15% of these payments, so leave that out of the column beside it.")));
+      }
+    }
   }
   const depreciation = moneyInput(
     () => state.expenses.depreciationAndDisposalLosses,
