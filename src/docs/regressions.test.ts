@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare } from "../prepare.ts";
 import { compute } from "../engine/compute.ts";
-import { oraclePython } from "../testing/oracles.ts";
+import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 import type { ReturnInput } from "../model/types.ts";
 
 /**
@@ -34,14 +34,7 @@ const regressions: Regression[] = readdirSync(DIR)
   .map((f) => JSON.parse(readFileSync(new URL(f, DIR), "utf8")));
 
 const PYTHON = oraclePython("IRMARK_ORACLE");
-const oracleAvailable = (() => {
-  try {
-    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-})();
+const oracleAvailable = lxmlAvailable(PYTHON);
 
 /** The shape each case must keep for the defect to be reachable. */
 const LIVENESS: Record<string, (input: ReturnInput) => void> = {

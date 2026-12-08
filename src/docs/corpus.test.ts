@@ -25,7 +25,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare, RefusalError } from "../prepare.ts";
 import { corpusCases } from "../testing/corpus.ts";
-import { oraclePython } from "../testing/oracles.ts";
+import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 
 const PYTHON = oraclePython("IRMARK_ORACLE");
 const SIZE = Number(process.env["CORPUS_SIZE"] ?? 300);
@@ -38,12 +38,7 @@ const SEED = Number(process.env["CORPUS_SEED"] ?? 20260824);
 const ENABLED = process.env["CORPUS_SIZE"] !== undefined;
 
 function oracleAvailable(): boolean {
-  try {
-    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
+  return lxmlAvailable(PYTHON);
 }
 
 interface Prepared {

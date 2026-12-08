@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare } from "../prepare.ts";
-import { oraclePython } from "../testing/oracles.ts";
+import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 import { createHash } from "node:crypto";
 import {
   FACTOR_VALUES,
@@ -36,12 +36,7 @@ const PYTHON = oraclePython("IRMARK_ORACLE");
 const OUT = process.env["CORPUS_OUT"];
 
 function oracleAvailable(): boolean {
-  try {
-    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
+  return lxmlAvailable(PYTHON);
 }
 
 interface Prepared { label: string; ct600Path: string; submissionPath: string }

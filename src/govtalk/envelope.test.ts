@@ -10,16 +10,12 @@ import { buildIRenvelope, type Attachments, type ReturnOptions } from "../docs/c
 import { el } from "../xml/builder.ts";
 import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "./envelope.ts";
 import type { ReturnInput } from "../model/types.ts";
+import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 
-const PYTHON = process.env["IRMARK_ORACLE"] ?? "python3";
+const PYTHON = oraclePython("IRMARK_ORACLE");
 
 function oracleAvailable(): boolean {
-  try {
-    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
+  return lxmlAvailable(PYTHON);
 }
 
 function sampleInput(): ReturnInput {

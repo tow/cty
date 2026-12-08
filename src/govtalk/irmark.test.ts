@@ -3,20 +3,16 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { el } from "../xml/builder.ts";
 import { CT_NS, computeIRmark, irmarkCanonicalBytes } from "./irmark.ts";
+import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 
 /**
  * Python + lxml serve as the independent C14N reference. Point IRMARK_ORACLE
  * at a python with lxml installed; tests are skipped (loudly) without one.
  */
-const PYTHON = process.env["IRMARK_ORACLE"] ?? "python3";
+const PYTHON = oraclePython("IRMARK_ORACLE");
 
 function oracleAvailable(): boolean {
-  try {
-    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
+  return lxmlAvailable(PYTHON);
 }
 
 function runOracle(xml: Uint8Array): { canonical: Buffer; sha1b64: string } {

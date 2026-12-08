@@ -13,18 +13,14 @@ import { prepare } from "../prepare.ts";
 import { el, serializeDocument } from "../xml/builder.ts";
 import { extractBoxes, unmappedLeafPaths } from "./boxes.ts";
 import { buildIRenvelope } from "./ct600.ts";
+import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 
 const CT_NS = "http://www.govtalk.gov.uk/taxation/CT/5";
-const PYTHON = process.env["IRMARK_ORACLE"] ?? "python3";
+const PYTHON = oraclePython("IRMARK_ORACLE");
 const ATTACHMENTS = { computationsBase64: "eA==", accountsBase64: "eA==" };
 
 function oracleAvailable(): boolean {
-  try {
-    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
+  return lxmlAvailable(PYTHON);
 }
 
 function sampleInput(): ReturnInput {

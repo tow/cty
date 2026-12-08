@@ -7,7 +7,7 @@ import { buildIRenvelope, type Attachments } from "./ct600.ts";
 import { filingPlan, placeholderAttachments } from "./filingPlan.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "../govtalk/envelope.ts";
-import { oraclePython } from "../testing/oracles.ts";
+import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 import {
   enumerateFilingStructuralUniverse,
   materializeFilingCase,
@@ -24,14 +24,7 @@ import {
  * and the universe, not from a hand-written list.
  */
 const PYTHON = oraclePython("IRMARK_ORACLE");
-const oracleAvailable = (() => {
-  try {
-    execFileSync(PYTHON, ["-c", "import lxml"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-})();
+const oracleAvailable = lxmlAvailable(PYTHON);
 
 interface Assert { references: string[]; valueRelation: boolean; boxes: string[]; message: string }
 const index = JSON.parse(readFileSync(new URL("../testing/schematron-rules.json", import.meta.url), "utf8")) as {
