@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=\"$HOME/devel/cty-factory/hooks/guard.mjs\"; [ -x \"$f\" ] || exit 0; exec \"$f\""
+            "command": "f=\"$HOME/devel/cty-factory/hooks/guard.mjs\"; [ -x \"$f\" ] || exit 0; exec \"$f\" cty"
           }
         ]
       }

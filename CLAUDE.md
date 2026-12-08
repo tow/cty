@@ -28,9 +28,10 @@ the right ones and enough of them (the filing universe, the inventories, the
 coverage proofs, the corpus, the oracle pass), the planning documents
 (`plan.md`, `decisions.md`, `testing.md` with its change table, the filing
 universe methodology, the CATO comparison, `design/`) and the process for
-changing CTY. **Any change to CTY goes through the factory's `build` skill**
-(linked into `.claude/skills/` locally, never committed): it runs every check
-the change needs. Decision numbers (D1, D14 …) cited in the code are entries
+changing CTY. **CTY is changed only from a session started in the factory**,
+through its `build` skill, which runs every check the change needs. A
+session started here can read and run tests; the guard hook in
+`.claude/settings.json` refuses its edits and commits. Decision numbers (D1, D14 …) cited in the code are entries
 in the factory's `decisions.md`.
 
 ## Load-bearing rules
