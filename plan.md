@@ -45,6 +45,10 @@ validate. Cutting it:
   pop-up before the window opens and every start brings the window to the
   front (D20). An install that can't update never reaches 1.0 except by a
   fresh download.
+- **A release candidate builds on Windows.** The version is 1.0.0-rc1
+  (2026-12-08). The MSI accepts only a numeric pre-release, so the Windows
+  build needs `bundle.windows.wix.version` set (e.g. `1.0.0.1`) or an
+  NSIS-only candidate; check on the first Windows build of an rc.
 - **Statistics and error reports live (D25).** The PostHog EU project
   exists and its key is the repo's `CTY_POSTHOG_KEY` Actions variable
   (2026-12-07; `CTY_SENTRY_DSN` removed), with "Discard client IP data"
