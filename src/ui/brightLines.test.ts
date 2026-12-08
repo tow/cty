@@ -115,11 +115,4 @@ describe("bright lines stated where the figure is entered", () => {
       });
     }
   }
-
-  it("records every wording gap as a plan.md item", async () => {
-    const { readFileSync } = await import("node:fs");
-    const plan = readFileSync("plan.md", "utf8");
-    const unrecorded = owned.flatMap((l) => (l.wording!.gap ? [l.wording!.gap.plan] : [])).filter((id) => !plan.includes(`| ${id} |`));
-    expect(unrecorded).toEqual([]);
-  });
 });

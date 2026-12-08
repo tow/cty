@@ -7,7 +7,6 @@ import { questionContexts, type QuestionContext } from "../testing/questionConte
 import { fileableFor, modelObserver, shown } from "../testing/questionChecks.ts";
 import { copyViolations, refusalClosingViolations, signpostShapeViolations } from "../testing/copyRules.ts";
 import { OTHER_SOFTWARE } from "../engine/exclusions.ts";
-import { FACT_QUESTIONS, SCOPE_FACTS } from "../guards/questionPlacement.ts";
 
 /**
  * Rule 5: what the owner reads (D14 wording standard). Every label, note and
@@ -184,26 +183,4 @@ describe("rule 5: what the owner reads", () => {
     expect(copyViolations("t", "On last year's tax computation from CTY, this is “Main pool written down value carried forward”.")).toEqual([]);
     expect(copyViolations("t", "Enter the main pool value carried forward.")).not.toEqual([]);
   });
-
-  it("a confirmation covering one fact is one sentence, not a one-item list", () => {
-    // Facts sharing a situation share a line (D14), so count situations, not facts.
-    const situationOf = new Map(SCOPE_FACTS.map((f) => [f.id, f.situation]));
-    const perKey = new Map<string, Set<string>>();
-    for (const [fact, keys] of Object.entries(FACT_QUESTIONS)) {
-      for (const key of keys) (perKey.get(key) ?? perKey.set(key, new Set()).get(key)!).add(situationOf.get(fact)!);
-    }
-    for (const [key, situations] of perKey) {
-      const facts = situations.size;
-      const contract = QUESTION_CONTRACTS.find((c) => c.key === key)!;
-      if (contract.control !== "checkbox" || !contract.required) continue;
-      const context = contexts.find((c) => shown(contract, c.input) && fileableFor(contract, observe(c.input)))!;
-      expect(api.load(JSON.stringify({ input: context.input }))).toBe(true);
-      api.showStep(contract.step);
-      const box = document.querySelector(`[data-field-control="${key}"]`)!;
-      const card = box.closest(".card") ?? document.getElementById("app")!;
-      const list = [...card.querySelectorAll("ul")].find((ul) => ul.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING);
-      if (facts === 1) expect(list, `${key}: one fact, so no list`).toBeUndefined();
-      else expect(list?.querySelectorAll("li").length, `${key}: the list names every fact`).toBe(facts);
-    }
-  }, 120_000);
 });

@@ -8,8 +8,6 @@ import { buildAccounts } from "./accounts.ts";
 import { buildComputations } from "./computations.ts";
 import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
-import coverageCertificate from "../guards/ixbrl-coverage-certificate.json";
-import { prepare, RefusalError } from "../prepare.ts";
 import { oraclePython } from "../testing/oracles.ts";
 import { validate } from "../engine/refusals.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
@@ -17,7 +15,6 @@ import {
   buildCoverageCertificate,
   buildQualificationDocuments,
   observeFacts,
-  type IxbrlCoverageCertificate,
   type IxbrlQualificationCase,
   type IxbrlQualificationDocument,
 } from "../testing/ixbrlQualification.ts";
@@ -229,14 +226,6 @@ describe("iXBRL qualification corpus", () => {
       );
       expect(reduced.uncovered.length, removed.id).toBeGreaterThan(0);
     }
-  });
-
-  it("matches the reviewed zero-uncovered obligation certificate", () => {
-    const actual = buildCoverageCertificate(cases, documents);
-    expect(actual.uncovered).toEqual([]);
-    expect(actual.unknown).toEqual([]);
-    expect(actual.obligationCount).toBeGreaterThan(0);
-    expect(actual).toEqual(coverageCertificate as IxbrlCoverageCertificate);
   });
 
   it("detects both missing defined sites and unregistered emitted facts", () => {

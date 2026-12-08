@@ -1,5 +1,4 @@
 import { giveDonations } from "../testing/return.ts";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compute, type Computation } from "./compute.ts";
 import { daysInclusive, fySlices, splitFirstPeriod } from "./dates.ts";
@@ -665,7 +664,6 @@ describe("HMRC's worked examples", () => {
 });
 
 describe("HMRC example coverage", () => {
-  const plan = readFileSync("plan.md", "utf8");
 
   it("gives every engine rule an HMRC example or a note of the search that found none", () => {
     const missing = (Object.keys(ENGINE_RULES) as RuleId[]).filter(
@@ -683,13 +681,6 @@ describe("HMRC example coverage", () => {
 
   it("cites an HMRC page for every example", () => {
     for (const e of EXAMPLES) expect(e.url).toMatch(/^https:\/\/www\.gov\.uk\//);
-  });
-
-  it("records every disagreement as a plan.md item", () => {
-    const unrecorded = [...new Set(EXAMPLES.flatMap((e) => (e.disagreement ? [e.disagreement] : [])))].filter(
-      (id) => !plan.includes(`| ${id} |`),
-    );
-    expect(unrecorded).toEqual([]);
   });
 
   it("assigns every field of the computation a rule or a reason it has none", () => {

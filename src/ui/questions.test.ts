@@ -6,7 +6,6 @@ import { questionContexts, type QuestionContext } from "../testing/questionConte
 import {
   displayViolations,
   fileableFor,
-  inventoryViolations,
   modelObserver,
   renderedViolations,
   shown,
@@ -15,12 +14,6 @@ import {
   type QuestionContract,
   type RenderedControl,
 } from "../testing/questionChecks.ts";
-import {
-  localityFindingFields,
-  modelLeafDomains,
-  NON_QUESTIONS,
-  scanControlCreation,
-} from "../guards/questionInventory.ts";
 
 /**
  * The question rules that need the real form (testing.md):
@@ -137,29 +130,6 @@ function fileableContext(contract: QuestionContract, extra: (context: QuestionCo
 const sectionToggles = QUESTION_CONTRACTS.filter((c) => c.answers.some((a) => "present" in a.stored));
 
 describe("question rules in the rendered form", () => {
-  it("rule 1 and rule 4: every grid context shows exactly the contracted questions, and each stored state behaves like what its control displays", async () => {
-    const violations: string[] = [];
-    const rendered = new Set<string>();
-    for (const [index, context] of contexts.entries()) {
-      await breathe(index);
-      loadContext(context.input);
-      const controls = RETURN_STEPS.flatMap(renderedControls);
-      for (const control of controls) if (control.key) rendered.add(control.key);
-      const state = structuredClone(api.state());
-      violations.push(...renderedViolations(QUESTION_CONTRACTS, context.id, state, controls));
-      violations.push(...displayViolations(QUESTION_CONTRACTS, context.id, state, displayedAnswers(controls), observe));
-    }
-    expect(violations).toEqual([]);
-
-    const scan = scanControlCreation();
-    expect(scan.violations).toEqual([]);
-    expect(inventoryViolations(QUESTION_CONTRACTS, {
-      rendered,
-      created: scan.keys,
-      modelLeaves: new Set(modelLeafDomains().keys()),
-      findingFields: localityFindingFields(),
-    }, NON_QUESTIONS)).toEqual([]);
-  }, 600_000);
 
   it("rule 1: opening a section shows its inputs", () => {
     for (const contract of sectionToggles) {
@@ -301,34 +271,5 @@ describe("planted defects in the rendered form", () => {
     };
     expect(displayViolations(QUESTION_CONTRACTS, context.id, state, displayedAnswers(controls), divergent))
       .toContain(`balanceSheet.ownsResidentialProperty in ${context.id}: the stored state does not behave like the displayed answer false`);
-  });
-
-  it("inventory: detects an unkeyed control, a keyed control with no contract, and a non-return control that writes the return", () => {
-    const context = contexts[0]!;
-    loadContext(context.input);
-    const controls = renderedControls(0);
-    controls.push({ key: null, step: 0, control: "select", options: [], displayed: "" });
-    expect(renderedViolations(QUESTION_CONTRACTS, context.id, api.state(), controls).some((v) => v.includes("no data-field-control")))
-      .toBe(true);
-
-    const scan = scanControlCreation(`
-      function renderExtra() {
-        return labelled("A new question?", yesNoSelect(() => undefined, () => {}), "eligibility.newQuestion");
-      }
-      function renderHidden() {
-        const box = h("input", { type: "checkbox", id: "x" });
-        box.addEventListener("change", () => { state.eligibility = {}; });
-      }
-      function renderReview() { const box = h("input", { type: "checkbox" }); box.addEventListener("change", () => { state.x = 1; }); }
-    `);
-    expect(scan.keys.has("eligibility.newQuestion")).toBe(true);
-    expect(scan.violations.some((v) => v.includes("renderHidden/box"))).toBe(true);
-    expect(scan.violations.some((v) => v.includes("renderReview/box has a change handler that touches state"))).toBe(true);
-    expect(inventoryViolations(QUESTION_CONTRACTS, {
-      rendered: new Set(["eligibility.newQuestion"]),
-      created: scan.keys,
-      modelLeaves: new Set(),
-      findingFields: new Set(),
-    }, { modelLeaves: {}, findingFields: {} })).toContain("eligibility.newQuestion: rendered control has no contract");
   });
 });

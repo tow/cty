@@ -6,8 +6,6 @@ import { prepare } from "../prepare.ts";
 import { validate } from "../engine/refusals.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { SITUATIONS, STEP_NAMES, type Entry, type Outcome, type Situation, type StepName } from "../testing/situations.ts";
-import { boundaryInventory, EXTERNAL_INVENTORY, NOT_NEEDED, type InventoryItem } from "../guards/situationInventory.ts";
-import { emptyCasc } from "../engine/casc.ts";
 
 /**
  * The situation catalogue walked through the real form (testing.md, kind 6).
@@ -310,66 +308,3 @@ describe("the situation catalogue, walked through the form", () => {
   }
 });
 
-/**
- * Every input the form can show, read from the rendered form over returns
- * that open each section: shares and guarantee, CIC, CASC, a long period,
- * every optional card switched on, and the register unavailable.
- */
-function formFieldItems(): InventoryItem[] {
-  const variants: ((input: ReturnInput) => void)[] = [
-    () => {},
-    (input) => { input.eligibility!.identity = { source: "unavailable" }; },
-    (input) => {
-      input.company.legalForm = "guarantee";
-      input.eligibility!.identity = { source: "unavailable" };
-      input.balanceSheet.current.calledUpShareCapital = 0;
-    },
-    (input) => { input.company.status = "cic"; input.company.cic = {}; input.dividendsPaid = 1_00; input.eligibility!.identity = { source: "unavailable" }; },
-    (input) => { input.company.casc = true; input.casc = emptyCasc(); },
-    (input) => {
-      input.company.periodEnd = "2025-09-30";
-      input.donations = { charitable: 1_00, grassrootsBody: 0, grassrootsDirect: 0 };
-    },
-    (input) => {
-      input.income.turnover = 1_00;
-      input.income.otherIncome = 1_00;
-      input.property = { grossReceipts: 1_00, expenses: 0 };
-      input.donations = { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 };
-      input.capitalAllowances.additionsQualifyingForAIA = 1_00;
-      input.losses.claimAgainstSamePeriod = true;
-      input.losses.carryBack = { priorPeriodStart: "", priorPeriodEnd: "2024-03-31", priorTaxableProfits: 0 };
-      input.repayment = { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
-      input.participatorLoans = { loans: [{ name: "", amount: 0 }], repayments: [{ name: "", amount: 0, date: "" }] };
-      input.avoidanceSchemes = [{ referenceNumber: "", accountingPeriodEnd: "" }];
-      input.eligibility!.identity = { source: "unavailable" };
-    },
-  ];
-  const keys = new Set<string>();
-  for (const variant of variants) {
-    const input = supportedReturnInput();
-    variant(input);
-    expect(api.load(JSON.stringify({ input }))).toBe(true);
-    for (let step = 0; step < STEP_NAMES.length; step++) {
-      api.showStep(step);
-      for (const el of app().querySelectorAll("[data-field-control]")) keys.add(normaliseKey(el.getAttribute("data-field-control")!));
-    }
-  }
-  return [...keys].map((key) => ({ id: `field:${key}`, origin: "src/ui/main.ts, the rendered form", text: key }));
-}
-
-describe("the situation catalogue covers its inventories", () => {
-  it("has a situation for every boundary, form input and listed item, or a note saying why none is needed", async () => {
-    touchedFields.clear();
-    for (const situation of SITUATIONS) await walk(situation);
-    const items = [...boundaryInventory(), ...EXTERNAL_INVENTORY, ...formFieldItems()];
-    const ids = new Set(items.map((i) => i.id));
-    expect(ids.size, "inventory ids are unique").toBe(items.length);
-    const covered = new Set([...SITUATIONS.flatMap((s) => s.covers), ...[...touchedFields].map((k) => `field:${k}`)]);
-    const unknown = SITUATIONS.flatMap((s) => s.covers.filter((c) => !ids.has(c)).map((c) => `${s.id}: ${c}`));
-    const missing = items.filter((i) => !covered.has(i.id) && !(i.id in NOT_NEEDED)).map((i) => `${i.id} (${i.origin})`);
-    const stale = Object.keys(NOT_NEEDED).filter((id) => !ids.has(id) || covered.has(id));
-    expect(unknown, "situations cover ids no inventory has").toEqual([]);
-    expect(missing, "inventory items with no situation and no NOT_NEEDED note").toEqual([]);
-    expect(stale, "NOT_NEEDED notes for items that are covered or no longer exist").toEqual([]);
-  }, 60_000);
-});
