@@ -44,7 +44,8 @@
       "employees": 10
     },
     "cicDividendCapPercent": 35,
-    "carHireDisallowedFraction": 0.15
+    "carHireDisallowedFraction": 0.15,
+    "longLifeDeMinimis": 10000000
   },
   "table": [
     {
@@ -142,7 +143,8 @@
       "constant": "fixtures to the special rate pool (D6)",
       "value": "integral features (electrical and lighting, cold water, heating and hot water, air conditioning, lifts, external solar shading), thermal insulation, solar panels; long-life assets only past £100,000 a year",
       "source": "[Rates and pools] (CAA 2001 ss33A, 28, 104A, 99)",
-      "checked": "2026-12-07"
+      "checked": "2026-12-07",
+      "figures": ["longLifeDeMinimis"]
     },
     {
       "constant": "`CAR_HIRE_DISALLOWED_FRACTION`",

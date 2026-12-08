@@ -163,7 +163,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
         },
       },
       anchor: "participatorLoans.repayments*",
-      states: [/by the day nine months after the period end/, /31 December, for a 31 March year end/],
+      states: [/made after the period end/, /Those made by 31 December 2026 cancel the tax/],
     },
   },
   {

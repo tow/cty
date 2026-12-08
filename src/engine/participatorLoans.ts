@@ -95,14 +95,18 @@ const wholePounds = (p: Pence): Pence => Math.floor(p / 100) * 100;
  * overflow "31 February" into March and buy the user days they don't have.
  */
 export function withinNineMonths(periodEnd: string, date: string): boolean {
+  const d = parseISO(date);
+  return d > parseISO(periodEnd) && d <= reliefWindowLastDay(periodEnd);
+}
+
+/** The last day a repayment after the period end is relieved in this return. */
+export function reliefWindowLastDay(periodEnd: string): Date {
   const end = parseISO(periodEnd);
   const targetMonth = end.getUTCMonth() + FIGURES.s455ReliefWindowMonths;
   const lastDayOfTargetMonth = new Date(Date.UTC(end.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
-  const limit = new Date(
+  return new Date(
     Date.UTC(end.getUTCFullYear(), targetMonth, Math.min(end.getUTCDate(), lastDayOfTargetMonth)),
   );
-  const d = parseISO(date);
-  return d > end && d <= limit;
 }
 
 export function computeParticipatorLoans(

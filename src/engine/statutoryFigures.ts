@@ -58,6 +58,8 @@ export const STATUTORY_FIGURES: {
     };
     cicDividendCapPercent: number;
     carHireDisallowedFraction: number;
+    /** Long-life asset spending in a year at or below this, in pence, is ordinary plant (CAA 2001 s99) */
+    longLifeDeMinimis: number;
   };
   table: StatutoryTableRow[];
   sources: Record<string, string>;

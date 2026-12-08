@@ -385,15 +385,18 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     ["D3"],
     notCasc,
   ),
+  // ---- Step 5: where HMRC pays a repayment, beside the tax (D14 amended 2026-12-08) ----
+  // Open under a carry-back or once details are given; otherwise folded for
+  // the owner who paid HMRC more than the return shows.
   sectionToggle(
     "repayment",
-    3,
+    5,
     { label: "Pay any repayment into the company's bank account" },
     notCasc,
     (input) => { input.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" }; },
     (input) => { delete input.repayment; },
     [],
-    ["D3"],
+    ["D3", "D14"],
     notCasc,
   ),
 
@@ -403,8 +406,9 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     3,
     {
       label: "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
+      // What decides the tick is read before it (D31); the tax that follows is read after.
       help: [
-        "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid.",
+        "Including an overdrawn director's loan account, if the director owns shares.",
         "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money.",
         "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it.",
       ],
@@ -421,8 +425,8 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   ),
   confirmation("participatorLoans.confirmedNoPart3Claim", 3, {
     label: "None of these apply",
-    help: signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
-  }, loansInThisReturn, ["D3", "D14", "D23"]),
+    help: ["The company pays tax on the loans at 33.75%, refunded when they are repaid.", ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS)],
+  }, loansInThisReturn, ["D3", "D14", "D23", "D31"]),
   {
     key: "participatorLoans.repaidBeforePeriodEnd",
     step: 3,
@@ -442,7 +446,8 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     control: "select",
     copy: {
       label: "What happened",
-      help: ["Repayments, releases or write-offs made AFTER the period end. Those made by the day nine months after the period end (31 December, for a 31 March year end) cancel the tax on that amount in this return."],
+      // The next sentence names the period's own last day (D14 amended 2026-12-08), so it is not a fixed string.
+      help: ["Repayments, releases or write-offs made after the period end."],
       options: { repaid: "Repaid", "written-off": "Released or written off" },
     },
     shownWhen: { and: [loansInThisReturn, { present: "participatorLoans.repayments" }] },

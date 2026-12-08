@@ -180,6 +180,11 @@ describe("rule 5: what the owner reads", () => {
     expect([...violations].sort()).toEqual([]);
   }, 300_000);
 
+  it("lets a line's name be quoted from a document the owner holds, and nowhere else", () => {
+    expect(copyViolations("t", "On last year's tax computation from CTY, this is “Main pool written down value carried forward”.")).toEqual([]);
+    expect(copyViolations("t", "Enter the main pool value carried forward.")).not.toEqual([]);
+  });
+
   it("a confirmation covering one fact is one sentence, not a one-item list", () => {
     // Facts sharing a situation share a line (D14), so count situations, not facts.
     const situationOf = new Map(SCOPE_FACTS.map((f) => [f.id, f.situation]));

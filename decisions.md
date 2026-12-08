@@ -981,6 +981,32 @@ beside the box (`input.prior-year-contradicts-register`), which comes back
 on screen so it can be changed. The question grid gains both contradictions
 as identity-factor values (3,456 contexts).
 
+**Help is priced like a question (amended 2026-12-08; plan 1.12, journey
+review 1.14).** A line of help costs every owner who reads it, so it is
+shown where the owners it concerns read it, and only there. On the
+Allowances & losses step: the sole-trader election shows once a figure is
+entered for things brought in; the long-life line once the equipment bought
+passes CAA 2001 s99's limit (£100,000 a year, reduced by days for a shorter
+return, D27; a long period's second return has its own); the double-cab
+pick-up line follows the car boxes as "Bought a double-cab pick-up?"; and a
+long period's split of a figure is asked once that figure is entered, named
+by the day the second return starts ("from 10 June 2026"), and stays while
+it holds a figure of its own. The register settles more than the prior-year
+column: a period it says starts at incorporation has nothing carried
+forward, so the two pool values and the losses brought forward are not
+asked (`periodStartsAtIncorporation`, the same reading `registerPriorYear`
+makes); a figure already entered keeps its box so it can be cleared. Where
+HMRC should pay a repayment (boxes 920–940) moves to Review & file, beside
+the tax: open under a carry-back, which makes a repayment; otherwise folded
+("Paid HMRC more Corporation Tax than this return shows?"), because a
+repayment then comes only from tax already paid, which CTY cannot see; open
+once details are given. A dated rule names the owner's date, never an
+example ("by 31 December 2026", not "31 December, for a 31 March year
+end"), and nothing is capitalised for emphasis. A carried-forward box names
+the line on CTY's own computation it comes from, quoted; the copy rules let
+input jargon stand inside “…” for that, since the quote is how the owner
+finds the figure, and hold it everywhere else.
+
 **Deliberately left open.** The list-line cost is linear in the model; a
 long list may cost more than the sum of its lines, and if the model keeps
 choosing the list for a fact a conditional question would serve better, that
@@ -1558,6 +1584,19 @@ the situation catalogue (plan 1.18; situations `bought-workshop`,
 "anything given to the company or owned before the business used it", and
 no figure for it.
 
+*Amended 2026-12-08 (journey review, plan 1.14).* The figure was labelled
+"Equipment the company already owned, or a director brought in, at its
+value when the business started using it". Every company past its first
+year "already owned" equipment, so the label invited last year's equipment,
+counted again beside the value carried forward. It now reads "Things a
+director or the company owned before the business started using them, such
+as a van or laptop brought in when it began", with "Leave out equipment
+from earlier years: it is in the value carried forward below." The
+sole-trader election shows once the figure is entered (D14 amended
+2026-12-08). The sale box takes a car of 50g/km or less sold, which joins
+the same pool: "Money received for equipment sold or scrapped this period,
+including a car of 50g/km or less".
+
 ## D29 (2026-12-07) — A grant is turnover or comes off the equipment's cost; the interest line is interest
 
 **Decision.** The income line beside turnover is "Bank and other interest
@@ -1682,6 +1721,16 @@ lent the company money (a loan creditor is a participator, ss453,
 *Amended 2026-12-07.* First decided leaving trustees and loan creditors to
 the word "shareholder", because a micro-company "rarely has either": a
 claim made without evidence (see the preamble), so both are now named.
+
+*Amended 2026-12-08 (journey review, plan 1.12).* What decides the tick
+stays before it: the overdrawn loan account, who counts as a shareholder,
+and the loan to leave out. The tax that follows ("The company pays tax on
+the loans at 33.75%, refunded when they are repaid") is read after it. The
+rows are money lent during this period; the card says money lent in an
+earlier period goes in its own box, not in them. Ticking that some loans
+were repaid before the period ended (box A5, a yes or no) tells the owner
+to leave a loan repaid in full out of the rows. The relief window names the
+period's own last day.
 
 ---
 

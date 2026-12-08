@@ -115,8 +115,12 @@ export function copyViolations(where: string, text: string, options: { jargonAll
   const flat = text.replace(/\s+/g, " ").trim();
   if (!flat) return violations;
   if (!options.jargonAllowed) {
+    // A line's name quoted from a document the owner holds, such as last
+    // year's computation, is how they find the figure there (D14: a form
+    // name only after the answer, in the explanation).
+    const unquoted = flat.replace(/“[^”]*”/g, "“”");
     for (const term of INPUT_JARGON) {
-      if (new RegExp(`(^|[^A-Za-z])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z]|$)`, "i").test(flat)) {
+      if (new RegExp(`(^|[^A-Za-z])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z]|$)`, "i").test(unquoted)) {
         violations.push(`${where}: jargon "${term}" in: ${flat.slice(0, 90)}`);
       }
     }
