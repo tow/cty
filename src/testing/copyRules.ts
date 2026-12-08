@@ -98,6 +98,13 @@ export function refusalClosingViolations(where: string, message: string): string
   return violations;
 }
 
+/**
+ * A question is asked in full ("Have you been given…?", "Has the company
+ * paid…?"), never clipped to its participle ("Been given…?", "Paid…?"):
+ * the clipped form is a note-to-self, not a question to the owner.
+ */
+export const QUESTION_OPENINGS = /^(Is|Are|Has|Have|Does|Do|Did|Was|Were|Can|Could|Should|Will|Would|What|Which|When|Who|Whose|How|Why|Where)\b/;
+
 export const MAX_SENTENCE_WORDS = 32;
 export const MAX_DASH_CLAUSES = 1;
 
@@ -151,6 +158,9 @@ export function copyViolations(where: string, text: string, options: { jargonAll
     const dashes = (sentence.match(/ — /g) ?? []).length;
     if (dashes > MAX_DASH_CLAUSES * 2) violations.push(`${where}: sentence chains ${dashes} dashes: ${sentence.slice(0, 90)}…`);
     if (sentence.includes(";")) violations.push(`${where}: semicolon: ${sentence.slice(0, 90)}…`);
+    if (sentence.endsWith("?") && !QUESTION_OPENINGS.test(sentence)) {
+      violations.push(`${where}: clipped question, ask it in full: ${sentence.slice(0, 90)}`);
+    }
     // Two negations of ability in one sentence ("can't tell … can't handle") always read as a spec.
     if ((sentence.match(/\b(can't|cannot|can not)\b/gi) ?? []).length > 1) {
       violations.push(`${where}: two "can't"s in one sentence: ${sentence.slice(0, 90)}…`);

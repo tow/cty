@@ -400,7 +400,7 @@ describe("the parity form sections", () => {
 
   it("keeps CT600J gated, explains the limit, and adds repeatable rows", () => {
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("Been given a scheme reference number to put on the return?");
+    expect(bodyText()).toContain("Have you been given a scheme reference number to put on the return?");
     expect(bodyText()).not.toContain("Eight-digit SRN or PRN");
     tickCheckbox("The company has an SRN or PRN to report");
     expect(bodyText()).toContain("Eight-digit SRN or PRN");
@@ -727,7 +727,7 @@ describe("allowances and losses, priced by who reads them", () => {
     const links = [...document.querySelectorAll<HTMLButtonElement>("button.less-common")];
     expect(links.map((b) => b.textContent)).toEqual(["Less common cases", "Less common cases", "Less common cases"]);
     links[1]!.click();
-    expect(bodyText()).toContain("Bought a double-cab pick-up before April 2025?");
+    expect(bodyText()).toContain("Did the company buy a double-cab pick-up before April 2025?");
     expect(bodyText()).toContain("it is still a van: enter it under equipment, not cars.");
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Back to the form")!.click();
     expect(bodyText()).toContain("Any car emitting more than 50g/km of CO2");
@@ -894,7 +894,7 @@ describe("a filed return (D21)", () => {
     expect(buttons()).not.toContain("File the return");
     expect(buttons()).toContain("Export…");
     expect(document.body.textContent).not.toContain("Government Gateway password");
-    expect(document.body.textContent).not.toContain("Already filed this return with HMRC?");
+    expect(document.body.textContent).not.toContain("Have you already filed this return with HMRC?");
 
     // The figures are kept as filed.
     api().showStep(2);

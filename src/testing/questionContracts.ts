@@ -466,7 +466,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     {
       label: "The company has an SRN or PRN to report",
       help: [
-        "Been given a scheme reference number to put on the return?",
+        "Have you been given a scheme reference number to put on the return?",
         "An eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), sent by HMRC or a scheme's promoter for a tax avoidance arrangement.",
       ],
     },
@@ -474,7 +474,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     (input) => { input.avoidanceSchemes ??= [{ referenceNumber: "", accountingPeriodEnd: "" }]; },
     (input) => { delete input.avoidanceSchemes; },
     [{ when: { longPeriod: true }, then: [{ refuses: "scope.long-period.ct600j" }] }],
-    ["D8"],
+    ["D8", "D14"],
     notCasc,
   ),
 

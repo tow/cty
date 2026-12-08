@@ -26,19 +26,19 @@ export type GotchaCard = keyof typeof GOTCHA_CARDS;
 export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
   costs: [
     {
-      title: "Got something back for a payment to a club or charity?",
+      title: "Did the company get something back for a payment to a club or charity?",
       text: "If the company got its logo on a shirt, a mention or tickets in return, that is sponsorship, not a donation. " +
         "Sponsorship can be claimed: leave it in the expenses, and don't enter it as a donation.",
     },
   ],
   equipment: [
     {
-      title: "Had cabling put in?",
+      title: "Has the company had cabling put in?",
       text: "Cabling for computers, phones or alarms counts as equipment. " +
         "Include it in equipment bought this period, not in things built into a building.",
     },
     {
-      title: "Bought something only for entertaining clients?",
+      title: "Did the company buy something only for entertaining clients?",
       text: "Leave it out of the equipment: it gets no allowance.",
     },
     {
@@ -47,7 +47,7 @@ export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
         "It goes in the box for things owned before the business started using them.",
     },
     {
-      title: "Took over your own sole trade?",
+      title: "Did the company take over your sole trade?",
       text: "The company can take on the sole trade's equipment at its tax value there, instead of what it would have sold for. " +
         "You and the company both need to elect to HMRC within two years. " +
         "Enter that value in the box for things owned before the business started using them.",
@@ -55,7 +55,7 @@ export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
   ],
   cars: [
     {
-      title: "Bought a double-cab pick-up before April 2025?",
+      title: "Did the company buy a double-cab pick-up before April 2025?",
       text: "If it was ordered before 1 April 2025 and paid for by 30 September 2025, it is still a van: enter it under equipment, not cars. " +
         "One bought later is a car.",
     },
@@ -67,7 +67,7 @@ export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
         "Tick the box and enter their loans.",
     },
     {
-      title: "Lent £15,000 or less to someone who works for the company?",
+      title: "Has the company lent £15,000 or less to someone who works for it?",
       text: "If they work full-time for it and own 5% or less of it, leave the loan out: no tax is due on it.",
     },
   ],

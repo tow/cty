@@ -1229,9 +1229,11 @@ function renderPropertyIncome(): HTMLElement {
     h(
       "p",
       { class: "muted" },
-      "For incidental rent alongside the company's UK trade. Gross property income must be " +
-        "£5,200 or less, and property expenses cannot exceed that income. Leave both at zero " +
-        "if the company had no property income.",
+      // The scope line in what CTY can prepare, never as a rule of tax: a
+      // property loss is a valid case CTY refuses at the figure (D5).
+      "For incidental rent alongside the company's UK trade. CTY can prepare the return when " +
+        "gross property income is £5,200 or less and property expenses are no more than that income. " +
+        "Leave both at zero if the company had no property income.",
     ),
     labelled(
       "Gross property income, including rent (£)",
@@ -1599,7 +1601,7 @@ function renderRepayment(): HTMLElement | string {
       box);
   } else {
     card = h("details", { class: "card rare", ...(repaymentDisclosureOpen ? { open: "" } : {}) },
-      h("summary", {}, "Paid HMRC more Corporation Tax than this return shows?"),
+      h("summary", {}, "Has the company paid HMRC more Corporation Tax than this return shows?"),
       box);
     card.addEventListener("toggle", () => { repaymentDisclosureOpen = (card as HTMLDetailsElement).open; });
   }
@@ -1759,7 +1761,7 @@ function renderAvoidanceSchemes(): HTMLElement {
   // Rare enough to stay folded away (2.9): the owners it concerns were sent
   // a number to put on the return and look for exactly that.
   const card = h("details", { class: "card rare", ...(on || avoidanceDisclosureOpen ? { open: "" } : {}) },
-    h("summary", {}, "Been given a scheme reference number to put on the return?"),
+    h("summary", {}, "Have you been given a scheme reference number to put on the return?"),
     h("p", { class: "muted" },
       "An eight-digit Scheme Reference Number (SRN) or Promoter Reference Number (PRN), " +
         "sent by HMRC or a scheme's promoter for a tax avoidance arrangement."),
@@ -3088,7 +3090,7 @@ function renderRecordFiled(): HTMLElement {
     render();
   });
   return h("details", { class: "card record-filed" },
-    h("summary", {}, "Already filed this return with HMRC?"),
+    h("summary", {}, "Have you already filed this return with HMRC?"),
     h("p", {}, "Record the date it was filed. The figures are then kept as filed, ready to export."),
     labelled("Date filed", date), record);
 }
@@ -3272,7 +3274,7 @@ function renderHelp(): HTMLElement {
       "Export puts the CT600, accounts and computations in a new folder, marked as drafts. They open in any web browser.",
       "If HMRC rejects the return, nothing was filed. Each error names the box and the step to fix. Fix it and file again.",
       "Once HMRC accepts the return, it is kept as filed, even if you close CTY. Export it for the company's records: the folder holds the CT600, accounts, computations and HMRC's acknowledgment.",
-      "Filed a return before CTY kept a record of it? Record it on Review & file with the date it was filed, then export it.",
+      "Did you file a return before CTY kept a record of it? Record it on Review & file with the date it was filed, then export it.",
       "CTY keeps your return as you type, so you can close it and carry on later. Export makes a folder with a copy of the return that Open brings back, on this computer or another. New… starts an empty one."),
 
     section("Companies House",

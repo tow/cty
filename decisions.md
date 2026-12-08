@@ -1002,7 +1002,7 @@ asked (`periodStartsAtIncorporation`, the same reading `registerPriorYear`
 makes); a figure already entered keeps its box so it can be cleared. Where
 HMRC should pay a repayment (boxes 920–940) moves to Review & file, beside
 the tax: open under a carry-back, which makes a repayment; otherwise folded
-("Paid HMRC more Corporation Tax than this return shows?"), because a
+("Has the company paid HMRC more Corporation Tax than this return shows?"), because a
 repayment then comes only from tax already paid, which CTY cannot see; open
 once details are given. A dated rule names the owner's date, never an
 example ("by 31 December 2026", not "31 December, for a 31 March year
@@ -1017,6 +1017,12 @@ choosing the list for a fact a conditional question would serve better, that
 parameter is the first suspect. Whether the register should also settle
 micro-entity entitlement (its filing history shows the accounts type last
 filed; the overview page CTY reads does not).
+
+*Amended 2026-12-08: a question is asked in full.* "Have you been
+given…?", "Has the company paid…?", never the clipped "Been given…?" or
+"Paid…?", which reads as a note to self rather than a question to the
+owner. `copyRules.ts` fails any owner-facing sentence ending in a question
+mark that does not open with an auxiliary or a question word.
 
 ---
 
