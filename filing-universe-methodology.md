@@ -513,8 +513,8 @@ representatives. Every representative is checked against its recorded shape
 identifier before XSD, independent IRmark and Schematron validation. Successful
 batch documents are deleted after validation to cap scratch space; summaries
 remain, and failed documents remain for diagnosis. A final aggregation step
-accepts the run only when all batch summaries add to `17945/17945` against
-the committed denominator. An interrupted run resumes with `npm run
+accepts the run only when all batch summaries add up to the committed
+denominator, every one of the report's structures passing. An interrupted run resumes with `npm run
 filing:oracles:local -- --resume`.
 
 ## When to rerun

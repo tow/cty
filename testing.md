@@ -217,7 +217,8 @@ What runs where:
 - `npm run filing:oracles:local`: the release gate. Builds the canonical
   manifest (one deterministic representative per structure), runs 64
   resumable batches through XSD, independent IRmark and Schematron, accepts
-  only `17945/17945`; under two hours now that the side sections are not
+  only every structure in the committed report (32,026 today; the scripts
+  read the denominator from the report); under two hours now that the side sections are not
   multiplied (plan 2.10). `src/testing/filing-universe-validation.json`
   records the last complete pass — `595642/595642` at `08d5599`, completed
   2026-09-14, over the old denominator; every structure in the new one was
