@@ -2,7 +2,20 @@ import { describe, expect, it } from "vitest";
 import { daysToDeadline, stepCode, turnoverBand } from "./telemetry.ts";
 import { validate } from "../engine/refusals.ts";
 import { questionContexts } from "../testing/questionContexts.ts";
-import { SCOPE_REFUSAL_CLASS_IDS } from "../testing/scopeRefusalClasses.ts";
+import { readFileSync, readdirSync } from "node:fs";
+import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
+
+/**
+ * Every refusal or finding code the engine can raise: the literal codes in
+ * its source, and one per refused legal entity (built from the entity).
+ */
+function engineCodes(): string[] {
+  const dir = new URL("../engine/", import.meta.url);
+  const literals = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.includes(".test."))
+    .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/["'`](scope\.[A-Za-z0-9._,-]+)["'`]/g)].map((m) => m[1]!));
+  const entities = Object.keys(REFUSED_ENTITY_LABELS).map((entity) => `scope.entity.${entity}`);
+  return [...new Set([...literals, ...entities])];
+}
 
 /** What the Rust core accepts as a code (`reports.rs`, Kind::Code). */
 const CODE = /^[A-Za-z0-9._,-]{1,120}$/;
@@ -24,7 +37,9 @@ describe("statistics values (D25)", () => {
   });
 
   it("every refusal and finding code CTY can raise is one the Rust core accepts", () => {
-    for (const id of SCOPE_REFUSAL_CLASS_IDS) expect(id, id).toMatch(CODE);
+    const codes = engineCodes();
+    expect(codes.length).toBeGreaterThan(0);
+    for (const code of codes) expect(code, code).toMatch(CODE);
     for (const context of questionContexts()) {
       for (const f of validate(context.input)) if (f.code) expect(f.code, f.code).toMatch(CODE);
     }
