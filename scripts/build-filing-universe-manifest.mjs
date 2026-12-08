@@ -21,6 +21,11 @@ const report = JSON.parse(readFileSync(
 const seen = new Set();
 const entries = [];
 const byRole = { ordinary: 0, "long-first": 0, "long-second": 0 };
+// The report counts each role's shapes as its own set, and the sets overlap
+// (a shape can occur as both an ordinary and a long-period submission), so
+// the per-role checks count the same way; `entries` keeps one witness per
+// distinct shape, whose total is the denominator.
+const roleShapes = { ordinary: new Set(), "long-first": new Set(), "long-second": new Set() };
 let sourceStateAssignments = 0;
 let generatedDocumentInstances = 0;
 
@@ -30,6 +35,7 @@ for (const record of iterateFilingStructuralUniverse()) {
   for (const [partIndex, submission] of observation.submissions.entries()) {
     generatedDocumentInstances++;
     const shapeId = digest(submission.submissionStructureKey);
+    roleShapes[submission.role].add(shapeId);
     if (seen.has(shapeId)) continue;
     seen.add(shapeId);
     byRole[submission.role]++;
@@ -42,9 +48,9 @@ const failures = [
   ["source-state assignments", sourceStateAssignments, report.sourceStateModel.assignments],
   ["generated document instances", generatedDocumentInstances, report.sourceStateModel.generatedDocumentInstances],
   ["individual shapes", entries.length, expected.individualShapes],
-  ["ordinary shapes", byRole.ordinary, expected.ordinaryShapes],
-  ["long-first shapes", byRole["long-first"], expected.longFirstShapes],
-  ["long-second shapes", byRole["long-second"], expected.longSecondShapes],
+  ["ordinary shapes", roleShapes.ordinary.size, expected.ordinaryShapes],
+  ["long-first shapes", roleShapes["long-first"].size, expected.longFirstShapes],
+  ["long-second shapes", roleShapes["long-second"].size, expected.longSecondShapes],
 ].filter(([, actual, wanted]) => actual !== wanted);
 if (failures.length) {
   throw new Error(failures.map(([label, actual, wanted]) =>
