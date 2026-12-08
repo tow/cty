@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
+import { TIP_COPY } from "./tip.ts";
 
 /**
  * Inline-validation behaviour (the "errors not appearing" regression):
@@ -73,7 +74,7 @@ describe("inline validation", () => {
   });
 
   it("signposts the unsupported entities and confirms the supported one, then states the scope as a signpost with one confirmation", () => {
-    expect(bodyText()).toContain("A PLC, LLP, partnership");
+    expect(bodyText()).toContain("not a PLC, LLP, partnership");
     expect(bodyText()).not.toContain("limited by shares or by guarantee");
     tick("This is a private limited company", true);
     expect(bodyText()).toContain("limited by shares or by guarantee");
@@ -93,6 +94,22 @@ describe("inline validation", () => {
     expect(document.querySelectorAll('input[id^="situation-"]').length).toBe(0);
     tick("The company is none of these", true);
     expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
+  });
+
+  it("shows a step's errors when Next is pressed, staying for that press and moving on at the next", () => {
+    tick("The company is none of these", false);
+    (globalThis as { __ctyTest?: { untouch: () => void } }).__ctyTest!.untouch();
+    const unticked = () => findings().some((finding) => finding.includes("Tick to confirm the company is none of these"));
+    const title = () => document.querySelector("header.pane-head h1")!.textContent;
+    expect(unticked()).toBe(false);
+    clickButton("Next: Company details");
+    expect(unticked()).toBe(true);
+    expect(title()).toBe("Your company");
+    clickButton("Next: Company details");
+    expect(title()).toBe("Company details");
+    goToStep("Your company");
+    expect(unticked()).toBe(true); // still shown on coming back
+    tick("The company is none of these", true);
   });
 
   it("confirms the first return at the review step and builds no documents until then", () => {
@@ -346,6 +363,26 @@ describe("the parity form sections", () => {
     // The repayment needs somewhere to go.
     expect(bodyText()).toContain("add the company's bank details below");
     expect(bodyText()).toContain("Where HMRC should pay any repayment");
+  });
+
+  it("shows the fields a tick opens with their errors only once each is left, or Next is pressed", () => {
+    goToStep("Allowances & losses");
+    const shown = (text: string) => findings().some((f) => f.includes(text));
+    // The carry-back is ticked (above) and its dates are empty: nothing yet.
+    expect(shown("Enter valid dates for the previous period")).toBe(false);
+    tickCheckbox("Give the company's bank details");
+    expect(shown("Enter the bank or building society name")).toBe(false);
+    expect(shown("The sort code must be 6 digits")).toBe(false);
+    expect(shown("The account number must be 8 digits")).toBe(false);
+    labelInput("Sort code").dispatchEvent(new Event("blur"));
+    expect(shown("The sort code must be 6 digits")).toBe(true);
+    expect(shown("Enter the bank or building society name")).toBe(false);
+    clickButton("Next: Balance sheet");
+    expect(document.querySelector("header.pane-head h1")!.textContent).toBe("Allowances & losses");
+    expect(shown("Enter the bank or building society name")).toBe(true);
+    expect(shown("Enter valid dates for the previous period")).toBe(true);
+    tickCheckbox("Give the company's bank details");
+    tickCheckbox("Carry what's left back");
   });
 
   it("keeps the CT600A section closed until the user says there were loans", () => {
@@ -654,6 +691,28 @@ describe("a filed return (D21)", () => {
     const reopened = JSON.parse(api().written()[`${folder(input)}/return.cty`]!);
     expect(reopened.input.hmrcFiling.source).toBe("hmrc");
     expect(reopened.input.hmrcFiling.files["response.xml"]).toBe("<r/>");
+  }, 40000);
+
+  it("makes filing the primary action, then says how to pay and what is next before asking for a tip", async () => {
+    await freshReturn();
+    const button = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.trim() === text)!;
+    expect(button("File the return").className).toBe("primary");
+    expect(button("Next: Companies House").className).toBe("secondary");
+
+    (api() as unknown as { setTipUrl: (u: string | null) => void }).setTipUrl("https://example.com/tip");
+    api().setOutcomes([{ label: "", outcome: { state: "accepted", correlation_id: "C2", response_xml: "<r/>" } }]);
+    const text = document.body.textContent!;
+    const pay = text.indexOf("Pay HMRC from the company's bank account");
+    const search = text.indexOf("Search GOV.UK for “Pay your Corporation Tax bill”.");
+    const next = text.indexOf("Next: file the accounts at Companies House by 31 December 2025.");
+    const tip = text.indexOf(TIP_COPY.heading);
+    expect(text.indexOf("Corporation Tax to pay:")).toBeGreaterThan(-1);
+    expect(pay).toBeGreaterThan(text.indexOf("Corporation Tax to pay:"));
+    expect(search).toBeGreaterThan(pay);
+    expect(next).toBeGreaterThan(search);
+    expect(tip).toBeGreaterThan(next);
+    expect(button("Next: Companies House").className).toBe("primary");
+    (api() as unknown as { setTipUrl: (u: string | null) => void }).setTipUrl(null);
   }, 40000);
 
   it("is not recorded when HMRC rejects the return", async () => {

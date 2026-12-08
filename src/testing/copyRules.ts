@@ -10,6 +10,8 @@
  * is still a person's job; these stop the known failures coming back.
  */
 
+import { OTHER_SOFTWARE } from "../engine/exclusions.ts";
+
 /** Terms the owner should never have to know to fill a control in. */
 export const INPUT_JARGON: readonly string[] = [
   "AIA",
@@ -37,7 +39,6 @@ export const IMPLEMENTER_VOICE: readonly string[] = [
   "is not treated as",
   "does not treat a missing",
   "refuses rather than",
-  "this tool cannot compute",
   "the validator",
   "schema",
   "so they belong here",
@@ -68,6 +69,34 @@ export const VAGUE_POINTERS: readonly string[] = [
   "put that under expenses",
   "under expenses.",
 ];
+
+/**
+ * Other ways of saying what to do instead of CTY. A refusal closes with the
+ * one sentence (OTHER_SOFTWARE); these variants of it must not come back.
+ */
+export const OTHER_WAYS: readonly string[] = [
+  "other software",
+  "accounts software",
+  "accounts/corporation tax software",
+  "corporation tax/accounts software",
+  "professional advice",
+  "speak to an accountant",
+  "use an accountant",
+  "file through other",
+  "needs other",
+];
+
+/** CTY is called CTY, on every screen. */
+export const SELF_NAMES: readonly string[] = ["this tool"];
+
+/** A refusal closes with the one sentence that says what to do instead. */
+export function refusalClosingViolations(where: string, message: string): string[] {
+  const flat = message.replace(/\s+/g, " ").trim();
+  const violations: string[] = [];
+  if (!flat.endsWith(OTHER_SOFTWARE)) violations.push(`${where}: a refusal must close with "${OTHER_SOFTWARE}": …${flat.slice(-90)}`);
+  if (flat.split(OTHER_SOFTWARE).length > 2) violations.push(`${where}: the closing sentence appears twice: ${flat.slice(0, 90)}`);
+  return violations;
+}
 
 export const MAX_SENTENCE_WORDS = 32;
 export const MAX_DASH_CLAUSES = 1;
@@ -100,6 +129,14 @@ export function copyViolations(where: string, text: string, options: { jargonAll
   }
   for (const aside of ASIDES) {
     if (flat.toLowerCase().includes(aside)) violations.push(`${where}: aside "${aside}" in: ${flat.slice(0, 90)}`);
+  }
+  // The closing sentence is the one way to say it: strip it, then no variant may remain.
+  const rest = flat.split(OTHER_SOFTWARE).join(" ").toLowerCase();
+  for (const way of OTHER_WAYS) {
+    if (rest.includes(way)) violations.push(`${where}: say "${OTHER_SOFTWARE}", not "${way}", in: ${flat.slice(0, 90)}`);
+  }
+  for (const name of SELF_NAMES) {
+    if (rest.includes(name)) violations.push(`${where}: call it CTY, not "${name}", in: ${flat.slice(0, 90)}`);
   }
   for (const pointer of VAGUE_POINTERS) {
     if (flat.toLowerCase().includes(pointer.toLowerCase())) violations.push(`${where}: vague pointer "${pointer}" in: ${flat.slice(0, 90)}`);

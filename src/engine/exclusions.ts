@@ -22,7 +22,11 @@ export interface Exclusion {
 
 export const EXCLUSION_KIND_ORDER = ["company", "accounts", "period", "other"] as const;
 
-export const OTHER_SOFTWARE = "Use other Corporation Tax/accounts software or get professional advice.";
+/**
+ * The one closing sentence of every refusal, wherever it is shown (D14
+ * wording standard): what to do instead, said the same way every time.
+ */
+export const OTHER_SOFTWARE = "Use other Corporation Tax software or an accountant.";
 
 /**
  * The company as a whole (the one scope screen), in the owner's reading

@@ -47,7 +47,7 @@ describe("webfilingFigures", () => {
     const groups = webfilingFigures(i);
     expect(groups).toHaveLength(1);
     expect(groups[0]!.screen).toBe("Complete eligibility first");
-    expect(row(groups, "Company legal form").note).toContain("Eligibility step");
+    expect(row(groups, "Company legal form").note).toContain("on Your company");
   });
 
   it("derives the statutory balance sheet lines", () => {

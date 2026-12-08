@@ -826,6 +826,18 @@ Such lines add nothing the instruction does not already carry, and they
 leave this audience wondering what danger they have missed. A real risk the
 owner must act on is stated as that consequence, once.
 
+**One closing sentence, one set of names (2026-12-08).** Every refusal, in
+the validator, on the form, in Help and in About, closes with the same
+sentence, "Use other Corporation Tax software or an accountant."
+(`OTHER_SOFTWARE` in `src/engine/exclusions.ts`), in place of the five
+ways it had been said. Screens name the steps as the step list does (Your
+company, Allowances & losses), the menu's New… and Open… as the buttons
+do, and CTY as CTY, never "this tool". The Review computation uses the
+form's words: costs that can't be claimed, equipment and cars, directors
+and shareholders. The copy rules hold all of it: a variant of the closing
+sentence or "this tool" anywhere fails, and every refusal witness must
+close with the sentence.
+
 **Mechanism.** Each question contract carries its exact label and help text
 and names the fact in the model it settles; a test asserts the contract's
 placement (where it is shown) is the model's placement for that fact, so the
@@ -1064,7 +1076,7 @@ user feature; the endpoint and message class are unchanged.
 it is typed, with the step the owner is on, and the app reopens on it. A
 return going to HMRC keeps the exact submissions with the note that a
 reply is outstanding, so a return cut off mid-filing can still be saved
-with HMRC's reply. *New Return* clears the kept return, after asking. The
+with HMRC's reply. *New…* clears the kept return, after asking. The
 Government Gateway password is never kept. The owner's chosen save is
 unchanged: it is the record kept with the company's papers, and next
 year's return starts from it.

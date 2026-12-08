@@ -6,6 +6,7 @@
  */
 
 import type { ISODate, Pence } from "../model/types.ts";
+import { longerThanTwelveMonths } from "./dates.ts";
 
 /**
  * Nine months and a day after the period ends. A period ending on a month's
@@ -34,4 +35,33 @@ function longDate(iso: ISODate): string {
 export function taxToPayLine(totalTaxPayable: Pence, periodEnd: ISODate): string {
   if (totalTaxPayable <= 0) return "No Corporation Tax to pay for this period.";
   return `Corporation Tax to pay: ${pounds(totalTaxPayable)} by ${longDate(paymentDueDate(periodEnd))}.`;
+}
+
+/**
+ * A date some months on, by the corresponding-date rule Companies House uses
+ * (Companies Act 2006 s443): the same day of the month, or the last day of
+ * the month when the start is a month's last day or the day does not exist.
+ */
+function monthsAfter(iso: ISODate, months: number): ISODate {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  const lastOfStart = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lastOfTarget = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  const day = d === lastOfStart ? lastOfTarget : Math.min(d, lastOfTarget);
+  return new Date(Date.UTC(y, m - 1 + months, day)).toISOString().slice(0, 10);
+}
+
+/**
+ * When a private company's accounts for this period are due at Companies
+ * House (Companies Act 2006 s442): nine months after the period ends; for a
+ * first period longer than 12 months, 21 months after incorporation or three
+ * months after the period ends, whichever is later. A period longer than 12
+ * months is treated as a first period, as splitFirstPeriod does, so without the register's
+ * incorporation date its start stands in for it.
+ */
+export function accountsDueDate(periodStart: ISODate, periodEnd: ISODate, incorporated?: ISODate): ISODate {
+  const nine = monthsAfter(periodEnd, 9);
+  if (!longerThanTwelveMonths(periodStart, periodEnd)) return nine;
+  const first = monthsAfter(incorporated ?? periodStart, 21);
+  const three = monthsAfter(periodEnd, 3);
+  return first > three ? first : three;
 }

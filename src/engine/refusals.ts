@@ -26,6 +26,7 @@ import {
   proratedCascLimit,
 } from "./casc.ts";
 import { taxonomyOutsideWindow } from "./taxonomyWindows.ts";
+import { OTHER_SOFTWARE } from "./exclusions.ts";
 import { registerContradiction, registerPriorYear } from "./register.ts";
 
 const fmt = (p: number) =>
@@ -137,7 +138,7 @@ export function validate(input: ReturnInput): Finding[] {
     if (!c.cic) {
       err(
         "company.cic",
-        "The saved return is missing its CIC details. Re-select Community interest company on the eligibility step.",
+        "The saved return is missing its CIC details. Answer the community interest company question again on Your company.",
       );
     }
   } else if (c.cic !== undefined) {
@@ -269,19 +270,19 @@ export function validate(input: ReturnInput): Finding[] {
     err(
       "company.casc",
       c.casc === true
-        ? "The saved return is missing the club's CT600E figures. Untick and tick the CASC box again on the first step."
-        : "The saved return has CT600E figures but is not marked as a CASC. Tick the CASC box on the first step, or start the return again.",
+        ? "The saved return is missing the club's CT600E figures. Untick and tick the CASC box again on Your company."
+        : "The saved return has CT600E figures but is not marked as a CASC. Tick the CASC box on Your company, or start the return again.",
       "input.casc-section-mismatch",
     );
   }
   if (privateCompany && c.casc === true) {
     if (isCic) {
       err("company.casc", "CTY can't prepare the return of a community interest company that is also registered as a CASC. " +
-        "Use other Corporation Tax software or get professional advice.", "scope.status.casc-cic");
+        OTHER_SOFTWARE, "scope.status.casc-cic");
     }
     if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err("company.casc", "CTY can't prepare a CASC's return for a period longer than 12 months, which HMRC splits into two. " +
-        "Use other Corporation Tax software or get professional advice.", "scope.period.casc-long");
+        OTHER_SOFTWARE, "scope.period.casc-long");
     }
     const taxOnly = figuresEntered(input, CASC_TAX_ONLY_PATHS);
     if (taxOnly.length > 0) {
@@ -309,7 +310,7 @@ export function validate(input: ReturnInput): Finding[] {
       if (propertyLimit !== undefined && (casc.income?.property ?? 0) > propertyLimit) {
         err("casc.income.property", `A CASC's property income is exempt only up to ${fmt(propertyLimit)} for this period; ` +
           "over that, all of it is taxed. CTY can't prepare a partly taxed CASC's return. " +
-          "Use other Corporation Tax software or get professional advice.", "scope.tax.casc-property-limit");
+          OTHER_SOFTWARE, "scope.tax.casc-property-limit");
       }
       if (casc.confirmedAllExempt !== true) {
         err("casc.confirmedAllExempt", "Tick to confirm that none of these applies to the club.",
@@ -341,16 +342,16 @@ export function validate(input: ReturnInput): Finding[] {
       warn(
         "company.periodEnd",
         `A period longer than 12 months is filed as TWO Corporation Tax returns: ` +
-          `${ap1.start} to ${ap1.end}, and ${ap2.start} to ${ap2.end}. This tool prepares ` +
+          `${ap1.start} to ${ap1.end}, and ${ap2.start} to ${ap2.end}. CTY prepares ` +
           `and submits both from these figures, with one set of accounts. Profits are ` +
           `split between them by days. Equipment is allocated to the period it ` +
-          `was bought in (see the equipment step).`,
+          `was bought in (see Allowances & losses).`,
       );
     }
     if (start < parseISO(`${EARLIEST_SUPPORTED_FY}-04-01`)) {
       err(
         "company.periodStart",
-        `This tool supports accounting periods starting on or after 1 April ${EARLIEST_SUPPORTED_FY}.`,
+        `CTY prepares returns for periods starting on or after 1 April ${EARLIEST_SUPPORTED_FY}. ${OTHER_SOFTWARE}`,
       );
     }
     const outside = taxonomyOutsideWindow(c.periodStart, c.periodEnd);
@@ -392,7 +393,7 @@ export function validate(input: ReturnInput): Finding[] {
       "company",
       `This company exceeds two of the three micro-entity limits (${usesNewMicroLimits ? "£1m" : "£632,000"} turnover, ` +
         `${usesNewMicroLimits ? "£500,000" : "£316,000"} balance sheet, 10 employees), so it cannot report under FRS 105 ` +
-        "and this tool cannot prepare its accounts. Use other accounts/Corporation Tax software or get professional advice.",
+        "and CTY can't prepare its accounts. " + OTHER_SOFTWARE,
       "scope.accounts.micro-size-limits",
     );
   }
@@ -514,24 +515,23 @@ export function validate(input: ReturnInput): Finding[] {
     if (property.grossReceipts > CATO_PROPERTY_RECEIPTS_LIMIT) {
       err(
         "property.grossReceipts",
-        "Gross property income is over £5,200, the limit this tool supports. " +
-          "Use other Corporation Tax software or ask an accountant to prepare this return.",
+        "Gross property income is over £5,200, the most CTY can prepare a return for. " + OTHER_SOFTWARE,
         "scope.property.beyond-incidental",
       );
     }
     if (property.expenses > property.grossReceipts) {
       err(
         "property.expenses",
-        "Property expenses exceed the gross property income, creating a property-business loss " +
-          "that this tool cannot handle. Use other Corporation Tax software or ask an accountant.",
+        "Property expenses exceed the gross property income, which makes a property loss. " +
+          "CTY can't prepare a return with one. " + OTHER_SOFTWARE,
         "scope.property.loss",
       );
     }
     if (hasPropertyActivity && input.income.turnover <= 0) {
       err(
         "property",
-        "Property income is only supported alongside income from a UK trade. A company whose " +
-          "only activity is letting property must use other Corporation Tax software or an accountant.",
+        "CTY prepares returns with property income only alongside income from a UK trade, " +
+          "not for a company whose only activity is letting property. " + OTHER_SOFTWARE,
         "scope.property.sole-activity",
       );
     }
@@ -540,8 +540,7 @@ export function validate(input: ReturnInput): Finding[] {
         "expenses.bankChargesAndInterest",
         "Bank charges or interest cannot go here when there is property income. If the amount " +
           "is only bank charges, put it in other expenses. If any of it is interest on borrowing " +
-          "for the property, CTY cannot prepare this return: use other Corporation Tax software " +
-          "or ask an accountant.",
+          "for the property, CTY can't prepare this return. " + OTHER_SOFTWARE,
         "scope.property.borrowing-interest-ambiguous",
       );
     }
@@ -579,8 +578,8 @@ export function validate(input: ReturnInput): Finding[] {
       err(
         "losses.carryBack",
         "A period longer than 12 months is filed as two Corporation Tax returns, and a " +
-          "carry-back has to be claimed on the one whose loss it is. CTY cannot prepare that. " +
-          "Speak to an accountant, or file through other software.",
+          "carry-back has to be claimed on the one whose loss it is. CTY can't prepare that. " +
+          OTHER_SOFTWARE,
         "scope.long-period.carry-back",
       );
     }
@@ -610,7 +609,7 @@ export function validate(input: ReturnInput): Finding[] {
         }
       }
     } catch {
-      err("losses.carryBack", "Enter valid dates for the previous period (YYYY-MM-DD).");
+      err("losses.carryBack.start", "Enter valid dates for the previous period (YYYY-MM-DD).");
     }
   }
   const rep = cascReturn ? undefined : input.repayment;
@@ -651,9 +650,9 @@ export function validate(input: ReturnInput): Finding[] {
     if (longPeriod) {
       err(
         "participatorLoans",
-        "Loans to participators in a period longer than 12 months are not supported: the " +
-          "period is filed as two returns and the loans would need allocating between them. " +
-          "Speak to an accountant, or file through other software.",
+        "A period longer than 12 months is filed as two returns, and loans to directors or " +
+          "shareholders would need allocating between them. CTY can't prepare that. " +
+          OTHER_SOFTWARE,
         "scope.long-period.ct600a",
       );
     }
@@ -796,7 +795,7 @@ export function validate(input: ReturnInput): Finding[] {
     if (longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err(
         "avoidanceSchemes",
-        "CT600J for a period of account longer than 12 months needs a separate disclosure decision for each of the two Corporation Tax returns. These whole-period rows do not say which return or returns they belong on, so CTY will not duplicate or allocate them. File through other software or speak to an accountant.",
+        "CT600J for a period of account longer than 12 months needs a separate disclosure decision for each of the two Corporation Tax returns. These whole-period rows do not say which return or returns they belong on, so CTY will not duplicate or allocate them. " + OTHER_SOFTWARE,
         "scope.long-period.ct600j",
       );
     }
@@ -844,7 +843,8 @@ export function validate(input: ReturnInput): Finding[] {
   if (isCic && isGuarantee && dividends > 0) {
     err(
       "dividendsPaid",
-      "A CIC limited by guarantee cannot pay owner distributions. Remove the amount or use an accountant if it represents something else.",
+      "A CIC limited by guarantee cannot pay owner distributions, so remove the amount. " +
+        "If it is something else, CTY can't prepare this return. " + OTHER_SOFTWARE,
       "scope.cic.guarantee-owner-distribution",
     );
   }
@@ -855,7 +855,7 @@ export function validate(input: ReturnInput): Finding[] {
     if (dividends > 0 && cappedCicDividends === undefined) {
       err(
         "company.cic.dividendsSubjectToCap",
-        "Enter the part of the CIC's dividends paid to shareholders that is subject to the 35% aggregate dividend cap. Enter £0 only when every dividend is exempt. Establish the treatment from the articles, recipient status and any Regulator consent, or get professional advice.",
+        "Enter the part of the CIC's dividends paid to shareholders that is subject to the 35% aggregate dividend cap. Enter £0 only when every dividend is exempt. Establish the treatment from the articles, recipient status and any Regulator consent, or ask an accountant.",
         "scope.unanswered.cic-dividend-classification",
       );
     } else if (cappedCicDividends !== undefined && (!Number.isInteger(cappedCicDividends) || cappedCicDividends < 0)) {
@@ -983,7 +983,7 @@ export function validate(input: ReturnInput): Finding[] {
         if (cappedCicDividends > cicCap) {
           warn(
             "company.cic.dividendsSubjectToCap",
-            `Capped CIC dividends of ${fmt(cappedCicDividends)} exceed 35% of distributable profits (${fmt(cicCap)}). The excess breaches the CIC aggregate dividend cap; check which dividends are exempt and obtain professional advice before filing the accounts.`,
+            `Capped CIC dividends of ${fmt(cappedCicDividends)} exceed 35% of distributable profits (${fmt(cicCap)}). The excess breaches the CIC aggregate dividend cap; check which dividends are exempt, and ask an accountant before filing the accounts.`,
           );
         }
       }
@@ -993,7 +993,7 @@ export function validate(input: ReturnInput): Finding[] {
           `${isGuarantee ? "Distributions" : "Dividends"} of ${fmt(dividends)} exceed the distributable profits ` +
             `(${fmt(Math.max(0, distributable))}: the opening reserve plus this year's profit ` +
             `after tax). A company cannot lawfully make distributions beyond its distributable ` +
-            `profits — check the figure, and speak to an accountant if it's right.`,
+            `profits — check the figure, and ask an accountant if it's right.`,
         );
       }
       const reserveMovement = input.balanceSheet.prior
