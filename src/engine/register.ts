@@ -57,8 +57,21 @@ export function registerPriorYear(input: ReturnInput): "required" | "none" | und
   const last = identity.registerLastAccountsMadeUpTo;
   const incorporated = identity.registerIncorporated;
   if (last !== undefined && last < start) return "required";
-  if (incorporated !== undefined && (start <= incorporated || last === undefined)) return "none";
+  if (incorporated !== undefined && (periodStartsAtIncorporation(input) || last === undefined)) return "none";
   return undefined;
+}
+
+/**
+ * The register says this period starts when the company was incorporated,
+ * so there is no earlier period: nothing carried forward from a last
+ * computation, and no prior-year column (D14). False when it cannot say.
+ */
+export function periodStartsAtIncorporation(input: ReturnInput): boolean {
+  const identity = input.eligibility?.identity;
+  if (identity?.source !== "register" || registerContradiction(input) !== undefined) return false;
+  const start = input.company.periodStart;
+  const incorporated = identity.registerIncorporated;
+  return ISO_DATE.test(start) && incorporated !== undefined && start <= incorporated;
 }
 
 /** The stored prior-year column disagrees with what the register settles. */

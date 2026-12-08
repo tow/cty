@@ -343,9 +343,9 @@ describe("the parity form sections", () => {
     tickCheckbox("Carry what's left back");
     expect(bodyText()).toContain("Previous period start");
     labelInput("Its profits chargeable to corporation tax");
-    // The repayment needs somewhere to go.
-    expect(bodyText()).toContain("add the company's bank details below");
-    expect(bodyText()).toContain("Where HMRC should pay any repayment");
+    // The repayment needs somewhere to go: Review & file asks, open under a carry-back (D14).
+    expect(bodyText()).toContain("Review & file asks where HMRC should pay it");
+    expect(bodyText()).not.toContain("Pay any repayment into the company's bank account");
   });
 
   it("keeps the CT600A section closed until the user says there were loans", () => {
@@ -391,7 +391,7 @@ describe("the parity form sections", () => {
     goToStep("Allowances & losses");
     expect(bodyText()).not.toContain("Of that, things built into a building");
     expect(bodyText()).toContain("Leave out buildings and land, and work on them");
-    expect(bodyText()).toContain("A pick-up with a back seat (a double cab) bought from 1 April 2025 is a car.");
+    expect(bodyText()).toContain("Bought a double-cab pick-up? One bought from 1 April 2025 is a car.");
     expect(bodyText()).not.toContain("or things built into a building, sold or scrapped");
     const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
     type(additions, "3000");
@@ -581,6 +581,140 @@ describe("the register's word on the prior-year column and the company", () => {
     expect(api().state().eligibility?.identity).toEqual({ source: "unavailable", registerNumber: "SC123456" });
     expect(api().state().eligibility?.legalEntity).toBeUndefined();
     expect(bodyText()).toContain("This is a private limited company");
+  });
+});
+
+/** The Allowances & losses step asks each thing of the owners it concerns (D14, D28, D31; journey review of 2026-12-07). */
+describe("allowances and losses, priced by who reads them", () => {
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  const control = (key: string) => document.querySelector<HTMLInputElement>(`[data-field-control="${key}"]`);
+  const load = (input: ReturnInput, step: number) => {
+    expect(api().load(JSON.stringify({ input }))).toBe(true);
+    api().showStep(step);
+  };
+
+  it("asks nothing carried forward in a first period the register knows, unless a figure is already there", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const later = supportedReturnInput();
+    load(later, 3);
+    for (const key of ["capitalAllowances.mainPoolBroughtForward", "capitalAllowances.specialPoolBroughtForward", "losses.broughtForward"]) {
+      expect(control(key), key).not.toBeNull();
+    }
+    expect(bodyText()).toContain("this is “Main pool written down value carried forward”");
+    expect(bodyText()).toContain("this is “Special rate pool written down value carried forward”");
+    expect(bodyText()).toContain("this is “Trading losses carried forward”");
+    expect(bodyText()).toContain("Leave out equipment from earlier years");
+
+    const first = supportedReturnInput();
+    first.eligibility!.identity!.registerIncorporated = first.company.periodStart;
+    load(first, 3);
+    for (const key of ["capitalAllowances.mainPoolBroughtForward", "capitalAllowances.specialPoolBroughtForward", "losses.broughtForward"]) {
+      expect(control(key), key).toBeNull();
+    }
+    expect(bodyText()).not.toContain("Leave out equipment from earlier years");
+    expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).not.toContain("Losses");
+
+    first.losses.broughtForward = 1_000_00;
+    load(first, 3);
+    expect(control("losses.broughtForward")).not.toBeNull();
+  });
+
+  it("names each card's own lines on CTY's computation", async () => {
+    const { readFileSync } = await import("node:fs");
+    const computations = readFileSync("src/docs/computations.ts", "utf8");
+    for (const name of ["Main pool written down value carried forward", "Special rate pool written down value carried forward", "Trading losses carried forward"]) {
+      expect(computations, name).toContain(`"${name}"`);
+    }
+  });
+
+  it("shows the sole-trader election and the long-life line only to the owners they concern", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
+    load(input, 3);
+    expect(bodyText()).toContain("Things a director or the company owned before the business started using them");
+    expect(bodyText()).not.toContain("taken over from a sole trader");
+    expect(bodyText()).not.toContain("expected to last 25 years");
+
+    input.capitalAllowances.equipmentBroughtIn = 2_000_00;
+    input.capitalAllowances.additionsQualifyingForAIA = 100_000_01;
+    load(input, 3);
+    expect(bodyText()).toContain("A business taken over from a sole trader can instead keep its tax value");
+    expect(bodyText()).toContain("If the company spent more than £100,000 this period on equipment expected to last 25 years or more");
+
+    // A six-month return reduces the limit by days (CAA 2001 s99(3), D27).
+    input.company.periodEnd = "2024-09-30";
+    input.capitalAllowances.additionsQualifyingForAIA = 60_000_00;
+    load(input, 3);
+    expect(bodyText()).toContain("If the company spent more than £50,136 this period");
+  });
+
+  it("names a long period's second return by its first day, and splits only a figure that was entered", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.company.periodStart = "2025-06-10";
+    input.company.periodEnd = "2026-06-30";
+    load(input, 3);
+    expect(bodyText()).not.toContain("the amount bought from");
+    expect(bodyText()).not.toContain("the amount received from");
+
+    input.capitalAllowances.additionsQualifyingForAIA = 3_000_00;
+    input.capitalAllowances.carAdditionsToSpecialPool = 20_000_00;
+    load(input, 3);
+    expect(bodyText()).toContain("Of the equipment bought, the amount bought from 10 June 2026 (£)");
+    expect(bodyText()).toContain("Of the cars over 50g/km, the amount bought from 10 June 2026 (£)");
+    expect(bodyText()).not.toContain("Of the electric cars");
+    expect(bodyText()).not.toContain("Of the money for equipment sold");
+
+    // A split holding a figure keeps its box after its total is cleared.
+    input.capitalAllowances.disposalsInSecondPeriod = 1_00;
+    load(input, 3);
+    expect(control("capitalAllowances.disposalsInSecondPeriod")).not.toBeNull();
+  });
+
+  it("puts a sold car of 50g/km or less with the equipment sold", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    load(supportedReturnInput(), 3);
+    expect(bodyText()).toContain("Money received for equipment sold or scrapped this period, including a car of 50g/km or less (£)");
+  });
+
+  it("asks where HMRC pays a repayment on Review, open under a carry-back and folded otherwise", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    load(input, 3);
+    expect(bodyText()).not.toContain("Pay any repayment into the company's bank account");
+    api().showStep(5);
+    const folded = control("repayment")!;
+    expect(folded).not.toBeNull();
+    expect(folded.closest("details")).not.toBeNull();
+    expect(folded.closest("details")!.hasAttribute("open")).toBe(false);
+
+    input.losses.claimAgainstSamePeriod = true;
+    input.losses.carryBack = { priorPeriodStart: "2023-04-01", priorPeriodEnd: "2024-03-31", priorTaxableProfits: 20_000_00 };
+    load(input, 5);
+    const open = control("repayment")!;
+    expect(open.closest("details")).toBeNull();
+    expect(bodyText()).toContain("Where HMRC should pay the repayment");
+    open.checked = true;
+    open.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(api().state().repayment).toBeDefined();
+    expect(labelInput("Sort code")).not.toBeNull();
+  });
+
+  it("dates the loan repayment window, writes no capitals for emphasis, and says where an earlier loan goes", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.participatorLoans = { loans: [{ name: "A Director", amount: 1_000_00 }], repayments: [] };
+    load(input, 3);
+    expect(bodyText()).toContain("Those made by 31 December 2025 cancel the tax");
+    expect(bodyText()).not.toContain("31 March year end");
+    expect(bodyText()).not.toMatch(/\bAFTER\b|\bEARLIER\b/);
+    expect(bodyText()).toContain("Money lent in an earlier period goes in the box after the rows, not in them.");
+    expect(bodyText()).toContain("Loans from earlier periods still outstanding");
+    expect(bodyText()).not.toContain("Leave out of the rows below a loan repaid");
+    tick("Some loans made during the period were repaid", true);
+    expect(bodyText()).toContain("Leave out of the rows below a loan repaid, released or written off in full before the period ended.");
   });
 });
 

@@ -17,7 +17,7 @@ import { identityFromProfile, officerDisplayName, registerDefaults, type Company
 import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
 import { isDormant, noFiguresEntered } from "../engine/dormant.ts";
 import { CASC_PROPERTY_LIMIT, CT600E_ASSETS_ADDED_FROM, clearTaxOnlyFigures, emptyCasc } from "../engine/casc.ts";
-import { priorYearContradictsRegister, registerPriorYear } from "../engine/register.ts";
+import { periodStartsAtIncorporation, priorYearContradictsRegister, registerPriorYear } from "../engine/register.ts";
 import {
   CASC_EXCLUSIONS,
   CASC_SIGNPOST,
@@ -46,6 +46,9 @@ import {
 } from "../ch/lookup.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
+import { splitFirstPeriod, yearFraction } from "../engine/dates.ts";
+import { FIGURES } from "../engine/statutoryFigures.ts";
+import { reliefWindowLastDay } from "../engine/participatorLoans.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
@@ -66,6 +69,21 @@ function stateIsLong(): boolean {
   } catch {
     return false;
   }
+}
+
+/** The first day of a long period's second return, as the owner writes it. */
+function secondPeriodStart(): string {
+  return longDate(splitFirstPeriod(state.company.periodStart, state.company.periodEnd).ap2.start);
+}
+
+/**
+ * How much of a figure falls in a long period's second return, named by the
+ * day that return starts. Asked once the figure it splits is entered, and
+ * kept on screen while it holds a figure of its own (D14).
+ */
+function secondPeriodSplit(of: number, label: string, get: () => number, set: (v: number) => void, key: string): HTMLElement[] {
+  if (!stateIsLong() || (of === 0 && get() === 0)) return [];
+  return [labelled(`${label} from ${secondPeriodStart()} (£)`, moneyInput(get, set), key)];
 }
 
 /**
@@ -225,8 +243,7 @@ function stepOfField(field: string): number {
     field.startsWith("capitalAllowances") ||
     field.startsWith("losses") ||
     field.startsWith("participatorLoans") ||
-    field.startsWith("avoidanceSchemes") ||
-    field.startsWith("repayment")
+    field.startsWith("avoidanceSchemes")
   ) {
     return 3;
   }
@@ -1138,6 +1155,11 @@ function renderPropertyIncome(): HTMLElement {
  */
 function renderDonations(): HTMLElement {
   const d = (state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 });
+  const charitable = moneyInput(() => d.charitable, (v) => (d.charitable = v));
+  const grassrootsBody = moneyInput(() => d.grassrootsBody, (v) => (d.grassrootsBody = v));
+  const grassrootsDirect = moneyInput(() => d.grassrootsDirect, (v) => (d.grassrootsDirect = v));
+  // In a long period each figure brings its own split.
+  if (stateIsLong()) for (const input of [charitable, grassrootsBody, grassrootsDirect]) input.addEventListener("change", renderSoon);
   const card = h("div", { class: "card" },
     h("h2", {}, "Charitable and sport donations"),
     h("p", { class: "muted" },
@@ -1145,28 +1167,16 @@ function renderDonations(): HTMLElement {
         "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
     h("p", { class: "muted" },
       "If the accounts count a donation among the expenses above, enter it under Of those expenses too."),
-    labelled("Donations to charities and CASCs (£)",
-      moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
-    labelled("Grassroots sport payments through a qualifying sport governing body (£)",
-      moneyInput(() => d.grassrootsBody, (v) => (d.grassrootsBody = v)), "donations.grassrootsBody"),
-    labelled("Direct grassroots sport payments — relief capped at £2,500 a year (£)",
-      moneyInput(() => d.grassrootsDirect, (v) => (d.grassrootsDirect = v)), "donations.grassrootsDirect"),
+    labelled("Donations to charities and CASCs (£)", charitable, "donations.charitable"),
+    labelled("Grassroots sport payments through a qualifying sport governing body (£)", grassrootsBody, "donations.grassrootsBody"),
+    labelled("Direct grassroots sport payments — relief capped at £2,500 a year (£)", grassrootsDirect, "donations.grassrootsDirect"),
+    ...secondPeriodSplit(d.charitable, "Of the charity donations, the amount paid",
+      () => d.charitableInSecondPeriod ?? 0, (v) => (d.charitableInSecondPeriod = v), "donations.charitableInSecondPeriod"),
+    ...secondPeriodSplit(d.grassrootsBody, "Of the governing-body payments, the amount paid",
+      () => d.grassrootsBodyInSecondPeriod ?? 0, (v) => (d.grassrootsBodyInSecondPeriod = v), "donations.grassrootsBodyInSecondPeriod"),
+    ...secondPeriodSplit(d.grassrootsDirect, "Of the direct grassroots payments, the amount paid",
+      () => d.grassrootsDirectInSecondPeriod ?? 0, (v) => (d.grassrootsDirectInSecondPeriod = v), "donations.grassrootsDirectInSecondPeriod"),
   );
-  if (stateIsLong()) {
-    card.append(
-      h("p", { class: "muted" },
-        "This period is filed as two returns. Say how much of the above was paid in the second (final) part."),
-      labelled("Of the charity donations: paid in the second period (£)",
-        moneyInput(() => d.charitableInSecondPeriod ?? 0, (v) => (d.charitableInSecondPeriod = v)),
-        "donations.charitableInSecondPeriod"),
-      labelled("Of the governing-body payments: paid in the second period (£)",
-        moneyInput(() => d.grassrootsBodyInSecondPeriod ?? 0, (v) => (d.grassrootsBodyInSecondPeriod = v)),
-        "donations.grassrootsBodyInSecondPeriod"),
-      labelled("Of the direct grassroots payments: paid in the second period (£)",
-        moneyInput(() => d.grassrootsDirectInSecondPeriod ?? 0, (v) => (d.grassrootsDirectInSecondPeriod = v)),
-        "donations.grassrootsDirectInSecondPeriod"),
-    );
-  }
   card.append(fieldErrorSlot("donations"));
   return card;
 }
@@ -1192,31 +1202,27 @@ function renderCars(): HTMLElement {
   const other = moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v));
   const over50 = moneyInput(() => ca.carAdditionsToSpecialPool ?? 0, (v) => (ca.carAdditionsToSpecialPool = v));
   for (const input of [zero, other, over50]) input.addEventListener("change", renderSoon);
-  const card = h("div", { class: "card" },
+  return h("div", { class: "card" },
     h("h2", {}, "Cars"),
-    // HMRC treats a double cab pick-up as a car from 1 April 2025
-    // (CA23510–CA23511), whatever its payload (D6).
-    h("p", { class: "muted" },
-      "A pick-up with a back seat (a double cab) bought from 1 April 2025 is a car. " +
-      "One ordered before then and paid for by 30 September 2025 is still a van, and goes under equipment."),
     labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
     labelled("Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
     labelled("Any car emitting more than 50g/km of CO2 — the figure is on its V5C logbook (£)", over50, "capitalAllowances.carAdditionsToSpecialPool"),
+    ...secondPeriodSplit(ca.zeroEmissionCarAdditions ?? 0, "Of the electric cars, the amount bought",
+      () => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v),
+      "capitalAllowances.zeroEmissionCarsInSecondPeriod"),
+    ...secondPeriodSplit(ca.carAdditionsToMainPool ?? 0, "Of the other cars of 50g/km or less, the amount bought",
+      () => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v),
+      "capitalAllowances.carAdditionsToMainPoolInSecondPeriod"),
+    ...secondPeriodSplit(ca.carAdditionsToSpecialPool ?? 0, "Of the cars over 50g/km, the amount bought",
+      () => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v),
+      "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod"),
+    // HMRC treats a double cab pick-up as a car from 1 April 2025
+    // (CA23510–CA23511), whatever its payload (D6). Read by the owner who
+    // bought one, so it follows the boxes rather than leading the card.
+    h("p", { class: "muted" },
+      "Bought a double-cab pick-up? One bought from 1 April 2025 is a car. " +
+      "One ordered before then and paid for by 30 September 2025 is still a van, and goes under equipment."),
   );
-  if (stateIsLong()) {
-    card.append(
-      labelled("Of the electric cars: amount bought in the second period (£)",
-        moneyInput(() => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v)),
-        "capitalAllowances.zeroEmissionCarsInSecondPeriod"),
-      labelled("Of the other cars: amount bought in the second period (£)",
-        moneyInput(() => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v)),
-        "capitalAllowances.carAdditionsToMainPoolInSecondPeriod"),
-      labelled("Of the cars over 50g/km: amount bought in the second period (£)",
-        moneyInput(() => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v)),
-        "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod"),
-    );
-  }
-  return card;
 }
 
 function renderAllowances(): HTMLElement {
@@ -1248,6 +1254,12 @@ function renderAllowances(): HTMLElement {
   const equipmentRevealed = ca.disposalProceeds !== 0 || (ca.zeroEmissionCarAdditions ?? 0) !== 0
     || (ca.carAdditionsToMainPool ?? 0) !== 0 || (ca.carAdditionsToSpecialPool ?? 0) !== 0
     || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
+  // A first period, by the register, has nothing carried forward (D14); a
+  // figure already entered keeps its box so it can be cleared.
+  const firstPeriod = periodStartsAtIncorporation(state);
+  const showBroughtForward = !firstPeriod || ca.mainPoolBroughtForward !== 0;
+  const showSpecialBroughtForward = !firstPeriod || (ca.specialPoolBroughtForward ?? 0) !== 0;
+  const longLife = longLifeLine(ca.additionsQualifyingForAIA);
   return h(
     "div",
     {},
@@ -1260,7 +1272,7 @@ function renderAllowances(): HTMLElement {
       // brought in has its own figure below, with no AIA.
       h("p", { class: "muted" },
         "Leave out buildings and land, and work on them such as a car park, fencing or a road. " +
-        "Leave out anything used only for entertaining clients. Equipment the company already owned, or that a director brought in, has its own box below."),
+        "Leave out anything used only for entertaining clients. Things owned before the business started using them have their own box below."),
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       // Fixtures are special-rate expenditure inside the equipment (D6),
       // asked only once there is equipment for them to be part of.
@@ -1269,53 +1281,61 @@ function renderAllowances(): HTMLElement {
             labelled("Of that, things built into a building — its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
               fixtures, "capitalAllowances.fixturesInAdditions"),
             h("p", { class: "muted" },
-              "Cabling for computers, phones or alarms is equipment, not part of the building's electrical system. " +
-              "If the company spent more than £100,000 this period on equipment expected to last 25 years or more, include that here too."),
+              "Cabling for computers, phones or alarms is equipment, not part of the building's electrical system."),
+            // Long-life assets join the fixtures only past s99's limit, so
+            // the line is read only by an owner who spent past it.
+            ...(longLife ? [h("p", { class: "muted" }, longLife)] : []),
           ]
         : []),
+      ...secondPeriodSplit(ca.additionsQualifyingForAIA, "Of the equipment bought, the amount bought",
+        () => ca.additionsInSecondPeriod ?? 0, (v) => (ca.additionsInSecondPeriod = v),
+        "capitalAllowances.additionsInSecondPeriod"),
+      ...secondPeriodSplit(ca.fixturesInAdditions ?? 0, "Of the things built into a building, the amount bought",
+        () => ca.fixturesInSecondPeriod ?? 0, (v) => (ca.fixturesInSecondPeriod = v),
+        "capitalAllowances.fixturesInSecondPeriod"),
       // Owned before, given, or brought in from a sole trade: the main pool
       // at its value then, with no AIA (CAA 2001 ss13, 14, 218, 265; D28).
-      labelled("Equipment the company already owned, or a director brought in, at its value when the business started using it (£)",
+      labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began (£)",
         broughtIn, "capitalAllowances.equipmentBroughtIn"),
       h("p", { class: "muted" },
         "Its value is what it would have sold for then, or what it first cost if that was less. " +
         "If the company paid for it, use the price if that is lower still. " +
-        "A business taken over from a sole trader can instead keep its tax value, if both elect to HMRC within two years. " +
         "Cars brought in go in the next section."),
-      labelled("Money received for any equipment sold or scrapped this period (£)", disposals, "capitalAllowances.disposalProceeds"),
-      labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
-      labelled("Cars over 50g/km and things built into a building: value carried forward from last year's tax computation — 0 if none (£)", specialBroughtForward, "capitalAllowances.specialPoolBroughtForward"),
+      ...(showBroughtForward
+        ? [h("p", { class: "muted" }, "Leave out equipment from earlier years: it is in the value carried forward below.")]
+        : []),
+      // The joint election (CAA 2001 ss266, 267) concerns only an owner who
+      // brought a sole trade's equipment in.
+      ...((ca.equipmentBroughtIn ?? 0) !== 0
+        ? [h("p", { class: "muted" }, "A business taken over from a sole trader can instead keep its tax value, if both elect to HMRC within two years.")]
+        : []),
+      ...secondPeriodSplit(ca.equipmentBroughtIn ?? 0, "Of the things brought in, the amount brought into use",
+        () => ca.equipmentBroughtInSecondPeriod ?? 0, (v) => (ca.equipmentBroughtInSecondPeriod = v),
+        "capitalAllowances.equipmentBroughtInSecondPeriod"),
+      labelled("Money received for equipment sold or scrapped this period, including a car of 50g/km or less (£)", disposals, "capitalAllowances.disposalProceeds"),
+      ...secondPeriodSplit(ca.disposalProceeds, "Of the money for equipment sold, the amount received",
+        () => ca.disposalsInSecondPeriod ?? 0, (v) => (ca.disposalsInSecondPeriod = v),
+        "capitalAllowances.disposalsInSecondPeriod"),
+      ...(showBroughtForward
+        ? [
+            labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
+            // The name on CTY's own computation (computations.ts), quoted.
+            h("p", { class: "muted" }, "On last year's tax computation from CTY, this is “Main pool written down value carried forward”."),
+          ]
+        : []),
+      ...(showSpecialBroughtForward
+        ? [
+            labelled("Cars over 50g/km and things built into a building: value carried forward from last year's tax computation — 0 if none (£)", specialBroughtForward, "capitalAllowances.specialPoolBroughtForward"),
+            h("p", { class: "muted" }, "On last year's tax computation from CTY, this is “Special rate pool written down value carried forward”."),
+          ]
+        : []),
       ...(specialPoolExists
         ? [labelled("Money received for cars over 50g/km or things built into a building, sold or scrapped this period (£)",
             specialDisposals, "capitalAllowances.specialPoolDisposalProceeds")]
         : []),
-      ...(stateIsLong()
-        ? [
-            h("p", { class: "muted" },
-              "This period is filed as two returns. Say how much of the above was bought or sold in the second (final) part."),
-            labelled("Of the equipment bought: amount bought in the second period (£)",
-              moneyInput(() => ca.additionsInSecondPeriod ?? 0, (v) => (ca.additionsInSecondPeriod = v)),
-              "capitalAllowances.additionsInSecondPeriod"),
-            ...((ca.fixturesInAdditions ?? 0) !== 0
-              ? [labelled("Of the things built into a building: amount bought in the second period (£)",
-                  moneyInput(() => ca.fixturesInSecondPeriod ?? 0, (v) => (ca.fixturesInSecondPeriod = v)),
-                  "capitalAllowances.fixturesInSecondPeriod")]
-              : []),
-            ...((ca.equipmentBroughtIn ?? 0) !== 0
-              ? [labelled("Of the equipment already owned or brought in: amount brought into use in the second period (£)",
-                  moneyInput(() => ca.equipmentBroughtInSecondPeriod ?? 0, (v) => (ca.equipmentBroughtInSecondPeriod = v)),
-                  "capitalAllowances.equipmentBroughtInSecondPeriod")]
-              : []),
-            labelled("Of the disposal proceeds: amount sold in the second period (£)",
-              moneyInput(() => ca.disposalsInSecondPeriod ?? 0, (v) => (ca.disposalsInSecondPeriod = v)),
-              "capitalAllowances.disposalsInSecondPeriod"),
-            ...(specialPoolExists
-              ? [labelled("Of the money for cars over 50g/km or things built into a building sold: amount in the second period (£)",
-                  moneyInput(() => ca.specialPoolDisposalsInSecondPeriod ?? 0, (v) => (ca.specialPoolDisposalsInSecondPeriod = v)),
-                  "capitalAllowances.specialPoolDisposalsInSecondPeriod")]
-              : []),
-          ]
-        : []),
+      ...secondPeriodSplit(ca.specialPoolDisposalProceeds ?? 0, "Of the money for cars over 50g/km or things built into a building sold, the amount received",
+        () => ca.specialPoolDisposalsInSecondPeriod ?? 0, (v) => (ca.specialPoolDisposalsInSecondPeriod = v),
+        "capitalAllowances.specialPoolDisposalsInSecondPeriod"),
       fieldErrorSlot("capitalAllowances"),
     ),
     renderCars(),
@@ -1329,9 +1349,33 @@ function renderAllowances(): HTMLElement {
       : []),
     renderLosses(),
     renderParticipatorLoans(),
-    renderRepayment(),
     renderAvoidanceSchemes(),
   );
+}
+
+/**
+ * The line asking for long-life equipment (CAA 2001 s91) with the things
+ * built into a building, once the equipment bought passes s99's limit:
+ * £100,000 a year, reduced by days for a shorter return (s99(3), D27). A
+ * long period's second return has its own, smaller limit.
+ */
+function longLifeLine(spent: number): string | undefined {
+  const full = FIGURES.longLifeDeMinimis;
+  const whole = (pence: number) => `£${Math.floor(pence / 100).toLocaleString("en-GB")}`;
+  const tail = "on equipment expected to last 25 years or more, include that here too.";
+  const { periodStart: start, periodEnd: end } = state.company;
+  const dated = /^\d{4}-\d{2}-\d{2}$/;
+  if (!dated.test(start) || !dated.test(end) || end < start) {
+    return spent > full ? `If the company spent more than ${whole(full)} this period ${tail}` : undefined;
+  }
+  if (stateIsLong()) {
+    const { ap2 } = splitFirstPeriod(start, end);
+    const second = Math.floor(full * yearFraction(ap2.start, ap2.end));
+    if (spent <= second) return undefined;
+    return `If the company spent more than ${whole(full)} before ${longDate(ap2.start)}, or more than ${whole(second)} from then, ${tail}`;
+  }
+  const limit = Math.floor(full * yearFraction(start, end));
+  return spent > limit ? `If the company spent more than ${whole(limit)} this period ${tail}` : undefined;
 }
 
 /**
@@ -1360,12 +1404,19 @@ function checkbox(
  * back to the previous period (s37(3)(b)). Both only appear once the
  * figures actually show a loss; there is nothing to claim otherwise.
  */
-function renderLosses(): HTMLElement {
+function renderLosses(): HTMLElement | string {
+  // A first period, by the register, has no earlier losses (D14).
+  const showBroughtForward = !periodStartsAtIncorporation(state) || state.losses.broughtForward !== 0;
   const card = h("div", { class: "card" },
     h("h2", {}, "Losses"),
-    labelled("Losses from earlier years not yet used, from last year's tax computation (£)",
-      moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)),
-      "losses.broughtForward"),
+    ...(showBroughtForward
+      ? [
+          labelled("Losses from earlier years not yet used, from last year's tax computation (£)",
+            moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)),
+            "losses.broughtForward"),
+          h("p", { class: "muted" }, "On last year's tax computation from CTY, this is “Trading losses carried forward”."),
+        ]
+      : []),
   );
 
   let loss = 0;
@@ -1378,7 +1429,7 @@ function renderLosses(): HTMLElement {
   }
   const claiming = !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack;
   if (loss === 0 && !claiming) {
-    return card;
+    return showBroughtForward ? card : "";
   }
 
   card.append(
@@ -1444,29 +1495,47 @@ function renderLosses(): HTMLElement {
         "losses.carryBack.profits"),
     );
     card.append(h("p", { class: "muted" },
-      "A carry-back normally produces a repayment — add the company's bank details below " +
-        "so HMRC can pay it directly."));
+      "A carry-back normally produces a repayment. Review & file asks where HMRC should pay it."));
   }
   card.append(fieldErrorSlot("losses.carryBack"));
   return card;
 }
 
 /**
- * Boxes 920–940. Bank details apply to any repayment HMRC makes, not only a
- * carry-back refund, so they are offered on their own.
+ * Boxes 920–940, asked on Review & file beside the tax (D14). A loss
+ * carried back makes a repayment, so with a carry-back the card is open;
+ * otherwise a repayment comes only from tax already paid that CTY cannot
+ * see, and the card stays folded for the owner who paid more. Details
+ * already given keep it open. Self-contained: Review calls it, and nothing
+ * else on Review depends on it.
  */
-function renderRepayment(): HTMLElement {
+let repaymentDisclosureOpen = false;
+
+function renderRepayment(): HTMLElement | string {
+  if (cascReturn() || state.hmrcFiling) return "";
   const rep = state.repayment;
-  const card = h("div", { class: "card" },
-    h("h2", {}, "Where HMRC should pay any repayment"),
-    checkbox("repay-bank", "Pay any repayment into the company's bank account",
-      () => !!rep,
-      (v) => {
-        if (v) state.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
-        else delete state.repayment;
-      },
-      "repayment"),
-  );
+  const carryBack = !!state.losses.carryBack;
+  const box = checkbox("repay-bank", "Pay any repayment into the company's bank account",
+    () => !!rep,
+    (v) => {
+      if (v) state.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" };
+      else delete state.repayment;
+      // Unticked, the box folds away with the card still open under the hand.
+      repaymentDisclosureOpen = !v;
+    },
+    "repayment");
+  let card: HTMLElement;
+  if (carryBack || rep) {
+    card = h("div", { class: "card" },
+      h("h2", {}, carryBack ? "Where HMRC should pay the repayment" : "Where HMRC should pay any repayment"),
+      ...(carryBack ? [h("p", { class: "muted" }, "Carrying the loss back means HMRC repays tax it charged for the previous period.")] : []),
+      box);
+  } else {
+    card = h("details", { class: "card rare", ...(repaymentDisclosureOpen ? { open: "" } : {}) },
+      h("summary", {}, "Paid HMRC more Corporation Tax than this return shows?"),
+      box);
+    card.addEventListener("toggle", () => { repaymentDisclosureOpen = (card as HTMLDetailsElement).open; });
+  }
   if (rep) {
     card.append(
       labelled("Bank or building society name", textInput(() => rep.bankName, (v) => (rep.bankName = v)), "repayment.bankName"),
@@ -1477,6 +1546,17 @@ function renderRepayment(): HTMLElement {
   }
   card.append(fieldErrorSlot("repayment"));
   return card;
+}
+
+/** The period end as the owner writes it, or a description while it isn't a date yet. */
+function periodEndText(): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(state.company.periodEnd) ? longDate(state.company.periodEnd) : "the period end date";
+}
+
+/** The last day a repayment after the period end is relieved in this return (s458), as the owner writes it. */
+function reliefWindowText(): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(state.company.periodEnd)) return "the day nine months after the period end";
+  return longDate(reliefWindowLastDay(state.company.periodEnd).toISOString().slice(0, 10));
 }
 
 /** The day before an ISO date, or "" if it isn't a usable date. */
@@ -1493,7 +1573,7 @@ function renderParticipatorLoans(): HTMLElement {
   const on = state.participatorLoans !== undefined;
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
-    h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares. The company pays tax on it at 33.75%, refunded when it is repaid."),
+    h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares."),
     // Both decide whether to tick, so they are read before it: trustees and
     // loan creditors are associates or participators (CTA 2010 ss448, 453,
     // 454(2)(b)); s456's small loan to a working shareholder is left out (D31).
@@ -1519,6 +1599,8 @@ function renderParticipatorLoans(): HTMLElement {
   }
 
   card.append(
+    // What follows from a loan, read once the owner says there is one (D31).
+    h("p", { class: "muted" }, "The company pays tax on the loans at 33.75%, refunded when they are repaid."),
     ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
     checkbox("loans-no-part3", "None of these apply",
       () => pl.confirmedNoPart3Claim === true,
@@ -1529,11 +1611,16 @@ function renderParticipatorLoans(): HTMLElement {
       () => !!pl.repaidBeforePeriodEnd,
       (v) => (pl.repaidBeforePeriodEnd = v),
       "participatorLoans.repaidBeforePeriodEnd"),
+    // Box A5 is a yes or no with nothing more to enter; what the owner does
+    // next is leave those loans out of the rows.
+    ...(pl.repaidBeforePeriodEnd
+      ? [h("p", { class: "muted" }, "Leave out of the rows below a loan repaid, released or written off in full before the period ended.")]
+      : []),
     h("h2", {}, "Loans outstanding at the end of the period"),
     h("p", { class: "muted" },
-      "One row per person. Enter what they still owed the company on " +
-        `${state.company.periodEnd ? longDate(state.company.periodEnd) : "the period end date"} — for a loan account, the total ` +
-        "drawn out less what was paid back in."),
+      "One row per person, for money lent during this period. Enter what they still owed the company on " +
+        `${periodEndText()} — for a loan account, the total drawn out less what was paid back in. ` +
+        "Money lent in an earlier period goes in the box after the rows, not in them."),
   );
 
   pl.loans.forEach((loan, i) => {
@@ -1553,13 +1640,13 @@ function renderParticipatorLoans(): HTMLElement {
   card.append(addLoan);
 
   card.append(
-    labelled("Loans from EARLIER periods still outstanding at the end of this one (£)",
+    labelled("Loans from earlier periods still outstanding at the end of this one (£)",
       moneyInput(() => pl.outstandingFromEarlierPeriods ?? 0, (v) => (pl.outstandingFromEarlierPeriods = v)),
       "participatorLoans.earlier"),
     h("h2", {}, "Repaid since the period ended"),
     h("p", { class: "muted" },
-      "Repayments, releases or write-offs made AFTER the period end. Those made by the day nine months after " +
-        "the period end (31 December, for a 31 March year end) cancel the tax on that amount in this return."),
+      "Repayments, releases or write-offs made after the period end. " +
+        `Those made by ${reliefWindowText()} cancel the tax on that amount in this return.`),
   );
   pl.repayments.forEach((r, i) => {
     const row = `participatorLoans.repayments[${i}]`;
@@ -1825,6 +1912,9 @@ function renderReview(): HTMLElement {
     }
     container.append(card);
   }
+  // Where HMRC pays a repayment (D14): above the findings, so its own
+  // errors never hide it.
+  container.append(renderRepayment());
 
   // A question asked right here, not yet answered, is the next thing to do,
   // not an error: the tick box above says it, so it is not repeated below.
