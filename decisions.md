@@ -1024,6 +1024,12 @@ given…?", "Has the company paid…?", never the clipped "Been given…?" or
 owner. `copyRules.ts` fails any owner-facing sentence ending in a question
 mark that does not open with an auxiliary or a question word.
 
+*Amended 2026-12-08: the owner reads British English, in GOV.UK's style
+for forms.* An instruction names what to do with the control: "Enter how
+much…", "Choose whether…", "Tick…". "Say how much…" reads as American and
+asks the owner to speak to a box; `copyRules.ts` fails an owner-facing
+sentence that opens with "Say".
+
 ---
 
 ## D15 (2026-09-14) — A dormant company files its nil return; dormancy is confirmed once nothing is entered
@@ -1693,7 +1699,7 @@ hints is plan 1.13.
 
 *Amended 2026-12-08: what the list is for.* The card is headed "Costs that
 can't be claimed against tax", led by "Some costs in the accounts can't
-reduce the tax. Say how much of the expenses above went on each. CTY does
+reduce the tax. Enter how much of the expenses above went on each. CTY does
 the sums." The car line adds "Enter the whole year's payments." so the
 owner never works out the 15%. The donations line and the donations card no
 longer tell every owner to enter a donation in both places; instead, when

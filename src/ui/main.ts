@@ -1074,7 +1074,7 @@ function renderNotAllowable(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Costs that can't be claimed against tax"),
     h("p", { class: "muted" },
-      "Some costs in the accounts can't reduce the tax. Say how much of the expenses above went on each. CTY does the sums."),
+      "Some costs in the accounts can't reduce the tax. Enter how much of the expenses above went on each. CTY does the sums."),
     columnRows(rows),
   );
   card.append(

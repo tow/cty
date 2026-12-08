@@ -158,6 +158,8 @@ export function copyViolations(where: string, text: string, options: { jargonAll
     const dashes = (sentence.match(/ — /g) ?? []).length;
     if (dashes > MAX_DASH_CLAUSES * 2) violations.push(`${where}: sentence chains ${dashes} dashes: ${sentence.slice(0, 90)}…`);
     if (sentence.includes(";")) violations.push(`${where}: semicolon: ${sentence.slice(0, 90)}…`);
+    // An instruction names the action on the control: enter, choose, tick.
+    if (/^Say\b/.test(sentence)) violations.push(`${where}: say what to do with the control (enter, choose, tick), not "Say": ${sentence.slice(0, 90)}`);
     if (sentence.endsWith("?") && !QUESTION_OPENINGS.test(sentence)) {
       violations.push(`${where}: clipped question, ask it in full: ${sentence.slice(0, 90)}`);
     }

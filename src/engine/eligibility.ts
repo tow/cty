@@ -70,7 +70,7 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
   // and are neither required nor read.
   if (e && e.legalEntity === "uk-private-company") {
     if (input.company.status === undefined) {
-      findings.push(unanswered("company.status", "Say whether the company is a community interest company (CIC)."));
+      findings.push(unanswered("company.status", "Choose whether the company is a community interest company (CIC)."));
     }
 
     // The one scope screen (D14): CTY names the situations it cannot prepare
