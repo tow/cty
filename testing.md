@@ -220,11 +220,10 @@ What runs where:
   only every structure in the committed report (32,026 today; the scripts
   read the denominator from the report); under two hours now that the side sections are not
   multiplied (plan 2.10). `src/testing/filing-universe-validation.json`
-  records the last complete pass — `595642/595642` at `08d5599`, completed
-  2026-09-14, over the old denominator; every structure in the new one was
-  in the old except the eight dormant ones, which the unit oracles cover. Run
-  it again before the pilot filing. It is rewritten only by a complete
-  passing run.
+  records the last complete pass — `32026/32026` at `dafa654`, completed
+  2026-12-08 in 84 minutes of batches. Run it again before each release
+  that changes what the emitter can produce. It is rewritten only by a
+  complete passing run.
 - CI (`ci.yml`, every push): the vitest suite excluding iXBRL, then the
   deterministic corpus — the covering set plus the regressions — through XSD,
   IRmark and Schematron. The rotating-seed exploration is `explore.yml`,
