@@ -5,7 +5,7 @@ the CT600, the accounts and the tax computation on your own computer, shows
 you every figure, and files them with HMRC using the company's own Government
 Gateway sign-in. No subscription, no account with anyone but HMRC.
 
-> **Status: 0.5.4, pre-release.** CTY passes HMRC's published schema and
+> **Status: 1.0.0-rc1, release candidate.** CTY passes HMRC's published schema and
 > business rules over every return shape it can produce. It is still new: check every figure on
 > the review screen before you file, as you would with any new tool. Download it from
 > [datamediate.com/cty](https://www.datamediate.com/cty/), which links to
@@ -150,7 +150,7 @@ repository, with a build attestation that ties it to the run and commit that
 produced it. To check one yourself, with the GitHub CLI:
 
 ```sh
-gh attestation verify CTY_0.5.4_aarch64.dmg --repo tow/cty
+gh attestation verify CTY_1.0.0-rc1_aarch64.dmg --repo tow/cty
 ```
 
 This software prepares and transmits the return **you** construct. You are
