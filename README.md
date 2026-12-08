@@ -84,7 +84,9 @@ before.
    its director. Confirm that none of the situations above describes the
    company.
 2. **Company details.** Check the period, the UTR and the director who
-   approves the accounts.
+   approves the accounts, and give the date the directors approved them.
+   A period longer than 12 months is said here: HMRC needs two returns,
+   and CTY prepares both.
 3. **Income & expenses.** Each expense category's total from the accounts,
    and the part of it not allowed against tax. Rent and donations have their
    own sections.

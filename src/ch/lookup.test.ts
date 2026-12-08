@@ -41,12 +41,47 @@ describe("parseCompanyPage", () => {
 });
 
 describe("compareWithInput", () => {
+  it("says in one line what the register found, and nothing more when everything agrees", () => {
+    const notes = compareWithInput(
+      {
+        name: "LARKSPINDLE DESIGN LTD",
+        status: "Active",
+        type: "Private limited Company",
+        incorporated: "2019-05-02",
+        nextAccountsMadeUpTo: "2026-03-31",
+      },
+      {
+        name: "Larkspindle Design Limited",
+        periodStart: "2025-04-01",
+        periodEnd: "2026-03-31",
+        legalForm: "shares",
+        companyStatus: "ordinary",
+      },
+    );
+    expect(notes).toEqual([
+      { level: "ok", message: "Found at Companies House: LARKSPINDLE DESIGN LTD, an active private company limited by shares." },
+    ]);
+  });
+
+  it("names a guarantee company and a CIC as an owner would", () => {
+    const [guarantee] = compareWithInput(
+      { name: "CLUB LTD", status: "Active", type: "Private company limited by guarantee without share capital" },
+      { name: "Club Ltd", periodEnd: "2025-03-31" },
+    );
+    expect(guarantee?.message).toBe("Found at Companies House: CLUB LTD, an active private company limited by guarantee.");
+    const [cic] = compareWithInput(
+      { name: "GOOD CIC", status: "Active", type: "Private limited Company", subtype: "Community Interest Company (CIC)" },
+      { name: "Good CIC", periodEnd: "2025-03-31" },
+    );
+    expect(cic?.message).toBe("Found at Companies House: GOOD CIC, an active community interest company limited by shares.");
+  });
+
   it("accepts a matching name regardless of case and LTD/LIMITED", () => {
     const notes = compareWithInput(
       { name: "GOOGLE UK LIMITED" },
       { name: "Google UK Ltd", periodEnd: "2025-12-31" },
     );
-    expect(notes[0]).toMatchObject({ level: "ok" });
+    expect(notes.every((n) => n.level === "ok")).toBe(true);
   });
 
   it("warns on a name mismatch", () => {
@@ -54,25 +89,27 @@ describe("compareWithInput", () => {
       { name: "GOOGLE UK LIMITED" },
       { name: "Broken Rule Test Ltd", periodEnd: "2025-12-31" },
     );
-    expect(notes[0]?.level).toBe("warning");
-    expect(notes[0]?.message).toContain("GOOGLE UK LIMITED");
+    const warning = notes.find((n) => n.level === "warning");
+    expect(warning?.message).toContain("GOOGLE UK LIMITED");
   });
 
-  it("confirms a period end that matches the next accounts date", () => {
+  it("says nothing more when the period end matches the next accounts date", () => {
     const notes = compareWithInput(
       { name: "X LTD", nextAccountsMadeUpTo: "2025-03-31" },
       { name: "X Ltd", periodEnd: "2025-03-31" },
     );
-    expect(notes.some((n) => n.level === "ok" && n.message.includes("period end matches"))).toBe(true);
+    expect(notes).toHaveLength(1);
   });
 
-  it("flags a differing period end but explains HMRC is authoritative", () => {
+  it("flags a differing period end, in long dates, and says HMRC checks it", () => {
     const notes = compareWithInput(
       { name: "X LTD", nextAccountsMadeUpTo: "2025-03-31" },
       { name: "X Ltd", periodEnd: "2025-06-30" },
     );
     const warn = notes.find((n) => n.message.includes("Companies House expects"));
     expect(warn?.level).toBe("warning");
+    expect(warn?.message).toContain("31 March 2025");
+    expect(warn?.message).toContain("30 June 2025");
     expect(warn?.message).toContain("HMRC checks it against its records");
   });
 
@@ -81,7 +118,8 @@ describe("compareWithInput", () => {
       { name: "X LTD", incorporated: "2024-06-15" },
       { name: "X Ltd", periodEnd: "2025-06-30", periodStart: "2024-04-01" },
     );
-    expect(notes.some((n) => n.level === "warning" && n.message.includes("only incorporated"))).toBe(true);
+    const warn = notes.find((n) => n.level === "warning" && n.message.includes("only incorporated"));
+    expect(warn?.message).toContain("15 June 2024");
   });
 
   it("warns on brought-forward amounts in the company's first period", () => {
@@ -105,7 +143,7 @@ describe("compareWithInput", () => {
     expect(notes.some((n) => n.level === "warning" && n.message.includes("Dissolved"))).toBe(true);
   });
 
-  it("confirms matching legal forms and warns on a Companies House mismatch", () => {
+  it("is silent on matching legal forms and warns on a Companies House mismatch", () => {
     const profile = {
       name: "MEMBERS CLUB LIMITED",
       type: "Private company limited by guarantee without share capital",
@@ -115,7 +153,7 @@ describe("compareWithInput", () => {
       periodEnd: "2025-03-31",
       legalForm: "guarantee",
     });
-    expect(matching.some((note) => note.level === "ok" && note.message.includes("Company type matches"))).toBe(true);
+    expect(matching.filter((note) => note.level !== "ok")).toEqual([]);
 
     const mismatch = compareWithInput(profile, {
       name: "Members Club Ltd",
@@ -125,7 +163,7 @@ describe("compareWithInput", () => {
     expect(mismatch.some((note) => note.level === "warning" && note.message.includes("set to limited by shares"))).toBe(true);
   });
 
-  it("confirms CIC status independently of legal form and warns on status mismatch", () => {
+  it("is silent on a matching CIC status and warns on a status mismatch", () => {
     const profile = {
       name: "EXAMPLE COMMUNITY INTEREST COMPANY",
       type: "Private limited Company",
@@ -137,7 +175,7 @@ describe("compareWithInput", () => {
       legalForm: "shares",
       companyStatus: "cic",
     });
-    expect(matching.some((note) => note.level === "ok" && note.message.includes("status matches"))).toBe(true);
+    expect(matching.filter((note) => note.level !== "ok")).toEqual([]);
 
     const mismatch = compareWithInput(profile, {
       name: profile.name,
@@ -168,7 +206,9 @@ describe("evaluateChPage", () => {
       periodEnd: "2025-12-31",
     });
     expect(profile?.name).toBe("GOOGLE UK LIMITED");
-    expect(notes.filter((n) => n.level === "ok").length).toBeGreaterThanOrEqual(3);
+    expect(notes).toEqual([
+      { level: "ok", message: "Found at Companies House: GOOGLE UK LIMITED, an active private company limited by shares." },
+    ]);
   });
 });
 
@@ -190,9 +230,10 @@ describe("officers", () => {
 
   it("accepts exact, middle-name-tolerant and initial matches", () => {
     const officers = [{ name: "DOE, Jane Elizabeth", role: "Director", active: true }];
-    expect(directorNote(officers, "Jane Doe")?.level).toBe("ok");
-    expect(directorNote(officers, "J. Doe")?.level).toBe("ok");
-    expect(directorNote(officers, "Jane Elizabeth Doe")?.level).toBe("ok");
+    // A match is nothing to say: only a disagreement shows.
+    expect(directorNote(officers, "Jane Doe")).toBeNull();
+    expect(directorNote(officers, "J. Doe")).toBeNull();
+    expect(directorNote(officers, "Jane Elizabeth Doe")).toBeNull();
   });
 
   it("warns with the active directors listed on a mismatch", () => {
@@ -210,7 +251,7 @@ describe("officers", () => {
 
   it("matches a real director from the fixture", () => {
     const officers = parseOfficersPage(officersPage);
-    expect(directorNote(officers, "Kenneth Yi")?.level).toBe("ok");
+    expect(directorNote(officers, "Kenneth Yi")).toBeNull();
   });
 
   it("stays silent with no name or no directors", () => {

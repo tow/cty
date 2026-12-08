@@ -23,6 +23,7 @@ import fc from "fast-check";
 import { SCHEMA_VERSION, type ISODate, type ReturnInput } from "../model/types.ts";
 import { longerThanEighteenMonths, longerThanTwelveMonths } from "../engine/dates.ts";
 import { answeredSupportedScope } from "./eligibility.ts";
+import { approvedAfter } from "./return.ts";
 
 const DAY = 86_400_000;
 const iso = (t: number): ISODate => new Date(t).toISOString().slice(0, 10);
@@ -309,6 +310,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
         periodEnd,
         associatedCompanies: r.associated,
         directorName: r.directorName,
+        accountsApprovedOn: approvedAfter(periodEnd),
         averageEmployees: r.employees,
         principalActivity: "Software development",
       },

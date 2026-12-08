@@ -16,6 +16,7 @@
 
 import type { ReturnInput } from "../model/types.ts";
 import type { Computation, FYTaxPart } from "../engine/compute.ts";
+import { longDate } from "../engine/dates.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
   context,
@@ -579,7 +580,7 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
         ),
       ),
       el("h1", {}, `${c.name}`),
-      el("h2", {}, `Corporation tax computations for the period ${c.periodStart} to ${c.periodEnd}`),
+      el("h2", {}, `Corporation tax computations for the period ${longDate(c.periodStart)} to ${longDate(c.periodEnd)}`),
       detailedPL,
       propertyComputation,
       computation,

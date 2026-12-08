@@ -22,7 +22,7 @@ function sampleInput(): ReturnInput {
       periodStart: "2024-04-01",
       periodEnd: "2025-03-31",
       associatedCompanies: 0,
-      directorName: "Jane Doe", principalActivity: "Software development",
+      directorName: "Jane Doe", accountsApprovedOn: "2026-01-15", principalActivity: "Software development",
       averageEmployees: 2,
     },
     income: { turnover: 150_000_00, otherIncome: 250_00 },

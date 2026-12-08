@@ -234,7 +234,17 @@ function stepOfField(field: string): number {
   return 5;
 }
 
+/** A legal form the register settled and CTY refuses (a PLC, an LLP…). */
+function registerRefusedEntity(): boolean {
+  const e = state.eligibility;
+  return e?.identity?.source === "register" && e.legalEntity !== undefined && e.legalEntity !== "uk-private-company";
+}
+
 function isVisible(field: string): boolean {
+  // Said the moment it is known, untouched: a long period's two returns,
+  // and a refusal of the legal form the register read.
+  if (field === "company.period") return true;
+  if (field === "eligibility.legalEntity" && registerRefusedEntity()) return true;
   // Exact-field findings show once that field is touched; aggregate findings
   // (e.g. "balanceSheet" must balance) show once anything under them is.
   for (const t of touched) {
@@ -327,6 +337,8 @@ function refreshFindings(): void {
     b.classList.toggle("has-error", stepErrors.has(idx) && idx !== step);
     b.classList.toggle("done", idx < step && !anyErrors.has(idx));
   });
+  const next = document.querySelector<HTMLButtonElement>("button[data-next]");
+  if (next) next.disabled = step === 0 && registerRefusedEntity();
   // Keep the Companies House panel current: refetch on a changed number,
   // re-evaluate the comparison when the name or period fields change.
   if (chPanel?.isConnected) {
@@ -717,6 +729,7 @@ function chNotes(): ChNote[] {
 
 /** Refill the panel in place from current state; safe during typing. */
 function updateChPanel(): void {
+  updateChIntel();
   if (!chPanel || !chPanel.isConnected) return;
   chPanel.replaceChildren();
   if (!chCheck) return;
@@ -724,7 +737,9 @@ function updateChPanel(): void {
     chPanel.append(h("div", { class: "muted" }, `Checking company ${chCheck.crn} at Companies House…`));
     return;
   }
-  chPanel.append(h("div", { class: "muted" }, "Companies House:"));
+  // A legal form CTY refuses: the refusal below the name says so, and
+  // nothing here suggests the company is otherwise fine.
+  if (registerRefusedEntity() && chCheck.profile) return;
   for (const n of chNotes()) {
     chPanel.append(h("div", { class: `finding ${n.level === "ok" ? "ok" : n.level}` }, n.message));
   }
@@ -768,12 +783,17 @@ function identityContent(): Node[] {
   const e = (state.eligibility ??= {});
   const c = state.company;
   if (e.identity?.source === "register") {
-    const form = c.legalForm === "guarantee" ? "limited by guarantee" : c.legalForm === "shares" ? "limited by shares" : undefined;
-    const description = e.legalEntity === "uk-private-company"
-      ? `a UK private company ${form ?? ""}${c.status === "cic" ? ", registered as a community interest company (CIC)" : ""}`
-      : `“${e.identity.registerType ?? "an organisation"}”`;
+    // A refused legal form shows only its refusal (always visible). A
+    // private company is described by the lookup's one line; until that
+    // lands (opened offline, say) the stored facts say it.
+    const lookedUp = chCheck?.profile && chCheck.crn === e.identity.registerNumber;
+    const form = c.legalForm === "guarantee" ? "limited by guarantee" : "limited by shares";
+    const described = e.legalEntity === "uk-private-company" && !lookedUp
+      ? [h("p", { class: "muted" },
+          `Companies House: a ${c.status === "cic" ? "community interest company" : "private company"} ${form}.`)]
+      : [];
     return [
-      h("p", { class: "muted" }, `Companies House: ${description}.`),
+      ...described,
       fieldErrorSlot("eligibility.legalEntity"),
       fieldErrorSlot("eligibility"),
     ];
@@ -901,6 +921,7 @@ function renderCompany(): HTMLElement {
     labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
     labelled("Accounting period start", textInput(() => c.periodStart, (v) => { c.periodStart = v; syncPriorYear(); }, "date"), "company.periodStart"),
     labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),
+    fieldErrorSlot("company.period"),
     labelled("Other companies controlled by the same people — for example another company you or your fellow shareholders own (0 if none)", shortInput(textInput(
       () => String(c.associatedCompanies),
       (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
@@ -912,6 +933,12 @@ function renderCompany(): HTMLElement {
       "number",
     )), "company.averageEmployees"),
     labelled("Director approving the accounts and return", textInput(() => c.directorName, (v) => (c.directorName = v)), "company.directorName"),
+    // Printed in the accounts and typed into Companies House (D32).
+    labelled("Date the directors approved the accounts", textInput(
+      () => c.accountsApprovedOn ?? "",
+      (v) => { if (v.trim() === "") delete c.accountsApprovedOn; else c.accountsApprovedOn = v; },
+      "date",
+    ), "company.accountsApprovedOn"),
     labelled("Principal activity of the company (e.g. “software development”)", textInput(() => c.principalActivity, (v) => (c.principalActivity = v)), "company.principalActivity"),
     fieldErrorSlot("company"),
   );
@@ -1407,7 +1434,7 @@ function renderParticipatorLoans(): HTMLElement {
     h("h2", {}, "Loans outstanding at the end of the period"),
     h("p", { class: "muted" },
       "One row per person. Enter what they still owed the company on " +
-        `${state.company.periodEnd || "the period end date"} — for a loan account, the total ` +
+        `${/^\d{4}-\d{2}-\d{2}$/.test(state.company.periodEnd) ? longDate(state.company.periodEnd) : "the period end date"} — for a loan account, the total ` +
         "drawn out less what was paid back in."),
   );
 
@@ -1909,23 +1936,47 @@ async function setMiniMode(on: boolean): Promise<void> {
   render();
 }
 
+let chIntelPanel: HTMLElement | null = null;
+
+/**
+ * The register's dates for these accounts. The lookup is not kept between
+ * sessions, so with a number known it is made again when the step opens.
+ */
 function chIntel(): HTMLElement {
-  const wrap = h("div", {});
-  const p = chCheck?.profile;
+  chIntelPanel = h("div", { "aria-live": "polite" });
+  updateChIntel();
+  const crn = crnNormalized();
+  if (crnWellFormed(crn) && chCheck?.crn !== crn) scheduleChCheck(50);
+  return chIntelPanel;
+}
+
+function updateChIntel(): void {
+  if (!chIntelPanel || !chIntelPanel.isConnected) return;
+  const wrap = chIntelPanel;
+  wrap.replaceChildren();
+  const crn = crnNormalized();
+  const p = chCheck?.crn === crn ? chCheck.profile : undefined;
   if (!p) {
-    wrap.append(h("p", { class: "muted" },
-      "Enter your company number on the Company step and the register's expected dates will show here."));
-    return wrap;
+    if (!crnWellFormed(crn)) {
+      wrap.append(h("p", { class: "muted" },
+        "Enter the company number on the Your company step and the register's dates will show here."));
+    } else if (!chCheck || chCheck.crn !== crn || chCheck.pending) {
+      wrap.append(h("p", { class: "muted" }, `Checking company ${crn} at Companies House…`));
+    } else {
+      wrap.append(h("p", { class: "muted" }, "Couldn't read the register's dates for these accounts from Companies House just now."));
+    }
+    return;
   }
   if (p.lastAccountsMadeUpTo === state.company.periodEnd) {
     wrap.append(h("div", { class: "finding warning" },
-      `The register already shows accounts made up to ${p.lastAccountsMadeUpTo} — these accounts may already have been filed.`));
+      `The register already shows accounts made up to ${longDate(p.lastAccountsMadeUpTo)}. These accounts may already have been filed.`));
   } else if (p.nextAccountsDueBy) {
     const overdue = p.nextAccountsDueBy < new Date().toISOString().slice(0, 10);
     wrap.append(h("div", { class: `finding ${overdue ? "warning" : "ok"}` },
-      `Companies House expects these accounts by ${p.nextAccountsDueBy}${overdue ? " — that date has passed; file as soon as possible (late filing penalties apply)" : ""}.`));
+      overdue
+        ? `Companies House expected these accounts by ${longDate(p.nextAccountsDueBy)}. That date has passed, so file them as soon as you can: late filing penalties apply.`
+        : `Companies House expects these accounts by ${longDate(p.nextAccountsDueBy)}.`));
   }
-  return wrap;
 }
 
 function renderCompaniesHouse(): HTMLElement {
@@ -1952,7 +2003,7 @@ function renderCompaniesHouse(): HTMLElement {
   head.append(mini);
   if (state.companiesHouse) {
     head.append(h("div", { class: "status accepted" },
-      `Recorded as filed at Companies House on ${state.companiesHouse.accountsFiledOn} (${state.companiesHouse.method}). This is saved with your return.`));
+      `Recorded as filed at Companies House on ${longDate(state.companiesHouse.accountsFiledOn)} (${state.companiesHouse.method}). This is saved with your return.`));
     const undo = h("button", { class: "secondary" }, "Undo");
     undo.addEventListener("click", () => { delete state.companiesHouse; render(); });
     head.append(undo);
@@ -3104,7 +3155,9 @@ function render(): void {
       bar.append(back);
     }
     if (step < STEPS.length - 1) {
-      const next = h("button", { class: "primary" }, `Next: ${STEPS[step + 1]}`);
+      // A legal form CTY refuses stops the return here, not at Review
+      // (kept current by refreshFindings when the lookup lands).
+      const next = h("button", { class: "primary", "data-next": "" }, `Next: ${STEPS[step + 1]}`);
       next.addEventListener("click", () => { step++; render(); });
       bar.append(next);
     }

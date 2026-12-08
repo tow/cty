@@ -11,14 +11,23 @@ describe("reading a saved return", () => {
     expect(readReturnInput(current)).toEqual(current);
   });
 
-  // From 1.0 an update never strands a kept return: every released save opens and still prepares.
+  // From 1.0 an update never strands a kept return: every released save opens and still prepares,
+  // once it has answered any question asked since it was made — each one named by its decision.
+  const ASKED_SINCE: Readonly<Record<string, string>> = {
+    "company.accountsApprovedOn": "D32: the accounts' approval date is asked, never assumed",
+  };
   const saves = readdirSync(new URL("./saves/", import.meta.url)).filter((f) => f.endsWith(".json"));
   it.each(saves)("opens a save made by CTY %s", (file) => {
     const saved = JSON.parse(readFileSync(new URL(`./saves/${file}`, import.meta.url), "utf8")) as { input: unknown };
     const input = readReturnInput(saved.input);
     expect(input).not.toBeNull();
     expect(input!.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(validate(input!).filter((f) => f.severity === "error")).toEqual([]);
+    const errors = validate(input!).filter((f) => f.severity === "error");
+    expect(errors.filter((f) => !(f.field in ASKED_SINCE))).toEqual([]);
+    // Answering what was asked since is all it takes.
+    const answered = structuredClone(input!);
+    answered.company.accountsApprovedOn ??= "2025-12-01";
+    expect(validate(answered).filter((f) => f.severity === "error")).toEqual([]);
   });
 
   it("rejects a save from a newer CTY and anything malformed", () => {

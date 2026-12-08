@@ -887,3 +887,132 @@ describe("anonymous statistics (D25)", () => {
     api().setErrorReports(false);
   });
 });
+
+describe("the Companies House register on screen", () => {
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 900));
+
+  function companyPage(name: string, type: string, nextMadeUpTo = "31 March 2026", dueBy = "31 December 2026"): string {
+    return `<h1 class="heading-xlarge">${name}</h1>
+      <span id="company-status">Active</span>
+      <span id="company-type-value">${type}</span>
+      <span id="company-creation-date">2 May 2019</span>
+      <p>Next accounts made up to <strong>${nextMadeUpTo}</strong> due by <strong>${dueBy}</strong></p>
+      <p>Last accounts made up to <strong>31 March 2025</strong></p>`;
+  }
+
+  /** The register as the Rust core would read it, for the length of one test. */
+  async function withRegister(pages: Record<string, string>, run: () => Promise<void>): Promise<void> {
+    const g = globalThis as { __TAURI_INTERNALS__?: unknown };
+    g.__TAURI_INTERNALS__ = {
+      invoke: async (cmd: string, args: { crn?: string }) => {
+        if (cmd === "companies_house_page") {
+          const body = pages[args.crn ?? ""];
+          return body ? { status: 200, body } : { status: 404, body: "" };
+        }
+        if (cmd === "companies_house_officers") return { status: 404, body: "" };
+        return null;
+      },
+      transformCallback: () => 0,
+    };
+    try {
+      await run();
+    } finally {
+      delete g.__TAURI_INTERNALS__;
+    }
+  }
+
+  function nextButton(): HTMLButtonElement {
+    return [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent!.startsWith("Next:"))!;
+  }
+
+  it("refuses a PLC on Your company the moment the lookup lands, in place of the register's lines", async () => {
+    await withRegister({ "07654321": companyPage("BIGCO PLC", "Public limited Company") }, async () => {
+      const { supportedReturnInput } = await import("../testing/return.ts");
+      const input = supportedReturnInput();
+      input.company.registrationNumber = "";
+      input.company.name = "";
+      delete input.eligibility;
+      expect(api().load(JSON.stringify({ input }))).toBe(true);
+      api().showStep(0);
+      type(labelInput("Company registration number"), "07654321");
+      await settle();
+      expect(api().state().eligibility?.legalEntity).toBe("public-limited-company");
+      expect(bodyText()).toContain("This is a public limited company (PLC)");
+      expect(bodyText()).not.toContain("Found at Companies House");
+      expect(bodyText()).not.toContain("matches");
+      // Filling in every step first is not offered.
+      expect(nextButton().disabled).toBe(true);
+    });
+  });
+
+  it("says in one line what it found, and nothing more when everything agrees", async () => {
+    await withRegister({ "07654322": companyPage("LARKSPINDLE DESIGN LTD", "Private limited Company") }, async () => {
+      const { supportedReturnInput } = await import("../testing/return.ts");
+      const input = supportedReturnInput();
+      input.company.registrationNumber = "07654322";
+      input.company.name = "Larkspindle Design Ltd";
+      input.company.periodStart = "2025-04-01";
+      input.company.periodEnd = "2026-03-31";
+      input.eligibility!.identity!.registerNumber = "07654322";
+      expect(api().load(JSON.stringify({ input }))).toBe(true);
+      api().showStep(0);
+      await settle();
+      const panel = document.querySelector(".ch-check")!.textContent!;
+      expect(panel).toBe("Found at Companies House: LARKSPINDLE DESIGN LTD, an active private company limited by shares.");
+      expect(nextButton().disabled).toBe(false);
+    });
+  });
+
+  it("reads the register again on the Companies House step after a restart, and gives its date in words", async () => {
+    await withRegister({ "07654323": companyPage("LARKSPINDLE DESIGN LTD", "Private limited Company", "31 March 2026", "31 December 2026") }, async () => {
+      const { supportedReturnInput } = await import("../testing/return.ts");
+      const input = supportedReturnInput();
+      input.company.registrationNumber = "07654323";
+      input.company.name = "Larkspindle Design Ltd";
+      input.company.periodStart = "2025-04-01";
+      input.company.periodEnd = "2026-03-31";
+      input.eligibility!.identity!.registerNumber = "07654323";
+      expect(api().load(JSON.stringify({ input }))).toBe(true);
+      api().showStep(6);
+      expect(bodyText()).not.toContain("Enter the company number");
+      await settle();
+      expect(bodyText()).toContain("Companies House expects these accounts by 31 December 2026.");
+      expect(bodyText()).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    });
+  });
+});
+
+describe("Company details", () => {
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+
+  it("says at once, in long dates, when the period needs two returns", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.company.periodStart = "2025-06-10";
+    input.company.periodEnd = "2026-06-30";
+    expect(api().load(JSON.stringify({ input }))).toBe(true);
+    api().showStep(1);
+    expect(findings().join(" ")).toContain(
+      "This period is longer than 12 months, so HMRC needs two returns: 10 June 2025 to 9 June 2026, and 10 to 30 June 2026. CTY prepares both.",
+    );
+    expect(findings().join(" ")).toContain("If a director or shareholder owed the company money at the end of the period, CTY can't prepare this return.");
+  });
+
+  it("asks the date the directors approved the accounts, and keeps it (D32)", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    delete input.company.accountsApprovedOn;
+    expect(api().load(JSON.stringify({ input }))).toBe(true);
+    api().showStep(1);
+    const date = labelInput("Date the directors approved the accounts");
+    expect(date.type).toBe("date");
+    date.dispatchEvent(new Event("blur"));
+    expect(findings().join(" ")).toContain("Enter the date the directors approved the accounts.");
+    type(date, "2025-06-20");
+    expect(api().state().company.accountsApprovedOn).toBe("2025-06-20");
+    expect(findings().join(" ")).not.toContain("approved the accounts");
+  });
+});

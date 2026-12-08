@@ -41,7 +41,7 @@ function sampleInput(): ReturnInput {
       periodStart: "2024-04-01",
       periodEnd: "2025-03-31",
       associatedCompanies: 0,
-      directorName: "Jane Doe",
+      directorName: "Jane Doe", accountsApprovedOn: "2026-01-15",
       averageEmployees: 1,
       principalActivity: "Software development",
     },
@@ -197,7 +197,7 @@ describe("CT600J — disclosure of tax avoidance schemes", () => {
     ];
     const messages = validate(input).map(({ message }) => message);
     expect(messages.some((message) => message.includes("exactly 8 digits"))).toBe(true);
-    expect(messages.some((message) => message.includes("real date"))).toBe(true);
+    expect(messages.some((message) => message.includes("as a day, month and year"))).toBe(true);
   });
 
   it("refuses a long period and the splitter never duplicates or allocates its rows", async () => {

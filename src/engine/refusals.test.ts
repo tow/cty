@@ -16,7 +16,7 @@ function base(): ReturnInput {
       legalForm: "shares",
       name: "Checks Ltd", registrationNumber: "12345678", utr: "1234567890",
       periodStart: "2024-04-01", periodEnd: "2025-03-31",
-      associatedCompanies: 0, directorName: "Jane Doe", principalActivity: "Software development", averageEmployees: 2,
+      associatedCompanies: 0, directorName: "Jane Doe", accountsApprovedOn: "2026-01-15", principalActivity: "Software development", averageEmployees: 2,
     },
     income: { turnover: 100_000_00, otherIncome: 0 },
     expenses: {
@@ -222,12 +222,36 @@ describe("input plausibility checks", () => {
     expect(errors(i).some((f) => f.message.includes("hasn't ended"))).toBe(true);
   });
 
-  it("warns when the name lacks Limited/Ltd", () => {
+  it("warns when the name lacks Limited/Ltd, unless the register supplied the company", () => {
     const i = base();
+    i.eligibility!.identity = { source: "answered" };
     i.company.name = "Checks Trading Co";
     expect(warnings(i).some((f) => f.field === "company.name")).toBe(true);
     i.company.name = "Checks Limited";
     expect(warnings(i).some((f) => f.field === "company.name")).toBe(false);
+    // Read from the register, the lookup says whether the name typed is its name.
+    const fromRegister = base();
+    fromRegister.company.name = "Good Things CIC";
+    expect(fromRegister.eligibility?.identity?.source).toBe("register");
+    expect(warnings(fromRegister).some((f) => f.field === "company.name")).toBe(false);
+  });
+
+  it("asks for the accounts' approval date, after the period and not in the future (D32)", () => {
+    const i = base();
+    delete i.company.accountsApprovedOn;
+    expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message)
+      .toBe("Enter the date the directors approved the accounts. The accounts state it.");
+    i.company.accountsApprovedOn = i.company.periodEnd;
+    expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message).toContain("after the period ends");
+    i.company.accountsApprovedOn = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message).toContain("in the future");
+    i.company.accountsApprovedOn = "2025-02-30";
+    expect(errors(i).some((f) => f.field === "company.accountsApprovedOn")).toBe(true);
+    // A dormant company attaches no accounts, so nothing asks for it.
+    const dormant = base();
+    delete dormant.company.accountsApprovedOn;
+    dormant.company.dormant = true;
+    expect(errors(dormant).some((f) => f.field === "company.accountsApprovedOn")).toBe(false);
   });
 
   it("rejects negative cash with the overdraft hint", () => {

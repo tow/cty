@@ -105,6 +105,13 @@ export interface CompanyInput {
   associatedCompanies: number;
   /** Director making the approval statement */
   directorName: string;
+  /**
+   * The date the directors approved the accounts (D32), printed in the
+   * approval statement and typed into Companies House. Asked on Company
+   * details; absent in saves from before it was asked, and then asked again
+   * before filing.
+   */
+  accountsApprovedOn?: ISODate;
   averageEmployees: number;
   /**
    * Free-text description of what the company does. HMRC's iXBRL mandatory

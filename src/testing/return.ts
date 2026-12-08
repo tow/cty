@@ -1,6 +1,15 @@
 import { SCHEMA_VERSION, type CompanyLegalForm, type CompanyStatus, type ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope, SUPPORTED_CIC_DETAILS } from "./eligibility.ts";
 
+/**
+ * The accounts' approval date a test return carries (D32): the day after
+ * its period ends, the earliest the validator accepts, so it is never in
+ * the future and moves with the period.
+ */
+export function approvedAfter(periodEnd: string): string {
+  return new Date(Date.parse(`${periodEnd}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+}
+
 /** A small, balanced, validator-clean return for scope and preparation tests. */
 export function supportedReturnInput(
   status: CompanyStatus = "ordinary",
@@ -22,6 +31,7 @@ export function supportedReturnInput(
       periodEnd: "2025-03-31",
       associatedCompanies: 0,
       directorName: "Jane Doe",
+      accountsApprovedOn: "2026-01-15",
       averageEmployees: 1,
       principalActivity: "Software development",
     },

@@ -7,6 +7,7 @@
 
 import type { ReturnInput, BalanceSheetColumn } from "../model/types.ts";
 import type { Computation } from "../engine/compute.ts";
+import { longDate } from "../engine/dates.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
   context,
@@ -343,7 +344,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       {},
       emit(
         "statement.audit-exemption",
-        `For the year ending ${c.periodEnd} the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.`,
+        `For the year ending ${longDate(c.periodEnd)} the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.`,
       ),
     ),
     el(
@@ -383,7 +384,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       emit("statement.director-name", c.directorName),
       emit("statement.director-signing", ""),
       " on ",
-      emit("statement.authorisation-date", c.periodEnd),
+      emit("statement.authorisation-date", approvalDate(input)),
       ".",
     ),
   );
@@ -415,7 +416,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       {},
       hidden,
       el("h1", {}, `${c.name}`),
-      el("h2", {}, `Unaudited micro-entity accounts for the year ended ${c.periodEnd}`),
+      el("h2", {}, `Unaudited micro-entity accounts for the year ended ${longDate(c.periodEnd)}`),
       el("p", {}, `Company number ${c.registrationNumber}`),
       el(
         "p",
@@ -450,6 +451,17 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     ),
   );
   return serializeDocument(doc);
+}
+
+/**
+ * The day the directors approved the accounts (D32). The validator asks for
+ * it before anything is filed; the tagged fact keeps the ISO form its date
+ * type reads.
+ */
+function approvalDate(input: ReturnInput): string {
+  const approved = input.company.accountsApprovedOn?.trim();
+  if (!approved) throw new Error("The accounts' approval date is missing (D32); validate() asks for it before the accounts are built.");
+  return approved;
 }
 
 function formatGuarantee(pence: number): string {

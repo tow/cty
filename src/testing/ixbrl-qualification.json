@@ -37,6 +37,7 @@
           "periodEnd": "2024-10-01",
           "associatedCompanies": 1,
           "directorName": "Zoe & O'Neil <3297>",
+          "accountsApprovedOn": "2024-10-02",
           "averageEmployees": 10,
           "principalActivity": "R&D <software> & services — 3297"
         },
@@ -181,6 +182,7 @@
           "periodEnd": "2023-10-22",
           "associatedCompanies": 0,
           "directorName": "Jane Doe",
+          "accountsApprovedOn": "2023-10-23",
           "averageEmployees": 8,
           "principalActivity": "Software development"
         },
@@ -308,6 +310,7 @@
           "periodEnd": "2026-01-15",
           "associatedCompanies": 3,
           "directorName": "Jane Doe",
+          "accountsApprovedOn": "2026-01-16",
           "averageEmployees": 10,
           "principalActivity": "Software development"
         },
@@ -425,6 +428,7 @@
           "periodEnd": "2023-09-25",
           "associatedCompanies": 2,
           "directorName": "Zoe & O'Neil 0",
+          "accountsApprovedOn": "2023-09-26",
           "averageEmployees": 9,
           "principalActivity": "R&D <software> & services — 0"
         },
