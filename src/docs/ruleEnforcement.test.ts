@@ -8,12 +8,8 @@ import { filingPlan, placeholderAttachments } from "./filingPlan.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "../govtalk/envelope.ts";
 import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
-import {
-  enumerateFilingStructuralUniverse,
-  materializeFilingCase,
-  observeFiling,
-  type FilingStructuralCase,
-} from "../testing/filingUniverse.ts";
+import { materializeFilingCase, type FilingStructuralCase } from "../testing/filingCase.ts";
+import { enumerateFilingStructuralUniverse, observeFiling } from "../testing/filingUniverse.ts";
 
 /**
  * Derived negative controls: for every HMRC rule the product can reach whose

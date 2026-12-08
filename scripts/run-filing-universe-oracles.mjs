@@ -4,11 +4,8 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { prepare } from "../src/prepare.ts";
-import {
-  iterateFilingStructuralUniverse,
-  materializeFilingCase,
-  observeFiling,
-} from "../src/testing/filingUniverse.ts";
+import { materializeFilingCase } from "../src/testing/filingCase.ts";
+import { iterateFilingStructuralUniverse, observeFiling } from "../src/testing/filingUniverse.ts";
 import { oraclePython } from "../src/testing/oracles.ts";
 
 const shardCount = Number(process.env.FILING_UNIVERSE_SHARD_COUNT ?? "1");

@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  iterateFilingStructuralUniverse,
-  materializeFilingCase,
-  observeFiling,
-} from "../src/testing/filingUniverse.ts";
+import { materializeFilingCase } from "../src/testing/filingCase.ts";
+import { iterateFilingStructuralUniverse, observeFiling } from "../src/testing/filingUniverse.ts";
 
 const outputArgument = process.argv.indexOf("--output");
 const outputPath = outputArgument >= 0 ? process.argv[outputArgument + 1] : undefined;

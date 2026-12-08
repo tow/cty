@@ -6,15 +6,8 @@ import { join } from "node:path";
 import { prepare } from "../prepare.ts";
 import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 import { createHash } from "node:crypto";
-import {
-  FACTOR_VALUES,
-  PENCE_PROFILES,
-  isLegalStructuralSignature,
-  materializeFilingCase,
-  observeFiling,
-  structuralCaseId,
-  type FilingStructuralCase,
-} from "../testing/filingUniverse.ts";
+import { materializeFilingCase, structuralCaseId, type FilingStructuralCase } from "../testing/filingCase.ts";
+import { FACTOR_VALUES, PENCE_PROFILES, isLegalStructuralSignature, observeFiling } from "../testing/filingUniverse.ts";
 import { valueBoundaryInputs } from "../testing/valueBoundaries.ts";
 import type { ReturnInput } from "../model/types.ts";
 

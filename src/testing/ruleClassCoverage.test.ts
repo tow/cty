@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SINGLE_STATE_ASSERTS } from "./ruleClassCoverage.ts";
-import { isLegalStructuralSignature, materializeFilingCase, observeFiling, ruleInputTuples, ruleInputs, structuralCaseId, type FilingStructuralCase } from "./filingUniverse.ts";
+import { materializeFilingCase, structuralCaseId, type FilingStructuralCase } from "./filingCase.ts";
+import { isLegalStructuralSignature, observeFiling, ruleInputTuples, ruleInputs } from "./filingUniverse.ts";
 
 /**
  * The coverage count: combinations of rule-input sign classes our documents

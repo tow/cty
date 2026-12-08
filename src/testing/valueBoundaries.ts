@@ -16,7 +16,7 @@ import { daysInclusive, fySlices, fyOf, parseISO } from "../engine/dates.ts";
 import { fyParams } from "../engine/financialYears.ts";
 import { CATO_PROPERTY_RECEIPTS_LIMIT } from "../engine/refusals.ts";
 import { withinNineMonths } from "../engine/participatorLoans.ts";
-import { balanceInput, materializeFilingCase, type FilingStructuralSignature } from "./filingUniverse.ts";
+import { balanceInput, materializeFilingCase, type FilingStructuralSignature } from "./filingCase.ts";
 
 export type Side = "below" | "at" | "above";
 export const SIDES: readonly Side[] = ["below", "at", "above"];

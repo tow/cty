@@ -27,7 +27,8 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          paths='^(src/engine/|src/docs/|src/model/|src/testing/filingUniverse\.ts$|src/testing/filing-universe-report\.json$|scripts/report-filing-universe\.mjs$|vendor/hmrc/|\.github/workflows/filing-universe-drift\.yml$)'
+          # Everything the report imports or reads; filingUniverse.test.ts fails when this misses one.
+          paths='^(src/engine/|src/docs/|src/model/|src/ch/|src/xml/|src/testing/(filingUniverse|filingCase|factorElements|eligibility|return)\.ts$|src/testing/(filing-universe-report|covering-set|schematron-rules)\.json$|scripts/report-filing-universe\.mjs$|vendor/hmrc/|\.github/workflows/filing-universe-drift\.yml$)'
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"   # new branch or unknown base: recount
           elif git diff --name-only "$BASE" HEAD | grep -Eq "$paths"; then

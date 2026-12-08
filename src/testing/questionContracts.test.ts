@@ -12,7 +12,7 @@ import {
 } from "./questionChecks.ts";
 import { contractDomains } from "./questionInventory.ts";
 import { ledger, SCOPE_FACTS } from "./questionPlacement.ts";
-import { materializeFilingCase, type FilingStructuralCase } from "./filingUniverse.ts";
+import { materializeFilingCase, type FilingStructuralCase } from "./filingCase.ts";
 import { placementViolations } from "./questionPlacement.ts";
 
 /**

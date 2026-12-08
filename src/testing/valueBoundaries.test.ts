@@ -3,7 +3,8 @@ import { validate } from "../engine/refusals.ts";
 import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
 import { filingPlan } from "../docs/filingPlan.ts";
 import { extractBoxes } from "../docs/boxes.ts";
-import { balanceInput, isLegalStructuralSignature, materializeFilingCase, REVIEWED_OBLIGATIONS } from "./filingUniverse.ts";
+import { balanceInput, materializeFilingCase } from "./filingCase.ts";
+import { isLegalStructuralSignature, REVIEWED_OBLIGATIONS } from "./filingUniverse.ts";
 import { SIDES, VALUE_BOUNDARIES, valueBoundaryInputs, withinNineMonths, type BoxExpectation } from "./valueBoundaries.ts";
 
 /**

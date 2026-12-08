@@ -1,18 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { CONSTRUCTION_COUPLINGS, FACTOR_ELEMENTS } from "../src/testing/factorElements.ts";
-import {
-  FACTOR_VALUES,
-  PENCE_PROFILES,
-  SIDE_SECTION_FACTORS,
-  filingUniverseReport,
-  iterateFilingStructuralUniverse,
-  materializeFilingCase,
-  observeFiling,
-  ruleInputTuples,
-  ruleInputs,
-  sideSectionOf,
-} from "../src/testing/filingUniverse.ts";
+import { materializeFilingCase } from "../src/testing/filingCase.ts";
+import { FACTOR_VALUES, PENCE_PROFILES, SIDE_SECTION_FACTORS, filingUniverseReport, iterateFilingStructuralUniverse, observeFiling, ruleInputTuples, ruleInputs, sideSectionOf } from "../src/testing/filingUniverse.ts";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 

@@ -1,4 +1,4 @@
-import type { FilingStructuralSignature } from "./filingUniverse.ts";
+import type { FilingStructuralSignature } from "./filingCase.ts";
 
 /**
  * What each filing-universe factor exists to move, in HMRC's terms: the

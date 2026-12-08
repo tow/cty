@@ -5,18 +5,8 @@ import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
 import { buildAccounts } from "../docs/accounts.ts";
 import { serializeDocument } from "../xml/builder.ts";
-import {
-  PENCE_PROFILES,
-  REVIEWED_OBLIGATIONS,
-  enumerateFilingStructuralUniverse,
-  filingUniverseCountProof,
-  filingUniverseReport,
-  materializeFilingCase,
-  observeFiling,
-  observeFilingStructure,
-  observedStructureKey,
-  structuralCaseId,
-} from "./filingUniverse.ts";
+import { materializeFilingCase, structuralCaseId } from "./filingCase.ts";
+import { PENCE_PROFILES, REVIEWED_OBLIGATIONS, enumerateFilingStructuralUniverse, filingUniverseCountProof, filingUniverseReport, observeFiling, observeFilingStructure, observedStructureKey } from "./filingUniverse.ts";
 
 describe("filing structural universe", () => {
   const universe = enumerateFilingStructuralUniverse();
@@ -492,4 +482,31 @@ describe("filing structural universe", () => {
       expect(boundary, record.id).toBe(canonical);
     }
   }, 120_000);
+});
+
+describe("the drift job's path filter", () => {
+  /** Every repo file the report script imports, transitively, or reads by `new URL`. */
+  function reportDependencies(): string[] {
+    const root = new URL("../../", import.meta.url);
+    const seen = new Set<string>();
+    const visit = (url: URL) => {
+      const path = url.pathname.slice(root.pathname.length);
+      if (seen.has(path)) return;
+      seen.add(path);
+      if (!/\.(ts|mjs)$/.test(path)) return;
+      const text = readFileSync(url, "utf8");
+      for (const m of text.matchAll(/(?:import|export)\s[^"']*?from\s+["'](\.[^"']+)["']|new URL\(\s*["'](\.[^"']+)["']/g)) {
+        visit(new URL(m[1] ?? m[2]!, url));
+      }
+    };
+    visit(new URL("scripts/report-filing-universe.mjs", root));
+    return [...seen].sort();
+  }
+
+  it("recounts on a change to anything the report imports or reads", () => {
+    const workflow = readFileSync(new URL("../../.github/workflows/filing-universe-drift.yml", import.meta.url), "utf8");
+    const filter = new RegExp(/paths='([^']+)'/.exec(workflow)![1]!);
+    const unwatched = reportDependencies().filter((path) => !filter.test(path));
+    expect(unwatched).toEqual([]);
+  });
 });
