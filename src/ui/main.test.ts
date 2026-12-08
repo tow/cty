@@ -733,6 +733,18 @@ describe("allowances and losses, priced by who reads them", () => {
     expect(bodyText()).toContain("Any car emitting more than 50g/km of CO2");
   });
 
+  it("sends the owner back to Your company, with nothing to tick, until the legal form is known", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    delete input.company.legalForm;
+    load(input, 6);
+    expect(bodyText()).toContain("Complete Your company first.");
+    expect(document.querySelectorAll(".walk-row input[type=checkbox]")).toHaveLength(0);
+    expect(bodyText()).not.toContain("Mark as filed at Companies House");
+    [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Go to Your company")!.click();
+    expect(bodyText()).toContain("Company registration number");
+  });
+
   it("names only boxes and cards the form shows, by their labels (D34)", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const { GOTCHAS } = await import("./gotchas.ts");

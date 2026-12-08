@@ -61,15 +61,9 @@ function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm):
 
 export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
   const legalForm = input.company.legalForm;
-  if (!legalForm) {
-    return [{
-      screen: "Complete eligibility first",
-      rows: [{
-        label: "Company legal form",
-        note: "Choose whether the company is limited by shares or by guarantee on Your company before using the Companies House filing guide.",
-      }],
-    }];
-  }
+  // No screens until the legal form is known: the balance sheet's rows
+  // depend on it, and a shares company is never assumed.
+  if (!legalForm) return [];
   const isCic = (input.company.status ?? "ordinary") === "cic";
   const groups: CopilotGroup[] = [
     {

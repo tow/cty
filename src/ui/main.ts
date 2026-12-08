@@ -2266,6 +2266,15 @@ function renderCompaniesHouse(): HTMLElement {
   const container = h("div", {});
   const isCic = (state.company.status ?? "ordinary") === "cic";
   const groups = webfilingFigures(state);
+  if (groups.length === 0) {
+    const go = h("button", { class: "secondary" }, `Go to ${STEPS[0]}`);
+    go.addEventListener("click", () => goToFinding("company.legalForm"));
+    container.append(h("div", { class: "card" },
+      h("h2", {}, "File your accounts at Companies House"),
+      h("p", {}, "Complete Your company first. The figures to copy into Companies House depend on whether the company is limited by shares or by guarantee."),
+      go));
+    return container;
+  }
   if (chWalkIndex >= groups.length) chWalkIndex = groups.length - 1;
   const copyText = (pence: number) =>
     pence % 100 === 0 ? String(pence / 100) : (pence / 100).toFixed(2);
