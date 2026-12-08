@@ -13,6 +13,7 @@
     "schematron:index": "./.venv/bin/python scripts/index-schematron.py",
     "filing:oracles": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/run-filing-universe-oracles.mjs",
     "filing:oracles:local": "node scripts/run-filing-universe-local.mjs",
+    "filing:oracles:rehearse": "node scripts/run-filing-universe-local.mjs --rehearse 5 --batches 4",
     "questions:ledger": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/question-ledger.mjs",
     "eligibility:locality": "node scripts/analyze-eligibility-locality.mjs --write",
     "eligibility:locality:check": "node scripts/analyze-eligibility-locality.mjs --check",

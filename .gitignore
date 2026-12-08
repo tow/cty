@@ -6,3 +6,4 @@ src-tauri/target/
 dev/tpvs-fixture*.xml
 dev/recognition/
 .filing-universe-local/
+.filing-universe-rehearsal/

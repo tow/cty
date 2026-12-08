@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 
 function argument(name, fallback) {
@@ -7,7 +7,12 @@ function argument(name, fallback) {
   return index >= 0 ? process.argv[index + 1] : fallback;
 }
 
-const outputRoot = resolve(argument("--output", ".filing-universe-local"));
+// --rehearse N: the whole run (manifest, every batch, the aggregate count)
+// with N shapes per batch, in minutes, on the working tree as it stands, so a
+// counting or plumbing fault shows before the real pass rather than after it.
+const rehearseSample = Number(argument("--rehearse", "0"));
+const rehearsal = rehearseSample > 0;
+const outputRoot = resolve(argument("--output", rehearsal ? ".filing-universe-rehearsal" : ".filing-universe-local"));
 const batchCount = Number(argument("--batches", "64"));
 const resume = process.argv.includes("--resume");
 if (!Number.isInteger(batchCount) || batchCount < 1) {
@@ -17,11 +22,13 @@ if (!Number.isInteger(batchCount) || batchCount < 1) {
 const manifestPath = join(outputRoot, "canonical-shapes.json");
 const shardsRoot = join(outputRoot, "shards");
 const runMetadataPath = join(outputRoot, "run-metadata.json");
+// A fresh run starts with no batch results, so none from another run is counted.
+if (!resume) rmSync(shardsRoot, { recursive: true, force: true });
 mkdirSync(shardsRoot, { recursive: true });
 const currentCommit = () => execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const assertCleanCheckout = () => {
   const changes = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim();
-  if (changes) throw new Error(`working tree changed during corpus run:\n${changes}`);
+  if (changes && !rehearsal) throw new Error(`working tree changed during corpus run:\n${changes}`);
 };
 assertCleanCheckout();
 let validatedCommit;
@@ -100,6 +107,7 @@ for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
       FILING_UNIVERSE_MANIFEST: manifestPath,
       FILING_UNIVERSE_OUTPUT_DIR: shardRoot,
       FILING_UNIVERSE_KEEP_DOCUMENTS: "0",
+      ...(rehearsal ? { FILING_UNIVERSE_SAMPLE: String(rehearseSample) } : {}),
       // The oracle script resolves IRMARK_ORACLE, then ./.venv, itself.
     },
   );
@@ -111,7 +119,9 @@ for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
 run(
   "Certifying aggregate local coverage",
   "scripts/check-filing-universe-coverage.mjs",
-  [shardsRoot, "--write", join(outputRoot, "coverage-certificate.json")],
+  rehearsal ? [shardsRoot, "--rehearsal"] : [shardsRoot, "--write", join(outputRoot, "coverage-certificate.json")],
   { FILING_UNIVERSE_VALIDATED_COMMIT: validatedCommit },
 );
-process.stdout.write(`Local filing corpus passed. Results: ${outputRoot}\n`);
+process.stdout.write(rehearsal
+  ? `Rehearsal passed: every count holds with ${rehearseSample} shapes per batch. Results: ${outputRoot}\n`
+  : `Local filing corpus passed. Results: ${outputRoot}\n`);

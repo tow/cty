@@ -48,6 +48,11 @@ mkdirSync(documentsDir, { recursive: true });
 const selected = canonical.entries
   .map((entry, manifestIndex) => ({ ...entry, manifestIndex }))
   .filter(({ manifestIndex }) => manifestIndex % shardCount === shardIndex);
+// A rehearsal validates only the first FILING_UNIVERSE_SAMPLE shapes of the
+// batch and records the batch's full size, so every count is still checked.
+const sliceShapes = selected.length;
+const sample = Number(process.env.FILING_UNIVERSE_SAMPLE ?? "0");
+if (sample > 0) selected.splice(sample);
 const selectedBySourceState = new Map();
 for (const entry of selected) {
   const entries = selectedBySourceState.get(entry.sourceStateIndex) ?? [];
@@ -160,6 +165,8 @@ const summary = {
   shardCount,
   shardIndex,
   testedShapes: selected.length,
+  sliceShapes,
+  rehearsal: sample > 0,
   structuralCoverage: `${selected.length}/${canonical.individualShapes}`,
   documents: submissionPaths.length,
   elapsedSeconds,

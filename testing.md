@@ -219,7 +219,12 @@ What runs where:
   resumable batches through XSD, independent IRmark and Schematron, accepts
   only every structure in the committed report (32,026 today; the scripts
   read the denominator from the report); under two hours now that the side sections are not
-  multiplied (plan 2.10). `src/testing/filing-universe-validation.json`
+  multiplied (plan 2.10). `npm run filing:oracles:rehearse` runs the same pipeline first, in about 15
+  minutes (most of it the denominator check and the manifest build): four
+  batches of five shapes each, every count still held to the report, on the
+  working tree as it stands; it never writes a certificate, and a real
+  certification refuses its batches. A fresh run clears earlier batch
+  results; only `--resume` keeps them. `src/testing/filing-universe-validation.json`
   records the last complete pass — `32026/32026` at `dafa654`, completed
   2026-12-08 in 84 minutes of batches. Run it again before each release
   that changes what the emitter can produce. It is rewritten only by a
