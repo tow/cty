@@ -728,7 +728,7 @@ describe("allowances and losses, priced by who reads them", () => {
     expect(links.map((b) => b.textContent)).toEqual(["Less common cases", "Less common cases", "Less common cases"]);
     links[1]!.click();
     expect(bodyText()).toContain("Did the company buy a double-cab pick-up before April 2025?");
-    expect(bodyText()).toContain("it is still a van: enter it under equipment, not cars.");
+    expect(bodyText()).toContain("it is still a van: enter it in Equipment bought this period, not under Cars.");
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Back to the form")!.click();
     expect(bodyText()).toContain("Any car emitting more than 50g/km of CO2");
   });

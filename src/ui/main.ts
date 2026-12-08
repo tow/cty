@@ -3257,7 +3257,7 @@ function renderHelp(): HTMLElement {
       "Check the accounting period. The UTR is on any Corporation Tax letter from HMRC. The director named here signs off the accounts and the return."),
 
     section("Income & expenses",
-      "Enter each expense category's total from the accounts. Then say how much of those expenses went on costs that can't be claimed against tax, such as entertaining clients, fines or a director's personal costs. CTY does the sums.",
+      "Enter each expense category's total from the accounts. Then enter how much of those expenses went on costs that can't be claimed against tax, such as entertaining clients, fines or a director's personal costs. CTY does the sums.",
       "Rent from property goes in its own section, up to £5,200 a year. Donations to charity or sport are in the same list: they don't count as costs, but they reduce the profit taxed, though not below zero.",
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. At review, tick that it was dormant: HMRC then needs no accounts or computation with the return."),
 
