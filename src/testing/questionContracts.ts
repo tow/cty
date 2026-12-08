@@ -406,11 +406,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     3,
     {
       label: "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
-      // What decides the tick is read before it (D31); the tax that follows is read after.
+      // What decides the tick is read before it (D31); trustees, lenders and
+      // the small loan to a working shareholder are Help's gotchas (D34).
       help: [
         "Including an overdrawn director's loan account, if the director owns shares.",
-        "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money.",
-        "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it.",
       ],
     },
     notCasc,
@@ -420,13 +419,13 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       { when: notLong, then: [{ reveals: ["participatorLoans.confirmedNoPart3Claim", "participatorLoans.repaidBeforePeriodEnd"] }] },
       { when: { and: [{ longPeriod: true }, { present: "participatorLoans.loans" }] }, then: [{ refuses: "scope.long-period.ct600a" }] },
     ],
-    ["D3", "D31"],
+    ["D3", "D31", "D34"],
     notCasc,
   ),
   confirmation("participatorLoans.confirmedNoPart3Claim", 3, {
     label: "None of these apply",
-    help: ["The company pays tax on the loans at 33.75%, refunded when they are repaid.", ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS)],
-  }, loansInThisReturn, ["D3", "D14", "D23", "D31"]),
+    help: [...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS)],
+  }, loansInThisReturn, ["D3", "D14", "D23", "D31", "D34"]),
   {
     key: "participatorLoans.repaidBeforePeriodEnd",
     step: 3,

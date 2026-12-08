@@ -484,6 +484,10 @@ the owner's words ("ordered before then and paid for by 30 September
 special rate pool's. Found by the situation catalogue (plan 1.23,
 situation `double-cab-pickup`).
 
+*Amended 2026-12-08 by D34:* the Cars card's line on a pick-up ordered
+before April 2025 moved to Help's tax gotchas; the Equipment card's
+"pick-ups with a back seat" routing stays.
+
 ---
 
 ## D7 (2026-08-24) — ATED is asked about, because it cannot be derived
@@ -1759,6 +1763,11 @@ were repaid before the period ended (box A5, a yes or no) tells the owner
 to leave a loan repaid in full out of the rows. The relief window names the
 period's own last day.
 
+*Amended 2026-12-08 by D34:* trustees and lenders counting as
+shareholders, and the £15,000 loan to a working shareholder, moved from
+the loans card to Help's tax gotchas, linked from the card as "Less
+common cases". The 33.75% line left: the review shows the charge.
+
 ## D32 (2026-12-08) — The accounts' approval date is asked, never assumed
 
 **Decision.** Company details asks "Date the directors approved the
@@ -1816,6 +1825,69 @@ Measured against this on 2026-12-08, every card complied except Cars,
 whose three purchase figures (split by emissions) move into a column; the
 CO2 note on the last of them becomes its hint. A layout change only:
 nothing asked, computed or filed changes, so no question contract moves.
+
+## D34 (2026-12-08) — The form's text gets a typical owner's figures into the right boxes; uncommon cases are in Help's tax gotchas
+
+**What the form is for.** The owner sits down with the company's accounts
+and needs a correct return with the least reading and the least doubt.
+CTY applies the tax rules; the owner supplies figures. So the form's text
+has three jobs and no others:
+
+1. **Where a thing goes**, where the accounts and the return sort it
+   differently ("Cars, and pick-ups with a back seat, go in the next
+   section").
+2. **Where to find a figure**, when the owner might not know ("The CO2
+   is on its V5C logbook").
+3. **Whether CTY can prepare the return** at all (scope, D5), because that
+   decides whether to carry on.
+
+**Decision.** A line of guidance is on the form only when it does one of
+those jobs for owners CTY commonly serves. Every owner who reaches a line
+reads it, so a line that helps few costs all of them, and makes the lines
+that matter easier to miss. It follows that:
+
+- **An uncommon case is not on the form,** however real: an exception to a
+  line, an election, a transition for purchases before a date now past.
+  It is a tax gotcha, in Help under "Less common cases", the words of
+  the link that leads there: a card whose figures have gotchas ends with
+  that link, which opens Help at the card's entries. The reader arrives
+  mid-task, suspecting their case is unusual, so each entry is headed by
+  the case as the owner would recognise it, as a question they answer yes
+  to, then says what to do and which box it changes. The owner whose case
+  it is is one click away, and no one else reads it.
+- **Where the figures show a case may apply,** a check at the figure,
+  shown only then, beats a standing line: it is a roadbump only for the
+  owner it concerns (D14).
+- **What CTY works out itself is not explained on the form.** A cap, a
+  rate or a refund is applied by CTY and shown in the computation at
+  review.
+- **Scope is never a gotcha.** What CTY refuses stays on the form and in
+  the validator.
+- **A bright line** (`brightLines.ts`) is stated on the form for the side
+  a typical owner meets; its uncommon edges are gotchas, and the
+  catalogue's wording checks hold the on-form part only.
+
+A line justified by one situation is priced against every owner who reads
+it before it goes on the form. A new gotcha is added to Help, not to the
+card.
+
+**Why.** Lines gathered one finding at a time. Each was correct, and each
+was justified by the situation that found it, but none was priced against
+everyone who reads it. The situation catalogue will keep finding cases
+like these, so without a rule the form keeps growing and the lines that
+matter sink. A gotchas page keeps each case accurate and findable, and
+keeps the form short enough to be read.
+
+**Applied 2026-12-08.** Moved to the gotchas (`src/ui/gotchas.ts`): a double-cab pick-up ordered
+before April 2025 (D6), a sole trader's tax value kept by election, cabling
+not being part of a building's electrical system, equipment used only for
+entertaining clients, the lowest value for something the company paid a
+director for, sponsorship not being a donation (D30), and, from the loans
+card, trustees and lenders counting as shareholders and the £15,000 loan
+to a working shareholder (D31). Removed as CTY's own working: the £2,500
+cap on direct grassroots payments and the 33.75% rate on loans (the
+computation and the review show both). Nothing asked, computed or filed
+changes.
 
 ---
 

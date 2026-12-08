@@ -62,6 +62,7 @@ import {
   sentEvents, statisticsAvailable, statisticsOn, stepCode, track, trackOutcome, trackSubmitted,
 } from "./telemetry.ts";
 import { isCasc } from "../engine/casc.ts";
+import { GOTCHA_CARDS, GOTCHAS, type GotchaCard } from "./gotchas.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -453,6 +454,16 @@ function textInput(get: () => string, set: (v: string) => void, type = "text"): 
 function shortInput(input: HTMLInputElement): HTMLInputElement {
   input.classList.add("short");
   return input;
+}
+
+/** Help's entry to open at, once Help is rendered (D34). */
+let helpAnchor: string | null = null;
+
+/** The end of a card with tax gotchas: one link to its entries in Help (D34). */
+function lessCommonCases(card: GotchaCard): HTMLElement {
+  const link = h("button", { class: "link less-common" }, "Less common cases");
+  link.addEventListener("click", () => { auxView = "help"; helpAnchor = `gotchas-${card}`; render(); });
+  return h("p", {}, link);
 }
 
 /**
@@ -1033,9 +1044,9 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
   // The donations are asked here, once, by kind: each kind is relieved its
   // own way after the profits are worked out (D30 as amended 2026-12-08).
   ["charitable", "Donations to charities and CASCs",
-    "Only where the company got nothing back. A logo, a mention or tickets in return make it sponsorship, which can be claimed: leave that out."],
+    "Only where the company got nothing back in return."],
   ["grassrootsBody", "Grassroots sport payments through a qualifying sport governing body"],
-  ["grassrootsDirect", "Direct grassroots sport payments", "Relief is capped at £2,500 a year."],
+  ["grassrootsDirect", "Direct grassroots sport payments"],
   ["buildingOrLandFees", "Fees for buying a building or land"],
   ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
   ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "Enter the whole year's payments. The CO2 is on its V5C logbook."],
@@ -1075,6 +1086,7 @@ function renderNotAllowable(): HTMLElement {
       () => d.grassrootsDirectInSecondPeriod ?? 0, (v) => (d.grassrootsDirectInSecondPeriod = v), "donations.grassrootsDirectInSecondPeriod"),
     fieldErrorSlot("donations"),
     fieldErrorSlot("expenses.notAllowable"),
+    lessCommonCases("costs"),
   );
   return card;
 }
@@ -1281,12 +1293,9 @@ function renderCars(): HTMLElement {
     ...secondPeriodSplit(ca.carAdditionsToSpecialPool ?? 0, "Of the cars over 50g/km, the amount bought",
       () => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v),
       "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod"),
-    // HMRC treats a double cab pick-up as a car from 1 April 2025
-    // (CA23510–CA23511), whatever its payload (D6). Read by the owner who
-    // bought one, so it follows the boxes rather than leading the card.
-    h("p", { class: "muted" },
-      "Bought a double-cab pick-up? One bought from 1 April 2025 is a car. " +
-      "One ordered before then and paid for by 30 September 2025 is still a van, and goes under equipment."),
+    // A double cab pick-up is a car from 1 April 2025 (D6): the Equipment
+    // card routes it here; the transition before then is a gotcha (D34).
+    lessCommonCases("cars"),
   );
 }
 
@@ -1332,12 +1341,12 @@ function renderAllowances(): HTMLElement {
       h("h2", {}, "Equipment"),
       h("p", { class: "muted" },
         "Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business. Cars, and pick-ups with a back seat, go in the next section."),
-      // What the AIA does not take (D28): a building, land or a structure,
-      // and anything used only for entertaining. Equipment owned before or
-      // brought in has its own figure below, with no AIA.
+      // What the AIA does not take (D28): a building, land or a structure.
+      // Equipment owned before or brought in has its own figure below, with
+      // no AIA. Entertaining-only equipment is a gotcha (D34).
       h("p", { class: "muted" },
         "Leave out buildings and land, and work on them such as a car park, fencing or a road. " +
-        "Leave out anything used only for entertaining clients. Things owned before the business started using them have their own box below."),
+        "Things owned before the business started using them have their own box below."),
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       // Fixtures are special-rate expenditure inside the equipment (D6),
       // asked only once there is equipment for them to be part of.
@@ -1345,8 +1354,6 @@ function renderAllowances(): HTMLElement {
         ? [
             labelled("Of that, things built into a building — its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
               fixtures, "capitalAllowances.fixturesInAdditions"),
-            h("p", { class: "muted" },
-              "Cabling for computers, phones or alarms is equipment, not part of the building's electrical system."),
             // Long-life assets join the fixtures only past s99's limit, so
             // the line is read only by an owner who spent past it.
             ...(longLife ? [h("p", { class: "muted" }, longLife)] : []),
@@ -1364,15 +1371,9 @@ function renderAllowances(): HTMLElement {
         broughtIn, "capitalAllowances.equipmentBroughtIn"),
       h("p", { class: "muted" },
         "Its value is what it would have sold for then, or what it first cost if that was less. " +
-        "If the company paid for it, use the price if that is lower still. " +
         "Cars brought in go in the next section."),
       ...(showBroughtForward
         ? [h("p", { class: "muted" }, "Leave out equipment from earlier years: it is in the value carried forward below.")]
-        : []),
-      // The joint election (CAA 2001 ss266, 267) concerns only an owner who
-      // brought a sole trade's equipment in.
-      ...((ca.equipmentBroughtIn ?? 0) !== 0
-        ? [h("p", { class: "muted" }, "A business taken over from a sole trader can instead keep its tax value, if both elect to HMRC within two years.")]
         : []),
       ...secondPeriodSplit(ca.equipmentBroughtIn ?? 0, "Of the things brought in, the amount brought into use",
         () => ca.equipmentBroughtInSecondPeriod ?? 0, (v) => (ca.equipmentBroughtInSecondPeriod = v),
@@ -1402,6 +1403,7 @@ function renderAllowances(): HTMLElement {
         () => ca.specialPoolDisposalsInSecondPeriod ?? 0, (v) => (ca.specialPoolDisposalsInSecondPeriod = v),
         "capitalAllowances.specialPoolDisposalsInSecondPeriod"),
       fieldErrorSlot("capitalAllowances"),
+      lessCommonCases("equipment"),
     ),
     renderCars(),
     // Below the cars, so it follows whichever figure revealed it.
@@ -1639,11 +1641,8 @@ function renderParticipatorLoans(): HTMLElement {
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
     h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares."),
-    // Both decide whether to tick, so they are read before it: trustees and
-    // loan creditors are associates or participators (CTA 2010 ss448, 453,
-    // 454(2)(b)); s456's small loan to a working shareholder is left out (D31).
-    h("p", { class: "muted" }, "Count as shareholders the trustees of a trust that a shareholder, or a relative of one, set up, and anyone other than a bank who lent the company money."),
-    h("p", { class: "muted" }, "Leave out a loan of £15,000 or less to someone who works full-time for the company and owns 5% or less of it: no tax is due on it."),
+    // Trustees and loan creditors (CTA 2010 ss448, 453, 454(2)(b)) and
+    // s456's small loan to a working shareholder are gotchas (D31, D34).
     checkbox("has-participator-loans",
       "A shareholder, or a relative or business partner of one, owed the company money at the end of the period",
       () => on,
@@ -1652,6 +1651,7 @@ function renderParticipatorLoans(): HTMLElement {
         else delete state.participatorLoans;
       },
       "participatorLoans"),
+    lessCommonCases("loans"),
   );
   const pl = state.participatorLoans;
   if (!pl) return card;
@@ -1664,8 +1664,6 @@ function renderParticipatorLoans(): HTMLElement {
   }
 
   card.append(
-    // What follows from a loan, read once the owner says there is one (D31).
-    h("p", { class: "muted" }, "The company pays tax on the loans at 33.75%, refunded when they are repaid."),
     ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
     checkbox("loans-no-part3", "None of these apply",
       () => pl.confirmedNoPart3Claim === true,
@@ -3281,6 +3279,14 @@ function renderHelp(): HTMLElement {
       "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare.",
       "A dormant company files dormant company accounts there if it has never traded, otherwise micro-entity accounts."),
 
+    // Headed as the link that brings the owner here (D34).
+    h("section", { id: "gotchas" },
+      h("h2", {}, "Less common cases"),
+      ...(Object.keys(GOTCHAS) as GotchaCard[]).map((card) =>
+        h("div", { id: `gotchas-${card}`, class: "gotchas" },
+          h("h3", {}, GOTCHA_CARDS[card]),
+          ...GOTCHAS[card].map((g) => h("div", { class: "gotcha" }, h("h4", {}, g.title), h("p", {}, g.text)))))),
+
     section("If CTY stops",
       "Where CTY can tell, from Companies House or from your figures, the refusal appears beside the figure and names where to go instead. Everything else is a short list of situations you confirm don't apply. A refusal means CTY would prepare the wrong return, not that you did something wrong.",
       "To report a problem with CTY, write to the project at github.com/tow/cty. For tax questions, see GOV.UK or ask an accountant."),
@@ -3485,6 +3491,10 @@ function render(): void {
   const ask = noticeAccepted && !updatingTo ? renderReportsAsk() : null;
   if (ask) app.append(h("div", { class: "modal-backdrop" }, h("div", { class: "modal", role: "dialog", "aria-modal": "true" }, ask)));
   content.scrollTop = previousScroll;
+  if (auxView === "help" && helpAnchor) {
+    document.getElementById(helpAnchor)?.scrollIntoView({ block: "start" });
+    helpAnchor = null;
+  }
   if (focusedKey) {
     const again = document.querySelector(`[data-field-control="${CSS.escape(focusedKey)}"]`) as HTMLElement | null;
     again?.focus({ preventScroll: true });

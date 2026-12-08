@@ -431,13 +431,13 @@ describe("the parity form sections", () => {
     goToStep("Allowances & losses");
     expect(bodyText()).not.toContain("Of that, things built into a building");
     expect(bodyText()).toContain("Leave out buildings and land, and work on them");
-    expect(bodyText()).toContain("Bought a double-cab pick-up? One bought from 1 April 2025 is a car.");
+    expect(bodyText()).not.toContain("Bought a double-cab pick-up?");
     expect(bodyText()).not.toContain("or things built into a building, sold or scrapped");
     const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
     type(additions, "3000");
     additions.dispatchEvent(new Event("change", { bubbles: true }));
     expect(bodyText()).toContain("Of that, things built into a building");
-    expect(bodyText()).toContain("Cabling for computers, phones or alarms is equipment");
+    expect(bodyText()).not.toContain("Cabling for computers");
     const fixtures = fieldInput("capitalAllowances.fixturesInAdditions");
     type(fixtures, "4000");
     fixtures.dispatchEvent(new Event("change", { bubbles: true }));
@@ -571,7 +571,8 @@ describe("the income step and a club's return", () => {
     api().showStep(2);
     expect(bodyText()).toContain("Costs that can't be claimed against tax");
     expect(bodyText()).toContain("Enter the whole year's payments.");
-    expect(bodyText()).toContain("make it sponsorship, which can be claimed");
+    expect(bodyText()).toContain("Only where the company got nothing back in return.");
+    expect(bodyText()).not.toContain("sponsorship");
     expect(bodyText()).not.toContain("Of those expenses");
     expect(bodyText()).not.toContain("donations section");
     // The interest line's hint replaces a check that followed every owner to the end.
@@ -720,7 +721,19 @@ describe("allowances and losses, priced by who reads them", () => {
     }
   });
 
-  it("shows the sole-trader election and the long-life line only to the owners they concern", async () => {
+  it("opens Help at a card's less common cases, and goes back to the same step (D34)", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    load(supportedReturnInput(), 3);
+    const links = [...document.querySelectorAll<HTMLButtonElement>("button.less-common")];
+    expect(links.map((b) => b.textContent)).toEqual(["Less common cases", "Less common cases", "Less common cases"]);
+    links[1]!.click();
+    expect(bodyText()).toContain("Bought a double-cab pick-up before April 2025?");
+    expect(bodyText()).toContain("it is still a van: enter it under equipment, not cars.");
+    [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Back to the form")!.click();
+    expect(bodyText()).toContain("Any car emitting more than 50g/km of CO2");
+  });
+
+  it("shows the long-life line only to the owners it concerns, and leaves the sole-trader election to Help (D34)", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const input = supportedReturnInput();
     input.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
@@ -732,7 +745,7 @@ describe("allowances and losses, priced by who reads them", () => {
     input.capitalAllowances.equipmentBroughtIn = 2_000_00;
     input.capitalAllowances.additionsQualifyingForAIA = 100_000_01;
     load(input, 3);
-    expect(bodyText()).toContain("A business taken over from a sole trader can instead keep its tax value");
+    expect(bodyText()).not.toContain("sole trader");
     expect(bodyText()).toContain("If the company spent more than £100,000 this period on equipment expected to last 25 years or more");
 
     // A six-month return reduces the limit by days (CAA 2001 s99(3), D27).

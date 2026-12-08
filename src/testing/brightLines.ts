@@ -136,7 +136,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     wording: {
       reveal: { participatorLoans: { loans: [], repayments: [] } },
       anchor: "participatorLoans",
-      states: [/shareholder/, /relative or business partner/, /trustees of a trust that a shareholder, or a relative of one, set up/, /anyone other than a bank who lent the company money/, /£15,000 or less to someone who works full-time/],
+      states: [/shareholder/, /relative or business partner/],
     },
   },
   {
@@ -231,7 +231,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     wording: {
       reveal: {},
       anchor: "donations.grassrootsDirect",
-      states: [/capped at £2,500 a year/, /qualifying sport governing body/],
+      states: [/qualifying sport governing body/],
     },
   },
   {

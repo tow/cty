@@ -265,7 +265,7 @@ function plant(id: string, owner: string, covers: string[], pounds: number, belo
 function notPlant(id: string, owner: string, covers: string[], pounds: number, belongs: string): Situation {
   return {
     id, owner, covers,
-    natural: { why: "The Equipment card says to leave out buildings and land, work on them, anything used only for entertaining clients, and anything given or owned before.", entries: [] },
+    natural: { why: "The Equipment card says to leave out buildings and land and work on them, and gives things owned before their own box; its less common cases say to leave out anything used only for entertaining clients.", entries: [] },
     belongs, must: "No AIA: box 690 absent.",
     expect: [{ ...box.aia, absent: true }], status: HOLDS,
   };
@@ -760,7 +760,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "double-cab-pickup-before-april-2025", owner: "Bought a double cab pick-up for £30,000 in February 2025",
     covers: [figure("double cab pick-ups are cars (D6)", "outside")],
     base: (input) => { input.company.periodStart = "2024-04-01"; input.company.periodEnd = "2025-03-31"; },
-    natural: { why: "The Cars card says a pick-up bought before 1 April 2025 is still a van and goes under equipment.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 30_000 }] },
+    natural: { why: "The Cars card's less common cases say a pick-up ordered before 1 April 2025 and paid for by 30 September 2025 is still a van and goes under equipment.", entries: [{ step: ALLOWANCES, label: EQUIPMENT, pounds: 30_000 }] },
     belongs: "Before 1 April 2025 a double cab pick-up with a payload of a tonne or more is a van (CA23510): plant, with the AIA.",
     must: "Box 690 £30,000.",
     expect: [{ ...box.aia, pounds: 30_000 }], status: HOLDS,
@@ -784,7 +784,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "loan-to-family-trust", owner: "The trustees of the family trust I set up borrowed £5,000 from the company; still owed at the year end",
     covers: [],
-    natural: { why: "The loans card counts as shareholders the trustees of a trust a shareholder set up.", entries: loan("5000") },
+    natural: { why: "The loans card's less common cases count as shareholders the trustees of a trust a shareholder set up.", entries: loan("5000") },
     belongs: "The trustees of a settlement a participator made are an associate (CTA 2010 s448(1)(b)), so s455 charges the loan at 33.75%.",
     must: "Box 480 £1,687.50.",
     expect: [{ ...box.loansToParticipators, pounds: 1_687.5 }], status: HOLDS,
@@ -792,7 +792,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "loan-to-lender", owner: "A friend with no shares lent the company £20,000 two years ago; this year the company lent her £5,000, still owed at the year end",
     covers: [],
-    natural: { why: "The loans card counts as a shareholder anyone other than a bank who lent the company money.", entries: loan("5000") },
+    natural: { why: "The loans card's less common cases count as a shareholder anyone other than a bank who lent the company money.", entries: loan("5000") },
     belongs: "A loan creditor is a participator (CTA 2010 ss453, 454(2)(b)), so s455 charges the loan at 33.75%.",
     must: "Box 480 £1,687.50.",
     expect: [{ ...box.loansToParticipators, pounds: 1_687.5 }], status: HOLDS,
@@ -800,7 +800,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "loan-to-working-shareholder", owner: "Lent our full-time manager £10,000; she owns 3% of the shares",
     covers: [],
-    natural: { why: "The loans card says to leave out a loan of £15,000 or less to someone working full-time who owns 5% or less.", entries: [] },
+    natural: { why: "The loans card's less common cases say to leave out a loan of £15,000 or less to someone working full-time who owns 5% or less.", entries: [] },
     belongs: "No s455 charge on a loan of £15,000 or less to a full-time worker with no material interest (CTA 2010 s456(4), (5)).",
     must: "No s455: box 480 absent.",
     expect: [{ ...box.loansToParticipators, absent: true }], status: HOLDS,
@@ -1272,7 +1272,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "sponsorship", owner: "Sponsored the local football club's shirts for £1,000, with the company's logo on them",
     covers: ["expense:website"],
-    natural: { why: "The donations line says something in return makes it sponsorship, which can be claimed: it stays in advertising and off the list.", entries: [{ step: INCOME, label: ["Advertising and promotion"], pounds: 1_000 }] },
+    natural: { why: "The donations line asks only what got nothing back; its less common cases say sponsorship can be claimed and stays in advertising, off the list.", entries: [{ step: INCOME, label: ["Advertising and promotion"], pounds: 1_000 }] },
     belongs: "A trading expense when wholly for the trade (s54 CTA 2009; HMRC BIM42555), not a donation.",
     must: "Box 155 £89,000; nothing in box 305.",
     expect: [profitAfter(1_000), { ...box.donations, absent: true }], status: HOLDS,

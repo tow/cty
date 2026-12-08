@@ -138,6 +138,11 @@ button.secondary {
   padding: 0.4rem 0.9rem; border-radius: 6px; font-size: 0.9rem; cursor: pointer;
 }
 button.secondary:hover:not(:disabled) { border-color: var(--muted); }
+/* A link out of the form (D34): Help's tax gotchas for this card. */
+button.link { border: none; background: none; padding: 0; font: inherit; font-size: 0.85rem; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.help h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 1.4rem 0 0.2rem; }
+.help .gotcha h4 { font-size: 0.95rem; margin: 0.8rem 0 0.15rem; }
+.help .gotcha p { margin: 0; }
 button:disabled { opacity: 0.5; cursor: default; }
 .step-actions { display: contents; }
 .step-actions .spacer { display: none; }
