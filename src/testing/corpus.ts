@@ -293,17 +293,21 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
       profitAndLossReserve: netAssets - shareCapital,
     };
 
-    // Room left in the expenses once the per-row column and the car hire are
-    // taken, shared among the list's six figures so the validator accepts them.
+    // The donations are in the accounts' expenses, under Other expenses here,
+    // and asked in the list (D30 as amended 2026-12-08).
+    const otherExpenses = { ...r.otherExpenses, total: r.otherExpenses.total + r.charitable + r.grassrootsBody + r.grassrootsDirect };
+    // Room left in the expenses once the per-row column, the car hire and the
+    // donations are taken, shared among the list's five figures so the
+    // validator accepts them.
     const motor = r.carHireShare === 0 ? 0 : Math.floor((Math.min(r.motorAndTravel.total, Math.floor(((r.motorAndTravel.total - r.motorAndTravel.disallowable) * 100) / 15)) * r.carHireShare) / 100);
     const rows = [r.costOfSales, r.staffCosts, r.premisesCosts, r.repairsAndMaintenance, r.generalAdmin, r.motorAndTravel,
-      r.advertising, r.legalAndProfessional, r.property && r.turnover > 0 ? { total: 0, disallowable: 0 } : r.bankChargesAndInterest, r.otherExpenses];
-    const room = Math.max(0, rows.reduce((sum, e) => sum + e.total - e.disallowable, 0) - motor);
+      r.advertising, r.legalAndProfessional, r.property && r.turnover > 0 ? { total: 0, disallowable: 0 } : r.bankChargesAndInterest, otherExpenses];
+    const room = Math.max(0, rows.reduce((sum, e) => sum + e.total - e.disallowable, 0) - motor - (otherExpenses.total - r.otherExpenses.total));
     const n = r.notAllowableShares;
     const sixth = (share: number) => Math.floor((room * share) / 600);
     const notAllowable = n === null ? {} : {
       notAllowable: {
-        entertaining: sixth(n[0]!), finesAndPenalties: sixth(n[1]!), donations: sixth(n[2]!),
+        entertaining: sixth(n[0]!), finesAndPenalties: sixth(n[1]!),
         buildingOrLandFees: sixth(n[3]!), unpaidPay: sixth(n[4]!), other: sixth(n[5]!),
       },
     };
@@ -352,7 +356,7 @@ export const arbReturnInput: fc.Arbitrary<CorpusCase> = fc
         legalAndProfessional: r.legalAndProfessional,
         bankChargesAndInterest: r.property && r.turnover > 0 ? { total: 0, disallowable: 0 } : r.bankChargesAndInterest,
         depreciationAndDisposalLosses: r.depreciation,
-        otherExpenses: r.otherExpenses,
+        otherExpenses,
         ...notAllowable,
       },
       capitalAllowances: {

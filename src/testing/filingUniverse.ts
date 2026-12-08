@@ -885,6 +885,10 @@ function addAvoidanceSchemes(input: ReturnInput, state: AvoidanceSchemeState): v
 
 function applyDonations(input: ReturnInput, s: FilingStructuralSignature): void {
   if (s.donationRelief === "absent") return;
+  // A donation is within the accounts' expenses (D30 as amended 2026-12-08),
+  // under Other expenses here; a re-anchor first takes out the one it replaces.
+  const don = input.donations;
+  const previous = don ? don.charitable + don.grassrootsBody + don.grassrootsDirect : 0;
 
   let first = 0;
   let second = 0;
@@ -911,6 +915,7 @@ function applyDonations(input: ReturnInput, s: FilingStructuralSignature): void 
     grassrootsDirect: 0,
     ...(isLongPeriodState(s.period) ? { charitableInSecondPeriod: second } : {}),
   };
+  input.expenses.otherExpenses.total += first + second - previous;
 }
 
 function addLoans(input: ReturnInput, state: LoanState, beforeEnd: LoansBeforeEndState): void {

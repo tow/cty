@@ -276,14 +276,18 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
     },
   });
 
+  // The donations are within the expenses (D30 as amended 2026-12-08), so
+  // each part adds back its day-share of them, with the expenses; relief
+  // follows when each was paid (donationsFor).
+  const donationsInExpenses = split(don ? don.charitable + don.grassrootsBody + don.grassrootsDirect : 0);
   const input1 = partInput(0, ap1);
-  const comp1 = compute(input1);
+  const comp1 = compute(input1, donationsInExpenses[0]);
 
   const input2 = partInput(1, ap2);
   input2.capitalAllowances.mainPoolBroughtForward = comp1.mainPoolCarriedForward;
   if (specialPool) input2.capitalAllowances.specialPoolBroughtForward = comp1.specialPoolCarriedForward;
   input2.losses.broughtForward = comp1.lossesCarriedForward;
-  const comp2 = compute(input2);
+  const comp2 = compute(input2, donationsInExpenses[1]);
 
   return {
     parts: [

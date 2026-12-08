@@ -236,8 +236,8 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
   }
 
   const e = input.expenses;
-  // Donations are money out of the company: an expense in the statutory
-  // format's Other charges (their tax treatment is the engine's business).
+  // Donations are within the expense totals (D30 as amended 2026-12-08):
+  // their tax treatment is the engine's business.
   const otherCharges =
     e.premisesCosts.total +
     e.repairsAndMaintenance.total +
@@ -247,8 +247,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     e.legalAndProfessional.total +
     e.bankChargesAndInterest.total +
     e.otherExpenses.total +
-    comp.propertyExpenses +
-    comp.donationsPaid;
+    comp.propertyExpenses;
 
   const cur = bs.current;
   const currentAssets = (b: BalanceSheetColumn) => b.debtors + b.cashAtBankAndInHand;

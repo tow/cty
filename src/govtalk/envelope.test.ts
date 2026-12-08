@@ -1,3 +1,4 @@
+import { giveDonations } from "../testing/return.ts";
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -147,7 +148,7 @@ describe.skipIf(!oracleAvailable())("HMRC business rules (Schematron)", () => {
   });
 
   parityCase("qualifying donations", (input) => {
-    input.donations = { charitable: 3_000_00, grassrootsBody: 500_00, grassrootsDirect: 4_000_00 };
+    giveDonations(input, { charitable: 3_000_00, grassrootsBody: 500_00, grassrootsDirect: 4_000_00 });
   });
 
   parityCase("a loss set against other income and carried back", (input) => {

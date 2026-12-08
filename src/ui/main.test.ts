@@ -13,7 +13,8 @@ function labelInput(text: string): HTMLInputElement {
     l.textContent!.includes(text),
   );
   if (!label) throw new Error(`no label containing "${text}"`);
-  return label.querySelector("input")!;
+  // A column's label names its box with for= (D33); elsewhere it wraps it.
+  return (label.querySelector("input") ?? document.getElementById(label.htmlFor)) as HTMLInputElement;
 }
 
 function labelSelect(text: string): HTMLSelectElement {
@@ -307,9 +308,9 @@ describe("the parity form sections", () => {
     type(labelInput("Accounting period end"), "2025-03-31");
   });
 
-  it("offers donations on the income step", () => {
+  it("asks the donations once, in the list of costs that can't be claimed", () => {
     goToStep("Income & expenses");
-    expect(bodyText()).toContain("Charitable and sport donations");
+    expect(bodyText()).not.toContain("Charitable and sport donations");
     labelInput("Donations to charities and CASCs");
     labelInput("Direct grassroots sport payments");
   });
@@ -561,21 +562,22 @@ describe("the income step and a club's return", () => {
   type Api = { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
 
-  it("says what the costs that can't be claimed are for, and checks a donation entered there alone", async () => {
+  it("says what the costs that can't be claimed are for, and asks the donations among them", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const input = supportedReturnInput();
     input.expenses.otherExpenses.total = 500_00;
-    input.expenses.notAllowable = { donations: 500_00 };
+    input.donations = { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 };
     expect(api().load(JSON.stringify({ input }))).toBe(true);
     api().showStep(2);
     expect(bodyText()).toContain("Costs that can't be claimed against tax");
     expect(bodyText()).toContain("Enter the whole year's payments.");
+    expect(bodyText()).toContain("make it sponsorship, which can be claimed");
     expect(bodyText()).not.toContain("Of those expenses");
-    expect(bodyText()).not.toContain("donations section below too");
+    expect(bodyText()).not.toContain("donations section");
     // The interest line's hint replaces a check that followed every owner to the end.
     expect(bodyText()).toContain("Interest only. Rent goes in the property section below.");
     api().showStep(5);
-    expect(bodyText()).toContain("Enter each donation in the donations section too");
+    expect(bodyText()).not.toContain("donations section");
     expect(bodyText()).not.toContain("taxed as interest");
   });
 

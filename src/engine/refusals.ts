@@ -461,6 +461,8 @@ export function validate(input: ReturnInput): Finding[] {
   const listFields: [string, number][] = [
     ...NOT_ALLOWABLE_KEYS.map((key): [string, number] => [`expenses.notAllowable.${key}`, ex.notAllowable?.[key] ?? 0]),
     ["expenses.motorAndTravel.highEmissionCarHire", ex.motorAndTravel.highEmissionCarHire ?? 0],
+    // The donations are asked in the same list (D30 as amended 2026-12-08).
+    ...(["charitable", "grassrootsBody", "grassrootsDirect"] as const).map((key): [string, number] => [`donations.${key}`, input.donations?.[key] ?? 0]),
   ];
   let listOk = true;
   for (const [field, v] of listFields) {
@@ -663,8 +665,7 @@ export function validate(input: ReturnInput): Finding[] {
       ["grassrootsBody", don.grassrootsBody, "grassrootsBodyInSecondPeriod", don.grassrootsBodyInSecondPeriod ?? 0],
       ["grassrootsDirect", don.grassrootsDirect, "grassrootsDirectInSecondPeriod", don.grassrootsDirectInSecondPeriod ?? 0],
     ] as const;
-    for (const [key, total, secondKey, inSecond] of categories) {
-      if (total < 0) err(`donations.${key}`, "Amounts cannot be negative.");
+    for (const [, total, secondKey, inSecond] of categories) {
       if (inSecond < 0) err(`donations.${secondKey}`, "Amounts cannot be negative.");
       if (inSecond > total) err(`donations.${secondKey}`, "The amount paid in the second period cannot exceed the total for that category.");
     }
@@ -676,19 +677,6 @@ export function validate(input: ReturnInput): Finding[] {
       err("donations", "Second-period donation amounts only apply to a period longer than 12 months.");
     }
   }
-  // A donation among the expenses is added back there and relieved only
-  // from the donations section, so one entered in the list alone loses its
-  // relief. A check, not a refusal: the figures file as entered (D30).
-  const donationsInExpenses = ex.notAllowable?.donations ?? 0;
-  const donationsEntered = (don?.charitable ?? 0) + (don?.grassrootsBody ?? 0) + (don?.grassrootsDirect ?? 0);
-  if (c.casc !== true && donationsInExpenses > 0 && donationsInExpenses > donationsEntered) {
-    warn(
-      "expenses.notAllowable.donations",
-      `The expenses include ${fmt(donationsInExpenses)} of donations, but the donations section has ${fmt(donationsEntered)}. ` +
-        "Enter each donation in the donations section too: that is where it reduces the tax.",
-    );
-  }
-
   // --- Loss relief claims (same period and carry-back) ---
   // An exempt CASC's loss claims, repayment details, loans and schemes are
   // not on screen and not filed (D24): inert, like a dormant tick with figures.

@@ -10,6 +10,17 @@ export function approvedAfter(periodEnd: string): string {
   return new Date(Date.parse(`${periodEnd}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 }
 
+/**
+ * Gives donations the way an owner's accounts hold them (D30 as amended
+ * 2026-12-08): in the expenses, here under Other expenses, and named in the
+ * list of costs that can't be claimed.
+ */
+export function giveDonations(input: ReturnInput, donations: NonNullable<ReturnInput["donations"]>): void {
+  const sum = (d: ReturnInput["donations"]) => (d ? d.charitable + d.grassrootsBody + d.grassrootsDirect : 0);
+  input.expenses.otherExpenses.total += sum(donations) - sum(input.donations);
+  input.donations = donations;
+}
+
 /** A small, balanced, validator-clean return for scope and preparation tests. */
 export function supportedReturnInput(
   status: CompanyStatus = "ordinary",

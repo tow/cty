@@ -5,6 +5,7 @@
  * prove the figures, xmllint proves the shape.
  */
 
+import { giveDonations } from "../testing/return.ts";
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -210,7 +211,7 @@ describe("trading loss carried back", () => {
 describe("qualifying donations", () => {
   const withDonations = (): ReturnInput => {
     const input = sampleInput();
-    input.donations = { charitable: 5_000_00, grassrootsBody: 1_000_00, grassrootsDirect: 4_000_00 };
+    giveDonations(input, { charitable: 5_000_00, grassrootsBody: 1_000_00, grassrootsDirect: 4_000_00 });
     return input;
   };
 
@@ -269,7 +270,7 @@ describe("incidental UK property income", () => {
 describe("all three at once", () => {
   it("validates against the HMRC v1.994 schema", () => {
     const input = lossMakingInput();
-    input.donations = { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 };
+    giveDonations(input, { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 });
     input.losses.carryBack = {
       priorPeriodStart: "2023-04-01",
       priorPeriodEnd: "2024-03-31",

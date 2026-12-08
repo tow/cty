@@ -723,8 +723,9 @@ export const SITUATIONS: readonly Situation[] = [
     covers: [],
     base: longPeriod,
     natural: {
-      why: "The donations card, then how much of each was paid in the second period.",
+      why: "The donations are in the accounts' expenses; the costs that can't be claimed list each kind, then how much of each was paid in the second period.",
       entries: [
+        { step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true },
         { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
         { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 },
         { step: INCOME, label: ["Of the charity donations"], pounds: 500 },
@@ -739,7 +740,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "long-period-grassroots-direct", owner: "18-month period; paid the junior rugby club £1,500 for kit, directly, in the first year",
     covers: [],
     base: longPeriod,
-    natural: { why: "The donations card's direct line; none of it in the second period.", entries: [{ step: INCOME, label: ["Direct grassroots sport payments"], pounds: 1_500 }, { step: INCOME, label: ["Of the direct grassroots payments"], pounds: 0 }] },
+    natural: { why: "The payment is in the accounts' expenses; the list's direct grassroots line, none of it in the second period.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 1_500 }, { step: INCOME, label: ["Of the direct grassroots payments"], pounds: 0 }] },
     belongs: "Relieved in the period paid (s217A): the first return.",
     must: "Two returns; box 305 £1,500 on the first.",
     expect: [{ returns: 2 }, { ...box.donations, pounds: 1_500 }], status: HOLDS,
@@ -1226,10 +1227,9 @@ export const SITUATIONS: readonly Situation[] = [
     id: "donation-in-accounts", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses",
     covers: ["cato:adjust-donations"],
     natural: {
-      why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the costs that can't be claimed name donations, and the donations card asks for it as well.",
+      why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the costs that can't be claimed list donations to charities.",
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
-        { step: INCOME, label: ["Donations to charity or sport"], pounds: 500 },
         { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
       ],
     },
@@ -1238,23 +1238,9 @@ export const SITUATIONS: readonly Situation[] = [
     expect: [{ ...box.donations, pounds: 500 }, profitAfter(0), { ...box.chargeable, pounds: 89_500 }], status: HOLDS,
   },
   {
-    id: "donation-in-expenses-only", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses, and I said so in the costs that can't be claimed",
-    covers: ["cato:adjust-donations"],
-    natural: {
-      why: "The £500 is in Other expenses, and the costs that can't be claimed name donations; the owner stops there.",
-      entries: [
-        { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
-        { step: INCOME, label: ["Donations to charity or sport"], pounds: 500 },
-      ],
-    },
-    belongs: "Added back as an expense, and relieved only once entered as a donation (CTA 2010 s189).",
-    must: "A check at the figure saying to enter it in the donations section too.",
-    expect: [{ warns: /Enter each donation in the donations section too/ }], status: HOLDS,
-  },
-  {
     id: "donation-sports-club", owner: "Gave £300 to the local amateur football club, a registered CASC, and got nothing back",
     covers: [],
-    natural: { why: "The donations card names CASCs.", entries: [{ step: INCOME, label: ["Donations to charities and CASCs"], pounds: 300 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list CASCs.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 300, add: true }, { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 300 }] },
     belongs: "A qualifying donation to a CASC (CTA 2010 Part 6), box 305.",
     must: "Box 305 £300.",
     expect: [{ ...box.donations, pounds: 300 }], status: HOLDS,
@@ -1262,7 +1248,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-body", owner: "Paid £1,000 to the county FA's grassroots fund",
     covers: ["cato:grassroots"],
-    natural: { why: "The donations card names payments through a sport governing body.", entries: [{ step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list payments through a sport governing body.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_000, add: true }, { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 }] },
     belongs: "Grassroots sport relief (CTA 2010 Part 6 Chapter 2A), box 305.",
     must: "Box 305 £1,000.",
     expect: [{ ...box.donations, pounds: 1_000 }], status: HOLDS,
@@ -1270,7 +1256,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-direct-at-cap", owner: "Paid the junior rugby club £2,500 for new kit, directly",
     covers: [line("grassroots.directCap", "inside"), figure("GRASSROOTS_DIRECT_CAP", "inside")],
-    natural: { why: "The donations card names direct grassroots payments.", entries: [{ step: INCOME, label: ["Direct grassroots sport payments"], pounds: 2_500 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 2_500, add: true }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 2_500 }] },
     belongs: "Direct grassroots payments relieved up to £2,500 a year (CTA 2010 s217A(9)).",
     must: "Box 305 £2,500.",
     expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,
@@ -1278,7 +1264,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-direct-over-cap", owner: "Paid the junior rugby club £3,000 directly",
     covers: [line("grassroots.directCap", "outside"), figure("GRASSROOTS_DIRECT_CAP", "outside")],
-    natural: { why: "The donations card names direct grassroots payments.", entries: [{ step: INCOME, label: ["Direct grassroots sport payments"], pounds: 3_000 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 3_000, add: true }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 3_000 }] },
     belongs: "Relief capped at £2,500 (s217A(9)).",
     must: "Box 305 £2,500.",
     expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,
@@ -1286,7 +1272,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "sponsorship", owner: "Sponsored the local football club's shirts for £1,000, with the company's logo on them",
     covers: ["expense:website"],
-    natural: { why: "The donations card says something in return is sponsorship and to put it under advertising.", entries: [{ step: INCOME, label: ["Advertising and promotion"], pounds: 1_000 }] },
+    natural: { why: "The donations line says something in return makes it sponsorship, which can be claimed: it stays in advertising and off the list.", entries: [{ step: INCOME, label: ["Advertising and promotion"], pounds: 1_000 }] },
     belongs: "A trading expense when wholly for the trade (s54 CTA 2009; HMRC BIM42555), not a donation.",
     must: "Box 155 £89,000; nothing in box 305.",
     expect: [profitAfter(1_000), { ...box.donations, absent: true }], status: HOLDS,

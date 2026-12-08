@@ -85,7 +85,7 @@
           },
           "depreciationAndDisposalLosses": 25050,
           "otherExpenses": {
-            "total": 13576,
+            "total": 955576,
             "disallowable": 4525
           },
           "notAllowable": {
@@ -370,7 +370,7 @@
           },
           "depreciationAndDisposalLosses": 3537330,
           "otherExpenses": {
-            "total": 1995310,
+            "total": 3388005,
             "disallowable": 658452
           }
         },
@@ -488,7 +488,7 @@
           },
           "depreciationAndDisposalLosses": 1411300,
           "otherExpenses": {
-            "total": 3509900,
+            "total": 7981847,
             "disallowable": 3299306
           }
         },

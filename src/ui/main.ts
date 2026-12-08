@@ -455,6 +455,27 @@ function shortInput(input: HTMLInputElement): HTMLInputElement {
   return input;
 }
 
+/**
+ * Figures of one kind, read down a column (D33): label and hint on the
+ * left, the box in the column. A row's error shows under its label.
+ */
+function columnRows(rows: readonly (readonly [label: string, control: HTMLElement, field: string, hint?: string | undefined])[]): HTMLElement {
+  const grid = h("div", { class: "grid two" }, h("span", { class: "head" }, ""), h("span", { class: "head" }, ""));
+  for (const [label, control, field, hint] of rows) {
+    const id = `column-${field.replace(/[^A-Za-z0-9]/g, "-")}`;
+    control.id = id;
+    wireTouch(control, field);
+    grid.append(
+      h("div", {},
+        h("label", { class: "row-label", for: id }, label),
+        ...(hint ? [h("span", { class: "row-hint" }, hint)] : []),
+        fieldErrorSlot(field)),
+      control,
+    );
+  }
+  return grid;
+}
+
 function labelled(text: string, control: HTMLElement, fieldKey?: string): HTMLElement {
   if (!fieldKey) return h("label", {}, text, control);
   wireTouch(control, fieldKey);
@@ -1004,10 +1025,17 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
  * the car hire and anything else. The car hire's 15% is CTY's working,
  * shown in the computation on review, never on the form.
  */
-const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | "carHire" | "other", string, string?][] = [
+type DonationKey = "charitable" | "grassrootsBody" | "grassrootsDirect";
+const DONATION_KEYS: readonly string[] = ["charitable", "grassrootsBody", "grassrootsDirect"] satisfies DonationKey[];
+const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | DonationKey | "carHire" | "other", string, string?][] = [
   ["entertaining", "Entertaining clients"],
   ["finesAndPenalties", "Fines and penalties"],
-  ["donations", "Donations to charity or sport"],
+  // The donations are asked here, once, by kind: each kind is relieved its
+  // own way after the profits are worked out (D30 as amended 2026-12-08).
+  ["charitable", "Donations to charities and CASCs",
+    "Only where the company got nothing back. A logo, a mention or tickets in return make it sponsorship, which can be claimed: leave that out."],
+  ["grassrootsBody", "Grassroots sport payments through a qualifying sport governing body"],
+  ["grassrootsDirect", "Direct grassroots sport payments", "Relief is capped at £2,500 a year."],
   ["buildingOrLandFees", "Fees for buying a building or land"],
   ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
   ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "Enter the whole year's payments. The CO2 is on its V5C logbook."],
@@ -1016,32 +1044,38 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | "carHi
 
 /** How much of the expenses went on each cost that can't be claimed against tax. */
 function renderNotAllowable(): HTMLElement {
-  // The same two columns as the expenses grid above: label, then figure.
-  const grid = h("div", { class: "grid two" }, h("span", { class: "head" }, ""), h("span", { class: "head" }, ""));
+  const d = (state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 });
+  const rows = NOT_ALLOWABLE_ROWS.map(([key, label, hint]) => {
+    const motor = state.expenses.motorAndTravel;
+    const donation = DONATION_KEYS.includes(key) ? key as DonationKey : undefined;
+    const field = key === "carHire" ? "expenses.motorAndTravel.highEmissionCarHire"
+      : donation ? `donations.${donation}` : `expenses.notAllowable.${key}`;
+    const control = key === "carHire"
+      ? moneyInput(() => motor.highEmissionCarHire ?? 0, (v) => (motor.highEmissionCarHire = v))
+      : donation
+        ? moneyInput(() => d[donation], (v) => (d[donation] = v))
+        : moneyInput(() => state.expenses.notAllowable?.[key as keyof NotAllowableExpenses] ?? 0,
+          (v) => ((state.expenses.notAllowable ??= {})[key as keyof NotAllowableExpenses] = v));
+    // In a long period each donation brings its own split.
+    if (donation && stateIsLong()) control.addEventListener("change", renderSoon);
+    return [`${label} (£)`, control, field, hint] as const;
+  });
   const card = h("div", { class: "card" },
     h("h2", {}, "Costs that can't be claimed against tax"),
     h("p", { class: "muted" },
       "Some costs in the accounts can't reduce the tax. Say how much of the expenses above went on each. CTY does the sums."),
-    grid,
+    columnRows(rows),
   );
-  for (const [key, label, hint] of NOT_ALLOWABLE_ROWS) {
-    const motor = state.expenses.motorAndTravel;
-    const field = key === "carHire" ? "expenses.motorAndTravel.highEmissionCarHire" : `expenses.notAllowable.${key}`;
-    const control = key === "carHire"
-      ? moneyInput(() => motor.highEmissionCarHire ?? 0, (v) => (motor.highEmissionCarHire = v))
-      : moneyInput(() => state.expenses.notAllowable?.[key] ?? 0, (v) => ((state.expenses.notAllowable ??= {})[key] = v));
-    const id = `not-allowable-${key}`;
-    control.id = id;
-    wireTouch(control, field);
-    grid.append(
-      h("div", {},
-        h("label", { class: "row-label", for: id }, `${label} (£)`),
-        ...(hint ? [h("span", { class: "row-hint" }, hint)] : []),
-        fieldErrorSlot(field)),
-      control,
-    );
-  }
-  card.append(fieldErrorSlot("expenses.notAllowable"));
+  card.append(
+    ...secondPeriodSplit(d.charitable, "Of the charity donations, the amount paid",
+      () => d.charitableInSecondPeriod ?? 0, (v) => (d.charitableInSecondPeriod = v), "donations.charitableInSecondPeriod"),
+    ...secondPeriodSplit(d.grassrootsBody, "Of the governing-body payments, the amount paid",
+      () => d.grassrootsBodyInSecondPeriod ?? 0, (v) => (d.grassrootsBodyInSecondPeriod = v), "donations.grassrootsBodyInSecondPeriod"),
+    ...secondPeriodSplit(d.grassrootsDirect, "Of the direct grassroots payments, the amount paid",
+      () => d.grassrootsDirectInSecondPeriod ?? 0, (v) => (d.grassrootsDirectInSecondPeriod = v), "donations.grassrootsDirectInSecondPeriod"),
+    fieldErrorSlot("donations"),
+    fieldErrorSlot("expenses.notAllowable"),
+  );
   return card;
 }
 
@@ -1125,7 +1159,7 @@ function renderIncome(): HTMLElement {
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
       h("p", { class: "muted" }, "For each category, give the total from your accounts."),
       grid),
-    ...(casc ? [renderCasc()] : [renderNotAllowable(), renderDonations()]),
+    ...(casc ? [renderCasc()] : [renderNotAllowable()]),
   );
 }
 
@@ -1209,37 +1243,6 @@ function renderPropertyIncome(): HTMLElement {
   return card;
 }
 
-/**
- * Qualifying donations. Kept apart from the expense categories because
- * their tax treatment differs in kind: they are added back and then
- * deducted from total profits after loss relief, not from trading profit.
- */
-function renderDonations(): HTMLElement {
-  const d = (state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 });
-  const charitable = moneyInput(() => d.charitable, (v) => (d.charitable = v));
-  const grassrootsBody = moneyInput(() => d.grassrootsBody, (v) => (d.grassrootsBody = v));
-  const grassrootsDirect = moneyInput(() => d.grassrootsDirect, (v) => (d.grassrootsDirect = v));
-  // In a long period each figure brings its own split.
-  if (stateIsLong()) for (const input of [charitable, grassrootsBody, grassrootsDirect]) input.addEventListener("change", renderSoon);
-  const card = h("div", { class: "card" },
-    h("h2", {}, "Charitable and sport donations"),
-    h("p", { class: "muted" },
-      "Leave at zero if none. If the company got something in return — a logo, a mention, " +
-        "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
-    labelled("Donations to charities and CASCs (£)", charitable, "donations.charitable"),
-    labelled("Grassroots sport payments through a qualifying sport governing body (£)", grassrootsBody, "donations.grassrootsBody"),
-    labelled("Direct grassroots sport payments — relief capped at £2,500 a year (£)", grassrootsDirect, "donations.grassrootsDirect"),
-    ...secondPeriodSplit(d.charitable, "Of the charity donations, the amount paid",
-      () => d.charitableInSecondPeriod ?? 0, (v) => (d.charitableInSecondPeriod = v), "donations.charitableInSecondPeriod"),
-    ...secondPeriodSplit(d.grassrootsBody, "Of the governing-body payments, the amount paid",
-      () => d.grassrootsBodyInSecondPeriod ?? 0, (v) => (d.grassrootsBodyInSecondPeriod = v), "donations.grassrootsBodyInSecondPeriod"),
-    ...secondPeriodSplit(d.grassrootsDirect, "Of the direct grassroots payments, the amount paid",
-      () => d.grassrootsDirectInSecondPeriod ?? 0, (v) => (d.grassrootsDirectInSecondPeriod = v), "donations.grassrootsDirectInSecondPeriod"),
-  );
-  card.append(fieldErrorSlot("donations"));
-  return card;
-}
-
 /** The last qualifying day for the car allowance, as a user would write it. */
 function fyaLastDay(): string {
   return new Date(`${ZERO_EMISSION_CAR_FYA_LAST_DAY}T00:00:00Z`).toLocaleDateString("en-GB", {
@@ -1263,9 +1266,12 @@ function renderCars(): HTMLElement {
   for (const input of [zero, other, over50]) input.addEventListener("change", renderSoon);
   return h("div", { class: "card" },
     h("h2", {}, "Cars"),
-    labelled(`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"),
-    labelled("Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"),
-    labelled("Any car emitting more than 50g/km of CO2 — the figure is on its V5C logbook (£)", over50, "capitalAllowances.carAdditionsToSpecialPool"),
+    // Three parts of what was spent on cars, so a column (D33).
+    columnRows([
+      [`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"],
+      ["Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"],
+      ["Any car emitting more than 50g/km of CO2 (£)", over50, "capitalAllowances.carAdditionsToSpecialPool", "The CO2 is on its V5C logbook."],
+    ]),
     ...secondPeriodSplit(ca.zeroEmissionCarAdditions ?? 0, "Of the electric cars, the amount bought",
       () => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v),
       "capitalAllowances.zeroEmissionCarsInSecondPeriod"),
@@ -3252,7 +3258,7 @@ function renderHelp(): HTMLElement {
 
     section("Income & expenses",
       "Enter each expense category's total from the accounts. Then say how much of those expenses went on costs that can't be claimed against tax, such as entertaining clients, fines or a director's personal costs. CTY does the sums.",
-      "Rent from property goes in its own section, up to £5,200 a year. Donations to charity have their own section too: they reduce the profit taxed, but not below zero.",
+      "Rent from property goes in its own section, up to £5,200 a year. Donations to charity or sport are in the same list: they don't count as costs, but they reduce the profit taxed, though not below zero.",
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. At review, tick that it was dormant: HMRC then needs no accounts or computation with the return."),
 
     section("Allowances & losses",

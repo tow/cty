@@ -1,3 +1,4 @@
+import { giveDonations } from "../testing/return.ts";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compute, type Computation } from "./compute.ts";
@@ -550,7 +551,7 @@ const EXAMPLES: HmrcExample[] = [
     check: () => {
       const input = company("2026-01-01", "2026-12-31");
       input.income.otherIncome = pounds(3_000);
-      input.donations = { charitable: pounds(4_000), grassrootsBody: 0, grassrootsDirect: 0 };
+      giveDonations(input, { charitable: pounds(4_000), grassrootsBody: 0, grassrootsDirect: 0 });
       const c = compute(input);
       expect(c.qualifyingDonationsUsed).toBe(pounds(3_000));
       expect(c.donationsUnrelieved).toBe(pounds(1_000));
@@ -565,7 +566,7 @@ const EXAMPLES: HmrcExample[] = [
     check: () => {
       const input = trading("2026-01-01", "2026-12-31", 1_000);
       input.income.otherIncome = pounds(500);
-      input.donations = { charitable: pounds(200), grassrootsBody: 0, grassrootsDirect: 0 };
+      giveDonations(input, { charitable: pounds(200), grassrootsBody: 0, grassrootsDirect: 0 });
       const c = compute(input);
       expect(c.tradingProfit).toBe(pounds(1_000));
       expect(c.taxableTotalProfits).toBe(pounds(1_300));
@@ -578,7 +579,7 @@ const EXAMPLES: HmrcExample[] = [
     adapted: "The page states no period or profits: a year beginning 1 April 2026 with £10,000 of trading profit.",
     check: () => {
       const input = trading("2026-04-01", "2027-03-31", 10_000);
-      input.donations = { charitable: 0, grassrootsBody: pounds(5_000), grassrootsDirect: 0 };
+      giveDonations(input, { charitable: 0, grassrootsBody: pounds(5_000), grassrootsDirect: 0 });
       expect(compute(input).qualifyingDonationsUsed).toBe(pounds(5_000));
     },
   },

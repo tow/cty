@@ -71,7 +71,8 @@ const arbInput: fc.Arbitrary<ReturnInput> = fc
         legalAndProfessional: { ...zero },
         bankChargesAndInterest: { ...zero },
         depreciationAndDisposalLosses: r.depreciation,
-        otherExpenses: { ...zero },
+        // The donations are within the expenses (D30 as amended 2026-12-08).
+        otherExpenses: { total: r.charitable + r.grassrootsBody + r.grassrootsDirect, disallowable: 0 },
       },
       capitalAllowances: {
         mainPoolBroughtForward: r.poolBf,

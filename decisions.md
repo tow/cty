@@ -1692,6 +1692,33 @@ a check beside the figure says to enter them there too, since only that
 section relieves them. A check, not a refusal: nothing computed or filed
 changes. Found by the journey review of 2026-12-07.
 
+*Amended 2026-12-08: the donations are asked once, in the list.* The list's
+single donations line and the separate donations card become three lines
+in the list, after fines and penalties: "Donations to charities and CASCs"
+(with "Only where the company got nothing back. A logo, a mention or
+tickets in return make it sponsorship, which can be claimed: leave that
+out."), "Grassroots sport payments through a qualifying sport governing
+body", and "Direct grassroots sport payments" ("Relief is capped at £2,500
+a year."). In a long period each brings its second-period split under the
+list. The card and the check between the two places are gone. The reason is
+a fault, not taste: the list treated a donation as part of the expense
+totals, as the owner's accounts hold it, while the engine added the card's
+donations on top of them, so an owner who followed the check had the
+donation counted twice in the accounts' expenses. The tax came out right,
+since both were added back, but the profit and loss in the accounts and the
+computation was short by the donation. Now the donations are within the
+expense totals, like the rest of the list: the engine adds them back and
+relieves what qualifies after losses (box 305), the validator holds them
+with the list to the expenses' total, and the detailed profit and loss no
+longer has a donations line of its own (`dpl:CharitableDonations` leaves the
+computation; the donation sits in the owner's category). The figures stay
+`DonationsInput`; `expenses.notAllowable.donations`, added on 2026-12-07 and
+never released, is dropped. A return whose donations were entered only on
+the card, outside the expenses, now reads them as inside: its accounts and
+trading profit change unless the owner adds them to a category, so no
+release before this one carries the card's meaning forward. Found by Toby
+reading the income step.
+
 ## D31 (2026-12-07) — A loan is asked about by who the borrower is to a shareholder; s456's working-shareholder case is served by leaving it out
 
 **Decision.** The loans section's opening line names the people s455
@@ -1757,6 +1784,38 @@ it, so it is asked; a default would put a guessed date in a filed document.
 It is a text field on the form, not a question in the D13 sense (no finite
 answer), so it has no question contract; it is declared in
 `inputInventory.ts` as changing the accounts and never the CT600.
+
+## D33 (2026-12-08) — A figure is put in a column only beside figures of its own kind
+
+**Decision.** The form lays out a figure in one of two ways.
+
+- **In a column:** label on the left, the box in a right-hand column, any
+  hint under the label. Used when a card's figures are of one kind and read
+  together down the column: they add up to a total (the expense
+  categories), are parts of one whole (the costs that can't be claimed,
+  what was spent on cars), or are compared across columns (the balance
+  sheet's this year and prior year). The test is a column header or total,
+  or three or more such figures.
+- **Under its label:** the box beneath its label and description. Used for
+  everything else: a single figure, a few figures of different kinds that
+  each need their own explanation (turnover and interest; property income
+  and its expenses; the equipment card's figures), and every date, text
+  field, tick and choice. A follow-up that appears because of a figure,
+  such as a long period's second-period split, goes after the column in
+  this form, never as another row of it.
+
+A card's main figures use one layout, never both. The column is built by
+one helper (`columnRows` in `src/ui/main.ts`), so the layout is the same
+wherever it appears.
+
+**Why.** The two layouts had grown up card by card. A column says "these
+belong together; read down"; a box under its label says "this one needs
+reading". Using the column for unlike figures invites the owner to add
+them up, and stacking like figures hides that they are parts of one sum.
+Measured against this on 2026-12-08, every card complied except Cars,
+whose three purchase figures (split by emissions) move into a column; the
+CO2 note on the last of them becomes its hint. A layout change only:
+nothing asked, computed or filed changes, so no question contract moves.
 
 ---
 

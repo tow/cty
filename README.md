@@ -91,8 +91,8 @@ before.
    A period longer than 12 months is said here: HMRC needs two returns,
    and CTY prepares both.
 3. **Income & expenses.** Each expense category's total from the accounts,
-   and the part of it not allowed against tax. Rent and donations have their
-   own sections.
+   then how much of it went on costs that can't be claimed against tax,
+   donations among them. Rent has its own section.
 4. **Allowances & losses.** Equipment bought and sold, cars, losses, and any
    money a director or shareholder owed the company.
 5. **Balance sheet.** The year-end figures. The profit and loss reserve is
@@ -178,7 +178,7 @@ npx tauri dev             # run the app
 The tests find `./.venv` on their own. Three testing universes back the
 product: every CT600 submission structure the model can produce (32,026,
 through HMRC's schema, business rules and IRmark), every iXBRL obligation
-the emitters own (258, through Arelle), and every question on the form (held
+the emitters own (256, through Arelle), and every question on the form (held
 to a contract and a cost model). How they are counted and when to recount is
 in `testing.md` and `filing-universe-methodology.md`.
 

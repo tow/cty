@@ -198,7 +198,7 @@ export function disallowableOf(e: ExpensesInput, key: Exclude<keyof ExpensesInpu
 }
 
 /** The list of costs that can't be claimed, under the grid (D30 as amended 2026-12-07); the car hire is the seventh. */
-export const NOT_ALLOWABLE_KEYS = ["entertaining", "finesAndPenalties", "donations", "buildingOrLandFees", "unpaidPay", "other"] as const;
+export const NOT_ALLOWABLE_KEYS = ["entertaining", "finesAndPenalties", "buildingOrLandFees", "unpaidPay", "other"] as const;
 
 /** The list's figures, added back in full. */
 export function notAllowableTotal(e: ExpensesInput): Pence {
@@ -342,7 +342,13 @@ function hybridRate(
   return Math.ceil(weighted / periodDays) / 10_000;
 }
 
-export function compute(input: ReturnInput): Computation {
+/**
+ * `donationsInExpenses` is how much of the expense totals is donations, when
+ * that differs from the donations relieved: a long period's part holds its
+ * day-share of the expenses, donations included, but relieves the donations
+ * paid in it (computeLongPeriod).
+ */
+export function compute(input: ReturnInput, donationsInExpenses?: Pence): Computation {
   const { periodStart, periodEnd, associatedCompanies } = input.company;
   const periodDays = daysInclusive(periodStart, periodEnd);
   // A full 12-month period gets whole-year allowances and limits; a shorter
@@ -357,14 +363,15 @@ export function compute(input: ReturnInput): Computation {
   const propertyReceipts = input.property?.grossReceipts ?? 0;
   const propertyExpenses = input.property?.expenses ?? 0;
   const propertyBusinessProfit = propertyReceipts - propertyExpenses;
-  const totalExpenses = categoryExpenses + propertyExpenses + donationsPaid;
+  // The donations are within the category totals (D30 as amended 2026-12-08).
+  const totalExpenses = categoryExpenses + propertyExpenses;
   const turnover = input.income.turnover;
   const otherIncome = input.income.otherIncome;
   const profitPerAccountsBeforeTax = turnover + otherIncome + propertyReceipts - totalExpenses;
 
   // --- Adjust to trading result ---
   const depreciationAddedBack = input.expenses.depreciationAndDisposalLosses;
-  const donationsAddedBack = donationsPaid;
+  const donationsAddedBack = donationsInExpenses ?? donationsPaid;
   const totalAddBacks = depreciationAddedBack + otherDisallowables + donationsAddedBack;
   const tradingProfitBeforeCapitalAllowances =
     profitPerAccountsBeforeTax - otherIncome - propertyBusinessProfit + totalAddBacks;

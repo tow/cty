@@ -176,6 +176,7 @@ export const VALUE_BOUNDARIES: readonly ValueBoundary[] = [
     place: (input, side) => {
       const paid = GRASSROOTS_DIRECT_CAP + STEP[side] * POUND;
       input.donations = { charitable: 0, grassrootsBody: 0, grassrootsDirect: paid };
+      input.expenses.otherExpenses.total += paid;
       setTradingProfit(input, 20_000_00);
     },
     expect: {
@@ -191,6 +192,7 @@ export const VALUE_BOUNDARIES: readonly ValueBoundary[] = [
     place: (input, side) => {
       const profits = compute(input).profitsBeforeDonations;
       input.donations = { charitable: profits + STEP[side] * POUND, grassrootsBody: 0, grassrootsDirect: 0 };
+      input.expenses.otherExpenses.total += profits + STEP[side] * POUND;
     },
     expect: {
       below: [{ box: "305", text: "19999.00" }, { box: "315", text: "1.00" }],

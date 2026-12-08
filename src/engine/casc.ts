@@ -47,7 +47,6 @@ export const CASC_TAX_ONLY_PATHS: readonly string[] = [
   "expenses.motorAndTravel.highEmissionCarHire",
   "expenses.notAllowable.entertaining",
   "expenses.notAllowable.finesAndPenalties",
-  "expenses.notAllowable.donations",
   "expenses.notAllowable.buildingOrLandFees",
   "expenses.notAllowable.unpaidPay",
   "expenses.notAllowable.other",

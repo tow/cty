@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "obligationCount": 258,
+  "obligationCount": 256,
   "uncovered": [],
   "unknown": [],
   "inputCount": 4,
@@ -473,12 +473,6 @@
         },
         "dpl.repairs-other": {
           "concept": "dpl:OtherCosts",
-          "contextRef": "dpl-admin",
-          "kind": "money",
-          "presence": "conditional"
-        },
-        "dpl.donations": {
-          "concept": "dpl:CharitableDonations",
           "contextRef": "dpl-admin",
           "kind": "money",
           "presence": "conditional"
@@ -1528,12 +1522,12 @@
       "ixbrl-prior-paid-hostile-computation.html"
     ],
     "computation:fact-site:adjust.donations:absent": [
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-guarantee-first-year-carryback-computation.html"
     ],
     "computation:fact-site:adjust.donations:present": [
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
+      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
     "computation:fact-site:adjust.entertaining:absent": [
@@ -1764,15 +1758,6 @@
       "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-prior-paid-hostile-computation.html"
-    ],
-    "computation:fact-site:dpl.donations:absent": [
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap2.html",
-      "ixbrl-guarantee-first-year-carryback-computation.html"
-    ],
-    "computation:fact-site:dpl.donations:present": [
-      "ixbrl-cic-guarantee-prior-paid-loss-computation.html",
-      "ixbrl-cic-shares-first-year-unpaid-long-loss-computation-ap1.html",
       "ixbrl-prior-paid-hostile-computation.html"
     ],
     "computation:fact-site:dpl.general-admin:absent": [

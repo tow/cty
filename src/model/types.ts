@@ -158,14 +158,13 @@ export interface MotorExpenseEntry extends ExpenseEntry {
  * How much of the expenses went on each cost that can't be claimed, asked
  * as a list under the grid (D30, amended 2026-12-07). Each is part of the
  * totals above and added back in full; the car hire, the seventh item, stays
- * on motor and travel. Absent in saves from before the list: none.
+ * on motor and travel; the donations are asked in the same list but kept
+ * as DonationsInput. Absent in saves from before the list: none.
  */
 export interface NotAllowableExpenses {
   /** Entertaining clients (CTA 2009 s1298). */
   entertaining?: Pence;
   finesAndPenalties?: Pence;
-  /** Donations within the expenses; relieved as donations, not as an expense. */
-  donations?: Pence;
   /** Fees for buying a building or land: capital (CTA 2009 s53). */
   buildingOrLandFees?: Pence;
   /** Pay or bonuses unpaid nine months after the period end (CTA 2009 s1288). */
@@ -299,11 +298,12 @@ export interface LossesInput {
 }
 
 /**
- * Qualifying donations (Part 6 / Part 6A CTA 2010). Paid out of the company
- * so they are an accounts expense (Other charges), never a trading
- * deduction: the engine adds them back, then deducts what qualifies from
- * total profits after loss relief (CT600 box 305). Relief cannot exceed the
- * remaining profits; the excess simply gets no relief.
+ * Qualifying donations (Part 6 / Part 6A CTA 2010). Paid out of the company,
+ * so they are within the expense totals above, like the other costs that
+ * can't be claimed (D30 as amended 2026-12-08); never a trading deduction:
+ * the engine adds them back, then deducts what qualifies from total profits
+ * after loss relief (CT600 box 305). Relief cannot exceed the remaining
+ * profits; the excess simply gets no relief.
  */
 export interface DonationsInput {
   /** Gift Aid donations to charities and CASCs */

@@ -301,18 +301,20 @@ describe("input plausibility checks", () => {
     expect(warnings(i).some((f) => f.field === "company.averageEmployees")).toBe(true);
   });
 
-  it("warns when the expenses hold more donations than the donations section, and only then", () => {
+  it("holds the donations, with the rest of the list, to the expenses they are part of (D30)", () => {
     const i = base();
     i.expenses.otherExpenses = { total: 500_00, disallowable: 0 };
-    i.expenses.notAllowable = { donations: 500_00 };
-    const at = (input: ReturnInput) => warnings(input).filter((f) => f.field === "expenses.notAllowable.donations");
-    expect(at(i).map((f) => f.message)).toEqual([
-      "The expenses include £500.00 of donations, but the donations section has £0.00. Enter each donation in the donations section too: that is where it reduces the tax.",
-    ]);
     i.donations = { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 };
-    expect(at(i)).toEqual([]);
-    // A warning, never a refusal: the figures file as entered.
-    expect(errors(i)).toEqual([]);
+    const listErrors = (input: ReturnInput) => errors(input).filter((f) => f.field === "expenses.notAllowable" || f.field.startsWith("donations"));
+    const rows = ["costOfSales", "staffCosts", "premisesCosts", "repairsAndMaintenance", "generalAdmin", "motorAndTravel",
+      "advertising", "legalAndProfessional", "bankChargesAndInterest"] as const;
+    for (const key of rows) i.expenses[key] = { total: 0, disallowable: 0 };
+    expect(listErrors(i)).toEqual([]);
+    i.expenses.notAllowable = { entertaining: 1_00 };
+    expect(listErrors(i).map((f) => f.field)).toEqual(["expenses.notAllowable"]);
+    i.expenses.notAllowable = {};
+    i.donations.charitable = 501_00;
+    expect(listErrors(i).map((f) => f.field)).toEqual(["donations.charitable"]);
   });
 
   it("does not warn about interest received: the hint under the box says what goes there (D29)", () => {

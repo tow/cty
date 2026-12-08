@@ -1,3 +1,4 @@
+import { giveDonations } from "../testing/return.ts";
 import { describe, expect, it } from "vitest";
 import { compute, GRASSROOTS_DIRECT_CAP } from "./compute.ts";
 import { validate } from "./refusals.ts";
@@ -242,7 +243,7 @@ describe("qualifying donations", () => {
   ): ReturnInput => {
     const input = baseInput();
     input.income.turnover = tradingProfit;
-    input.donations = { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0, ...donations };
+    giveDonations(input, { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0, ...donations });
     return input;
   };
 

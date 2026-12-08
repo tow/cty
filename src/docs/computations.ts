@@ -91,7 +91,7 @@ const tradeTyped = (name: string) => ({
 /**
  * The list of costs that can't be claimed (D30 as amended 2026-12-07), each
  * on its own line under HMRC's concept for why it is not allowable.
- * Donations share the donations section's line, and an amount a save from
+ * Donations are added back on their own line, and an amount a save from
  * before the list gave per row joins "anything else": one concept per context.
  */
 type AddBackSiteId =
@@ -121,7 +121,6 @@ export const COMPUTATIONS_IXBRL_FACT_SITES = defineFactSites({
   "dpl.bank": fact("dpl:BankCharges", "dpl-admin", "money", "conditional"),
   "dpl.depreciation": fact("uk-core:DepreciationAmortisationImpairmentExpense", "period", "money", "conditional"),
   "dpl.repairs-other": fact("dpl:OtherCosts", "dpl-admin", "money", "conditional"),
-  "dpl.donations": fact("dpl:CharitableDonations", "dpl-admin", "money", "conditional"),
   "dpl.total-costs": fact("dpl:TotalCosts", "period"),
   "dpl.profit-before-tax": fact("uk-core:ProfitLossBeforeTax", "period"),
   "adjust.profit-accounts": fact("ct-comp:ProfitLossPerAccounts", "trade"),
@@ -274,7 +273,7 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
   const disallowableRows: XmlElement[] = addBacks
     .filter(([, , pence]) => pence > 0)
     .map(([siteId, label, pence]) => line(label, emit(siteId, pence)));
-  const donationsAddedBack = comp.donationsAddedBack + listed("donations");
+  const donationsAddedBack = comp.donationsAddedBack;
 
   const fyBlock = (part: FYTaxPart, which: "FY1" | "FY2"): XmlElement[] => [
     line(
@@ -300,8 +299,7 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     e.bankChargesAndInterest.total +
     e.depreciationAndDisposalLosses +
     e.otherExpenses.total +
-    comp.propertyExpenses +
-    comp.donationsPaid;
+    comp.propertyExpenses;
 
   const detailedPL = el(
     "table",
@@ -343,9 +341,6 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       : "",
     comp.propertyExpenses > 0
       ? line("Property expenses", wholePounds(comp.propertyExpenses))
-      : "",
-    comp.donationsPaid > 0
-      ? line("Charitable and sport donations", emit("dpl.donations", comp.donationsPaid))
       : "",
     line("Total costs", emit("dpl.total-costs", dplTotal)),
     line("Profit before tax", emit("dpl.profit-before-tax", comp.profitPerAccountsBeforeTax)),
