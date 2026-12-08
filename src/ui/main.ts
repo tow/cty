@@ -3287,9 +3287,13 @@ function renderHelp(): HTMLElement {
           h("h3", {}, GOTCHA_CARDS[card]),
           ...GOTCHAS[card].map((g) => h("div", { class: "gotcha" }, h("h4", {}, g.title), h("p", {}, g.text)))))),
 
-    section("If CTY stops",
-      "Where CTY can tell, from Companies House or from your figures, the refusal appears beside the figure and names where to go instead. Everything else is a short list of situations you confirm don't apply. A refusal means CTY would prepare the wrong return, not that you did something wrong.",
-      "To report a problem with CTY, write to the project at github.com/tow/cty. For tax questions, see GOV.UK or ask an accountant."),
+    section("If CTY can't prepare your return",
+      "Some companies need a return CTY doesn't prepare, such as one with audited accounts, or one that sold an investment for more than it paid. " +
+        "When your answers or figures show this, CTY says so beside them and goes no further.",
+      `Nothing is wrong with your figures: the return needs rules or pages CTY doesn't cover. ${OTHER_SOFTWARE}`),
+
+    section("Problems and questions",
+      "To report a problem with CTY, open an issue at github.com/tow/cty. For tax questions, see GOV.UK or ask an accountant."),
   );
 }
 
