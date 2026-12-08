@@ -16,6 +16,7 @@
  * boxes and the tax can never disagree.
  */
 
+import { paymentDueDate } from "./payment.ts";
 import { FIGURES } from "./statutoryFigures.ts";
 import type {
   ISODate,
@@ -101,12 +102,11 @@ export function withinNineMonths(periodEnd: string, date: string): boolean {
 
 /** The last day a repayment after the period end is relieved in this return. */
 export function reliefWindowLastDay(periodEnd: string): Date {
-  const end = parseISO(periodEnd);
-  const targetMonth = end.getUTCMonth() + FIGURES.s455ReliefWindowMonths;
-  const lastDayOfTargetMonth = new Date(Date.UTC(end.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
-  return new Date(
-    Date.UTC(end.getUTCFullYear(), targetMonth, Math.min(end.getUTCDate(), lastDayOfTargetMonth)),
-  );
+  // The day before the tax falls due (s458): a period ending on a month's
+  // last day runs to the last day of the ninth month after (30 June → 31
+  // March, as rule 9406 puts it), not the same date nine months on.
+  const due = parseISO(paymentDueDate(periodEnd));
+  return new Date(due.getTime() - 86_400_000);
 }
 
 export function computeParticipatorLoans(

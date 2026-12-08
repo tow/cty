@@ -319,3 +319,20 @@ describe("what the loans section refuses", () => {
     expect(warnings(input).some((m) => m.includes("exceed") && m.includes("debtors"))).toBe(true);
   });
 });
+
+describe("the relief window ends the day before the tax falls due (s458)", () => {
+  it("runs to the last day of the ninth month for a period ending on a month's last day", () => {
+    // 30 June: tax due 1 April, so a repayment on 31 March is in time (rule 9406).
+    expect(withinNineMonths("2026-06-30", "2027-03-31")).toBe(true);
+    expect(withinNineMonths("2026-06-30", "2027-04-01")).toBe(false);
+    expect(withinNineMonths("2026-03-31", "2026-12-31")).toBe(true);
+    expect(withinNineMonths("2026-03-31", "2027-01-01")).toBe(false);
+  });
+  it("keeps the same day nine months on for a period ending mid-month, clamped to a short month", () => {
+    expect(withinNineMonths("2026-06-15", "2027-03-15")).toBe(true);
+    expect(withinNineMonths("2026-06-15", "2027-03-16")).toBe(false);
+    expect(withinNineMonths("2026-05-30", "2027-02-28")).toBe(true);
+    expect(withinNineMonths("2026-05-30", "2027-03-01")).toBe(false);
+  });
+});
+
