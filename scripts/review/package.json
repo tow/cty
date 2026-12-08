@@ -1,0 +1,1 @@
+{ "name": "cty-review", "private": true, "type": "module", "dependencies": { "playwright": "^1" } }
