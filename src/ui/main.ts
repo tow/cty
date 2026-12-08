@@ -941,20 +941,21 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
 const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | "carHire" | "other", string, string?][] = [
   ["entertaining", "Entertaining clients"],
   ["finesAndPenalties", "Fines and penalties"],
-  ["donations", "Donations to charity or sport", "Enter them in the donations section below too, where they reduce the tax."],
+  ["donations", "Donations to charity or sport"],
   ["buildingOrLandFees", "Fees for buying a building or land"],
   ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
-  ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "The CO2 is on its V5C logbook."],
+  ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "Enter the whole year's payments. The CO2 is on its V5C logbook."],
   ["other", "Anything else in the expenses that can't be claimed", "Such as a director's personal costs, or improvements to a building."],
 ];
 
-/** "Of those expenses": how much of them went on each cost that can't be claimed. */
+/** How much of the expenses went on each cost that can't be claimed against tax. */
 function renderNotAllowable(): HTMLElement {
   // The same two columns as the expenses grid above: label, then figure.
   const grid = h("div", { class: "grid two" }, h("span", { class: "head" }, ""), h("span", { class: "head" }, ""));
   const card = h("div", { class: "card" },
-    h("h2", {}, "Of those expenses"),
-    h("p", { class: "muted" }, "How much of the expenses above went on each of these. Leave at zero if none."),
+    h("h2", {}, "Costs that can't be claimed against tax"),
+    h("p", { class: "muted" },
+      "Some costs in the accounts can't reduce the tax. Say how much of the expenses above went on each. CTY does the sums."),
     grid,
   );
   for (const [key, label, hint] of NOT_ALLOWABLE_ROWS) {
@@ -976,6 +977,11 @@ function renderNotAllowable(): HTMLElement {
   }
   card.append(fieldErrorSlot("expenses.notAllowable"));
   return card;
+}
+
+/** The register's nature of business is "Dormant Company" (SIC 99999). A hint only: dormancy is confirmed, never derived (D15). */
+function registerListsDormant(): boolean {
+  return chCheck?.crn === crnNormalized() && (chCheck.profile?.natureOfBusiness ?? []).some((n) => /^dormant company$/i.test(n.trim()));
 }
 
 /** An exempt CASC's return (D24): a private company with the CASC box ticked. */
@@ -1035,12 +1041,18 @@ function renderIncome(): HTMLElement {
     {},
     h("div", { class: "card" },
       h("h2", {}, "Income"),
+      // Said only where CTY has a reason to think it: the register lists the
+      // company as dormant, or the owner has said so (D15).
+      ...(!casc && (isDormant(state) || registerListsDormant())
+        ? [h("p", { class: "muted" }, "Dormant all year? Leave everything at zero and go to Review.")]
+        : []),
       labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v)), "income.turnover"),
       labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Bank and other interest received (£)",
         moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
-      // Grants are not interest (D29): one for running the business is turnover; one towards equipment reduces its cost.
+      // The line is filed as interest (D29): rent and grants have their own homes.
       ...(casc ? [] : [h("p", { class: "muted" },
-        "A grant towards running the business goes in turnover. A grant towards buying equipment comes off what the equipment cost.")]),
+        "Interest only. Rent goes in the property section below. " +
+          "A grant towards running the business goes in turnover, and one towards buying equipment comes off what the equipment cost.")]),
       fieldErrorSlot("income"),
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
@@ -1061,10 +1073,10 @@ function renderCasc(): HTMLElement {
     labelled(label, moneyInput(get, (v) => { set(v); }), field);
   const assetsAdded = state.company.periodStart >= CT600E_ASSETS_ADDED_FROM;
   return h("div", { class: "card" },
-    h("h2", {}, "The club's exemption (CT600E)"),
+    h("h2", {}, "The club's exemption"),
     h("p", { class: "muted" },
-      "HMRC's page for a CASC asks for the same income and spending as the accounts, sorted its way. " +
-        "Use the figures from the club's accounts. They need not add up to the boxes above."),
+      "To claim the exemption, HMRC needs the year's income and spending again, sorted into its own lines (form CT600E). " +
+        "Take them from the club's accounts. They need not add up to the boxes above."),
     h("h3", {}, "Income"),
     money("Bar, catering, events, sponsorship and other trading (£)", () => casc.income.trading, (v) => (casc.income.trading = v), "casc.income.trading"),
     money("Bank interest and other investment income (£)", () => casc.income.investment, (v) => (casc.income.investment = v), "casc.income.investment"),
@@ -1143,8 +1155,6 @@ function renderDonations(): HTMLElement {
     h("p", { class: "muted" },
       "Leave at zero if none. If the company got something in return — a logo, a mention, " +
         "tickets — that is sponsorship, not a donation: put it under advertising and promotion."),
-    h("p", { class: "muted" },
-      "If the accounts count a donation among the expenses above, enter it under Of those expenses too."),
     labelled("Donations to charities and CASCs (£)",
       moneyInput(() => d.charitable, (v) => (d.charitable = v)), "donations.charitable"),
     labelled("Grassroots sport payments through a qualifying sport governing body (£)",
@@ -1706,9 +1716,16 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "head" }, ""), h("span", { class: "head" }, "This year (£)"),
     h("span", { class: "head" }, hasPrior ? "Prior year (£)" : ""),
   );
+  // A club (D24) pays no dividends and has no unpaid shares: those two are
+  // shown only while a figure is there to clear.
+  const casc = cascReturn();
+  const unpaidHeld = (state.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0) !== 0
+    || (state.balanceSheet.prior?.calledUpShareCapitalNotPaid ?? 0) !== 0;
   const rows = state.company.legalForm === "guarantee"
     ? BS_ROWS.filter(([key]) => key !== "calledUpShareCapitalNotPaid" && key !== "calledUpShareCapital")
-    : BS_ROWS;
+    : casc && !unpaidHeld
+      ? BS_ROWS.filter(([key]) => key !== "calledUpShareCapitalNotPaid")
+      : BS_ROWS;
   for (const [key, label] of rows) {
     const cur = moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
     wireTouch(cur, `balanceSheet.current.${key}`);
@@ -1754,6 +1771,8 @@ function renderBalanceSheet(): HTMLElement {
   if (isCic && !isGuarantee) dividendInput.addEventListener("change", renderSoon);
   const distributions = isCic && isGuarantee
     ? h("p", { class: "muted" }, "A CIC limited by guarantee cannot pay owner distributions, so this amount is fixed at £0.")
+    : casc && (state.dividendsPaid ?? 0) === 0
+    ? h("span", {})
     : labelled(
     isGuarantee
       ? "Distributions paid to members in the period (£)"
@@ -1806,6 +1825,7 @@ function renderReview(): HTMLElement {
   const findings = validate(state);
   const errors = findings.filter((f) => f.severity === "error");
   const container = h("div", {});
+  let dormantHere = false;
   // Confirmed here, at the point of filing (D14); CTY files original returns only.
   if (state.eligibility?.legalEntity === "uk-private-company" && !state.hmrcFiling) {
     const e = state.eligibility;
@@ -1820,8 +1840,16 @@ function renderReview(): HTMLElement {
     if (!cascReturn() && (noFiguresEntered(state) || isDormant(state))) {
       card.append(checkbox("dormant", "The company was dormant — it did not trade and had no income of any kind in this period",
         () => isDormant(state),
-        (v) => { if (v) state.company.dormant = true; else delete state.company.dormant; },
+        (v) => {
+          if (!v) { delete state.company.dormant; return; }
+          state.company.dormant = true;
+          // A dormant company employs no one; 1 is only a new return's default.
+          if (state.company.averageEmployees === 1) state.company.averageEmployees = 0;
+        },
         "company.dormant"));
+      // Its findings show beside the box, so the list below leaves them out.
+      dormantHere = true;
+      touched.add("company.dormant");
     }
     container.append(card);
   }
@@ -1831,7 +1859,7 @@ function renderReview(): HTMLElement {
   const askedHere = (f: { code?: string; field: string }) =>
     (f.code ?? "").startsWith("scope.unanswered.") && (f.field === "eligibility.returnType" || f.field === "company.dormant");
   for (const f of findings) {
-    if (askedHere(f)) continue;
+    if (askedHere(f) || (dormantHere && f.field === "company.dormant")) continue;
     const item = h("div", { class: `finding ${f.severity}`, "data-field": f.field },
       `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`);
     const target = stepOfField(f.field);
@@ -1906,7 +1934,11 @@ function renderReview(): HTMLElement {
 
   container.append(state.hmrcFiling ? renderFiled() : renderTaxToPay());
 
-  if (stateIsLong()) {
+  if (cascReturn()) {
+    // An exempt club (D24): nothing is taxed, so there is no trading computation to show.
+    container.append(h("div", { class: "card" }, h("h2", {}, "Computation"),
+      h("p", {}, "All of the club's income is exempt. No Corporation Tax to pay.")));
+  } else if (stateIsLong()) {
     const lp = computeLongPeriod(state);
     const card = h("div", { class: "card" }, h("h2", {}, "Computation"),
       h("p", { class: "muted" },
@@ -3011,7 +3043,7 @@ function renderHelp(): HTMLElement {
       "Check the accounting period. The UTR is on any Corporation Tax letter from HMRC. The director named here signs off the accounts and the return."),
 
     section("Income & expenses",
-      "Enter each expense category's total from the accounts, and the part of it that is not allowed against tax — client entertaining, fines, personal costs. Everything else is allowed.",
+      "Enter each expense category's total from the accounts. Then say how much of those expenses went on costs that can't be claimed against tax, such as entertaining clients, fines or a director's personal costs. CTY does the sums.",
       "Rent from property goes in its own section, up to £5,200 a year. Donations to charity have their own section too: they reduce the profit taxed, but not below zero.",
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. At review, tick that it was dormant: HMRC then needs no accounts or computation with the return."),
 

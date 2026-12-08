@@ -60,13 +60,6 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
     },
   },
   {
-    id: "scope.property.borrowing-interest-ambiguous",
-    mutate: (input) => {
-      input.property = answeredProperty(1_000_00, 0);
-      input.expenses.bankChargesAndInterest.total = 100_00;
-    },
-  },
-  {
     id: "scope.long-period.ct600a",
     mutate: (input) => {
       makeLong(input);

@@ -497,18 +497,69 @@ describe("the dormant confirmation", () => {
     box.checked = true;
     box.dispatchEvent(new Event("change", { bubbles: true }));
     expect(api.state().company.dormant).toBe(true);
+    // A new return's one employee is a default; a dormant company has none.
+    expect(api.state().company.averageEmployees).toBe(0);
+    api.showStep(2);
+    expect(bodyText()).toContain("Dormant all year? Leave everything at zero and go to Review.");
 
-    // A figure entered afterwards: the tick stays on screen, refused beside the box, and can be cleared.
+    // A figure entered afterwards: the tick stays on screen, refused beside the box (once), and can be cleared.
     api.state().income.otherIncome = 1_00;
     api.showStep(5);
     const ticked = document.querySelector<HTMLInputElement>('[data-field-control="company.dormant"]')!;
     expect(ticked).not.toBeNull();
     expect(ticked.checked).toBe(true);
+    expect(bodyText().split("marked dormant, but figures have been entered").length - 1).toBe(1);
     ticked.checked = false;
     ticked.dispatchEvent(new Event("change", { bubbles: true }));
     expect(api.state().company.dormant).toBeUndefined();
     api.showStep(5);
     expect(document.querySelector('[data-field-control="company.dormant"]')).toBeNull();
+  });
+});
+
+/** The journey review of 2026-12-07: the income step, a club's return, interest. */
+describe("the income step and a club's return", () => {
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+
+  it("says what the costs that can't be claimed are for, and checks a donation entered there alone", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.expenses.otherExpenses.total = 500_00;
+    input.expenses.notAllowable = { donations: 500_00 };
+    expect(api().load(JSON.stringify({ input }))).toBe(true);
+    api().showStep(2);
+    expect(bodyText()).toContain("Costs that can't be claimed against tax");
+    expect(bodyText()).toContain("Enter the whole year's payments.");
+    expect(bodyText()).not.toContain("Of those expenses");
+    expect(bodyText()).not.toContain("donations section below too");
+    // The interest line's hint replaces a check that followed every owner to the end.
+    expect(bodyText()).toContain("Interest only. Rent goes in the property section below.");
+    api().showStep(5);
+    expect(bodyText()).toContain("Enter each donation in the donations section too");
+    expect(bodyText()).not.toContain("taxed as interest");
+  });
+
+  it("shows a club no trading computation, and no dividends or unpaid shares", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const { emptyCasc, clearTaxOnlyFigures } = await import("../engine/casc.ts");
+    const input = supportedReturnInput();
+    input.company.casc = true;
+    input.casc = emptyCasc();
+    clearTaxOnlyFigures(input);
+    input.casc.confirmedAllExempt = true;
+    // Nothing is taxed, so the reserve keeps the whole profit.
+    input.balanceSheet.current.cashAtBankAndInHand += 20_100_00;
+    expect(api().load(JSON.stringify({ input }))).toBe(true);
+    api().showStep(2);
+    expect(bodyText()).toContain("The club's exemption");
+    expect(bodyText()).not.toContain("(CT600E)");
+    api().showStep(4);
+    expect(bodyText()).not.toContain("Dividends paid to shareholders");
+    expect(bodyText()).not.toContain("Called-up share capital not paid");
+    api().showStep(5);
+    expect(bodyText()).toContain("All of the club's income is exempt. No Corporation Tax to pay.");
+    expect(bodyText()).not.toContain("Non-trading income (interest)");
   });
 });
 

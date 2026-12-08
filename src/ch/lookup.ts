@@ -45,7 +45,9 @@ function dayAfter(iso: string): string {
 export function registerDefaults(profile: CompanyProfile): RegisterDefaults {
   const defaults: RegisterDefaults = {};
   const activity = profile.natureOfBusiness?.[0];
-  if (activity) defaults.principalActivity = activity.charAt(0).toLowerCase() + activity.slice(1);
+  // Lower-case each capitalised word ("Dormant Company" reads "dormant
+  // company"); a word in capitals, such as "IT", keeps them.
+  if (activity) defaults.principalActivity = activity.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase());
   if (profile.nextAccountsMadeUpTo) defaults.periodEnd = profile.nextAccountsMadeUpTo;
   const start = profile.lastAccountsMadeUpTo ? dayAfter(profile.lastAccountsMadeUpTo) : profile.incorporated;
   if (start) defaults.periodStart = start;

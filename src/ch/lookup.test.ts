@@ -255,6 +255,11 @@ describe("register defaults (D14)", () => {
     });
   });
 
+  it("reads a capitalised description in lower case, keeping words in capitals", () => {
+    expect(registerDefaults({ name: "X", natureOfBusiness: ["Dormant Company"] }).principalActivity).toBe("dormant company");
+    expect(registerDefaults({ name: "X", natureOfBusiness: ["Repair of IT equipment"] }).principalActivity).toBe("repair of IT equipment");
+  });
+
   it("starts a first period at incorporation when no accounts have been filed", () => {
     expect(registerDefaults({ name: "X", incorporated: "2025-06-10", nextAccountsMadeUpTo: "2026-06-30" }))
       .toEqual({ periodStart: "2025-06-10", periodEnd: "2026-06-30" });

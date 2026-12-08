@@ -559,7 +559,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
       stored("company.dormant", true, true, [
         { when: { noFigures: true }, then: ["accepted", "output"] },
         { when: { not: { noFigures: true } }, then: [{ refuses: "input.dormant-with-figures" }] },
-      ]),
+      ], {
+        // A new return's one employee is a default; ticking takes a dormant company's to none (D15, amended 2026-12-08).
+        uiAlso: (input) => { if (input.company.averageEmployees === 1) input.company.averageEmployees = 0; },
+      }),
     ],
     policy: ["D15"],
   },

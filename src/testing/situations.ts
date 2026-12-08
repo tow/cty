@@ -207,13 +207,13 @@ function expense(id: string, owner: string, covers: string[], row: string, pound
 
 /**
  * A cost that is not allowable. The owner types it in the row the accounts
- * put it in, and in the figure on the "Of those expenses" card that names it.
+ * put it in, and in the figure on the "Costs that can't be claimed against tax" card that names it.
  */
 function disallowed(id: string, owner: string, covers: string[], row: string, pounds: number, figure: string, belongs: string): Situation {
   return {
     id, owner, covers,
     natural: {
-      why: `The "${row}" row, then the "Of those expenses" figure that names it.`,
+      why: `The "${row}" row, then the "Costs that can't be claimed against tax" figure that names it.`,
       entries: [{ step: INCOME, label: [row], pounds, add: true }, { step: INCOME, label: [figure], pounds }],
     },
     belongs, must: "Added back: box 155 stays £90,000.",
@@ -939,7 +939,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "leased-petrol-car", owner: "Leased a petrol car (130g/km); the lease payments came to £4,000",
     covers: ["expense:vehicle-hire", "plant:not-leased", line("carHire.co2", "inside"), figure("CAR_HIRE_DISALLOWED_FRACTION", "inside")],
     natural: {
-      why: "A lease is a running cost: the Motor and travel row, then the car figure on the Of those expenses card (D30).",
+      why: "A lease is a running cost: the Motor and travel row, then the car figure on the costs-that-can't-be-claimed card (D30).",
       entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["Lease or hire payments for a car over 50g/km"], pounds: 4_000 }],
     },
     belongs: "15% of the hire of a car over 50g/km is disallowed (s56 CTA 2009; HMRC BIM47714).",
@@ -1008,7 +1008,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "building-alteration", owner: "Had builders knock two rooms into one and put up a partition, £6,000",
     covers: ["listA:walls-doors-windows", "expense:repairs"],
     natural: {
-      why: "The accounts put the builder's bill in repairs; the Of those expenses card's last line names improvements to a building.",
+      why: "The accounts put the builder's bill in repairs; the costs-that-can't-be-claimed card's last line names improvements to a building.",
       entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 6_000, add: true }, { step: INCOME, label: ["Anything else in the expenses"], pounds: 6_000 }],
     },
     belongs: "An alteration that improves the building is capital (BIM35445; s53 CTA 2009), and walls are not plant (CAA 2001 s21 List A item 1). The structures and buildings allowance (Part 2A) is a claim CTY does not make.",
@@ -1019,7 +1019,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "doorway-for-machine", owner: "Widened the workshop doorway to get the new lathe in, £2,000",
     covers: ["plant:alteration-for-plant", "listC:22"],
     natural: {
-      why: "The accounts put the builder's bill in repairs. Nothing on the form now says work to fit equipment goes under Equipment, and the Of those expenses card's last line names improvements to a building.",
+      why: "The accounts put the builder's bill in repairs. Nothing on the form now says work to fit equipment goes under Equipment, and the costs-that-can't-be-claimed card's last line names improvements to a building.",
       entries: [{ step: INCOME, label: ["Repairs and maintenance"], pounds: 2_000, add: true }, { step: INCOME, label: ["Anything else in the expenses"], pounds: 2_000 }],
     },
     belongs: "An alteration to a building to install plant is plant expenditure (CAA 2001 s25), so it takes the AIA (box 690), not a deduction.",
@@ -1127,7 +1127,7 @@ export const SITUATIONS: readonly Situation[] = [
 
   {
     id: "rent-parking", owner: "Let a parking space behind the office for £1,200 a year; £200 of costs",
-    covers: [refusal("property.beyond-incidental", "inside"), refusal("property.loss", "inside"), refusal("property.sole-activity", "inside"), refusal("property.borrowing-interest-ambiguous", "inside"),
+    covers: [refusal("property.beyond-incidental", "inside"), refusal("property.loss", "inside"), refusal("property.sole-activity", "inside"),
       excl("PROPERTY_EXCLUSIONS.overseas", "inside"), excl("PROPERTY_EXCLUSIONS.furnishedHolidayLetting", "inside"), excl("PROPERTY_EXCLUSIONS.borrowingInterest", "inside"),
       fact("propertyOverseas", "inside"), fact("propertyFhl", "inside"), fact("propertyBorrowing", "inside"), fact("propertyOnly", "inside"),
       q("property.confirmedIncidental", true), "cato:property-pages"],
@@ -1171,11 +1171,11 @@ export const SITUATIONS: readonly Situation[] = [
   },
   {
     id: "rent-and-loan-interest", owner: "Let a parking space for £1,000, and the company pays interest on a business loan",
-    covers: [refusal("property.borrowing-interest-ambiguous", "outside")],
-    natural: { why: "The property card, and interest in the expense grid.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 1_000 }, { step: INCOME, label: ["Bank charges and interest payable"], pounds: 100 }] },
-    belongs: "Whether that interest is the property's (refused) or the trade's is not something CTY can tell from the figures.",
-    must: "Refused by name.",
-    expect: [{ refusedCode: "scope.property.borrowing-interest-ambiguous" }], status: HOLDS,
+    covers: [excl("PROPERTY_EXCLUSIONS.borrowingInterest", "inside"), fact("propertyBorrowing", "inside")],
+    natural: { why: "The property card, and interest in the expense grid. The loan is not for the property, so the owner ticks that none of the property card's list applies.", entries: [{ step: INCOME, label: ["Gross property income"], pounds: 1_000 }, { step: INCOME, label: ["Bank charges and interest payable"], pounds: 100 }] },
+    belongs: "Interest on a loan for the trade is a trading expense (CTA 2009 s297); the property card's list names interest on borrowing for the property, which is refused there (D5, amended 2026-12-08).",
+    must: "Box 190 £1,000; the interest reduces the trading profit, to £89,900.",
+    expect: [{ ...box.property, pounds: 1_000 }, profitAfter(100)], status: HOLDS,
   },
   {
     id: "rent-spain", owner: "The company lets out a flat it owns in Spain for £3,000",
@@ -1218,7 +1218,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "donation-in-accounts", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses",
     covers: ["cato:adjust-donations"],
     natural: {
-      why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the Of those expenses card names donations, and the donations card asks for it as well.",
+      why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the costs that can't be claimed name donations, and the donations card asks for it as well.",
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
         { step: INCOME, label: ["Donations to charity or sport"], pounds: 500 },
@@ -1228,6 +1228,20 @@ export const SITUATIONS: readonly Situation[] = [
     belongs: "A qualifying charitable donation, deducted from total profits (CTA 2010 Part 6, s189), box 305; never a trading expense.",
     must: "Box 305 £500, box 155 £90,000, box 315 £89,500: counted once.",
     expect: [{ ...box.donations, pounds: 500 }, profitAfter(0), { ...box.chargeable, pounds: 89_500 }], status: HOLDS,
+  },
+  {
+    id: "donation-in-expenses-only", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses, and I said so in the costs that can't be claimed",
+    covers: ["cato:adjust-donations"],
+    natural: {
+      why: "The £500 is in Other expenses, and the costs that can't be claimed name donations; the owner stops there.",
+      entries: [
+        { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
+        { step: INCOME, label: ["Donations to charity or sport"], pounds: 500 },
+      ],
+    },
+    belongs: "Added back as an expense, and relieved only once entered as a donation (CTA 2010 s189).",
+    must: "A check at the figure saying to enter it in the donations section too.",
+    expect: [{ warns: /Enter each donation in the donations section too/ }], status: HOLDS,
   },
   {
     id: "donation-sports-club", owner: "Gave £300 to the local amateur football club, a registered CASC, and got nothing back",
@@ -1324,7 +1338,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "unpaid-bonus", owner: "Accrued a £5,000 staff bonus at the year end, paid ten months later",
     covers: ["cato:adjust-unpaid-remuneration"],
     natural: {
-      why: "It is in the accounts' staff costs; the Of those expenses card names pay still unpaid nine months after the period end.",
+      why: "It is in the accounts' staff costs; the costs-that-can't-be-claimed card names pay still unpaid nine months after the period end.",
       entries: [{ step: INCOME, label: ["Staff costs"], pounds: 5_000, add: true }, { step: INCOME, label: ["Pay or bonuses still unpaid"], pounds: 5_000 }],
     },
     belongs: "Remuneration unpaid nine months after the period end is deductible only when paid (s1288 CTA 2009).",

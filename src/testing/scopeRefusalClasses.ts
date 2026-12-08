@@ -21,7 +21,6 @@ export const SCOPE_REFUSAL_CLASS_IDS = [
   "scope.property.beyond-incidental",
   "scope.property.loss",
   "scope.property.sole-activity",
-  "scope.property.borrowing-interest-ambiguous",
   "scope.long-period.ct600a",
   "scope.long-period.carry-back",
   "scope.long-period.ct600j",

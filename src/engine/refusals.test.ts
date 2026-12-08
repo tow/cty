@@ -277,6 +277,26 @@ describe("input plausibility checks", () => {
     expect(warnings(i).some((f) => f.field === "company.averageEmployees")).toBe(true);
   });
 
+  it("warns when the expenses hold more donations than the donations section, and only then", () => {
+    const i = base();
+    i.expenses.otherExpenses = { total: 500_00, disallowable: 0 };
+    i.expenses.notAllowable = { donations: 500_00 };
+    const at = (input: ReturnInput) => warnings(input).filter((f) => f.field === "expenses.notAllowable.donations");
+    expect(at(i).map((f) => f.message)).toEqual([
+      "The expenses include £500.00 of donations, but the donations section has £0.00. Enter each donation in the donations section too: that is where it reduces the tax.",
+    ]);
+    i.donations = { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 };
+    expect(at(i)).toEqual([]);
+    // A warning, never a refusal: the figures file as entered.
+    expect(errors(i)).toEqual([]);
+  });
+
+  it("does not warn about interest received: the hint under the box says what goes there (D29)", () => {
+    const i = base();
+    i.income.otherIncome = 120_00;
+    expect(warnings(i).filter((f) => f.field === "income.otherIncome")).toEqual([]);
+  });
+
   it("warns on depreciation with no fixed assets", () => {
     const i = base();
     i.expenses.depreciationAndDisposalLosses = 1_000_00;
@@ -578,14 +598,13 @@ describe("CATO incidental property-income boundary", () => {
     expect(finding?.message).toContain("other Corporation Tax software");
   });
 
-  it("refuses the loan-relationship ambiguity when interest payable is entered", () => {
+  it("takes bank charges and interest in the expenses as the trade's once the property list is confirmed (D5, amended 2026-12-08)", () => {
     const input = withProperty();
-    input.expenses.bankChargesAndInterest.total = 1;
-    const finding = errors(input).find(
-      (f) => f.field === "expenses.bankChargesAndInterest",
-    );
-    expect(finding?.message).toContain("interest on borrowing");
-    expect(finding?.message).toContain("other expenses");
+    input.expenses.bankChargesAndInterest.total = 150_00;
+    expect(errors(input).filter((f) => f.field.startsWith("expenses"))).toEqual([]);
+    // Interest on borrowing for the property is a line on that list, refused there.
+    delete input.property!.confirmedIncidental;
+    expect(errors(input).map((f) => f.code)).toContain("scope.unanswered.property.confirmedIncidental");
   });
 
   it("requires the confirmation that none of the signposted property situations applies (D14)", () => {

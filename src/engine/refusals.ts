@@ -626,16 +626,6 @@ export function validate(input: ReturnInput): Finding[] {
         "scope.property.sole-activity",
       );
     }
-    if (hasPropertyActivity && input.expenses.bankChargesAndInterest.total > 0) {
-      err(
-        "expenses.bankChargesAndInterest",
-        "Bank charges or interest cannot go here when there is property income. If the amount " +
-          "is only bank charges, put it in other expenses. If any of it is interest on borrowing " +
-          "for the property, CTY cannot prepare this return: use other Corporation Tax software " +
-          "or ask an accountant.",
-        "scope.property.borrowing-interest-ambiguous",
-      );
-    }
   }
 
   // --- Qualifying donations ---
@@ -658,6 +648,18 @@ export function validate(input: ReturnInput): Finding[] {
     if (second > 0 && !longPeriodOrFalse(c.periodStart, c.periodEnd)) {
       err("donations", "Second-period donation amounts only apply to a period longer than 12 months.");
     }
+  }
+  // A donation among the expenses is added back there and relieved only
+  // from the donations section, so one entered in the list alone loses its
+  // relief. A check, not a refusal: the figures file as entered (D30).
+  const donationsInExpenses = ex.notAllowable?.donations ?? 0;
+  const donationsEntered = (don?.charitable ?? 0) + (don?.grassrootsBody ?? 0) + (don?.grassrootsDirect ?? 0);
+  if (c.casc !== true && donationsInExpenses > 0 && donationsInExpenses > donationsEntered) {
+    warn(
+      "expenses.notAllowable.donations",
+      `The expenses include ${fmt(donationsInExpenses)} of donations, but the donations section has ${fmt(donationsEntered)}. ` +
+        "Enter each donation in the donations section too: that is where it reduces the tax.",
+    );
   }
 
   // --- Loss relief claims (same period and carry-back) ---
@@ -1031,14 +1033,6 @@ export function validate(input: ReturnInput): Finding[] {
           " Copy the Prior year column from last year's balance sheet as filed.",
       );
     }
-  }
-
-  if (input.income.otherIncome > 0) {
-    warn(
-      "income.otherIncome",
-      "This figure is taxed as interest. Rent goes in the property section below, and a grant towards running the business in turnover. " +
-        "If it includes a capital gain or anything else, CTY cannot prepare this return.",
-    );
   }
 
   // Cross-checks against the computed tax, only once the input is otherwise

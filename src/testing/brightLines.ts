@@ -71,7 +71,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     source: `${GOV}/hmrc-internal-manuals/business-income-manual/bim47745; ${GOV}/hmrc-internal-manuals/business-income-manual/bim47750`,
     appliedBy: "owner",
     wording: {
-      // Its line on the Of those expenses card states the CO2 and where to
+      // Its line on the costs-that-can't-be-claimed card states the CO2 and where to
       // find it; the 110g/km line and the short hire left the form (plan 1.13).
       reveal: {},
       anchor: "expenses.motorAndTravel.highEmissionCarHire",

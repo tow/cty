@@ -321,6 +321,16 @@ debt being paid.
   implementing; the refusal message depends on it.
 - *The residual parity items* the same sourcing surfaced, now Q3.
 
+*Amended 2026-12-08.* Bank charges and interest in the trade's expenses no
+longer refuse a return with property income
+(`scope.property.borrowing-interest-ambiguous`, which told the owner to
+move bank charges to other expenses). The property card's list already
+names "interest on borrowing used to buy or improve the property", and the
+owner confirms none of it applies before the return can be filed, so
+interest left in the expenses is the trade's: a trading loan-relationship
+debit, deducted with the trade (CTA 2009 s297). The refusal asked a question
+the confirmation had answered. Found by the journey review of 2026-12-07.
+
 ---
 
 ## D6 (2026-08-24) — Cars get their own section, and the special rate pool is refused by name
@@ -1043,6 +1053,18 @@ dormancy); no skipping of the figure steps for a dormant owner (the cost
 model prices the up-front question every owner would pay for that at 1.5
 against 0.03).
 
+*Amended 2026-12-08 (journey review of 2026-12-07): the dormant owner's
+walk.* On Income & expenses, "Dormant all year? Leave
+everything at zero and go to Review." shows where CTY has a reason to think
+it: the register's nature of business is "Dormant Company", or the tick is
+already made. That is a hint, not a derivation: dormancy is still confirmed
+only by the tick. Ticking the box takes average employees from a new
+return's default of 1 to 0, since a dormant company employs no one; a
+number other than 1 stays. The contradiction with figures shows
+once, beside the box, not again in the list on Review. The register's
+nature of business is read in lower case ("dormant company", not "dormant
+Company").
+
 ---
 
 ## D16 (2026-10-12) — CTY prepares a UK-resident company's return
@@ -1331,6 +1353,16 @@ has few rules: 9614 and 9615 on the totals, 9611 and 9612 on costs without
 income, 9125 and 9309 tying box 115 to the page), and HMRC's test service
 accepted it, PDF note and all, on 2026-12-07 (`testing.md` rung 7).
 
+*Amended 2026-12-08 (journey review of 2026-12-07).* A club is not warned
+that its other income is taxed as interest (D29's warning has gone for every
+company), and its Review shows "All of the club's income is exempt. No
+Corporation Tax to pay." in place of a trading computation. The balance
+sheet does not ask a club for dividends or for share capital not paid; a
+figure kept from before stays on screen until it is cleared. The CT600E
+figures sit under "The club's exemption", and the lead says once why they
+are asked again: HMRC wants them sorted into its own lines for the claim.
+The form's name follows, in that explanation (D14).
+
 ## D25 (2026-12-07) — Anonymous product statistics, and error reports, in PostHog
 
 **Decision.** A release build sends anonymous product statistics to
@@ -1517,11 +1549,19 @@ no figure for it.
 ## D29 (2026-12-07) — A grant is turnover or comes off the equipment's cost; the interest line is interest
 
 **Decision.** The income line beside turnover is "Bank and other interest
-received", and under it the owner reads that a grant towards running the
-business goes in turnover and a grant towards buying equipment comes off
-what the equipment cost. The validator's warning on the interest line says
-the same, and still names a capital gain or any other income as a return
-CTY does not prepare.
+received", and under it the owner reads: "Interest only. Rent goes in the
+property section below. A grant towards running the business goes in
+turnover, and one towards buying equipment comes off what the equipment
+cost."
+
+*Amended 2026-12-08.* First decided with a validator warning on the
+interest line saying the same and naming a capital gain or any other income
+as a return CTY does not prepare. Every owner with bank interest met it on
+the form, again at the top of Review and on a filed return, and a CASC met
+it under a line that invites subscriptions and rent. The hint under the box
+does its job where the figure is typed; a capital gain is already on the
+company situations list at step 1. Found by the journey review of
+2026-12-07.
 
 **Why.** The engine files that line as a non-trading loan relationship
 credit (box 170), so anything else typed there is misfiled. A revenue grant
@@ -1589,6 +1629,17 @@ The new figures are optional fields (`expenses.notAllowable`); a save
 holding a per-row amount keeps it, sees the old column while it is
 non-zero, and has it added back under "other". What left the form with the
 hints is plan 1.13.
+
+*Amended 2026-12-08: what the list is for.* The card is headed "Costs that
+can't be claimed against tax", led by "Some costs in the accounts can't
+reduce the tax. Say how much of the expenses above went on each. CTY does
+the sums." The car line adds "Enter the whole year's payments." so the
+owner never works out the 15%. The donations line and the donations card no
+longer tell every owner to enter a donation in both places; instead, when
+the donations in the list come to more than those in the donations section,
+a check beside the figure says to enter them there too, since only that
+section relieves them. A check, not a refusal: nothing computed or filed
+changes. Found by the journey review of 2026-12-07.
 
 ## D31 (2026-12-07) — A loan is asked about by who the borrower is to a shareholder; s456's working-shareholder case is served by leaving it out
 
