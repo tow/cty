@@ -23,7 +23,7 @@ missing — run `setup:oracles`; don't install elsewhere or invent a workaround.
 
 This repo is the product and the tests that prove a release does what they
 say. The maintainer's factory, a separate private repository (on the
-maintainer's machine at `../cty-factory`), holds what proves those tests are
+maintainer's machine, the folder this checkout sits in), holds what proves those tests are
 the right ones and enough of them (the filing universe, the inventories, the
 coverage proofs, the corpus, the oracle pass), the planning documents
 (`plan.md`, `decisions.md`, `testing.md` with its change table, the filing

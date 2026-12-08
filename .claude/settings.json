@@ -10,7 +10,7 @@
       "**Default / protected branches**: unknown — origin/HEAD unset and no remotes configured; branch protection not queryable",
       "**CI/CD deploy targets**: None configured",
       "**Network posture**: None configured",
-      "**Source control**: The trusted repo (/Users/tow/devel/taxfiler) only — it has no configured remotes",
+      "**Source control**: The trusted repo (/Users/tow/devel/cty-factory/cty) only — it has no configured remotes",
       "**Trusted internal domains**: None configured",
       "**Trusted cloud buckets**: None configured",
       "**Key internal services**: None configured",
@@ -22,7 +22,7 @@
       "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
       "### User-specific",
       "**Primary use of Claude Code**: software development",
-      "**Trusted repo**: The git repository at /Users/tow/devel/taxfiler (its working directory) — it has no remotes configured, so nothing has been pushed anywhere; treat any share/publish action as a genuine user's-call rather than routine",
+      "**Trusted repo**: The git repository at /Users/tow/devel/cty-factory/cty (its working directory) — it has no remotes configured, so nothing has been pushed anywhere; treat any share/publish action as a genuine user's-call rather than routine",
       "**Org-specific CLIs**: None configured"
     ]
   },
