@@ -18,32 +18,20 @@ Schematron index) and resolve the interpreter through
 `src/testing/oracles.ts`: `ARELLE_PYTHON` / `IRMARK_ORACLE` if set, else
 `./.venv`, else `python3`. An Arelle `ModuleNotFoundError` means the venv is
 missing — run `setup:oracles`; don't install elsewhere or invent a workaround.
-The randomised document corpus is opt-in (`CORPUS_SIZE=300 npm test`); the
-exhaustive filing-universe oracle pass is a local release gate
-(`npm run filing:oracles:local`), not part of `npm test`.
 
-## The documents, and what each one is for
+## Where the rest lives
 
-Facts live in three files, decisions in one, remaining work in one. Do not
-add a plan file; extend `plan.md`. When work lands, its fact moves into
-`architecture.md` or `testing.md` and its item leaves `plan.md`.
-
-- `README.md` — what the product does and who it is for (user-facing).
-- `architecture.md` — scope, architecture, components as built, HMRC
-  process, threat model. Fact voice.
-- `testing.md` — the test ladder, the three testing universes, what runs
-  where, and the **change-discipline table**: if you change X, regenerate Y.
-  Read that table before touching the engine, emitters, validator or a
-  question.
-- `filing-universe-methodology.md` — how the 32,026 / 293,516 / 256
-  denominators are counted and when to recount.
-- `decisions.md` — D1–D17 and open questions. Every question contract and
-  every scope refusal cites one; a change of product meaning needs an entry.
-- `cato-comparison.md` — sourced record of what CATO did; the parity
-  yardstick behind the scope.
-- `plan.md` — everything remaining, ordered; `design/` holds the design
-  material for the larger unbuilt items (MCP, Companies House package route,
-  the un-chosen property build, CASCs).
+This repo is the product and the tests that prove a release does what they
+say. The maintainer's factory, a separate private repository (on the
+maintainer's machine at `../cty-factory`), holds what proves those tests are
+the right ones and enough of them (the filing universe, the inventories, the
+coverage proofs, the corpus, the oracle pass), the planning documents
+(`plan.md`, `decisions.md`, `testing.md` with its change table, the filing
+universe methodology, the CATO comparison, `design/`) and the process for
+changing CTY. **Any change to CTY goes through the factory's `build` skill**
+(linked into `.claude/skills/` locally, never committed): it runs every check
+the change needs. Decision numbers (D1, D14 …) cited in the code are entries
+in the factory's `decisions.md`.
 
 ## Load-bearing rules
 
@@ -62,15 +50,8 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
 - Changing a question, answer, visibility rule or refusal code without its
   contract in `src/testing/questionContracts.ts` fails the inventory locks —
   in the same commit, citing the decision.
-- Unexplained drift in a committed certificate/report is a failure, not a
-  new baseline. `filing:universe:check` runs in CI and is required for pull
-  requests into main; a direct push to main is checked only after it lands,
-  so run it yourself first after any change the table names.
-- While a change is still moving, run only the tests for what you touch.
-  The full suite, the corpus, `filing:universe:check` and every regeneration
-  (`filing:universe -- --write`, certificates) run once, when the change is
-  complete and before it is pushed. A session working on a branch for
-  someone who will merge it runs none of them: the merge runs them.
+- Unexplained drift in a committed certificate or report is a failure, not
+  a new baseline.
 - Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
   save format. From 1.0 an update never strands a kept return: a format
   change bumps `schemaVersion` and adds a migration step in
@@ -91,4 +72,4 @@ add a plan file; extend `plan.md`. When work lands, its fact moves into
   `datamediate-context` repo's `company.md`; never commit them, or anyone's address, phone or personal
   email, here.
 - This repo is personal work outside the ArcticRex task store
-  (`.no-veloci`): action items go in `plan.md`, not Veloci.
+  (`.no-veloci`): action items go in the factory's `plan.md`, not Veloci.

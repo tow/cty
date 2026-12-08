@@ -71,8 +71,7 @@ an unincorporated association, which CTY reads from the Companies House
 register. Where the company is outside that line, CTY says so and says why,
 rather than filing wrong numbers. Loans or a carry-back in a long first
 period, the sale of an electric car bought new, and amended returns are
-also refused by name. The full boundary and its reasoning are in `architecture.md` and
-`decisions.md`.
+also refused by name. The full boundary is in `architecture.md`.
 
 ## What you do
 
@@ -179,8 +178,7 @@ The tests find `./.venv` on their own. Three testing universes back the
 product: every CT600 submission structure the model can produce (32,026,
 through HMRC's schema, business rules and IRmark), every iXBRL obligation
 the emitters own (256, through Arelle), and every question on the form (held
-to a contract and a cost model). How they are counted and when to recount is
-in `testing.md` and `filing-universe-methodology.md`.
+to a contract and a cost model).
 
 To submit against HMRC's developer test service (TPVS) rather than live,
 build with the `tpvs` cargo feature — a distinct binary, never a runtime
@@ -195,11 +193,10 @@ Your SDST-issued vendor ID goes in an untracked `.env.local` as
 registration, so forks register for their own.
 
 The tip page is set at build time with `CTY_TIP_URL=https://…`; a build
-without it asks for no tip (`decisions.md` D17).
+without it asks for no tip.
 
-`CLAUDE.md` says which document holds what: scope and architecture in
-`architecture.md`, the test system in `testing.md`, decisions in
-`decisions.md`, remaining work in `plan.md`. `vendor/hmrc/` carries the CT600
+Scope and architecture are in `architecture.md`; `CLAUDE.md` is the
+working guide. `vendor/hmrc/` carries the CT600
 schema and business rules from HMRC's [technical
 pack](https://www.gov.uk/government/publications/corporation-tax-technical-specifications-ct600-rim-artefacts)
 (Crown copyright).

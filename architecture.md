@@ -4,7 +4,7 @@ A free, open-source desktop app that lets a UK micro-company prepare and submit 
 
 **Working principle:** CTY is distributed software, not an operated filing service. Everything runs on the user's machine; the only server-side asset is a static download page.
 
-How it is tested is in `testing.md`; what is decided and why is in `decisions.md`; what remains to build is in `plan.md`.
+Decision numbers (D1, D14 …) refer to the maintainers' decision record, kept with the planning documents outside this repository.
 
 ---
 
@@ -173,7 +173,7 @@ The integrity signature HMRC requires inside the IRheader (`src/govtalk/irmark.t
 2. Canonicalize (XML C14N, inclusive, with the GovTalk namespace handling per HMRC's IRmark spec — the step where everyone loses a day; the spec's worked example is followed byte-for-byte)
 3. SHA-1 hash → base64 → insert into `<IRmark>`
 
-The implementation reproduces HMRC's published test vectors and is cross-checked against an independent lxml C14N recomputation (`testing.md`). Because credentials sit in the Header and the hash covers only the Body, the UI layer computes the final IRmark before credentials exist; the Rust core never needs this code.
+The implementation reproduces HMRC's published test vectors and is cross-checked against an independent lxml C14N recomputation. Because credentials sit in the Header and the hash covers only the Body, the UI layer computes the final IRmark before credentials exist; the Rust core never needs this code.
 
 ### 3.7 Review screen
 
@@ -225,7 +225,7 @@ Publishing open-source software is a well-trodden, low-liability activity, unlik
 
 - **Taxonomy churn:** HMRC accepts each taxonomy version only for a window of accounting periods, and enforces it only in its own services (errors 3318/3320): no schema, business rule or Arelle check sees it. Versions are pinned; `src/engine/taxonomyWindows.ts` holds HMRC's windows for them and the validator refuses a period outside one, and a test holds the windows to the versions the documents reference. The FRC 2023 and computational 2024 taxonomies, accepted only to 31 March 2026, reached a live user on 2026-12-05 and were rejected; both moved to 2025, whose windows are open-ended. HMRC hosts the 2025 computational taxonomy only as a package, vendored under `vendor/taxonomies/` for Arelle. The CT service taxonomy list is checked each filing season
 - **Schema updates:** CT600 boxes change with Finance Acts; scope discipline keeps the delta small
-- **Tax-logic bugs:** the reason for the narrow scope, the exposed computation, the review screen and the test system in `testing.md`
+- **Tax-logic bugs:** the reason for the narrow scope, the exposed computation, the review screen and the test system
 - **Policy shift:** if HMRC ever restricts developer registration or the XML channel (a Making Tax Digital-style API migration is plausible long-term), the Rust core and GovTalk packaging need rework; the form, tax engine and document generation survive any such change
 
 ## 7. Prior art

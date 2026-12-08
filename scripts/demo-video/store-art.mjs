@@ -1,4 +1,4 @@
-// Microsoft Store art (design/microsoft-store.md): the 1:1 box art (required) and the 2:3 poster art,
+// Microsoft Store art: the 1:1 box art (required) and the 2:3 poster art,
 // full-bleed, from the icon's lettermark in design/icon/i-serif.svg. Rendered here so the Mac's
 // Hoefler Text draws the letters, as it does for the app icon.
 import { chromium } from "playwright";

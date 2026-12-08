@@ -1,4 +1,4 @@
-// Microsoft Store screenshots (design/microsoft-store.md): the sample company at 1366×768, doubled for sharpness (2732×1536).
+// Microsoft Store screenshots: the sample company at 1366×768, doubled for sharpness (2732×1536).
 // Run after record.mjs (it leaves filled.json), with the preview server up as in README.md.
 import { chromium } from "playwright";
 import { readFileSync, mkdirSync } from "node:fs";
