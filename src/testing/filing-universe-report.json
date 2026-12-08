@@ -3108,6 +3108,7 @@
       "casc.income.otherSources",
       "casc.income.property",
       "casc.income.trading",
+      "company.accountsApprovedOn",
       "company.associatedCompanies",
       "company.casc",
       "company.dormant",
