@@ -752,9 +752,10 @@ describe("allowances and losses, priced by who reads them", () => {
     input.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
     let form = "";
     for (const step of [2, 3]) { load(input, step); form += bodyText(); }
-    const names = Object.values(GOTCHAS).flat().flatMap((g) => [...g.text.matchAll(/“([^”]+)”/g)].map((m) => m[1]!));
-    expect(names.length).toBeGreaterThan(8);
-    for (const name of names) expect(form, name).toContain(name);
+    const { quotedNames, unknownBoxNames } = await import("../testing/copyRules.ts");
+    const texts = Object.values(GOTCHAS).flat().map((g) => g.text);
+    expect(texts.flatMap(quotedNames).length).toBeGreaterThan(8);
+    expect(texts.flatMap((t) => unknownBoxNames(t, form))).toEqual([]);
   });
 
   it("shows the long-life line only to the owners it concerns, and leaves the sole-trader election to Help (D34)", async () => {

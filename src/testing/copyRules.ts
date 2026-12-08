@@ -181,3 +181,14 @@ export function signpostShapeViolations(where: string, lists: readonly { lead: s
     .filter((list) => list.items === 1 && /can't|cannot/i.test(list.lead))
     .map((list) => `${where}: a one-item signpost ("${list.lead.slice(0, 60)}…") must be a single confirmation sentence`);
 }
+
+/**
+ * A box or card is named by its label as the form shows it, in curly quotes
+ * (D34). Returns each quoted name in `text` that `formText` does not contain.
+ */
+export function quotedNames(text: string): string[] {
+  return [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]!);
+}
+export function unknownBoxNames(text: string, formText: string): string[] {
+  return quotedNames(text).filter((name) => !formText.includes(name));
+}
