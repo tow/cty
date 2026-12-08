@@ -62,14 +62,14 @@ function run(label, script, args = [], env = {}) {
 
 run(
   "Checking the committed filing-universe denominator",
-  "scripts/report-filing-universe.mjs",
+  "src/guards/scripts/report-filing-universe.mjs",
   ["--check"],
 );
 
 if (!resume || !existsSync(manifestPath)) {
   run(
     "Building canonical submission-shape manifest",
-    "scripts/build-filing-universe-manifest.mjs",
+    "src/guards/scripts/build-filing-universe-manifest.mjs",
     ["--output", manifestPath],
   );
 }
@@ -99,7 +99,7 @@ for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
 
   run(
     `Validating batch ${shardIndex + 1}/${batchCount}; completed ${completedShapes}/${canonical.individualShapes}`,
-    "scripts/run-filing-universe-oracles.mjs",
+    "src/guards/scripts/run-filing-universe-oracles.mjs",
     [],
     {
       FILING_UNIVERSE_SHARD_COUNT: String(batchCount),
@@ -118,7 +118,7 @@ for (let shardIndex = 0; shardIndex < batchCount; shardIndex++) {
 
 run(
   "Certifying aggregate local coverage",
-  "scripts/check-filing-universe-coverage.mjs",
+  "src/guards/scripts/check-filing-universe-coverage.mjs",
   rehearsal ? [shardsRoot, "--rehearsal"] : [shardsRoot, "--write", join(outputRoot, "coverage-certificate.json")],
   { FILING_UNIVERSE_VALIDATED_COMMIT: validatedCommit },
 );

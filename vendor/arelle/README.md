@@ -17,5 +17,5 @@ Archive SHA-256:
 When either entry point changes, populate an empty Arelle cache by running all
 nine qualification documents online with the newly pinned versions, review
 the downloaded closure, replace this archive, update the checksum and CI cache
-key, regenerate `src/testing/ixbrl-coverage-certificate.json`, then run the
+key, regenerate `src/guards/ixbrl-coverage-certificate.json`, then run the
 suite offline before committing.

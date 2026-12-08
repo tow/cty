@@ -7,7 +7,7 @@ import { questionContexts, type QuestionContext } from "../testing/questionConte
 import { fileableFor, modelObserver, shown } from "../testing/questionChecks.ts";
 import { copyViolations, refusalClosingViolations, signpostShapeViolations } from "../testing/copyRules.ts";
 import { OTHER_SOFTWARE } from "../engine/exclusions.ts";
-import { FACT_QUESTIONS, SCOPE_FACTS } from "../testing/questionPlacement.ts";
+import { FACT_QUESTIONS, SCOPE_FACTS } from "../guards/questionPlacement.ts";
 
 /**
  * Rule 5: what the owner reads (D14 wording standard). Every label, note and

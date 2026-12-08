@@ -22,7 +22,7 @@ import ts from "typescript";
 
 const ROOT = process.cwd();
 const SOURCE_PATH = "src/engine/eligibility.ts";
-const REPORT_PATH = "src/testing/eligibility-locality.json";
+const REPORT_PATH = "src/guards/eligibility-locality.json";
 
 function literalValue(node, substitutions = new Map()) {
   if (!node) return undefined;

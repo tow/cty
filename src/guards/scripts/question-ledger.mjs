@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Prints the question placement the cost model (D14) derives from the
 // recorded judgments: npm run questions:ledger
-import { ledger, PARAMETERS, SCOPE_FACTS } from "../src/testing/questionPlacement.ts";
-import { QUESTION_CONTRACTS } from "../src/testing/questionContracts.ts";
+import { ledger, PARAMETERS, SCOPE_FACTS } from "../questionPlacement.ts";
+import { QUESTION_CONTRACTS } from "../../testing/questionContracts.ts";
 
 const result = ledger(SCOPE_FACTS);
 const show = (p) => p.kind === "derive" ? `derive:${p.from.source}${"field" in p.from ? `(${p.from.field})` : ""}`

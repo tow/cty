@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SINGLE_STATE_ASSERTS } from "./ruleClassCoverage.ts";
-import { materializeFilingCase, structuralCaseId, type FilingStructuralCase } from "./filingCase.ts";
+import { materializeFilingCase, structuralCaseId, type FilingStructuralCase } from "../testing/filingCase.ts";
 import { isLegalStructuralSignature, observeFiling, ruleInputTuples, ruleInputs } from "./filingUniverse.ts";
 
 /**
@@ -15,7 +15,7 @@ const report = JSON.parse(readFileSync(new URL("./filing-universe-report.json", 
   ruleClassCoverage: { asserts: number; combinationsExercised: number; singleState: number; perAssert: PerAssert[] };
   schematronRuleCoverage: { reachable: number; unreachableContexts: string[]; emittedElementPathList: string[] };
 };
-const index = JSON.parse(readFileSync(new URL("./schematron-rules.json", import.meta.url), "utf8")) as {
+const index = JSON.parse(readFileSync(new URL("../testing/schematron-rules.json", import.meta.url), "utf8")) as {
   rules: { context: string; asserts: { id: string; code: string | null; message: string; references: string[] }[] }[];
 };
 const covering = JSON.parse(readFileSync(new URL("./covering-set.json", import.meta.url), "utf8")) as {

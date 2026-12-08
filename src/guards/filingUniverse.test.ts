@@ -5,7 +5,7 @@ import { computeLongPeriod } from "../engine/longPeriod.ts";
 import { buildIRenvelope } from "../docs/ct600.ts";
 import { buildAccounts } from "../docs/accounts.ts";
 import { serializeDocument } from "../xml/builder.ts";
-import { materializeFilingCase, structuralCaseId } from "./filingCase.ts";
+import { materializeFilingCase, structuralCaseId } from "../testing/filingCase.ts";
 import { PENCE_PROFILES, REVIEWED_OBLIGATIONS, enumerateFilingStructuralUniverse, filingUniverseCountProof, filingUniverseReport, observeFiling, observeFilingStructure, observedStructureKey } from "./filingUniverse.ts";
 
 describe("filing structural universe", () => {
@@ -14,7 +14,7 @@ describe("filing structural universe", () => {
   const shardCount = Number(process.env.FILING_UNIVERSE_SHARD_COUNT ?? "1");
   const shardIndex = Number(process.env.FILING_UNIVERSE_SHARD_INDEX ?? "0");
   // The covering set always; a 1,000-cell sample of the rest; everything in full mode.
-  const coveringIds = new Set((JSON.parse(readFileSync("src/testing/covering-set.json", "utf8")) as { cases: { id: string }[] }).cases.map((c) => c.id));
+  const coveringIds = new Set((JSON.parse(readFileSync("src/guards/covering-set.json", "utf8")) as { cases: { id: string }[] }).cases.map((c) => c.id));
   const valueCases = fullValueLayer
     ? universe.filter((_record, index) => index % shardCount === shardIndex)
     : universe.filter((record, index) => coveringIds.has(record.id) || index % Math.ceil(universe.length / 1_000) === 0);
@@ -499,7 +499,7 @@ describe("the drift job's path filter", () => {
         visit(new URL(m[1] ?? m[2]!, url));
       }
     };
-    visit(new URL("scripts/report-filing-universe.mjs", root));
+    visit(new URL("src/guards/scripts/report-filing-universe.mjs", root));
     return [...seen].sort();
   }
 

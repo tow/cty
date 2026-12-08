@@ -10,10 +10,10 @@ import {
   meaningViolations,
   readPath,
 } from "./questionChecks.ts";
-import { contractDomains } from "./questionInventory.ts";
-import { ledger, SCOPE_FACTS } from "./questionPlacement.ts";
+import { contractDomains } from "../guards/questionInventory.ts";
+import { ledger, SCOPE_FACTS } from "../guards/questionPlacement.ts";
 import { materializeFilingCase, type FilingStructuralCase } from "./filingCase.ts";
-import { placementViolations } from "./questionPlacement.ts";
+import { placementViolations } from "../guards/questionPlacement.ts";
 
 /**
  * Paths the eligibility validator reads that the grid deliberately does not
@@ -47,7 +47,7 @@ describe("question contracts in the model", () => {
   }, 60_000);
 
   it("varies every path the eligibility validator reads, so rules 2 and 3 are complete over its declared dependencies", () => {
-    const report = JSON.parse(readFileSync("src/testing/eligibility-locality.json", "utf8")) as {
+    const report = JSON.parse(readFileSync("src/guards/eligibility-locality.json", "utf8")) as {
       behaviours: { dependencies: string[] }[];
     };
     // A question's own path is flipped by the rules, not varied by the grid.
@@ -100,7 +100,7 @@ describe("the situations list order", () => {
  * return shapes the product actually files, not only the hand-built grid.
  */
 describe("question contracts over the filing universe's covering set", () => {
-  const covering = JSON.parse(readFileSync("src/testing/covering-set.json", "utf8")) as { cases: FilingStructuralCase[] };
+  const covering = JSON.parse(readFileSync("src/guards/covering-set.json", "utf8")) as { cases: FilingStructuralCase[] };
   const contexts = covering.cases.map((record) => ({ id: `universe:${record.id}`, input: materializeFilingCase(record) }));
   const observe = modelObserver(QUESTION_CONTRACTS);
 

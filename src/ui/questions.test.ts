@@ -20,7 +20,7 @@ import {
   modelLeafDomains,
   NON_QUESTIONS,
   scanControlCreation,
-} from "../testing/questionInventory.ts";
+} from "../guards/questionInventory.ts";
 
 /**
  * The question rules that need the real form (testing.md):

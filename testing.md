@@ -33,7 +33,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    class, set-equal in both directions to the reviewed class list; direct-JSON
    and preparation-bypass tests; byte-invariance of accepted
    documents under supported declarations (`src/engine/eligibility.test.ts`,
-   `src/testing/scopeRefusalClasses.ts`).
+   `src/guards/scopeRefusalClasses.ts`).
 3. **Tax engine.** Two halves, with different oracles.
    *Consistency:* property-based tests and CTY's own worked examples,
    cross-checked against HMRC's marginal relief calculator
@@ -75,7 +75,7 @@ release gate; 7–9 are the road to a real filing (`plan.md`).
    regression -- <case>`); `deterministicCorpus.test.ts` (CI: the
    covering set — the 51 structures the report chose so that every rule-input
    class combination HMRC's reachable asserts can be shown, and every factor
-   value, is reached, `src/testing/covering-set.json` — plus the regressions,
+   value, is reached, `src/guards/covering-set.json` — plus the regressions,
    byte-identical on rerun; `ruleClassCoverage.test.ts` verifies in every
    `npm test` that the set still reaches all 394 and 83); and `corpus.test.ts`
    (`explore.yml`, weekly: the randomised generator with a rotating seed,
@@ -152,7 +152,7 @@ base64-encoded iXBRL. Different coverage ledgers, different size arguments.
 
 | Universe | Denominator | Contract | Regenerate with |
 |---|---|---|---|
-| CT600 submission structures | 32,026 distinct IRenvelope shapes, from 293,516 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/testing/filingUniverse.ts` (which structures exist), `src/testing/filingCase.ts` (the canonical return for each, the kit release tests build on); `src/testing/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~6 min, whenever the filing model changes) |
+| CT600 submission structures | 32,026 distinct IRenvelope shapes, from 293,516 source-state assignments (core factors multiplied; the three side sections once per position, plan 2.10) | `filing-universe-methodology.md`; `src/guards/filingUniverse.ts` (which structures exist), `src/testing/filingCase.ts` (the canonical return for each, the kit release tests build on); `src/guards/filing-universe-report.json` (counts) and `covering-set.json` (the PR corpus); `REVIEWED_OBLIGATIONS` for what neither HMRC nor the model states | `npm run filing:universe -- --write` (~6 min, whenever the filing model changes) |
 | Attached iXBRL documents | 4 inputs / 9 documents / 256 emitter-owned obligations | `src/testing/ixbrlQualification.ts`; `ixbrl-qualification.json`; `ixbrl-coverage-certificate.json` | `npm run ixbrl:certificate` |
 | Eligibility questions | 18 contracts (five of them confirmations covering 21 signposted exclusions), four rules, a 3,456-context grid, each contract held to the cost model's placement | `src/testing/questionContracts.ts` (the oracle); `questionChecks.ts` (the rules); `questionContexts.ts` (the grid) | contracts are hand-reviewed; `npm run eligibility:locality` for the static report |
 
@@ -224,7 +224,7 @@ What runs where:
   batches of five shapes each, every count still held to the report, on the
   working tree as it stands; it never writes a certificate, and a real
   certification refuses its batches. A fresh run clears earlier batch
-  results; only `--resume` keeps them. `src/testing/filing-universe-validation.json`
+  results; only `--resume` keeps them. `src/guards/filing-universe-validation.json`
   records the last complete pass — `32026/32026` at `dafa654`, completed
   2026-12-08 in 84 minutes of batches. Run it again before each release
   that changes what the emitter can produce. It is rewritten only by a
@@ -338,7 +338,7 @@ the return), every finite-answer leaf of `ReturnInput` (TypeScript checker),
 every finding field in the locality report — and each must map to exactly one
 contract or a declared non-question. A planted defect per rule proves each
 still bites (`questionMutations.test.ts`, `questions.test.ts`). The static
-analyser (`scripts/analyze-eligibility-locality.mjs`) fails closed on any
+analyser (`src/guards/scripts/analyze-eligibility-locality.mjs`) fails closed on any
 construct it cannot account for, and its committed report must be current.
 
 **Where each question sits is derived, not decided.** `questionPlacement.ts`
@@ -380,7 +380,7 @@ WeakRefs, and V8 keeps every dereferenced target alive until the job ends).
 
 ## Situation catalogue
 
-The catalogue is derived, not chosen. `src/testing/situationInventory.ts`
+The catalogue is derived, not chosen. `src/guards/situationInventory.ts`
 builds the list of what it must cover from three inventories that exist
 apart from it:
 
@@ -452,7 +452,7 @@ as well as a missing situation.
 | the vendored Schematron (`vendor/hmrc/CT-2014-v1-994.sch`) | `npm run schematron:index` (lxml + elementpath in the venv) to rebuild `src/testing/schematron-rules.json`, then `npm run filing:universe -- --write`; the reachability test fails while the index's source hash is stale |
 | a factor's meaning (which CT600 elements it moves) or a new factor | declare its elements in `factorElements.ts`; `factorCoupling.test.ts` holds the declaration to what the emitter moves and derives the coupling from HMRC's rules over it |
 | a side-section builder (`buildCT600A`, `buildCT600J`, `buildRepayment`) reading anything beyond its slice | its factor is a core factor again: move it into the multiplied loops and the count proof, and say so in the methodology |
-| which elements the CT600 emitter can produce (a new box, a dropped one) | `npm run filing:universe -- --write` recomputes `schematronRuleCoverage`; then give every newly unreachable HMRC rule context a reason in `src/testing/schematronReachability.ts`, or remove the reason for one now reached — `schematronReachability.test.ts` fails otherwise |
+| which elements the CT600 emitter can produce (a new box, a dropped one) | `npm run filing:universe -- --write` recomputes `schematronRuleCoverage`; then give every newly unreachable HMRC rule context a reason in `src/guards/schematronReachability.ts`, or remove the reason for one now reached — `schematronReachability.test.ts` fails otherwise |
 | a new input leaf on `ReturnInput`, or a new element in `ct600.ts` | `inventories.test.ts` fails until the leaf is a factor's input or declared in `inputInventory.ts`, and until the element is emitted by the universe or listed in `emitterInventory.ts` |
 | a CT600 element emitted, or a form control created, in any file but `ct600.ts` or `main.ts` | `discovery.test.ts` fails: the emitter and question inventories read only those two files, so the new site must move there or a scanner must read its file (and `discovery.test.ts`'s `SCANNED` name it) |
 | a line HMRC defines that the engine or a question relies on (an emissions band, a date, a limit, who counts as what), or the wording beside its figure | its row in `src/testing/brightLines.ts` with HMRC's definition and source; the coverage guard in `situations.test.ts` then requires a situation on each side; for a line the owner applies, the phrases the card must state (`brightLines.test.ts`). A wording gap is a `plan.md` item and a `gap` entry, which fails once the wording is fixed until it is retired |
@@ -461,7 +461,7 @@ as well as a missing situation.
 | a scope refusal class or a confirmation | `scopeRefusalClasses.ts` and its witness in `eligibility.test.ts`; the filing report is untouched |
 | a taxonomy version an emitter references | its window in `src/engine/taxonomyWindows.ts` from HMRC's accepted-taxonomies page (a test fails until the version matches); rebuild `vendor/arelle/taxonomy-cache.tgz` by its README (CI validates offline and fails otherwise); a TPVS fixture with a period inside the new window and outside the old one |
 | an iXBRL emitter, concept, context, branch or topology | `npm run ixbrl:certificate`; `uncovered: []` and `unknown: []` must hold; a validity failure means the model was incomplete — add the obligation, do not grow a second pile of Arelle documents |
-| the product scope | `README.md` "Who it's for", `architecture.md` §1, `cato-comparison.md`, `src/testing/scopeRefusalClasses.ts` (and a refusal witness) |
+| the product scope | `README.md` "Who it's for", `architecture.md` §1, `cato-comparison.md`, `src/guards/scopeRefusalClasses.ts` (and a refusal witness) |
 | the deterministic value profiles or a row quotient | the methodology document and the report |
 
 A refusal names a *valid tax case outside the product*, never a claim that the

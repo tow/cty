@@ -8,7 +8,7 @@ import { buildAccounts } from "./accounts.ts";
 import { buildComputations } from "./computations.ts";
 import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
-import coverageCertificate from "../testing/ixbrl-coverage-certificate.json";
+import coverageCertificate from "../guards/ixbrl-coverage-certificate.json";
 import { prepare, RefusalError } from "../prepare.ts";
 import { oraclePython } from "../testing/oracles.ts";
 import { validate } from "../engine/refusals.ts";

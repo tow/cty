@@ -149,7 +149,7 @@ The reviewed obligations have three disjoint dispositions:
 - invalid or incomplete inputs, including every required unanswered scope
   answer.
 
-`src/testing/scopeRefusalClasses.ts` is the reviewed contract for the scope
+`src/guards/scopeRefusalClasses.ts` is the reviewed contract for the scope
 classes in the latter two sets, and `src/engine/eligibility.test.ts` supplies
 one data-driven witness for every listed code and checks exact set equality in
 both directions. That inventory is deliberately *not* in the reviewed list:
@@ -390,7 +390,7 @@ deterministic corpus's business, as before.
 ## Factor coupling, derived
 
 Which factors must be multiplied through each other is not read out of our
-code. `src/testing/factorElements.ts` declares, in HMRC's terms, the CT600
+code. `src/guards/factorElements.ts` declares, in HMRC's terms, the CT600
 elements each factor exists to move (transcribed from the CT600 guide, like
 the box map); two factors are coupled when an HMRC business rule reads an
 element of each, taken from the Schematron index over those declarations.
@@ -424,7 +424,7 @@ absent — of the boxes the assert reads (its context and every reference the
 index resolves) that the universe's documents have shown it. Today: 145
 asserts, 394 combinations; 69 asserts have seen two, 32 three, the sum rules
 on boxes 235–315 up to fourteen. The 19 asserts that have only ever seen one
-combination are each explained in `src/testing/ruleClassCoverage.ts` (the
+combination are each explained in `src/guards/ruleClassCoverage.ts` (the
 header keys, dates the observer sees as text, company types CTY never files,
 boxes never emitted); `ruleClassCoverage.test.ts` fails if a new one appears
 — a rule the universe has stopped exercising, or a factor gap — or a reason
@@ -439,7 +439,7 @@ The 394 combinations are the targets the PR corpus is chosen against. While
 counting, the report keeps for every target (each combination, and each
 factor value) the structure that hits the most targets, then drops any kept
 structure whose targets the others still cover; the result is
-`src/testing/covering-set.json`, 51 structures today. It is a greedy cover,
+`src/guards/covering-set.json`, 51 structures today. It is a greedy cover,
 not proven minimal, and it is regenerated with the report: a change that adds
 a combination adds or swaps a case, and `filing:universe:check` fails until it
 does. `ruleClassCoverage.test.ts` re-materialises the 51 in every `npm test`
@@ -468,7 +468,7 @@ element some universe submission emits. The observer records each
 submission's element paths; the report unions them (152 distinct) and
 differences the rule contexts: 72 reachable, 548 not. The reachable set is
 exact for the declared model — it is not a sample — and
-`src/testing/schematronReachability.ts` gives each unreachable context one
+`src/guards/schematronReachability.ts` gives each unreachable context one
 reviewed reason, held by `schematronReachability.test.ts` in both directions.
 A reason marked GAP is an accepted input the universe does not model; the
 first such finding was property income (plan 2.11, now a factor), which is
@@ -489,8 +489,8 @@ how this measurement earns its place.
 7. deduplicate individual submission keys, while separately retaining package
    and mapped-box diagnostics; and
 8. write all denominators, breakdowns and equivalence declarations to
-   `src/testing/filing-universe-report.json` and the covering set to
-   `src/testing/covering-set.json`.
+   `src/guards/filing-universe-report.json` and the covering set to
+   `src/guards/covering-set.json`.
 
 `npm run filing:universe:check` repeats the analysis and fails if the committed
 report differs byte-for-byte. The report generator is the executable counting
@@ -499,7 +499,7 @@ deduplication retains SHA-256 identifiers rather than the full normalized XML
 keys, so the analysis fits in a few hundred megabytes without changing the
 observer or any denominator.
 
-The release gate's manifest (`scripts/build-filing-universe-manifest.mjs`,
+The release gate's manifest (`src/guards/scripts/build-filing-universe-manifest.mjs`,
 built by `filing:oracles:local`) repeats the materialization scan and writes
 one deterministic representative for every individual submission shape. Each entry records the shape identifier and the first source-state index
 and part index that produce it. Generation fails unless the manifest reproduces

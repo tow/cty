@@ -3,13 +3,13 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildIRenvelope, type Attachments } from "./ct600.ts";
-import { filingPlan, placeholderAttachments } from "./filingPlan.ts";
+import { buildIRenvelope, type Attachments } from "../docs/ct600.ts";
+import { filingPlan, placeholderAttachments } from "../docs/filingPlan.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 import { buildSubmissionXml, CLASS_TEST_IN_LIVE } from "../govtalk/envelope.ts";
 import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 import { materializeFilingCase, type FilingStructuralCase } from "../testing/filingCase.ts";
-import { enumerateFilingStructuralUniverse, observeFiling } from "../testing/filingUniverse.ts";
+import { enumerateFilingStructuralUniverse, observeFiling } from "./filingUniverse.ts";
 
 /**
  * Derived negative controls: for every HMRC rule the product can reach whose
@@ -26,7 +26,7 @@ interface Assert { references: string[]; valueRelation: boolean; boxes: string[]
 const index = JSON.parse(readFileSync(new URL("../testing/schematron-rules.json", import.meta.url), "utf8")) as {
   rules: { context: string; asserts: Assert[] }[];
 };
-const report = JSON.parse(readFileSync(new URL("../testing/filing-universe-report.json", import.meta.url), "utf8")) as {
+const report = JSON.parse(readFileSync(new URL("./filing-universe-report.json", import.meta.url), "utf8")) as {
   schematronRuleCoverage: { unreachableContexts: string[] };
 };
 const unreachable = new Set(report.schematronRuleCoverage.unreachableContexts);
@@ -69,7 +69,7 @@ describe.skipIf(!oracleAvailable)("HMRC's rules enforce every reachable value re
     // combination, so every value-relation context), then the universe in
     // enumeration order for anything left.
     const universe = enumerateFilingStructuralUniverse();
-    const covering = (JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: FilingStructuralCase[] }).cases;
+    const covering = (JSON.parse(readFileSync(new URL("./covering-set.json", import.meta.url), "utf8")) as { cases: FilingStructuralCase[] }).cases;
     const caseFor = new Map<string, { record: FilingStructuralCase; part: number }>();
     for (const record of [...covering, ...universe]) {
       if (caseFor.size === targets.length) break;

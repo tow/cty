@@ -1,4 +1,4 @@
-import { predicatePaths, type QuestionContract } from "./questionChecks.ts";
+import { predicatePaths, type QuestionContract } from "../testing/questionChecks.ts";
 import { DORMANT_FIGURE_PATHS } from "../engine/dormant.ts";
 
 /**

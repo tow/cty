@@ -20,7 +20,7 @@ const report = JSON.parse(readFileSync(new URL("./filing-universe-report.json", 
   schematronRuleCoverage: Coverage;
 };
 const coverage = report.schematronRuleCoverage;
-const index = JSON.parse(readFileSync(new URL("./schematron-rules.json", import.meta.url), "utf8")) as {
+const index = JSON.parse(readFileSync(new URL("../testing/schematron-rules.json", import.meta.url), "utf8")) as {
   sourceSha256: string;
   rules: { context: string }[];
 };

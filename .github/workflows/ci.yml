@@ -27,7 +27,7 @@ jobs:
       # through HMRC's schema and business rules. Byte-identical on rerun.
       # Exploration with a rotating seed is explore.yml.
       - name: Deterministic document corpus against HMRC's schema and business rules
-        run: DETERMINISTIC_CORPUS=1 CORPUS_OUT=${{ runner.temp }}/corpus IRMARK_ORACLE=python npx vitest run src/docs/deterministicCorpus.test.ts
+        run: DETERMINISTIC_CORPUS=1 CORPUS_OUT=${{ runner.temp }}/corpus IRMARK_ORACLE=python npx vitest run src/guards/deterministicCorpus.test.ts
       - name: Keep the failing documents and their inputs
         if: failure()
         uses: actions/upload-artifact@v4

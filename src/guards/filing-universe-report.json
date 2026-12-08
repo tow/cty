@@ -3448,7 +3448,7 @@
     }
   },
   "schematronRuleCoverage": {
-    "meaning": "HMRC business-rule contexts (each one node path) the universe can fire, by node presence; the unreachable list is reviewed in src/testing/schematronReachability.ts",
+    "meaning": "HMRC business-rule contexts (each one node path) the universe can fire, by node presence; the unreachable list is reviewed in src/guards/schematronReachability.ts",
     "source": "vendor/hmrc/CT-2014-v1-994.sch",
     "sourceSha256": "cf17b3d06b3029b1450cda14a3c7c2bf768dcb352a820927168c18b4f4f3304d",
     "ruleContexts": 620,

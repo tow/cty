@@ -179,7 +179,7 @@ never exceed losses available; total profits never negative; the two streams
 sum to box 235), property fixtures through the CT600 XSD **and** the
 Schematron rules, Arelle validation of the extended computations section,
 and — because every accepted CT600 branch is a factor in the filing
-universe — a repartition of `src/testing/filingUniverse.ts` with the count
+universe — a repartition of `src/guards/filingUniverse.ts` with the count
 diff explained (`testing.md`).
 
 **Rough size:** 1,200–1,600 lines including tests, of which roughly half is

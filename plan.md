@@ -98,7 +98,7 @@ quietly decay.
 - 2.3 done 2026-09-15: `deterministicCorpus.test.ts` in CI prepares the
   covering set — the 50 structures the report chose so that every one of the
   378 rule-input class combinations and every factor value is reached
-  (`src/testing/covering-set.json`) — plus the regressions; the claim is
+  (`src/guards/covering-set.json`) — plus the regressions; the claim is
   itself verified in every `npm test` by `ruleClassCoverage.test.ts`.
 - 2.4 **Exploration: the second half.** `explore.yml` now runs the rotating
   corpus weekly and on demand and keeps a failure's documents and inputs as
@@ -136,7 +136,7 @@ quietly decay.
   (`questionContracts.test.ts`) — so the document side of the question rules
   is judged on the shapes the product files, not only the hand-built grid.
 - 2.8 **A population model under the question cost function.** The model
-  (`src/testing/questionPlacement.ts`, D14) places each fact independently
+  (`src/guards/questionPlacement.ts`, D14) places each fact independently
   with flat prevalences and a linear list cost. Replace the flat parameters
   with sampled synthetic owners (joint prevalences: an owner with equipment
   meets the car *and* pool questions), a superlinear list cost, and gating

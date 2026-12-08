@@ -827,7 +827,7 @@ still happen before filing; it need not happen by a question, and not at the
 start.
 
 **The cost function.** Where each fact is settled is not decided here; it
-is the output of a model (`src/testing/questionPlacement.ts`, printed by
+is the output of a model (`src/guards/questionPlacement.ts`, printed by
 `npm run questions:ledger`) over judgments recorded as data. For each fact the
 model prices every way of settling it and takes the cheapest:
 

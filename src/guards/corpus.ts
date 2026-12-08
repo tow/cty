@@ -22,8 +22,8 @@
 import fc from "fast-check";
 import { SCHEMA_VERSION, type ISODate, type ReturnInput } from "../model/types.ts";
 import { longerThanEighteenMonths, longerThanTwelveMonths } from "../engine/dates.ts";
-import { answeredSupportedScope } from "./eligibility.ts";
-import { approvedAfter } from "./return.ts";
+import { answeredSupportedScope } from "../testing/eligibility.ts";
+import { approvedAfter } from "../testing/return.ts";
 
 const DAY = 86_400_000;
 const iso = (t: number): ISODate => new Date(t).toISOString().slice(0, 10);

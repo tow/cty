@@ -30,7 +30,7 @@ jobs:
       - run: pip install lxml
       - run: npm ci
       - name: Randomised corpus, rotating seed
-        run: CORPUS_SIZE=${{ inputs.size || 5000 }} CORPUS_SEED=${{ github.run_number }} CORPUS_OUT=${{ runner.temp }}/corpus IRMARK_ORACLE=python npx vitest run src/docs/corpus.test.ts
+        run: CORPUS_SIZE=${{ inputs.size || 5000 }} CORPUS_SEED=${{ github.run_number }} CORPUS_OUT=${{ runner.temp }}/corpus IRMARK_ORACLE=python npx vitest run src/guards/corpus.test.ts
       - name: Keep the documents and inputs of a failed run
         if: failure()
         uses: actions/upload-artifact@v4

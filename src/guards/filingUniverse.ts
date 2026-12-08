@@ -62,7 +62,7 @@ import {
   materializeFilingCase,
   materializeUnchecked,
   structuralCaseId,
-} from "./filingCase.ts";
+} from "../testing/filingCase.ts";
 
 /** Every factor with its values, in signature order; the coupling analysis walks these. */
 export const FACTOR_VALUES = {

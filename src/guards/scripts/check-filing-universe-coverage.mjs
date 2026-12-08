@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const root = resolve(process.argv[2] ?? "");
-if (!process.argv[2]) throw new Error("usage: node scripts/check-filing-universe-coverage.mjs <summary-directory>");
+if (!process.argv[2]) throw new Error("usage: node src/guards/scripts/check-filing-universe-coverage.mjs <summary-directory>");
 
 function filesBelow(directory) {
   return readdirSync(directory).flatMap((name) => {
@@ -17,7 +17,7 @@ const summaries = summaryPaths.map((path) => JSON.parse(readFileSync(path, "utf8
 if (!summaries.length) throw new Error(`no shard summaries found below ${root}`);
 
 const report = JSON.parse(readFileSync(
-  new URL("../src/testing/filing-universe-report.json", import.meta.url),
+  new URL("../filing-universe-report.json", import.meta.url),
   "utf8",
 ));
 const expectedShapes = report.submissionStructureModel.individualShapes;

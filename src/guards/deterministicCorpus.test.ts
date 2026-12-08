@@ -7,7 +7,7 @@ import { prepare } from "../prepare.ts";
 import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 import { createHash } from "node:crypto";
 import { materializeFilingCase, structuralCaseId, type FilingStructuralCase } from "../testing/filingCase.ts";
-import { FACTOR_VALUES, PENCE_PROFILES, isLegalStructuralSignature, observeFiling } from "../testing/filingUniverse.ts";
+import { FACTOR_VALUES, PENCE_PROFILES, isLegalStructuralSignature, observeFiling } from "./filingUniverse.ts";
 import { valueBoundaryInputs } from "../testing/valueBoundaries.ts";
 import type { ReturnInput } from "../model/types.ts";
 
@@ -15,7 +15,7 @@ import type { ReturnInput } from "../model/types.ts";
  * The deterministic PR corpus (plan 2.3): the covering set — the structures
  * the report chose so that every rule-input class combination HMRC's
  * reachable asserts can be shown, and every factor value, is reached at
- * least once (src/testing/covering-set.json) — each under all six pence
+ * least once (src/guards/covering-set.json) — each under all six pence
  * profiles (the valued layer, plan 2.6), plus every side of every named
  * value boundary and every permanent regression, all prepared and put
  * through HMRC's schema and business rules. Byte-identical on rerun; the
@@ -38,14 +38,14 @@ const ENABLED = ENABLED_FLAG && oracleAvailable();
 
 describe.skipIf(!ENABLED)("deterministic document corpus", () => {
   const dir = OUT ? (mkdirSync(OUT, { recursive: true }), OUT) : mkdtempSync(join(tmpdir(), "deterministic-corpus-"));
-  const covering = JSON.parse(readFileSync(new URL("../testing/covering-set.json", import.meta.url), "utf8")) as { cases: FilingStructuralCase[]; targets: { ruleInputCombinations: number; factorValues: number } };
+  const covering = JSON.parse(readFileSync(new URL("./covering-set.json", import.meta.url), "utf8")) as { cases: FilingStructuralCase[]; targets: { ruleInputCombinations: number; factorValues: number } };
   const structures: FilingStructuralCase[] = ENABLED ? covering.cases.map((record) => {
     if (!isLegalStructuralSignature(record.signature) || structuralCaseId(record.signature) !== record.id) {
       throw new Error(`covering set names a structure the universe no longer has: ${record.id} — run npm run filing:universe -- --write`);
     }
     return record;
   }) : [];
-  const denominator = (JSON.parse(readFileSync(new URL("../testing/filing-universe-report.json", import.meta.url), "utf8")) as { submissionStructureModel: { individualShapes: number } }).submissionStructureModel.individualShapes;
+  const denominator = (JSON.parse(readFileSync(new URL("./filing-universe-report.json", import.meta.url), "utf8")) as { submissionStructureModel: { individualShapes: number } }).submissionStructureModel.individualShapes;
   const regressions = readdirSync(new URL("../testing/regressions/", import.meta.url))
     .filter((f) => f.endsWith(".json"))
     .sort()

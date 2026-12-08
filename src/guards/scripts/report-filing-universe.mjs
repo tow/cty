@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { CONSTRUCTION_COUPLINGS, FACTOR_ELEMENTS } from "../src/testing/factorElements.ts";
-import { materializeFilingCase } from "../src/testing/filingCase.ts";
-import { FACTOR_VALUES, PENCE_PROFILES, SIDE_SECTION_FACTORS, filingUniverseReport, iterateFilingStructuralUniverse, observeFiling, ruleInputTuples, ruleInputs, sideSectionOf } from "../src/testing/filingUniverse.ts";
+import { CONSTRUCTION_COUPLINGS, FACTOR_ELEMENTS } from "../factorElements.ts";
+import { materializeFilingCase } from "../../testing/filingCase.ts";
+import { FACTOR_VALUES, PENCE_PROFILES, SIDE_SECTION_FACTORS, filingUniverseReport, iterateFilingStructuralUniverse, observeFiling, ruleInputTuples, ruleInputs, sideSectionOf } from "../filingUniverse.ts";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 
@@ -11,7 +11,7 @@ const digest = (value) => createHash("sha256").update(value).digest("hex");
 // as a node path under the IRenvelope and each assert's resolved references.
 // A rule fires exactly when its context node is present, so the rules the
 // product can ever fire are the rules whose context the universe emits.
-const ruleIndex = JSON.parse(readFileSync(new URL("../src/testing/schematron-rules.json", import.meta.url), "utf8"));
+const ruleIndex = JSON.parse(readFileSync(new URL("../../testing/schematron-rules.json", import.meta.url), "utf8"));
 const rules = ruleIndex.rules;
 const ruleContextPaths = rules.map((rule) => rule.context);
 const emittedPaths = new Set();
@@ -415,7 +415,7 @@ const report = {
     sections: sideSections,
   },
   schematronRuleCoverage: {
-    meaning: "HMRC business-rule contexts (each one node path) the universe can fire, by node presence; the unreachable list is reviewed in src/testing/schematronReachability.ts",
+    meaning: "HMRC business-rule contexts (each one node path) the universe can fire, by node presence; the unreachable list is reviewed in src/guards/schematronReachability.ts",
     source: ruleIndex.source,
     sourceSha256: ruleIndex.sourceSha256,
     ruleContexts: ruleContextPaths.length,
@@ -429,8 +429,8 @@ const report = {
 };
 
 const json = JSON.stringify(report, null, 2) + "\n";
-const reportUrl = new URL("../src/testing/filing-universe-report.json", import.meta.url);
-const coveringUrl = new URL("../src/testing/covering-set.json", import.meta.url);
+const reportUrl = new URL("../filing-universe-report.json", import.meta.url);
+const coveringUrl = new URL("../covering-set.json", import.meta.url);
 if (process.argv.includes("--check")) {
   if (readFileSync(reportUrl, "utf8") !== json || readFileSync(coveringUrl, "utf8") !== coveringJson) {
     process.stderr.write("filing-universe-report.json or covering-set.json is stale; run npm run filing:universe -- --write\n");

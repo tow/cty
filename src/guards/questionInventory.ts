@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
-import type { NonQuestions, TypeDomain } from "./questionChecks.ts";
+import type { NonQuestions, TypeDomain } from "../testing/questionChecks.ts";
 
 /**
  * Discovers the question inventory from the code itself — the model types,
@@ -326,7 +326,7 @@ export function scanControlCreation(sourceText = readFileSync(join(ROOT, "src/ui
 // ---------- validator ----------
 
 export function localityFindingFields(): Set<string> {
-  const report = JSON.parse(readFileSync(join(ROOT, "src/testing/eligibility-locality.json"), "utf8")) as {
+  const report = JSON.parse(readFileSync(join(ROOT, "src/guards/eligibility-locality.json"), "utf8")) as {
     behaviours: { field: string }[];
   };
   return new Set(report.behaviours.map((behaviour) => behaviour.field));

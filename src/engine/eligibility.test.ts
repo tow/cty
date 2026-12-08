@@ -12,7 +12,7 @@ import { clearTaxOnlyFigures, emptyCasc } from "./casc.ts";
 import {
   SCOPE_COMPLETENESS_CLASS_IDS,
   SCOPE_REFUSAL_CLASS_IDS,
-} from "../testing/scopeRefusalClasses.ts";
+} from "../guards/scopeRefusalClasses.ts";
 import { refusalClosingViolations } from "../testing/copyRules.ts";
 
 interface RefusalWitness {

@@ -1,18 +1,18 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { materializeFilingCase } from "../src/testing/filingCase.ts";
-import { iterateFilingStructuralUniverse, observeFiling } from "../src/testing/filingUniverse.ts";
+import { materializeFilingCase } from "../../testing/filingCase.ts";
+import { iterateFilingStructuralUniverse, observeFiling } from "../filingUniverse.ts";
 
 const outputArgument = process.argv.indexOf("--output");
 const outputPath = outputArgument >= 0 ? process.argv[outputArgument + 1] : undefined;
 if (!outputPath) {
-  throw new Error("usage: node --experimental-transform-types scripts/build-filing-universe-manifest.mjs --output <path>");
+  throw new Error("usage: node --experimental-transform-types src/guards/scripts/build-filing-universe-manifest.mjs --output <path>");
 }
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const report = JSON.parse(readFileSync(
-  new URL("../src/testing/filing-universe-report.json", import.meta.url),
+  new URL("../filing-universe-report.json", import.meta.url),
   "utf8",
 ));
 const seen = new Set();

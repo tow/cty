@@ -6,7 +6,7 @@ import { prepare } from "../prepare.ts";
 import { validate } from "../engine/refusals.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { SITUATIONS, STEP_NAMES, type Entry, type Outcome, type Situation, type StepName } from "../testing/situations.ts";
-import { boundaryInventory, EXTERNAL_INVENTORY, NOT_NEEDED, type InventoryItem } from "../testing/situationInventory.ts";
+import { boundaryInventory, EXTERNAL_INVENTORY, NOT_NEEDED, type InventoryItem } from "../guards/situationInventory.ts";
 import { emptyCasc } from "../engine/casc.ts";
 
 /**

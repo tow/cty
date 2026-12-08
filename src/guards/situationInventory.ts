@@ -22,8 +22,8 @@ import {
   RETURN_EXCLUSIONS,
   SITUATION_EXCLUSIONS,
 } from "../engine/exclusions.ts";
-import { BRIGHT_LINES } from "./brightLines.ts";
-import { QUESTION_CONTRACTS } from "./questionContracts.ts";
+import { BRIGHT_LINES } from "../testing/brightLines.ts";
+import { QUESTION_CONTRACTS } from "../testing/questionContracts.ts";
 import { SCOPE_FACTS } from "./questionPlacement.ts";
 import { SCOPE_REFUSAL_CLASS_IDS } from "./scopeRefusalClasses.ts";
 
@@ -42,7 +42,7 @@ const sided = (id: string, origin: string, text: string): InventoryItem[] =>
 /** 1. Boundaries: refusal classes, exclusion lines, question answers, scope facts, statutory figures, and the lines HMRC defines (kind 4). */
 export function boundaryInventory(): InventoryItem[] {
   const items: InventoryItem[] = [];
-  for (const id of SCOPE_REFUSAL_CLASS_IDS) items.push(...sided(`refusal:${id}`, "src/testing/scopeRefusalClasses.ts", id));
+  for (const id of SCOPE_REFUSAL_CLASS_IDS) items.push(...sided(`refusal:${id}`, "src/guards/scopeRefusalClasses.ts", id));
   const lists = { SITUATION_EXCLUSIONS, PROPERTY_EXCLUSIONS, EQUIPMENT_EXCLUSIONS, LOAN_EXCLUSIONS, RETURN_EXCLUSIONS, CASC_EXCLUSIONS };
   for (const [list, exclusions] of Object.entries(lists)) {
     for (const x of exclusions) items.push(...sided(`exclusion:${list}.${x.id}`, "src/engine/exclusions.ts", x.text));
@@ -53,8 +53,8 @@ export function boundaryInventory(): InventoryItem[] {
     }
   }
   for (const fact of SCOPE_FACTS) {
-    if (fact.refuses.length > 0) items.push(...sided(`placement:${fact.id}`, "src/testing/questionPlacement.ts", fact.situation));
-    else items.push({ id: `placement:${fact.id}`, origin: "src/testing/questionPlacement.ts", text: fact.situation });
+    if (fact.refuses.length > 0) items.push(...sided(`placement:${fact.id}`, "src/guards/questionPlacement.ts", fact.situation));
+    else items.push({ id: `placement:${fact.id}`, origin: "src/guards/questionPlacement.ts", text: fact.situation });
   }
   for (const figure of statutoryFigures()) items.push(...sided(`figure:${figure}`, "architecture.md §3.1, Statutory figures", figure));
   for (const line of BRIGHT_LINES) items.push(...sided(`line:${line.id}`, `src/testing/brightLines.ts (${line.source})`, line.definition));

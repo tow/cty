@@ -7,7 +7,7 @@ describe("eligibility static locality upper bound", () => {
   it("matches the reviewed static dependency report", { timeout: 120_000 }, () => {
     expect(() => execFileSync(
       process.execPath,
-      ["scripts/analyze-eligibility-locality.mjs", "--check"],
+      ["src/guards/scripts/analyze-eligibility-locality.mjs", "--check"],
       { cwd: process.cwd(), stdio: "pipe" },
     )).not.toThrow();
   });

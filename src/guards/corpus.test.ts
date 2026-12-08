@@ -4,7 +4,7 @@
  * CT600 schema and HMRC's published business rules.
  *
  * This exists because the fixture-driven document tests missed four real
- * defects (see `src/testing/corpus.ts`). The engine was property-tested;
+ * defects (see `src/guards/corpus.ts`). The engine was property-tested;
  * the documents were not, and every one of those defects lived in the
  * translation from computed pence to whole-pound boxes, where the engine
  * tests cannot see.
@@ -24,7 +24,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare, RefusalError } from "../prepare.ts";
-import { corpusCases } from "../testing/corpus.ts";
+import { corpusCases } from "./corpus.ts";
 import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
 
 const PYTHON = oraclePython("IRMARK_ORACLE");

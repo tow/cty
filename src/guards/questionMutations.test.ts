@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
-import { QUESTION_CONTRACTS } from "./questionContracts.ts";
-import { questionContexts } from "./questionContexts.ts";
+import { QUESTION_CONTRACTS } from "../testing/questionContracts.ts";
+import { questionContexts } from "../testing/questionContexts.ts";
 import {
   domainViolations,
   hiddenEffectViolations,
@@ -12,7 +12,7 @@ import {
   writePath,
   type Observer,
   type QuestionContract,
-} from "./questionChecks.ts";
+} from "../testing/questionChecks.ts";
 import { contractDomains } from "./questionInventory.ts";
 
 /**

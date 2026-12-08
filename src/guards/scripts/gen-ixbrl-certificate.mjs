@@ -4,10 +4,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import {
   buildCoverageCertificate,
   buildQualificationDocuments,
-} from "../src/testing/ixbrlQualification.ts";
+} from "../../testing/ixbrlQualification.ts";
 
-const qualificationPath = new URL("../src/testing/ixbrl-qualification.json", import.meta.url);
-const certificatePath = new URL("../src/testing/ixbrl-coverage-certificate.json", import.meta.url);
+const qualificationPath = new URL("../../testing/ixbrl-qualification.json", import.meta.url);
+const certificatePath = new URL("../ixbrl-coverage-certificate.json", import.meta.url);
 const qualification = JSON.parse(readFileSync(qualificationPath, "utf8"));
 const certificate = buildCoverageCertificate(
   qualification.cases,
