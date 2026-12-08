@@ -21,7 +21,7 @@ function longInput(): ReturnInput {
       periodStart: "2024-04-01",
       periodEnd: "2025-09-30",
       associatedCompanies: 0,
-      directorName: "Jane Doe", principalActivity: "Software development",
+      directorName: "Jane Doe", accountsApprovedOn: "2026-01-15", principalActivity: "Software development",
       averageEmployees: 2,
     },
     income: { turnover: 548_000_00, otherIncome: 5_480_00 },

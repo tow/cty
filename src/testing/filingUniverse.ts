@@ -31,6 +31,7 @@ import { filingPlan, placeholderAttachments } from "../docs/filingPlan.ts";
 import { extractBoxes } from "../docs/boxes.ts";
 import type { XmlElement } from "../xml/builder.ts";
 import { answeredSupportedScope } from "./eligibility.ts";
+import { approvedAfter } from "./return.ts";
 
 export const PERIOD_STATES = [
   "short-one-fy",
@@ -686,6 +687,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
       ...dates,
       associatedCompanies: s.associatedCompanies === "positive" ? 1 : 0,
       directorName: "Jane Doe",
+      accountsApprovedOn: approvedAfter(dates.periodEnd),
       averageEmployees: 1,
       principalActivity: "Software development",
       ...(s.trade === "dormant" ? { dormant: true as const } : {}),

@@ -31,7 +31,7 @@ function base(): ReturnInput {
       periodStart: "2024-04-01",
       periodEnd: "2025-03-31",
       associatedCompanies: 0,
-      directorName: "Jane Doe",
+      directorName: "Jane Doe", accountsApprovedOn: "2026-01-15",
       principalActivity: "Software development",
       averageEmployees: 1,
     },

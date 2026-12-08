@@ -20,7 +20,7 @@ function longInput(): ReturnInput {
       periodStart: "2024-04-01",
       periodEnd: "2025-09-30",
       associatedCompanies: 0,
-      directorName: "Jane Doe", principalActivity: "Software development",
+      directorName: "Jane Doe", accountsApprovedOn: "2026-01-15", principalActivity: "Software development",
       averageEmployees: 2,
     },
     income: { turnover: 548_000_00, otherIncome: 5_480_00 },
@@ -82,9 +82,11 @@ describe("refusals for long periods", () => {
   it("warns (not errors) for a long-but-legal period", () => {
     const findings = validate(longInput());
     expect(findings.filter((f) => f.severity === "error")).toEqual([]);
-    const w = findings.find((f) => f.message.includes("TWO Corporation Tax returns"));
+    const w = findings.find((f) => f.field === "company.period");
     expect(w?.severity).toBe("warning");
-    expect(w?.message).toContain("2025-03-31");
+    // The two returns' dates as an owner writes them, and the loan case CTY can't prepare (D8).
+    expect(w?.message).toContain("HMRC needs two returns: 1 April 2024 to 31 March 2025, and 1 April to 30 September 2025.");
+    expect(w?.message).toContain("If a director or shareholder owed the company money at the end of the period");
   });
 
   it("errors beyond 18 months", () => {

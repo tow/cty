@@ -12,6 +12,7 @@
  */
 
 import type { CompanyLegalForm, CompanyStatus, EligibilityLegalEntity } from "../model/types.ts";
+import { longDate } from "../engine/dates.ts";
 
 /** The identity facts the register settles (D14). */
 export interface RegisterIdentity {
@@ -167,6 +168,35 @@ function normalizeName(name: string): string {
     .trim();
 }
 
+/** The register's description of a private company, as an owner says it. */
+function registeredAs(profile: CompanyProfile): string | undefined {
+  const type = profile.type ?? "";
+  const form = /limited by guarantee/i.test(type)
+    ? "limited by guarantee"
+    : /^private limited company$/i.test(type)
+      ? "limited by shares"
+      : undefined;
+  if (!form) return undefined;
+  const kind = /community interest company/i.test(profile.subtype ?? "")
+    ? `community interest company ${form}`
+    : `private company ${form}`;
+  return profile.status === "Active" ? `an active ${kind}` : `a ${kind}`;
+}
+
+/** A register date as the owner reads it; the raw text if it doesn't parse. */
+function owner(iso: string): string {
+  try {
+    return longDate(iso);
+  } catch {
+    return iso;
+  }
+}
+
+/**
+ * What the register says about the company, against what the return holds:
+ * one line saying what was found, then a line for each thing that disagrees.
+ * Nothing that agrees is listed.
+ */
 export function compareWithInput(
   profile: CompanyProfile,
   input: {
@@ -179,16 +209,18 @@ export function compareWithInput(
     broughtForward?: number;
   },
 ): ChNote[] {
-  const notes: ChNote[] = [];
+  const described = registeredAs(profile);
+  const notes: ChNote[] = [{
+    level: "ok",
+    message: `Found at Companies House: ${profile.name}${described ? `, ${described}` : ""}.`,
+  }];
 
-  if (normalizeName(profile.name) === normalizeName(input.name)) {
-    notes.push({ level: "ok", message: `Company name matches: ${profile.name}.` });
-  } else {
+  if (normalizeName(profile.name) !== normalizeName(input.name) && input.name.trim() !== "") {
     notes.push({
       level: "warning",
       message:
         `Companies House has this number registered to “${profile.name}”, but you entered ` +
-        `“${input.name}” — check you have the right company number.`,
+        `“${input.name}”. Check you have the right company number.`,
     });
   }
 
@@ -197,8 +229,6 @@ export function compareWithInput(
       level: "warning",
       message: `Companies House lists this company as “${profile.status}”, not Active.`,
     });
-  } else if (profile.status === "Active") {
-    notes.push({ level: "ok", message: "Company status: Active." });
   }
 
   if (profile.type && input.legalForm) {
@@ -217,8 +247,6 @@ export function compareWithInput(
         level: "warning",
         message: `Companies House describes the company as “${profile.type}”, but CTY is set to limited by ${input.legalForm}. Change the legal form or check the registration number before filing.`,
       });
-    } else {
-      notes.push({ level: "ok", message: `Company type matches: ${profile.type}.` });
     }
   }
 
@@ -233,13 +261,6 @@ export function compareWithInput(
           ? "Companies House identifies this company as a Community Interest Company (CIC), but CTY is set to an ordinary company."
           : "Companies House does not identify this company as a Community Interest Company (CIC), but CTY is set to CIC.",
       });
-    } else {
-      notes.push({
-        level: "ok",
-        message: registeredStatus === "cic"
-          ? "Company status matches: Community Interest Company (CIC)."
-          : "Company status matches: ordinary company.",
-      });
     }
   }
 
@@ -248,8 +269,8 @@ export function compareWithInput(
       notes.push({
         level: "warning",
         message:
-          `Your period starts ${input.periodStart}, but Companies House shows the company ` +
-          `was only incorporated on ${profile.incorporated} — a period cannot start before ` +
+          `Your period starts ${owner(input.periodStart)}, but Companies House shows the company ` +
+          `was only incorporated on ${owner(profile.incorporated)}. A period cannot start before ` +
           `the company existed.`,
       });
     } else if (
@@ -261,28 +282,20 @@ export function compareWithInput(
         level: "warning",
         message:
           `Companies House shows the company was incorporated during this period ` +
-          `(${profile.incorporated}), so this is its first period — there is no earlier ` +
+          `(${owner(profile.incorporated)}), so this is its first period. There is no earlier ` +
           `period for losses or a capital-allowance pool to be brought forward from.`,
       });
     }
   }
 
-  if (profile.nextAccountsMadeUpTo) {
-    if (profile.nextAccountsMadeUpTo === input.periodEnd) {
-      notes.push({
-        level: "ok",
-        message: `Your period end matches the next accounts date Companies House expects (${profile.nextAccountsMadeUpTo}).`,
-      });
-    } else {
-      notes.push({
-        level: "warning",
-        message:
-          `Companies House expects the next accounts made up to ${profile.nextAccountsMadeUpTo}; ` +
-          `your period ends ${input.periodEnd}. These can differ legitimately (HMRC's Corporation Tax ` +
-          `period is what matters here, and HMRC checks it against its records when you file) — but if ` +
-          `you expected them to match, double-check your dates.`,
-      });
-    }
+  if (profile.nextAccountsMadeUpTo && input.periodEnd && profile.nextAccountsMadeUpTo !== input.periodEnd) {
+    notes.push({
+      level: "warning",
+      message:
+        `Companies House expects the next accounts made up to ${owner(profile.nextAccountsMadeUpTo)}, ` +
+        `but your period ends ${owner(input.periodEnd)}. They can differ, and HMRC checks it against its ` +
+        `records when you file. If you expected them to match, check the dates.`,
+    });
   }
 
   return notes;
@@ -344,15 +357,17 @@ function nameMatchesOfficer(typed: string, chName: string): boolean {
   );
 }
 
-/** Advisory note for the approving director's name, or null when unusable. */
+/**
+ * Advisory note for the approving director's name: a warning when it
+ * matches no active director, otherwise null (nothing disagrees, or the
+ * register can't say).
+ */
 export function directorNote(officers: Officer[], typedName: string): ChNote | null {
   const name = typedName.trim();
   if (name === "" || officers.length === 0) return null;
   const activeDirectors = officers.filter((o) => o.active && /director/i.test(o.role));
   if (activeDirectors.length === 0) return null;
-  if (activeDirectors.some((o) => nameMatchesOfficer(name, o.name))) {
-    return { level: "ok", message: `${name} is listed as an active director.` };
-  }
+  if (activeDirectors.some((o) => nameMatchesOfficer(name, o.name))) return null;
   const listed = activeDirectors.map((o) => officerDisplayName(o.name)).join("; ");
   return {
     level: "warning",

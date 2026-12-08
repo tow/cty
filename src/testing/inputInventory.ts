@@ -52,6 +52,7 @@ export const DECLARED_INPUT_LEAVES: readonly DeclaredLeaf[] = [
   { path: "companiesHouse.accountsFiledOn", disposition: "constant", reason: "A post-filing record of the Companies House filing; not part of the return." },
   { path: "companiesHouse.method", disposition: "constant", reason: "A post-filing record of the Companies House filing; not part of the return." },
   { path: "hmrcFiling.", disposition: "constant", reason: "A post-filing record of the HMRC filing (D21); not part of the return." },
+  { path: "company.accountsApprovedOn", disposition: "attachment-only", reason: "The accounts' approval date (D32): changes the accounts and the Companies House guide, never the CT600: an attachment composition; the iXBRL universe covers it." },
   { path: "company.averageEmployees", disposition: "attachment-only", reason: "Changes the accounts (and the Companies House route), never the CT600: an attachment composition; the iXBRL universe covers it." },
   { path: "company.cic.dividendsSubjectToCap", disposition: "attachment-only", reason: "Changes the accounts (and the Companies House route), never the CT600: an attachment composition; the iXBRL universe covers it." },
   { path: "company.directorName", disposition: "value-only", reason: "Text the CT600 carries in boxes 1–3 and the declaration; HMRC checks its format and the UTR's check digit, never its relation to another box." },

@@ -62,8 +62,13 @@ describe("webfilingFigures", () => {
   it("carries the sign-in checklist and approval details", () => {
     const groups = webfilingFigures(input());
     expect(row(groups, "Company number").note).toBe("12345678");
-    expect(row(groups, "Accounts made up to").note).toBe("2025-03-31");
+    expect(row(groups, "Accounts made up to").note).toBe("31 March 2025");
     expect(row(groups, "Approved by").note).toBe("Jane Doe");
+    expect(row(groups, "Date of approval").note).toContain("entered on Company details");
+    const approved = input();
+    approved.company.accountsApprovedOn = "2025-06-20";
+    // The same date the accounts filed with HMRC state (D32).
+    expect(row(webfilingFigures(approved), "Date of approval").note).toBe("20 June 2025");
     expect(row(groups, "Average number of employees").note).toBe("3");
   });
 

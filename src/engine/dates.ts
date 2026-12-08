@@ -117,3 +117,23 @@ export function splitFirstPeriod(start: ISODate, end: ISODate): { ap1: DateRange
     ap2: { start: iso(anniversary), end },
   };
 }
+
+/** An ISO date as an owner writes it, e.g. "31 March 2026". */
+export function longDate(d: ISODate): string {
+  return parseISO(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/**
+ * A range as an owner says it: "10 June 2025 to 9 June 2026", "1 April to
+ * 30 September 2025" within one year, "10 to 30 June 2026" within a month.
+ */
+export function longRange(start: ISODate, end: ISODate): string {
+  const s = parseISO(start);
+  const e = parseISO(end);
+  if (s.getUTCFullYear() !== e.getUTCFullYear()) return `${longDate(start)} to ${longDate(end)}`;
+  if (s.getUTCMonth() !== e.getUTCMonth()) {
+    const dayMonth = s.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    return `${dayMonth} to ${longDate(end)}`;
+  }
+  return `${s.getUTCDate()} to ${longDate(end)}`;
+}

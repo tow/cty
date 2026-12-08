@@ -1732,6 +1732,32 @@ were repaid before the period ended (box A5, a yes or no) tells the owner
 to leave a loan repaid in full out of the rows. The relief window names the
 period's own last day.
 
+## D32 (2026-12-08) — The accounts' approval date is asked, never assumed
+
+**Decision.** Company details asks "Date the directors approved the
+accounts" (`company.accountsApprovedOn`). The accounts print it in the
+approval statement (tagged `DateAuthorisationFinancialStatementsForIssue`,
+in the ISO form its date type reads), and the Companies House guide gives
+the same date for WebFiling's "Date of approval". The validator requires it
+wherever accounts are attached, so not for a dormant company. It must fall
+after the period ends and not in the future. CTY never fills it in: not
+with the period end, not with today.
+
+The field is optional in the save format, so no schema bump. A return saved
+before it was asked opens with every figure intact and asks this one date
+before it can be filed; `migrate.test.ts` lists the date as the only thing
+such a save may be asked for.
+
+**Why.** The accounts said the board approved them on the last day of the
+period, which is never true: approval comes after the period ends, once the
+accounts are drawn up. The Companies House guide meanwhile said to give
+"the date you file", so the two filings disagreed. Directors approve the
+accounts on one day, and both filings state that day. Only the owner knows
+it, so it is asked; a default would put a guessed date in a filed document.
+It is a text field on the form, not a question in the D13 sense (no finite
+answer), so it has no question contract; it is declared in
+`inputInventory.ts` as changing the accounts and never the CT600.
+
 ---
 
 ### Q1 (2026-08-21) — We don't have full CATO parity even on the CT side

@@ -843,6 +843,14 @@ export const SITUATIONS: readonly Situation[] = [
     must: "One CT600.",
     expect: [{ returns: 1 }], status: HOLDS,
   },
+  {
+    id: "approved-in-may", owner: "We signed off the accounts at a board meeting on 20 January",
+    covers: ["field:company.accountsApprovedOn"],
+    natural: { why: "Company details asks the date the directors approved the accounts.", entries: [{ step: DETAILS, label: ["Date the directors approved the accounts"], text: "2026-05-20" }] },
+    belongs: "The directors approve the accounts after the period ends, and the accounts state that date (Companies Act 2006 s414; D32).",
+    must: "One CT600, with the accounts dated 20 May.",
+    expect: [{ returns: 1 }], status: HOLDS,
+  },
 
   // ======== Cars ========
   {

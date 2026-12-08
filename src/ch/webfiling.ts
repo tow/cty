@@ -11,6 +11,16 @@
  */
 
 import type { BalanceSheetColumn, CompanyLegalForm, Pence, ReturnInput } from "../model/types.ts";
+import { longDate } from "../engine/dates.ts";
+
+/** A stored date as the owner reads it; anything unparseable as typed. */
+function ownerDate(iso: string): string {
+  try {
+    return longDate(iso);
+  } catch {
+    return iso;
+  }
+}
 
 export interface CopilotRow {
   label: string;
@@ -86,7 +96,7 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
         { label: "Type of accounts", note: input.company.dormant ? "Dormant company accounts if the company has never traded, otherwise micro-entity accounts" : "Micro-entity accounts" },
         { label: "Company status", note: isCic ? "Community Interest Company (CIC)" : "Ordinary company" },
         { label: "Company type", note: legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares" },
-        { label: "Accounts made up to", note: input.company.periodEnd },
+        { label: "Accounts made up to", note: ownerDate(input.company.periodEnd) },
       ],
     },
     { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current, legalForm) },
@@ -122,7 +132,13 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
             }]
           : []),
         { label: "Approved by", note: input.company.directorName },
-        { label: "Date of approval", note: "the date you file" },
+        // The same date the accounts filed with HMRC state (D32).
+        {
+          label: "Date of approval",
+          note: input.company.accountsApprovedOn
+            ? ownerDate(input.company.accountsApprovedOn)
+            : "the date the directors approved the accounts, entered on Company details",
+        },
       ],
     },
   );

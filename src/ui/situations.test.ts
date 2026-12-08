@@ -192,6 +192,12 @@ function startingYear(situation: Situation): ReturnInput {
   delete input.taxPath;
   delete input.eligibility!.confirmedNoSituations;
   situation.base?.(input);
+  // The directors approve the accounts after the period (D32): a base that moves the period moves the date.
+  if ((input.company.accountsApprovedOn ?? "") <= input.company.periodEnd) {
+    const after = new Date(`${input.company.periodEnd}T00:00:00Z`);
+    after.setUTCDate(after.getUTCDate() + 1);
+    input.company.accountsApprovedOn = after.toISOString().slice(0, 10);
+  }
   return input;
 }
 

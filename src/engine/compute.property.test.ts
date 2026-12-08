@@ -52,7 +52,7 @@ const arbInput: fc.Arbitrary<ReturnInput> = fc
         periodStart: start.toISOString().slice(0, 10),
         periodEnd: end.toISOString().slice(0, 10),
         associatedCompanies: r.associated,
-        directorName: "P Tester",
+        directorName: "P Tester", accountsApprovedOn: "2026-01-15",
         principalActivity: "Testing",
         averageEmployees: 2,
       },

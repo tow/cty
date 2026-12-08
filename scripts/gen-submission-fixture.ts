@@ -9,7 +9,7 @@ const input: ReturnInput = {
   company: {
     name: "Mock Test & Co Ltd", registrationNumber: "12345678", utr: "1234567890",
     periodStart: "2024-04-01", periodEnd: "2025-03-31",
-    associatedCompanies: 0, directorName: "Jane Doe", principalActivity: "Software development", averageEmployees: 2,
+    associatedCompanies: 0, directorName: "Jane Doe", accountsApprovedOn: "2026-01-15", principalActivity: "Software development", averageEmployees: 2,
   },
   income: { turnover: 150_000_00, otherIncome: 250_00 },
   expenses: {

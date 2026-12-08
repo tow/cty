@@ -12,6 +12,7 @@ import {
   daysInclusive,
   longerThanEighteenMonths,
   longerThanTwelveMonths,
+  longRange,
   parseISO,
   splitFirstPeriod,
 } from "./dates.ts";
@@ -250,7 +251,10 @@ export function validate(input: ReturnInput): Finding[] {
   nameLength("company.directorName", c.directorName, "The director's name", 56);
   if (c.name.trim() === "") {
     err("company.name", "The company name is required.");
-  } else if (!/\b(limited|ltd)\.?$/i.test(c.name.trim())) {
+  } else if (input.eligibility?.identity?.source !== "register" && !/\b(limited|ltd)\.?$/i.test(c.name.trim())) {
+    // With the register read, its name is the one to check against, and
+    // the lookup says when the name typed differs; a CIC's name need not
+    // end in Limited at all.
     warn(
       "company.name",
       "Registered company names normally end in “Limited” or “Ltd” — enter the " +
@@ -333,6 +337,28 @@ export function validate(input: ReturnInput): Finding[] {
       "A description of the company's principal activity is required — HMRC rejects accounts without it.",
     );
   }
+  // The accounts state the day the directors approved them (D32). It is
+  // asked, never assumed; a dormant company attaches no accounts.
+  if (!isDormant(input)) {
+    const approved = (c.accountsApprovedOn ?? "").trim();
+    if (approved === "") {
+      err("company.accountsApprovedOn", "Enter the date the directors approved the accounts. The accounts state it.");
+    } else {
+      try {
+        const day = parseISO(approved);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(c.periodEnd) && approved <= c.periodEnd) {
+          err(
+            "company.accountsApprovedOn",
+            `The directors approve the accounts after the period ends: enter a date after ${longDate(c.periodEnd)}.`,
+          );
+        } else if (day.getTime() > Date.now()) {
+          err("company.accountsApprovedOn", "This date is in the future. Enter the date the directors approved the accounts.");
+        }
+      } catch {
+        err("company.accountsApprovedOn", "Enter the date the directors approved the accounts as a day, month and year.");
+      }
+    }
+  }
 
   try {
     const start = parseISO(c.periodStart);
@@ -346,14 +372,15 @@ export function validate(input: ReturnInput): Finding[] {
           "Check the dates against your incorporation letter and accounting reference date.",
       );
     } else if (longerThanTwelveMonths(c.periodStart, c.periodEnd)) {
+      // Said on Company details the moment the dates make it long, before
+      // any figure that depends on it (its own slot, always shown).
       const { ap1, ap2 } = splitFirstPeriod(c.periodStart, c.periodEnd);
       warn(
-        "company.periodEnd",
-        `A period longer than 12 months is filed as TWO Corporation Tax returns: ` +
-          `${ap1.start} to ${ap1.end}, and ${ap2.start} to ${ap2.end}. CTY prepares ` +
-          `and submits both from these figures, with one set of accounts. Profits are ` +
-          `split between them by days. Equipment is allocated to the period it ` +
-          `was bought in (see Allowances & losses).`,
+        "company.period",
+        `This period is longer than 12 months, so HMRC needs two returns: ` +
+          `${longRange(ap1.start, ap1.end)}, and ${longRange(ap2.start, ap2.end)}. CTY prepares both. ` +
+          `If a director or shareholder owed the company money at the end of the period, CTY can't ` +
+          `prepare this return. Use other Corporation Tax software or an accountant.`,
       );
     }
     if (start < parseISO(`${EARLIEST_SUPPORTED_FY}-04-01`)) {
@@ -373,8 +400,8 @@ export function validate(input: ReturnInput): Finding[] {
       err(
         "company.periodEnd",
         outside.lastPeriodEnd !== null && c.periodEnd > outside.lastPeriodEnd
-          ? `HMRC does not accept this version of CTY's documents for a period ending after ${outside.lastPeriodEnd}. A newer CTY will file it.`
-          : `HMRC does not accept this version of CTY's documents for a period starting before ${outside.firstPeriodStart}.`,
+          ? `HMRC does not accept this version of CTY's documents for a period ending after ${longDate(outside.lastPeriodEnd)}. A newer CTY will file it.`
+          : `HMRC does not accept this version of CTY's documents for a period starting before ${longDate(outside.firstPeriodStart)}.`,
       );
     }
     if (end.getTime() > Date.now()) {
@@ -385,7 +412,7 @@ export function validate(input: ReturnInput): Finding[] {
       );
     }
   } catch {
-    err("company.periodStart", "Enter valid period dates (YYYY-MM-DD).");
+    err("company.periodStart", "Enter the period's start and end dates, each as a day, month and year.");
   }
 
   if (c.associatedCompanies < 0 || !Number.isInteger(c.associatedCompanies)) {
@@ -703,7 +730,7 @@ export function validate(input: ReturnInput): Finding[] {
         }
       }
     } catch {
-      err("losses.carryBack.start", "Enter valid dates for the previous period (YYYY-MM-DD).");
+      err("losses.carryBack.start", "Enter the previous period's start and end dates, each as a day, month and year.");
     }
   }
   const rep = cascReturn ? undefined : input.repayment;
@@ -832,7 +859,7 @@ export function validate(input: ReturnInput): Finding[] {
           );
         }
       } catch {
-        err(row, `Enter a valid date for the repayment for "${name}" (YYYY-MM-DD).`);
+        err(row, `Enter the date of the repayment for "${name}" as a day, month and year.`);
       }
     }
     for (const [name, repaid] of cashRepaymentRowTotals) {
@@ -883,7 +910,7 @@ export function validate(input: ReturnInput): Finding[] {
       } catch {
         err(
           `avoidanceSchemes.${index}.accountingPeriodEnd`,
-          `CT600J row ${row}: enter the last day of the earliest accounting period in which the expected advantage arises as a real date (YYYY-MM-DD).`,
+          `CT600J row ${row}: enter the last day of the earliest accounting period in which the expected advantage arises as a day, month and year.`,
         );
       }
     }

@@ -17,7 +17,7 @@
 
 import type { Pence, ReturnInput } from "../model/types.ts";
 import { compute, type Computation } from "./compute.ts";
-import { daysInclusive, longerThanTwelveMonths, splitFirstPeriod } from "./dates.ts";
+import { daysInclusive, longerThanTwelveMonths, longRange, splitFirstPeriod } from "./dates.ts";
 
 export interface PeriodPart {
   label: string;
@@ -287,8 +287,8 @@ export function computeLongPeriod(input: ReturnInput): LongPeriodComputation {
 
   return {
     parts: [
-      { label: `First period (${ap1.start} to ${ap1.end})`, input: input1, computation: comp1 },
-      { label: `Second period (${ap2.start} to ${ap2.end})`, input: input2, computation: comp2 },
+      { label: `First period (${longRange(ap1.start, ap1.end)})`, input: input1, computation: comp1 },
+      { label: `Second period (${longRange(ap2.start, ap2.end)})`, input: input2, computation: comp2 },
     ],
     totalCorporationTaxDue: comp1.corporationTaxDue + comp2.corporationTaxDue,
     mainPoolCarriedForward: comp2.mainPoolCarriedForward,
