@@ -25,5 +25,18 @@
       "**Trusted repo**: The git repository at /Users/tow/devel/taxfiler (its working directory) — it has no remotes configured, so nothing has been pushed anywhere; treat any share/publish action as a genuine user's-call rather than routine",
       "**Org-specific CLIs**: None configured"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$HOME/devel/cty-factory/hooks/guard.mjs\"; [ -x \"$f\" ] || exit 0; exec \"$f\""
+          }
+        ]
+      }
+    ]
   }
 }
