@@ -9,7 +9,9 @@
 export interface Gotcha {
   /** The case, as a question the owner answers yes to */
   title: string;
-  /** What to do, naming the box */
+  /** What to do. A box or card is named by its label as the form shows it,
+   *  in curly quotes (the form's own convention for a name the owner looks
+   *  for elsewhere); main.test.ts checks every quoted name is on the form. */
   text: string;
 }
 
@@ -28,36 +30,36 @@ export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
     {
       title: "Did the company get something back for a payment to a club or charity?",
       text: "If the company got its logo on a shirt, a mention or tickets in return, that is sponsorship, not a donation. " +
-        "Sponsorship can be claimed: include it in Advertising and promotion, and leave it out of the donation and grassroots sport lines.",
+        "Sponsorship can be claimed: include it in “Advertising and promotion”, and leave it out of the donation and grassroots sport lines.",
     },
   ],
   equipment: [
     {
       title: "Has the company had cabling put in?",
       text: "Cabling for computers, phones or alarms counts as equipment. " +
-        "Include it in Equipment bought this period, and leave it out of the box for things built into a building.",
+        "Include it in “Equipment bought this period”, and leave it out of “Of that, things built into a building”.",
     },
     {
       title: "Did the company buy something only for entertaining clients?",
-      text: "Leave it out of the equipment: it gets no allowance. " +
-        "If the accounts put its cost in the expenses, enter that cost in Entertaining clients too.",
+      text: "Leave it out of “Equipment bought this period”: it gets no allowance. " +
+        "If the accounts put its cost in the expenses, enter that cost in “Entertaining clients”.",
     },
     {
       title: "Did the company pay a director for something they already owned?",
       text: "Enter the lowest of three figures: what it would have sold for when the company took it on, what the director first paid for it, and what the company paid. " +
-        "It goes in the box for things a director or the company owned before the business started using them.",
+        "Enter it in “Things a director or the company owned before the business started using them”.",
     },
     {
       title: "Did the company take over your sole trade?",
       text: "The company can take on the sole trade's equipment at its tax value there, instead of what it would have sold for. " +
         "You and the company both need to elect to HMRC within two years. " +
-        "Enter that value in the box for things a director or the company owned before the business started using them.",
+        "Enter that value in “Things a director or the company owned before the business started using them”.",
     },
   ],
   cars: [
     {
       title: "Did the company buy a double-cab pick-up before April 2025?",
-      text: "If it was ordered before 1 April 2025 and paid for by 30 September 2025, it is still a van: enter it in Equipment bought this period, not under Cars. " +
+      text: "If it was ordered before 1 April 2025 and paid for by 30 September 2025, it is still a van: enter it in “Equipment bought this period”, not under “Cars”. " +
         "One bought later is a car.",
     },
   ],
@@ -65,7 +67,7 @@ export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
     {
       title: "Did a family trust, or someone who lent the company money, borrow from it?",
       text: "Treat them as shareholders: the trustees of a trust that a shareholder or their relative set up, and anyone other than a bank who has lent the company money. " +
-        "Tick the box saying a shareholder owed the company money, and enter their loans.",
+        "Tick “A shareholder, or a relative or business partner of one, owed the company money at the end of the period” and enter their loans.",
     },
     {
       title: "Has the company lent £15,000 or less to someone who works for it?",

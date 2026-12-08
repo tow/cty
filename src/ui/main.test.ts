@@ -728,9 +728,21 @@ describe("allowances and losses, priced by who reads them", () => {
     expect(links.map((b) => b.textContent)).toEqual(["Less common cases", "Less common cases", "Less common cases"]);
     links[1]!.click();
     expect(bodyText()).toContain("Did the company buy a double-cab pick-up before April 2025?");
-    expect(bodyText()).toContain("it is still a van: enter it in Equipment bought this period, not under Cars.");
+    expect(bodyText()).toContain("it is still a van: enter it in “Equipment bought this period”, not under “Cars”.");
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Back to the form")!.click();
     expect(bodyText()).toContain("Any car emitting more than 50g/km of CO2");
+  });
+
+  it("names only boxes and cards the form shows, by their labels (D34)", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const { GOTCHAS } = await import("./gotchas.ts");
+    const input = supportedReturnInput();
+    input.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
+    let form = "";
+    for (const step of [2, 3]) { load(input, step); form += bodyText(); }
+    const names = Object.values(GOTCHAS).flat().flatMap((g) => [...g.text.matchAll(/“([^”]+)”/g)].map((m) => m[1]!));
+    expect(names.length).toBeGreaterThan(8);
+    for (const name of names) expect(form, name).toContain(name);
   });
 
   it("shows the long-life line only to the owners it concerns, and leaves the sole-trader election to Help (D34)", async () => {
