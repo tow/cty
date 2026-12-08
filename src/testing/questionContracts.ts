@@ -14,6 +14,7 @@ import {
   EQUIPMENT_CONFIRMATION,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
+  OTHER_SOFTWARE,
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
   SITUATION_EXCLUSIONS,
@@ -132,7 +133,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     control: "checkbox",
     copy: {
       label: "This is a private limited company",
-      help: ["CTY prepares returns for private limited companies (Ltd). A PLC, LLP, partnership, sole trader, registered society or unincorporated body needs other software."],
+      help: [`CTY prepares returns for private limited companies (Ltd) only, not a PLC, LLP, partnership, sole trader, registered society or unincorporated body. ${OTHER_SOFTWARE}`],
     },
     shownWhen: notRegister,
     required: true,
@@ -245,7 +246,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     label: "The company is none of these",
     help: [
       ...signpost("CTY can't prepare the return for a company that:", SITUATION_EXCLUSIONS),
-      "A company on that list needs other Corporation Tax software or an accountant.",
+      OTHER_SOFTWARE,
     ],
   }, privateCompany, ["D14"]),
 

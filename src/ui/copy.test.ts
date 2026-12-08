@@ -5,7 +5,8 @@ import { validate } from "../engine/refusals.ts";
 import { QUESTION_CONTRACTS } from "../testing/questionContracts.ts";
 import { questionContexts, type QuestionContext } from "../testing/questionContexts.ts";
 import { fileableFor, modelObserver, shown } from "../testing/questionChecks.ts";
-import { copyViolations, signpostShapeViolations } from "../testing/copyRules.ts";
+import { copyViolations, refusalClosingViolations, signpostShapeViolations } from "../testing/copyRules.ts";
+import { OTHER_SOFTWARE } from "../engine/exclusions.ts";
 import { FACT_QUESTIONS, SCOPE_FACTS } from "../testing/questionPlacement.ts";
 
 /**
@@ -142,6 +143,37 @@ describe("rule 5: what the owner reads", () => {
           for (const finding of validate(input)) {
             for (const v of copyViolations(`finding ${finding.code ?? finding.field}`, finding.message)) violations.add(v);
           }
+        }
+      }
+    }
+    expect([...violations].sort()).toEqual([]);
+  }, 300_000);
+
+  it("every refusal closes with one sentence, and CTY is called CTY", () => {
+    expect(OTHER_SOFTWARE).toBe("Use other Corporation Tax software or an accountant.");
+    // The rules catch the variants they replace (negative controls).
+    for (const variant of [
+      "Speak to an accountant, or file through other software.",
+      "Use other Corporation Tax/accounts software or get professional advice.",
+      "A company on that list needs other Corporation Tax software or an accountant.",
+      "The limit this tool supports.",
+    ]) expect(copyViolations("control", variant), variant).not.toEqual([]);
+    expect(copyViolations("control", `CTY can't prepare that. ${OTHER_SOFTWARE}`)).toEqual([]);
+    const violations = new Set<string>();
+    for (const context of contexts) {
+      const inputs = [context.input];
+      for (const contract of QUESTION_CONTRACTS) {
+        for (const answer of contract.answers) {
+          const input = structuredClone(context.input);
+          answer.write(input);
+          inputs.push(input);
+        }
+      }
+      for (const input of inputs) {
+        for (const finding of validate(input)) {
+          const code = finding.code ?? "";
+          if (finding.severity !== "error" || !code.startsWith("scope.") || code.startsWith("scope.unanswered.")) continue;
+          for (const v of refusalClosingViolations(`finding ${code}`, finding.message)) violations.add(v);
         }
       }
     }

@@ -586,7 +586,7 @@ describe("CATO incidental property-income boundary", () => {
     const input = withProperty();
     input.property!.expenses = input.property!.grossReceipts + 1;
     const finding = errors(input).find((f) => f.field === "property.expenses");
-    expect(finding?.message).toContain("property-business loss");
+    expect(finding?.message).toContain("property loss");
     expect(finding?.message).toContain("accountant");
   });
 

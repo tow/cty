@@ -56,7 +56,7 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
       screen: "Complete eligibility first",
       rows: [{
         label: "Company legal form",
-        note: "Choose whether the company is limited by shares or by guarantee in the Eligibility step before using the Companies House filing guide.",
+        note: "Choose whether the company is limited by shares or by guarantee on Your company before using the Companies House filing guide.",
       }],
     }];
   }

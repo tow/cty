@@ -60,7 +60,7 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
       error(
         "eligibility.legalEntity",
         `scope.entity.${e.legalEntity}`,
-        `This is ${REFUSED_ENTITY_LABELS[e.legalEntity]}, not a UK private company limited by shares or guarantee. It is a valid legal form, but outside CTY's current scope. ${OTHER_SOFTWARE}`,
+        `This is ${REFUSED_ENTITY_LABELS[e.legalEntity]}, not a UK private company limited by shares or guarantee. CTY prepares returns for private limited companies only. ${OTHER_SOFTWARE}`,
       );
     }
   }

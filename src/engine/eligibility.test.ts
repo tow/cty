@@ -13,6 +13,7 @@ import {
   SCOPE_COMPLETENESS_CLASS_IDS,
   SCOPE_REFUSAL_CLASS_IDS,
 } from "../testing/scopeRefusalClasses.ts";
+import { refusalClosingViolations } from "../testing/copyRules.ts";
 
 interface RefusalWitness {
   id: string;
@@ -219,6 +220,8 @@ describe("release-blocking eligibility and scope gate", () => {
       const finding = validate(input).find(({ severity, code }) => severity === "error" && code === witness.id);
       expect(finding, witness.id).toBeDefined();
       expect(finding!.message.length, witness.id).toBeGreaterThan(40);
+      // Every refusal closes with the one sentence (D14 wording standard).
+      expect(refusalClosingViolations(witness.id, finding!.message), witness.id).toEqual([]);
     }
   });
 

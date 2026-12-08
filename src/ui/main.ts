@@ -24,6 +24,7 @@ import {
   EQUIPMENT_CONFIRMATION,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
+  OTHER_SOFTWARE,
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
   SITUATION_EXCLUSIONS,
@@ -51,7 +52,7 @@ import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
 import { ct600Html } from "../docs/ct600Readable.ts";
 import { filingPlan } from "../docs/filingPlan.ts";
-import { taxToPayLine } from "../engine/payment.ts";
+import { accountsDueDate, taxToPayLine } from "../engine/payment.ts";
 import { buildEvent, newEventId, osName, withoutKnown } from "./errorReport.ts";
 import {
   forgetReturn, installId, minutesSinceStart, noteReturnKept, noteSession, setStatisticsAvailable, setStatisticsOn,
@@ -237,10 +238,30 @@ function stepOfField(field: string): number {
 function isVisible(field: string): boolean {
   // Exact-field findings show once that field is touched; aggregate findings
   // (e.g. "balanceSheet" must balance) show once anything under them is.
+  // Touching a section's tick does not touch the fields it opens: each shows
+  // its error once the owner leaves it or presses Next.
   for (const t of touched) {
-    if (t === field || t.startsWith(`${field}.`) || field.startsWith(`${t}.`)) return true;
+    if (t === field || t.startsWith(`${field}.`)) return true;
   }
   return false;
+}
+
+/**
+ * Next pressed: every error on this step shows, as if each field had been
+ * left. True when that brought an error into view, so the press stays here
+ * and the owner sees it; the next press moves on.
+ */
+function revealStepErrors(): boolean {
+  const errors = validate(state).filter((f) => f.severity === "error" && stepOfField(f.field) === step);
+  const fresh = errors.filter((f) => !isVisible(f.field) && errorSlots.get(f.field)?.isConnected);
+  for (const f of errors) touched.add(f.field);
+  refreshFindings();
+  const first = fresh[0];
+  if (!first) return false;
+  const control = document.querySelector(`[data-field-control="${CSS.escape(first.field)}"]`) as HTMLElement | null;
+  (control ?? errorSlots.get(first.field)!).scrollIntoView({ block: "center" });
+  control?.focus({ preventScroll: true });
+  return true;
 }
 
 /**
@@ -782,8 +803,8 @@ function identityContent(): Node[] {
   if (e.identity === undefined) return [fieldErrorSlot("eligibility")];
   const nodes: Node[] = [
     h("p", { class: "muted" },
-      "CTY prepares returns for private limited companies (Ltd). A PLC, LLP, partnership, " +
-        "sole trader, registered society or unincorporated body needs other software."),
+      "CTY prepares returns for private limited companies (Ltd) only, not a PLC, LLP, partnership, " +
+        `sole trader, registered society or unincorporated body. ${OTHER_SOFTWARE}`),
     checkbox("identity-private", "This is a private limited company",
       () => e.legalEntity === "uk-private-company",
       (v) => {
@@ -836,13 +857,14 @@ function scopeContent(): Node[] {
   const nodes: Node[] = [
     h("h2", {}, "Can CTY prepare this return?"),
     ...signpost("CTY can't prepare the return for a company that:", SITUATION_EXCLUSIONS),
-    h("p", { class: "muted" }, "A company on that list needs other Corporation Tax software or an accountant."),
+    h("p", { class: "muted" }, OTHER_SOFTWARE),
     checkbox("situations-none", "The company is none of these",
       () => e.confirmedNoSituations === true,
       (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
       "eligibility.confirmedNoSituations"),
-    // An exempt CASC is served (D24): ticked, its CT600E replaces the tax figures.
-    checkbox("casc", "It's a Community Amateur Sports Club (CASC) registered with HMRC",
+    // An exempt CASC is served (D24): ticked, its CT600E replaces the tax
+    // figures. Set apart, so it does not read as a second confirmation.
+    h("div", { class: "separate" }, checkbox("casc", "It's a Community Amateur Sports Club (CASC) registered with HMRC",
       () => state.company.casc === true,
       (v) => {
         if (v) {
@@ -854,7 +876,7 @@ function scopeContent(): Node[] {
           delete state.casc;
         }
       },
-      "company.casc"),
+      "company.casc")),
   ];
   if (state.company.status === "cic") {
     nodes.push(h("div", { class: "walk" },
@@ -1445,7 +1467,7 @@ function renderLosses(): HTMLElement {
       h("p", { class: "muted" }, "From the Corporation Tax return filed for the period immediately before this one."),
       labelled("Previous period start",
         textInput(() => cb.priorPeriodStart, (v) => (cb.priorPeriodStart = v), "date"),
-        "losses.carryBack"),
+        "losses.carryBack.start"),
       labelled("Previous period end",
         textInput(() => cb.priorPeriodEnd, (v) => (cb.priorPeriodEnd = v), "date"),
         "losses.carryBack.end"),
@@ -1524,7 +1546,7 @@ function renderParticipatorLoans(): HTMLElement {
   if (stateIsLong()) {
     card.append(h("div", { class: "finding error" },
       "A period longer than 12 months is filed as two returns, and loans would need " +
-        "allocating between them. CTY can't prepare that correctly — speak to an accountant."));
+        `allocating between them. CTY can't prepare that. ${OTHER_SOFTWARE}`));
     return card;
   }
 
@@ -1650,7 +1672,7 @@ function renderAvoidanceSchemes(): HTMLElement {
     card.append(h("div", { class: "finding error" },
       "This period of account needs two Corporation Tax returns. CTY cannot tell which " +
         "return or returns each CT600J reference belongs on, so it will not copy these rows " +
-        "to both returns or guess an allocation. File through other software or speak to an accountant."));
+        `to both returns or guess an allocation. ${OTHER_SOFTWARE}`));
   }
 
   schemes.forEach((scheme, index) => {
@@ -1880,9 +1902,9 @@ function renderReview(): HTMLElement {
   const compTable = (comp: Computation) => {
     const rows: HTMLElement[] = [
       compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
-      compRow("Add back: depreciation and disallowables", comp.totalAddBacks),
+      compRow("Add back: depreciation and costs that can't be claimed", comp.totalAddBacks),
       compRow("Less: non-trade income", -comp.nonTradeIncomeDeducted),
-      compRow("Capital allowances", -comp.totalCapitalAllowances),
+      compRow("Less: allowances for equipment and cars", -comp.totalCapitalAllowances),
     ];
     if (comp.tradingLossArising > 0) {
       rows.push(compRow("Trading loss for the period", -comp.tradingLossArising));
@@ -1911,7 +1933,7 @@ function renderReview(): HTMLElement {
     if (comp.participatorLoans) {
       const pl = comp.participatorLoans;
       rows.push(
-        compRow(`Loans to participators at ${(0.3375 * 100).toFixed(2)}% (CT600A)`, pl.taxChargeable),
+        compRow(`Tax on loans to directors and shareholders at ${(0.3375 * 100).toFixed(2)}%`, pl.taxChargeable),
       );
       if (pl.reliefDue > 0) {
         rows.push(compRow("Less: relief for loans repaid within nine months", -pl.reliefDue));
@@ -1978,12 +2000,23 @@ function renderReview(): HTMLElement {
     return container;
   }
 
-  // Document previews in sandboxed iframes: no scripts, no IPC.
+  // Document previews in sandboxed iframes: no scripts, no IPC. The frame
+  // shares the window's origin only so it can be sized to show the whole
+  // document; without allow-scripts nothing in it runs.
   const docs = h("div", { class: "card" }, h("h2", {}, "Documents"));
+  const fullHeight = (frame: HTMLIFrameElement, details: HTMLElement) => {
+    const fit = () => {
+      const height = frame.contentDocument?.documentElement?.scrollHeight ?? 0;
+      if (height > 0) frame.style.height = `${height + 2}px`;
+    };
+    frame.addEventListener("load", fit);
+    details.addEventListener("toggle", fit);
+    return details;
+  };
   const docFrame = (title: string, html: string) => {
-    const frame = h("iframe", { sandbox: "" }) as HTMLIFrameElement;
+    const frame = h("iframe", { sandbox: "allow-same-origin" }) as HTMLIFrameElement;
     frame.srcdoc = html;
-    return h("details", { class: "doc" }, h("summary", {}, title), frame);
+    return fullHeight(frame, h("details", { class: "doc" }, h("summary", {}, title), frame));
   };
   if (prepared.accountsHtml === undefined) {
     docs.append(h("p", { class: "muted" }, "Nothing is attached. The return gives HMRC's reason “Company dormant” for both the accounts and the computation."));
@@ -1999,11 +2032,11 @@ function renderReview(): HTMLElement {
         h("summary", {}, "Note filed in place of a tax computation (PDF)"),
         ...part.explanationText.map((p) => h("p", {}, p))));
     }
-    const frame = h("iframe", { sandbox: "", class: "ct600" }) as HTMLIFrameElement;
+    const frame = h("iframe", { sandbox: "allow-same-origin", class: "ct600" }) as HTMLIFrameElement;
     frame.srcdoc = ct600Html(part.boxes, documentStatus(), part.label, taxToPayLine(part.computation.totalTaxPayable, part.periodEnd));
-    docs.append(
+    docs.append(fullHeight(frame,
       h("details", { class: "doc", ...(multi ? {} : { open: "" }) },
-        h("summary", {}, `Tax return (CT600)${tag}: every box as HMRC will receive it`), frame),
+        h("summary", {}, `Tax return (CT600)${tag}: every box as HMRC will receive it`), frame)),
     );
   }
   if (!state.hmrcFiling) {
@@ -2031,7 +2064,7 @@ function renderReview(): HTMLElement {
     tick("confirm-accuracy", () => confirmedAccuracy, (v) => (confirmedAccuracy = v),
       `I have checked ${returnsWord}, the accounts and the computations, and confirm they are correct and complete. I am submitting my own company's return and am responsible for its accuracy.`),
     tick("confirm-liability", () => confirmedNoLiability, (v) => (confirmedNoLiability = v),
-      "I understand that this software's authors accept no responsibility for errors in what is submitted."));
+      "I understand that CTY's authors accept no responsibility for errors in what is submitted."));
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), decl, renderSubmission()));
   if (!submitting && outcomes.length === 0 && awaiting() === null) container.append(renderRecordFiled());
@@ -2068,7 +2101,7 @@ function chIntel(): HTMLElement {
   const p = chCheck?.profile;
   if (!p) {
     wrap.append(h("p", { class: "muted" },
-      "Enter your company number on the Company step and the register's expected dates will show here."));
+      "Enter your company number on Your company and the register's expected dates will show here."));
     return wrap;
   }
   if (p.lastAccountsMadeUpTo === state.company.periodEnd) {
@@ -2842,10 +2875,44 @@ function renderTaxToPay(): HTMLElement {
   return h("div", { class: "card" }, ...taxToPayLines());
 }
 
+/**
+ * When these accounts are due at Companies House: the register's date when
+ * it is for this period, otherwise worked out from the dates (s442).
+ */
+function accountsDueBy(): string {
+  const p = chCheck?.profile;
+  if (p?.nextAccountsDueBy && p.nextAccountsMadeUpTo === state.company.periodEnd) return p.nextAccountsDueBy;
+  return accountsDueDate(state.company.periodStart, state.company.periodEnd, state.eligibility?.identity?.registerIncorporated);
+}
+
+/** After filing: what to pay and how, then what is still to do. */
+function afterFilingLines(): HTMLElement[] {
+  const lines: HTMLElement[] = [];
+  const parts = filingPlan(state).parts;
+  if (parts.some((part) => part.computation.totalTaxPayable > 0)) {
+    lines.push(h("p", { class: "pay-how" },
+      "Pay HMRC from the company's bank account, using the 17-character payment reference on HMRC's " +
+        "notice to file or in the company's HMRC online account." +
+        (parts.length > 1 ? " Each return has its own reference." : "") +
+        " Search GOV.UK for “Pay your Corporation Tax bill”."));
+  }
+  let due = "";
+  try {
+    const iso = accountsDueBy();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) due = longDate(iso);
+  } catch {
+    /* dates not usable: say what to do without a date */
+  }
+  lines.push(h("p", { class: "next-step" }, due
+    ? `Next: file the accounts at Companies House by ${due}.`
+    : "Next: file the accounts at Companies House."));
+  return lines;
+}
+
 function renderFiled(): HTMLElement {
   const filing = state.hmrcFiling!;
   const card = h("div", { class: "card" }, h("h2", {}, "Filed with HMRC"),
-    h("div", { class: "status accepted" }, documentStatus()), ...taxToPayLines());
+    h("div", { class: "status accepted" }, documentStatus()), ...taxToPayLines(), ...afterFilingLines());
   card.append(h("p", {}, "Export the return for the company's records."));
   const exportBtn = h("button", { class: filing.exportedTo ? "secondary" : "primary" }, "Export…") as HTMLButtonElement;
   exportBtn.disabled = exporting;
@@ -2886,7 +2953,7 @@ function renderLockedNotice(): HTMLElement {
   const go = h("button", { class: "secondary" }, "Go to Review & file") as HTMLButtonElement;
   go.addEventListener("click", () => { step = STEPS.indexOf("Review & file"); render(); });
   return h("div", { class: "card filed-notice" },
-    h("p", {}, `This return was filed with HMRC on ${longDate(filing.filedOn)}. Its figures are kept as filed. To start another return, choose New Return.`),
+    h("p", {}, `This return was filed with HMRC on ${longDate(filing.filedOn)}. Its figures are kept as filed. To start another return, choose New….`),
     go);
 }
 
@@ -3002,8 +3069,8 @@ function renderNotice(): HTMLElement {
     h("p", {},
       "CTY gives no tax advice and is not HMRC. You are responsible for the accuracy " +
         "of everything you file, exactly as if you had filled in the forms yourself. " +
-        "When your company's affairs don't fit the cases CTY handles, CTY says so, " +
-        "and the return needs other software or an accountant."),
+        "When your company's affairs don't fit the cases CTY handles, CTY says so. " +
+        `${OTHER_SOFTWARE}`),
     h("p", {},
       "CTY is licensed under the GNU General Public License v3. CTY comes with " +
         "ABSOLUTELY NO WARRANTY: to the extent permitted by law, the authors accept " +
@@ -3037,7 +3104,7 @@ function renderHelp(): HTMLElement {
 
     section("Your company",
       "Type the registration number and CTY fills in the company's name, kind, nature of business and accounting period from the public Companies House page. You can change any of them.",
-      "Then read the list of situations CTY can't prepare a return for and tick to confirm none applies. If one does, CTY isn't the right tool for this return — use other software or an accountant."),
+      `Then read the list of situations CTY can't prepare a return for and tick to confirm none applies. If one does, CTY can't prepare this return. ${OTHER_SOFTWARE}`),
 
     section("Company details",
       "Check the accounting period. The UTR is on any Corporation Tax letter from HMRC. The director named here signs off the accounts and the return."),
@@ -3061,7 +3128,7 @@ function renderHelp(): HTMLElement {
       "If HMRC rejects the return, nothing was filed. Each error names the box and the step to fix. Fix it and file again.",
       "Once HMRC accepts the return, it is kept as filed, even if you close CTY. Export it for the company's records: the folder holds the CT600, accounts, computations and HMRC's acknowledgment.",
       "Filed a return before CTY kept a record of it? Record it on Review & file with the date it was filed, then export it.",
-      "CTY keeps your return as you type, so you can close it and carry on later. Export makes a folder with a copy of the return that Open brings back, on this computer or another. New Return starts an empty one."),
+      "CTY keeps your return as you type, so you can close it and carry on later. Export makes a folder with a copy of the return that Open brings back, on this computer or another. New… starts an empty one."),
 
     section("Companies House",
       "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare.",
@@ -3069,7 +3136,7 @@ function renderHelp(): HTMLElement {
 
     section("If CTY stops",
       "Where CTY can tell, from Companies House or from your figures, the refusal appears beside the figure and names where to go instead. Everything else is a short list of situations you confirm don't apply. A refusal means CTY would prepare the wrong return, not that you did something wrong.",
-      "To report a problem with CTY, write to the project at github.com/tow/cty. For tax questions, see GOV.UK or speak to an accountant."),
+      "To report a problem with CTY, write to the project at github.com/tow/cty. For tax questions, see GOV.UK or ask an accountant."),
   );
 }
 
@@ -3101,7 +3168,7 @@ function renderAbout(): HTMLElement {
     h("ul", {}, ...Object.entries(REFUSED_ENTITY_LABELS).filter(([id]) => id !== "other").map(([, label]) => h("li", {}, capital(label)))),
     h("p", {}, "Nor can CTY prepare the return for a company that:"),
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
-    h("p", {}, "In those cases use other Corporation Tax software or an accountant."),
+    h("p", {}, OTHER_SOFTWARE),
     ...(tipUrl ? [renderTip(TIP_COPY.about)!] : []),
     ...renderStatisticsSetting(),
     ...renderReportsSetting(),
@@ -3252,8 +3319,16 @@ function render(): void {
       bar.append(back);
     }
     if (step < STEPS.length - 1) {
-      const next = h("button", { class: "primary" }, `Next: ${STEPS[step + 1]}`);
-      next.addEventListener("click", () => { step++; render(); });
+      // On Review, filing is the thing to do; Companies House comes after it.
+      const filingFirst = step === STEPS.indexOf("Review & file") && !state.hmrcFiling;
+      const next = h("button", { class: filingFirst ? "secondary" : "primary" }, `Next: ${STEPS[step + 1]}`);
+      next.addEventListener("click", () => {
+        // Pressing Next shows this step's errors, as leaving each field would;
+        // a second press moves on regardless.
+        if (step < STEPS.indexOf("Review & file") && revealStepErrors()) return;
+        step++;
+        render();
+      });
       bar.append(next);
     }
   }
@@ -3294,8 +3369,8 @@ async function installNativeMenu(): Promise<void> {
     await PredefinedMenuItem.new({ item: "Quit", text: "Quit CTY" }),
   ] });
   const file = await Submenu.new({ text: "File", items: [
-    await item("New Return…", () => void newReturn(), "CmdOrCtrl+N"),
-    await item("Open Return…", () => void loadReturn(), "CmdOrCtrl+O"),
+    await item("New…", () => void newReturn(), "CmdOrCtrl+N"),
+    await item("Open…", () => void loadReturn(), "CmdOrCtrl+O"),
     await item("Export…", () => void exportReturn(), "CmdOrCtrl+E"),
   ] });
   const edit = await Submenu.new({ text: "Edit", items: [
@@ -3409,6 +3484,11 @@ if (import.meta.env.MODE === "test") {
     /** An accepted update downloading, as the Rust core reports it. */
     setUpdating: (u: { version: string; percent: number | null } | null) => {
       updatingTo = u;
+      render();
+    },
+    /** Forget which fields were left, as on a fresh start. */
+    untouch: () => {
+      touched.clear();
       render();
     },
     /** A build's tip page, as the Rust core would report it. */
