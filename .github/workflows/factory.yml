@@ -1,0 +1,27 @@
+name: factory
+
+# Every push asks the maintainer's factory to check the commit. The factory
+# runs in its own repository and posts the `factory` check on the commit with
+# its App; main requires that check, and the release refuses a commit without
+# it. This workflow only passes the commit along: it can't make the check green.
+
+on:
+  push:
+    branches: ["**"]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HAS_TOKEN: ${{ secrets.FACTORY_DISPATCH_TOKEN != '' }}
+    steps:
+      - name: Ask the factory to check this commit
+        if: env.HAS_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_DISPATCH_TOKEN }}
+        run: gh workflow run factory.yml -R tow/cty-factory -f cty_sha="${{ github.sha }}"
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "No FACTORY_DISPATCH_TOKEN; the factory was not asked."
