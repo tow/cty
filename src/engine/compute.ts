@@ -7,7 +7,7 @@
 
 import { FIGURES } from "./statutoryFigures.ts";
 import { isCasc } from "./casc.ts";
-import type { Pence, ReturnInput, ExpensesInput } from "../model/types.ts";
+import type { Pence, ReturnInput, ExpensesInput, DonationsInput } from "../model/types.ts";
 import { fyParams } from "./financialYears.ts";
 import { daysInclusive, fySlices, yearFraction, type FYSlice } from "./dates.ts";
 import {
@@ -186,6 +186,17 @@ export interface Computation {
 
 /** The part of a car's lease or hire payments disallowed for a car over 50g/km (CTA 2009 s56; short hires excepted, s58A; D30). */
 export const CAR_HIRE_DISALLOWED_FRACTION = FIGURES.carHireDisallowedFraction;
+
+/**
+ * What a line totalling the donations is called: the form's own label when
+ * the charity line is the only one used, and both kinds named otherwise.
+ */
+export function donationsName(don: DonationsInput | undefined): string {
+  const sport = (don?.grassrootsBody ?? 0) + (don?.grassrootsDirect ?? 0);
+  return (don?.charitable ?? 0) > 0 && sport === 0
+    ? "donations to charities and CASCs"
+    : "donations and grassroots sport payments";
+}
 
 /** The add-back for leased or hired cars over 50g/km, in pence (D30). */
 export function carHireAddBack(e: ExpensesInput): Pence {

@@ -15,7 +15,7 @@
  */
 
 import type { ReturnInput } from "../model/types.ts";
-import { carHireAddBack, type Computation, type FYTaxPart } from "../engine/compute.ts";
+import { carHireAddBack, donationsName, type Computation, type FYTaxPart } from "../engine/compute.ts";
 import { longDate } from "../engine/dates.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
@@ -109,6 +109,10 @@ const fact = (
   presence: "always" | "conditional" = "always",
 ) => ({ concept, contextRef, kind, presence });
 
+/** A tax figure, in pounds and pence as the CT600 sends it. */
+const taxFact = (concept: string, presence: "always" | "conditional" = "always") =>
+  ({ ...fact(concept, "company", "money", presence), pence: true as const });
+
 export const COMPUTATIONS_IXBRL_FACT_SITES = defineFactSites({
   "dpl.turnover": fact("uk-core:TurnoverRevenue", "period"),
   "dpl.cost-sales": fact("dpl:PurchaseRawMaterialsConsumables", "dpl-costsales", "money", "conditional"),
@@ -165,15 +169,15 @@ export const COMPUTATIONS_IXBRL_FACT_SITES = defineFactSites({
   "tax.associated-companies": fact("ct-comp:NumberOfAssociatedCompaniesInThisPeriod", "company", "pure", "conditional"),
   "tax.fy1.profits": fact("ct-comp:FY1AmountOfProfitChargeableAtFirstRate", "company"),
   "tax.fy1.rate": fact("ct-comp:FY1FirstRateOfTax", "company", "percentage"),
-  "tax.fy1.tax": fact("ct-comp:FY1TaxAtFirstRate", "company"),
+  "tax.fy1.tax": taxFact("ct-comp:FY1TaxAtFirstRate"),
   "tax.fy2.profits": fact("ct-comp:FY2AmountOfProfitChargeableAtFirstRate", "company", "money", "conditional"),
   "tax.fy2.rate": fact("ct-comp:FY2FirstRateOfTax", "company", "percentage", "conditional"),
-  "tax.fy2.tax": fact("ct-comp:FY2TaxAtFirstRate", "company", "money", "conditional"),
-  "tax.corporation-chargeable": fact("ct-comp:CorporationTaxChargeable", "company"),
-  "tax.marginal-relief": fact("ct-comp:MarginalRateReliefForRingFenceTradesPayable", "company", "money", "conditional"),
-  "tax.s455": fact("ct-comp:TaxPayableOnLoansToParticipators", "company", "money", "conditional"),
-  "tax.chargeable": fact("ct-comp:TaxChargeable", "company"),
-  "tax.payable": fact("ct-comp:TaxPayable", "company"),
+  "tax.fy2.tax": taxFact("ct-comp:FY2TaxAtFirstRate", "conditional"),
+  "tax.corporation-chargeable": taxFact("ct-comp:CorporationTaxChargeable"),
+  "tax.marginal-relief": taxFact("ct-comp:MarginalRateReliefForRingFenceTradesPayable", "conditional"),
+  "tax.s455": taxFact("ct-comp:TaxPayableOnLoansToParticipators", "conditional"),
+  "tax.chargeable": taxFact("ct-comp:TaxChargeable"),
+  "tax.payable": taxFact("ct-comp:TaxPayable"),
   "header.company-name": fact("ct-comp:CompanyName", "company-end", "text"),
   "header.tax-reference": fact("ct-comp:TaxReference", "company-end", "text"),
   "header.return-start": fact("ct-comp:StartOfPeriodCoveredByReturn", "company-end", "text"),
@@ -190,8 +194,23 @@ function line(label: string, fact: XmlElement | string): XmlElement {
 }
 
 /** A whole-pound figure with no XBRL tag, formatted as money() formats one. */
-function wholePounds(pence: number): string {
-  return Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
+function wholePounds(pence: number, round: "nearest" | "down" = "nearest"): string {
+  return Math.abs(round === "down" ? Math.floor(pence / 100) : Math.round(pence / 100)).toLocaleString("en-GB");
+}
+
+/**
+ * Whole pounds (kept in pence) for lines that add up to a total already
+ * fixed: each is rounded down, then the ones with the most pence are
+ * rounded up until the lines reach the total. Undefined when no rounding
+ * of each line up or down reaches it.
+ */
+function poundsReaching(lines: number[], total: number): number[] | undefined {
+  const out = lines.map((pence) => Math.floor(pence / 100) * 100);
+  const short = (total - out.reduce((sum, pence) => sum + pence, 0)) / 100;
+  const withPence = lines.map((pence, i) => [pence - out[i]!, i] as const).filter(([over]) => over > 0).sort((a, b) => b[0] - a[0]);
+  if (short < 0 || short > withPence.length) return undefined;
+  for (const [, i] of withPence.slice(0, short)) out[i]! += 100;
+  return out;
 }
 
 /** A rate as a plain percentage label, e.g. 0.18 → "18%". */
@@ -206,6 +225,24 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
   const c = input.company;
   const e = input.expenses;
   const num = c.registrationNumber;
+  // A figure that is also a CT600 box is the box's own figure, so the
+  // computation and the return it supports never differ: whole pounds
+  // rounded down for turnover, income and profits (`wp`, `down`), pounds
+  // and pence for tax (the `taxFact` sites). The profit per accounts drops
+  // its pence too (a loss as box 780 drops them), so an apportioned result
+  // with nothing to adjust is the same figure on both lines. Each table
+  // then adds up to those figures: the costs, and the two writing down
+  // allowances (not boxes on their own: 695 and 705 add the annual
+  // investment allowance in), are each rounded up or down to the pound so
+  // that the lines shown reach the figure below them. Whether a line is
+  // shown still follows the exact figure: under a pound of relief is a
+  // line of 0.
+  const wp = comp.wholePounds;
+  const down = (siteId: ComputationsFactSiteId, pence: number) =>
+    factFromSite(COMPUTATIONS_IXBRL_FACT_SITES, siteId, pence, { round: "down" });
+  const floor = (pence: number) => Math.floor(pence / 100) * 100;
+  const nearest = (pence: number) => Math.round(pence / 100) * 100;
+  const sum = (lines: number[]) => lines.reduce((total, pence) => total + pence, 0);
 
   const contexts = [
     context({ id: "period", companyNumber: num, period: { start: c.periodStart, end: c.periodEnd } }),
@@ -268,10 +305,10 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     ["adjust.capital-expenditure", "Fees for buying a building or land", listed("buildingOrLandFees")],
     ["adjust.unpaid-remuneration", "Pay unpaid nine months after the period end", listed("unpaidPay")],
     ["adjust.leased-cars", "15% of the lease or hire of a car over 50g/km", carHireAddBack(e)],
-    ["adjust.other-additions", "Other costs that can't be claimed", listed("other") + rowParts],
+    ["adjust.other-additions", "Other costs HMRC doesn't allow", listed("other") + rowParts],
   ];
-  const disallowableRows: XmlElement[] = addBacks
-    .filter(([, , pence]) => pence > 0)
+  const shownAddBacks = addBacks.filter(([, , pence]) => pence > 0);
+  const disallowableRows: XmlElement[] = shownAddBacks
     .map(([siteId, label, pence]) => line(label, emit(siteId, pence)));
   const donationsAddedBack = comp.donationsAddedBack;
 
@@ -280,70 +317,106 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
       `Financial year ${part.fy}: profits chargeable`,
       emit(`tax.${which.toLowerCase()}.profits` as ComputationsFactSiteId, part.profits),
     ),
-    line("Rate", emit(`tax.${which.toLowerCase()}.rate` as ComputationsFactSiteId, part.rateApplied)),
+    line("Rate of tax (%)", emit(`tax.${which.toLowerCase()}.rate` as ComputationsFactSiteId, part.rateApplied)),
     line("Tax", emit(`tax.${which.toLowerCase()}.tax` as ComputationsFactSiteId, part.taxBeforeMarginalRelief)),
   ];
 
   const fyOne = comp.fyParts[0]!;
   const fyTwo = comp.fyParts[1];
 
-  const dplTotal =
-    e.costOfSales.total +
-    e.staffCosts.total +
-    e.premisesCosts.total +
-    e.repairsAndMaintenance.total +
-    e.generalAdmin.total +
-    e.motorAndTravel.total +
-    e.advertising.total +
-    e.legalAndProfessional.total +
-    e.bankChargesAndInterest.total +
-    e.depreciationAndDisposalLosses +
-    e.otherExpenses.total +
-    comp.propertyExpenses;
+  // The detailed profit and loss in whole pounds. Income and the property
+  // profit are the return's figures and the profit drops its pence, so the
+  // costs are what is left: the property expenses take the receipts to the
+  // property profit, and the other costs take the income to the profit.
+  const profitShown = Math.trunc(comp.profitPerAccountsBeforeTax / 100) * 100;
+  const propertyProfitShown = comp.propertyBusinessProfit > 0 ? floor(comp.propertyBusinessProfit) : nearest(comp.propertyBusinessProfit);
+  const propertyExpensesShown = floor(comp.propertyReceipts) - propertyProfitShown;
+  const dplTotal = floor(comp.turnover) + floor(comp.otherIncome) + floor(comp.propertyReceipts) - profitShown;
+  const costLines = [
+    e.costOfSales.total,
+    e.staffCosts.total,
+    e.premisesCosts.total,
+    e.generalAdmin.total,
+    e.motorAndTravel.total,
+    e.advertising.total,
+    e.legalAndProfessional.total,
+    e.bankChargesAndInterest.total,
+    e.depreciationAndDisposalLosses,
+    e.repairsAndMaintenance.total + e.otherExpenses.total,
+  ];
+  // Three kinds of income each dropping pence can leave the costs a pound
+  // or two from any rounding of the lines: the largest line takes it.
+  const costsShown = poundsReaching(costLines, dplTotal - propertyExpensesShown) ?? (() => {
+    const lines = costLines.map(nearest);
+    lines[costLines.indexOf(Math.max(...costLines))]! += dplTotal - propertyExpensesShown - sum(lines);
+    return lines;
+  })();
+  const [costOfSalesShown, staffShown, premisesShown, generalAdminShown, motorTravelShown, advertisingShown, legalShown, bankShown, depreciationShown, repairsOtherShown] =
+    costsShown as [number, number, number, number, number, number, number, number, number, number];
+
+  // The adjustments that are not the writing down allowances, as shown.
+  const nonTradeIncomeShown = floor(comp.otherIncome) + floor(comp.propertyBusinessProfit);
+  const beforeWda =
+    profitShown +
+    depreciationShown +
+    (donationsAddedBack > 0 ? nearest(donationsAddedBack) : 0) +
+    sum(shownAddBacks.map(([, , pence]) => nearest(pence))) -
+    (comp.nonTradeIncomeDeducted > 0 ? nonTradeIncomeShown : 0) -
+    floor(comp.aiaClaimed) -
+    floor(comp.zeroEmissionCarFyaClaimed) +
+    floor(comp.balancingCharge) +
+    floor(comp.specialPoolBalancingCharge);
+  const tradingResultShown = comp.tradingProfit > 0 ? wp.tradingProfit : -floor(comp.tradingLossArising);
+  // Allowances are rounded up where the lines can't reach the result.
+  const [wdaShown, specialPoolWdaShown] = (poundsReaching([comp.wdaClaimed, comp.specialPoolWdaClaimed], beforeWda - tradingResultShown) ??
+    [comp.wdaClaimed, comp.specialPoolWdaClaimed].map((pence) => Math.ceil(pence / 100) * 100)) as [number, number];
 
   const detailedPL = el(
     "table",
     { class: "statement" },
     el("caption", {}, "Detailed profit and loss"),
-    line("Turnover", emit("dpl.turnover", comp.turnover)),
+    line("Turnover", down("dpl.turnover", comp.turnover)),
+    comp.otherIncome > 0
+      ? line("Bank and other interest received", wholePounds(comp.otherIncome, "down"))
+      : "",
     comp.propertyReceipts > 0
-      ? line("Property income", wholePounds(comp.propertyReceipts))
+      ? line("Property income", wholePounds(comp.propertyReceipts, "down"))
       : "",
     e.costOfSales.total > 0
-      ? line("Cost of sales", emit("dpl.cost-sales", e.costOfSales.total))
+      ? line("Cost of sales", emit("dpl.cost-sales", costOfSalesShown))
       : "",
     e.staffCosts.total > 0
-      ? line("Staff costs", emit("dpl.staff", e.staffCosts.total))
+      ? line("Staff costs", emit("dpl.staff", staffShown))
       : "",
     e.premisesCosts.total > 0
-      ? line("Premises costs", emit("dpl.premises", e.premisesCosts.total))
+      ? line("Premises costs", emit("dpl.premises", premisesShown))
       : "",
     e.generalAdmin.total > 0
-      ? line("General administrative expenses", emit("dpl.general-admin", e.generalAdmin.total))
+      ? line("General administrative expenses", emit("dpl.general-admin", generalAdminShown))
       : "",
     e.motorAndTravel.total > 0
-      ? line("Motor and travel", emit("dpl.motor-travel", e.motorAndTravel.total))
+      ? line("Motor and travel", emit("dpl.motor-travel", motorTravelShown))
       : "",
     e.advertising.total > 0
-      ? line("Advertising and promotion", emit("dpl.advertising", e.advertising.total))
+      ? line("Advertising and promotion", emit("dpl.advertising", advertisingShown))
       : "",
     e.legalAndProfessional.total > 0
-      ? line("Legal and professional fees", emit("dpl.legal", e.legalAndProfessional.total))
+      ? line("Legal and professional fees", emit("dpl.legal", legalShown))
       : "",
     e.bankChargesAndInterest.total > 0
-      ? line("Bank charges and interest", emit("dpl.bank", e.bankChargesAndInterest.total))
+      ? line("Bank charges and interest", emit("dpl.bank", bankShown))
       : "",
     e.depreciationAndDisposalLosses > 0
-      ? line("Depreciation", emit("dpl.depreciation", e.depreciationAndDisposalLosses))
+      ? line("Depreciation", emit("dpl.depreciation", depreciationShown))
       : "",
     e.repairsAndMaintenance.total + e.otherExpenses.total > 0
-      ? line("Repairs and other expenses", emit("dpl.repairs-other", e.repairsAndMaintenance.total + e.otherExpenses.total))
+      ? line("Repairs and other expenses", emit("dpl.repairs-other", repairsOtherShown))
       : "",
     comp.propertyExpenses > 0
-      ? line("Property expenses", wholePounds(comp.propertyExpenses))
+      ? line("Property expenses", wholePounds(propertyExpensesShown))
       : "",
     line("Total costs", emit("dpl.total-costs", dplTotal)),
-    line("Profit before tax", emit("dpl.profit-before-tax", comp.profitPerAccountsBeforeTax)),
+    line("Profit (loss) before tax", emit("dpl.profit-before-tax", profitShown)),
   );
 
   const propertyComputation =
@@ -354,23 +427,23 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
           el("caption", {}, "UK property business computation"),
           line(
             "Property receipts per accounts",
-            emit("property.receipts-accounts", comp.propertyReceipts),
+            down("property.receipts-accounts", comp.propertyReceipts),
           ),
           line(
             "Less: property expenses per accounts",
-            emit("property.expenses-accounts", comp.propertyExpenses),
+            emit("property.expenses-accounts", propertyExpensesShown),
           ),
           line(
             "Profit per accounts",
-            emit("property.profit-accounts", comp.propertyBusinessProfit),
+            emit("property.profit-accounts", propertyProfitShown),
           ),
           line(
             "Adjusted profit for the period",
-            emit("property.adjusted-profit", comp.propertyBusinessProfit),
+            emit("property.adjusted-profit", propertyProfitShown),
           ),
           line(
             "Income from a UK property business",
-            emit("property.income", comp.wholePounds.propertyBusinessIncome),
+            emit("property.income", wp.propertyBusinessIncome),
           ),
         )
       : "";
@@ -379,46 +452,46 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     "table",
     { class: "statement" },
     el("caption", {}, "Computation of adjusted trading profit"),
-    line("Profit per accounts", emit("adjust.profit-accounts", comp.profitPerAccountsBeforeTax)),
+    line("Profit (loss) per accounts", emit("adjust.profit-accounts", profitShown)),
     line(
       "Depreciation added back",
-      emit("adjust.depreciation", comp.depreciationAddedBack),
+      emit("adjust.depreciation", depreciationShown),
     ),
     donationsAddedBack > 0
-      ? line("Donations added back", emit("adjust.donations", donationsAddedBack))
+      ? line(`Add back: ${donationsName(input.donations)}`, emit("adjust.donations", donationsAddedBack))
       : "",
     ...disallowableRows,
     comp.nonTradeIncomeDeducted > 0
-      ? line("Less: non-trade income", emit("adjust.non-trade-income", comp.nonTradeIncomeDeducted))
+      ? line("Less: non-trading income", emit("adjust.non-trade-income", nonTradeIncomeShown))
       : "",
     comp.aiaClaimed > 0
-      ? line("Annual investment allowance", emit("allowances.aia", comp.aiaClaimed))
+      ? line("Annual investment allowance", down("allowances.aia", comp.aiaClaimed))
       : "",
     comp.zeroEmissionCarFyaClaimed > 0
       ? line(
           "First year allowance on zero-emission cars (100%)",
-          emit("allowances.zero-emission-car-fya", comp.zeroEmissionCarFyaClaimed),
+          down("allowances.zero-emission-car-fya", comp.zeroEmissionCarFyaClaimed),
         )
       : "",
     comp.wdaClaimed > 0
       ? line(
           `Main pool writing down allowance (${percent(comp.mainPoolWdaRate)})`,
-          emit("allowances.wda", comp.wdaClaimed),
+          emit("allowances.wda", wdaShown),
         )
       : "",
     comp.balancingCharge > 0
-      ? line("Balancing charge", emit("allowances.balancing-charge", comp.balancingCharge))
+      ? line("Balancing charge", down("allowances.balancing-charge", comp.balancingCharge))
       : "",
     line("Main pool written down value carried forward", emit("allowances.pool-carried-forward", comp.mainPoolCarriedForward)),
     // Cars over 50g/km (D6): shown only for a company that has the pool.
     comp.specialPoolWdaClaimed > 0
       ? line(
           `Special rate pool writing down allowance (${percent(comp.specialPoolWdaRate)})`,
-          emit("allowances.special-pool-wda", comp.specialPoolWdaClaimed),
+          emit("allowances.special-pool-wda", specialPoolWdaShown),
         )
       : "",
     comp.specialPoolBalancingCharge > 0
-      ? line("Special rate pool balancing charge", emit("allowances.special-pool-balancing-charge", comp.specialPoolBalancingCharge))
+      ? line("Special rate pool balancing charge", down("allowances.special-pool-balancing-charge", comp.specialPoolBalancingCharge))
       : "",
     comp.specialPoolAfterAdditionsAndDisposals > 0 || comp.specialPoolBalancingCharge > 0
       ? line("Special rate pool written down value carried forward", emit("allowances.special-pool-carried-forward", comp.specialPoolCarriedForward))
@@ -426,11 +499,11 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.tradingProfit > 0
       ? line(
           "Adjusted profit for the period",
-          emit("trade.adjusted-profit", comp.tradingProfit),
+          emit("trade.adjusted-profit", wp.tradingProfit),
         )
       : "",
     comp.tradingLossArising > 0
-      ? line("Adjusted trading loss of the period", emit("trade.adjusted-loss", comp.tradingLossArising))
+      ? line("Adjusted trading loss of the period", down("trade.adjusted-loss", comp.tradingLossArising))
       : "",
     // These are the company-level CT600 boxes, not intermediate trade
     // arithmetic. In particular AdjustedTradingProfitOfThisPeriod is box
@@ -441,31 +514,31 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     comp.tradingProfit > 0
       ? line(
           "Adjusted trading profit of this period",
-          emit("company.adjusted-profit", comp.wholePounds.tradingProfit),
+          emit("company.adjusted-profit", wp.tradingProfit),
         )
       : "",
     comp.tradingProfit > 0
       ? line(
           "Net trading profits",
-          emit("company.net-trading-profit", comp.wholePounds.netTradingProfits),
+          emit("company.net-trading-profit", wp.netTradingProfits),
         )
       : "",
     comp.lossesUsedAgainstTrading > 0
       ? line(
           "Trading losses brought forward set against trading profits",
-          emit("losses.bf-trading", comp.lossesUsedAgainstTrading),
+          emit("losses.bf-trading", wp.lossesUsedAgainstTrading),
         )
       : "",
     comp.lossesUsedAgainstOtherProfits > 0
       ? line(
           "Trading losses brought forward set against total profits",
-          emit("losses.bf-total", comp.lossesUsedAgainstOtherProfits),
+          emit("losses.bf-total", wp.lossesUsedAgainstOtherProfits),
         )
       : "",
     comp.lossSetAgainstSamePeriod > 0
       ? line(
           "Loss of this period set against total profits (s37(3)(a) CTA 2010)",
-          emit("losses.same-period", comp.lossSetAgainstSamePeriod),
+          emit("losses.same-period", wp.lossSetAgainstSamePeriod),
         )
       : "",
     // Both of these are members of the UK trade hypercube, not the
@@ -474,28 +547,28 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
     // them (xbrldie:PrimaryItemDimensionallyInvalidError) in a company context.
     comp.lossCarriedBack > 0
       ? line(
-          "Loss carried back to the previous accounting period (s37(3)(b) CTA 2010)",
-          emit("losses.carried-back", comp.lossCarriedBack),
+          "Loss carried back to last year (s37(3)(b) CTA 2010)",
+          down("losses.carried-back", comp.lossCarriedBack),
         )
       : "",
     comp.lossesCarriedForward > 0
       ? line(
           "Trading losses carried forward",
-          emit("losses.carried-forward", comp.lossesCarriedForward),
+          down("losses.carried-forward", comp.lossesCarriedForward),
         )
       : "",
-    line("Profits before other deductions and reliefs", emit("profits.before-reliefs", comp.tradingProfit - comp.lossesUsedAgainstTrading + comp.nonTradingProfits)),
+    line("Profits before other deductions and reliefs", emit("profits.before-reliefs", wp.profitsBeforeOtherDeductions)),
     ...(comp.qualifyingDonationsUsed > 0
       ? [
           (input.donations?.charitable ?? 0) > 0
             ? line(
-                "Qualifying charitable donations (UK charities and CASCs)",
+                "Donations to charities and CASCs",
                 emit("donations.charitable", input.donations!.charitable),
               )
             : "",
           (input.donations?.grassrootsBody ?? 0) > 0
             ? line(
-                "Grassroots sport payments to a qualifying governing body",
+                "Grassroots sport payments through a qualifying sport governing body",
                 emit("donations.governing-body", input.donations!.grassrootsBody),
               )
             : "",
@@ -512,12 +585,12 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
               )
             : "",
           line(
-            "Qualifying donations deducted",
-            emit("donations.qualifying-total", comp.qualifyingDonationsUsed),
+            `Less: ${donationsName(input.donations)}`,
+            emit("donations.qualifying-total", wp.qualifyingDonationsUsed),
           ),
         ]
       : []),
-    line("Total profits chargeable to corporation tax", emit("profits.taxable-total", comp.taxableTotalProfits)),
+    line("Profits chargeable to corporation tax", emit("profits.taxable-total", wp.taxableTotalProfits)),
   );
 
   const taxCalc = el(

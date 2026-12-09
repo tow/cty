@@ -12,6 +12,9 @@ export const browser = await chromium.launch();
 
 export const chPage = ({ name = "LARKSPINDLE DESIGN LTD", status = "Active", type = "Private limited Company", sic = "74100 - specialised design activities", created = "3 May 2021", next = "31 March 2026", due = "31 December 2026", last = "31 March 2025" } = {}) =>
   `<html><body><h1 class="heading-xlarge">${name}</h1><dd id="company-status">${status}</dd><dd id="company-type-value">${type}</dd><span id="sic0">${sic}</span><dd id="company-creation-date">${created}</dd><p>Next accounts made up to <strong>${next}</strong> due by <strong>${due}</strong></p>${last ? `<p>Last accounts made up to <strong>${last}</strong></p>` : ""}</body></html>`;
+/** A filing history listing the last accounts: `type` as the register words it ("Micro company accounts"), `madeUpTo` as "30 June 2025". */
+export const historyPage = ({ type = "Micro company accounts", madeUpTo = "30 June 2025" } = {}) =>
+  `<html><body><table><tr><td><strong>${type}</strong> made up to ${madeUpTo}</td></tr></table></body></html>`;
 export const officersPage = `<html><body><span id="officer-name-1"><a href="#">MORGAN, Alex</a></span><span id="officer-status-tag-1">Active</span><dd id="officer-role-1">Director</dd></body></html>`;
 export const outcomes = {
   accepted: { state: "accepted", correlation_id: "A1B2C3D4E5F60718293A4B5C6D7E8F90", response_xml: "<r/>" },
@@ -20,16 +23,17 @@ export const outcomes = {
 };
 
 /** A fresh browser context on the served build. `save` is a ReturnInput save (JSON string) to start from. */
-export async function session(name, { save, submit = "accepted", company = chPage(), officers = officersPage, chStatus = 200, height = 1000 } = {}) {
+export async function session(name, { save, submit = "accepted", company = chPage(), officers = officersPage, history = historyPage(), chStatus = 200, height = 1000 } = {}) {
   const storage = { "cty-notice-accepted": "1", ...(save ? { "cty-return": save } : {}) };
   const context = await browser.newContext({ viewport: { width: 1280, height } });
-  await context.addInitScript(({ storage, company, officers, out, chStatus }) => {
+  await context.addInitScript(({ storage, company, officers, history, out, chStatus }) => {
     if (!sessionStorage.getItem("seeded")) { for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v); sessionStorage.setItem("seeded", "1"); }
     let cb = 0;
     window.__TAURI_INTERNALS__ = { transformCallback: () => ++cb, metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
       invoke: async (cmd, args) => {
         if (cmd === "companies_house_page") return { status: chStatus, body: company };
         if (cmd === "companies_house_officers") return { status: chStatus, body: officers };
+        if (cmd === "companies_house_filing_history") return { status: chStatus, body: history };
         if (cmd === "submit_return") { await new Promise((r) => setTimeout(r, 800)); return out; }
         if (cmd === "recover_submissions") return [];
         if (cmd === "error_reports_enabled") return false;
@@ -39,7 +43,7 @@ export async function session(name, { save, submit = "accepted", company = chPag
         console.log("STUB-MISSING " + cmd + " " + JSON.stringify(args ?? {}).slice(0, 200));
         return null;
       } };
-  }, { storage, company, officers, out: outcomes[submit], chStatus });
+  }, { storage, company, officers, history, out: outcomes[submit], chStatus });
   const page = await context.newPage();
   page.on("pageerror", (e) => console.log(`${name} pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.text().startsWith("STUB-MISSING")) console.log(`${name} ${m.text()}`); });

@@ -14,6 +14,7 @@ import {
   EQUIPMENT_CONFIRMATION,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
+  PRIOR_YEAR_LABEL,
   OTHER_SOFTWARE,
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
@@ -45,6 +46,17 @@ const notLong: Predicate = { not: { longPeriod: true } };
 /** An exempt CASC (D24): its tax-only questions are off screen and inert. */
 const cascReturn: Predicate = { and: [privateCompany, { eq: ["company.casc", true] }] };
 const notCasc: Predicate = { not: cascReturn };
+/**
+ * A refused legal form (a PLC, a partnership) is not asked where a repayment
+ * goes for a return CTY will not prepare (D14): off screen and inert.
+ */
+const entityNotRefused: Predicate = { or: [privateCompany, { not: { present: "eligibility.legalEntity" } }] };
+/**
+ * While any refusal stands, Review asks nothing about filing the return
+ * (D14): not that it is the first for the period, not where a repayment goes.
+ */
+const notRefused: Predicate = { not: { refused: true } };
+const repaymentAsked: Predicate = { and: [notCasc, entityNotRefused, notRefused] };
 const loansInThisReturn: Predicate = { and: [{ present: "participatorLoans" }, notLong, notCasc] };
 
 function stored(key: string, ui: string | boolean, value: unknown, effects: Effect[], extra: Partial<AnswerContract> = {}): AnswerContract {
@@ -309,15 +321,14 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   // ---- Step 3: the car exclusion, beside the figures that reveal it (D6, D14) ----
   // Things built into a building left this list on 2026-12-07: they are a
   // figure within the equipment (D6), so equipment alone reveals nothing.
+  // Nor does a car bought (D6 amended 2026-12-09): only money received for
+  // something sold or scrapped.
   confirmation("taxPath.confirmedNoExclusions", 3, {
     label: EQUIPMENT_CONFIRMATION,
   }, {
     and: [notCasc, {
       or: [
         { nonzero: "capitalAllowances.disposalProceeds" },
-        { nonzero: "capitalAllowances.zeroEmissionCarAdditions" },
-        { nonzero: "capitalAllowances.carAdditionsToMainPool" },
-        { nonzero: "capitalAllowances.carAdditionsToSpecialPool" },
         { nonzero: "capitalAllowances.specialPoolDisposalProceeds" },
       ],
     }],
@@ -363,7 +374,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   sectionToggle(
     "losses.carryBack",
     3,
-    { label: "Carry what's left back against the previous accounting period's profits (a repayment)" },
+    { label: "Carry what's left back against last year's profits (a repayment)" },
     // An existing claim stays on screen, including in a long period where it is refused.
     {
       and: [
@@ -392,12 +403,12 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     "repayment",
     5,
     { label: "Pay any repayment into the company's bank account" },
-    notCasc,
+    repaymentAsked,
     (input) => { input.repayment ??= { bankName: "", sortCode: "", accountNumber: "", accountName: "" }; },
     (input) => { delete input.repayment; },
     [],
     ["D3", "D14"],
-    notCasc,
+    repaymentAsked,
   ),
 
   // ---- Step 3: loans to participators, CT600A (D3) ----
@@ -417,7 +428,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     (input) => { delete input.participatorLoans; },
     [
       { when: notLong, then: [{ reveals: ["participatorLoans.confirmedNoPart3Claim", "participatorLoans.repaidBeforePeriodEnd"] }] },
-      { when: { and: [{ longPeriod: true }, { present: "participatorLoans.loans" }] }, then: [{ refuses: "scope.long-period.ct600a" }] },
+      { when: { longPeriod: true }, then: [{ refuses: "scope.long-period.ct600a" }] },
     ],
     ["D3", "D31", "D34"],
     notCasc,
@@ -500,7 +511,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     key: "balanceSheet.prior",
     step: 4,
     control: "checkbox",
-    copy: { label: "This isn't the company's first year of accounts — enter last year's balance sheet alongside" },
+    copy: { label: PRIOR_YEAR_LABEL },
     shownWhen: {
       or: [
         { not: { or: [{ registerPriorYear: "required" }, { registerPriorYear: "none" }] } },
@@ -578,7 +589,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
     step: 5,
     control: "checkbox",
     copy: { label: RETURN_CONFIRMATION },
-    shownWhen: privateCompany,
+    shownWhen: { and: [privateCompany, notRefused] },
     required: true,
     answers: [
       stored("eligibility.returnType", false, undefined, ["unanswered"]),

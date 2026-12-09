@@ -98,10 +98,26 @@ export const SCOPE_REFUSAL_MATRIX: readonly RefusalWitness[] = [
     },
   },
   {
+    // A period starting before the first financial year CTY has rates for (D37).
+    id: "scope.period.before-2023",
+    mutate: (input) => {
+      input.company.periodStart = "2022-07-01";
+      input.company.periodEnd = "2023-06-30";
+    },
+  },
+  {
     id: "scope.period.casc-long",
     mutate: (input) => {
       makeCasc(input);
       makeLong(input);
+    },
+  },
+  {
+    // D35: taxable profits over £1.5m in a 12-month period, the company micro by
+    // its balance sheet and staff (s384A: two of three).
+    id: "scope.tax.quarterly-instalments",
+    mutate: (input) => {
+      input.income.turnover = 1_600_000_00;
     },
   },
   {
@@ -143,8 +159,8 @@ export const COMPLETENESS_REFUSAL_MATRIX: readonly RefusalWitness[] = [
   },
   {
     id: "scope.unanswered.taxPath.confirmedNoExclusions",
-    // A car bought reveals the confirmation (D6).
-    mutate: (input) => { input.capitalAllowances.carAdditionsToMainPool = 5_000_00; delete input.taxPath!.confirmedNoExclusions; },
+    // Money received for something sold reveals the confirmation (D6).
+    mutate: (input) => { input.capitalAllowances.disposalProceeds = 100_00; delete input.taxPath!.confirmedNoExclusions; },
   },
   {
     id: "scope.unanswered.property.confirmedIncidental",

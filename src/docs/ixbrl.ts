@@ -5,6 +5,7 @@
  * documents.
  */
 
+import { longDate } from "../engine/dates.ts";
 import { el, type XmlElement } from "../xml/builder.ts";
 
 export const IX_NS = "http://www.xbrl.org/2013/inlineXBRL";
@@ -32,7 +33,10 @@ export interface ContextSpec {
   typedDimensions?: Record<string, { element: string; value: string }>;
 }
 
-export type IxbrlFactKind = "money" | "pure" | "percentage" | "text";
+export type IxbrlFactKind = "money" | "pure" | "percentage" | "text" | "date";
+
+/** A date written out in words ("1 September 2026"), which the tag reads back as the ISO date. */
+export const LONG_DATE_FORMAT = "ixt:datedaymonthyearen";
 export type IxbrlPresence = "always" | "conditional";
 
 /**
@@ -45,6 +49,8 @@ export interface IxbrlFactSite {
   contextRef: string;
   kind: IxbrlFactKind;
   presence: IxbrlPresence;
+  /** A money fact given in pounds and pence, as the CT600 sends its tax boxes. */
+  pence?: true;
 }
 
 export interface IxbrlContextSite {
@@ -60,11 +66,11 @@ export function factFromSite<T extends Record<string, IxbrlFactSite>>(
   sites: T,
   siteId: keyof T & string,
   value: number | string,
-  opts: { sign?: "negative" } = {},
+  opts: { sign?: "negative"; round?: "down" } = {},
 ): XmlElement {
   const site = sites[siteId];
   if (!site) throw new Error(`Unknown iXBRL emission site: ${siteId}`);
-  if (site.kind === "money") return money(site.concept, site.contextRef, value as number, opts);
+  if (site.kind === "money") return money(site.concept, site.contextRef, value as number, { ...opts, ...(site.pence ? { pence: true as const } : {}) });
   if (site.kind === "pure") return pureFact(site.concept, site.contextRef, value as number);
   if (site.kind === "percentage") {
     return el(
@@ -78,6 +84,13 @@ export function factFromSite<T extends Record<string, IxbrlFactSite>>(
         id: `f${++factCounter}`,
       },
       ((value as number) * 100).toFixed(2),
+    );
+  }
+  if (site.kind === "date") {
+    return el(
+      "ix:nonNumeric",
+      { name: site.concept, contextRef: site.contextRef, format: LONG_DATE_FORMAT, id: `f${++factCounter}` },
+      longDate(value as string),
     );
   }
   return nonNumeric(site.concept, site.contextRef, value as string);
@@ -134,30 +147,38 @@ export function resetFactIds(): void {
 }
 
 /**
- * Monetary fact in whole pounds. Negative values render with a minus sign
- * handled via @sign, per iXBRL transformation rules.
+ * Monetary fact in whole pounds: to the nearest pound, or rounded down
+ * (`round: "down"`) where the CT600 rounds the same figure down. A site
+ * marked `pence` gives pounds and pence, as the CT600's tax boxes do. A
+ * negative figure is printed in brackets, "(10,000)", as accounts show one;
+ * the brackets sit outside the tag and the fact carries the sign in @sign,
+ * per iXBRL transformation rules.
  */
 function money(
   name: string,
   contextRef: string,
   pence: number,
-  opts: { sign?: "negative" } = {},
+  opts: { sign?: "negative"; round?: "down"; pence?: true } = {},
 ): XmlElement {
-  const poundsAbs = Math.abs(Math.round(pence / 100));
+  const poundsAbs = opts.pence
+    ? Math.abs(pence) / 100
+    : Math.abs(opts.round === "down" ? Math.floor(pence / 100) : Math.round(pence / 100));
   const negative = pence < 0 || opts.sign === "negative";
-  return el(
+  const fact = el(
     "ix:nonFraction",
     {
       name,
       contextRef,
       unitRef: "GBP",
-      decimals: "0",
+      decimals: opts.pence ? "2" : "0",
       format: "ixt:numdotdecimal",
       id: `f${++factCounter}`,
       ...(negative ? { sign: "-" } : {}),
     },
-    poundsAbs.toLocaleString("en-GB"),
+    poundsAbs.toLocaleString("en-GB", opts.pence ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}),
   );
+  // A figure that rounds to nil is printed as 0, not (0).
+  return negative && poundsAbs > 0 ? el("span", {}, "(", fact, ")") : fact;
 }
 
 /** Plain decimal fact (e.g. employee counts) in the pure unit. */

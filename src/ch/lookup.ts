@@ -83,6 +83,20 @@ export interface CompanyProfile {
   lastAccountsMadeUpTo?: string;
   /** "Nature of business" descriptions, without their SIC code numbers. */
   natureOfBusiness?: string[];
+  /**
+   * The register's description of the last accounts, from its filing
+   * history ("Micro company accounts", "Total exemption full accounts"):
+   * `lastAccountsType`. Absent when the history could not be read.
+   */
+  lastAccountsType?: string;
+  /** The accounts that history lists for earlier dates: `accountsFiled`. */
+  earlierAccounts?: FiledAccounts[];
+}
+
+/** Accounts in the filing history: the date made up to and the register's description. */
+export interface FiledAccounts {
+  madeUpTo: string; // ISO date
+  type: string;
 }
 
 export interface ChNote {
@@ -152,6 +166,31 @@ export function parseCompanyPage(html: string): CompanyProfile | null {
     if (iso) profile.lastAccountsMadeUpTo = iso;
   }
   return profile;
+}
+
+/**
+ * The accounts the public filing history page lists
+ * ("/company/<CRN>/filing-history"), latest date first: for each date made
+ * up to, the words the page puts in bold before "made up to", as "Micro
+ * company accounts". The most recently filed wins, so amended accounts
+ * replace the ones they amend. The page shows the latest 25 filings.
+ */
+export function accountsFiled(html: string): FiledAccounts[] {
+  const filed: FiledAccounts[] = [];
+  for (const m of html.matchAll(/<strong>([^<]*accounts[^<]*)<\/strong>\s*made up to\s+([0-9]{1,2}\s+[A-Z][a-z]+\s+[0-9]{4})/gi)) {
+    const madeUpTo = toIso(clean(m[2]!));
+    if (madeUpTo && !filed.some((a) => a.madeUpTo === madeUpTo)) filed.push({ madeUpTo, type: clean(m[1]!) });
+  }
+  return filed.sort((a, b) => (a.madeUpTo < b.madeUpTo ? 1 : -1));
+}
+
+/**
+ * The register's description of the accounts made up to `madeUpTo`.
+ * Undefined when the page lists no accounts for that date, and the company
+ * is then refused as not read (D35).
+ */
+export function lastAccountsType(html: string, madeUpTo: string): string | undefined {
+  return accountsFiled(html).find((a) => a.madeUpTo === madeUpTo)?.type;
 }
 
 /** Company-name comparison that ignores case, punctuation and LTD/LIMITED. */

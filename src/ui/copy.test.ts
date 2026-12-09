@@ -180,7 +180,7 @@ describe("rule 5: what the owner reads", () => {
   }, 300_000);
 
   it("lets a line's name be quoted from a document the owner holds, and nowhere else", () => {
-    expect(copyViolations("t", "On last year's tax computation from CTY, this is “Main pool written down value carried forward”.")).toEqual([]);
+    expect(copyViolations("t", "On last year's tax computation, look for the “main pool” value carried forward.")).toEqual([]);
     expect(copyViolations("t", "Enter the main pool value carried forward.")).not.toEqual([]);
   });
 });

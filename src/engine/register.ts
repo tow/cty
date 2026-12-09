@@ -79,3 +79,51 @@ export function priorYearContradictsRegister(input: ReturnInput): boolean {
   const settled = registerPriorYear(input);
   return settled !== undefined && (settled === "required") !== (input.balanceSheet.prior !== undefined);
 }
+
+/**
+ * The register shows the company was a micro-entity last year (D35): its
+ * filing history describes as micro company accounts the latest accounts
+ * made up to a date before this period starts, and the year after them
+ * could have run to the day before this period (a financial year is at
+ * most 18 months). Those are last year's accounts, or the year before's
+ * with last year's still to file: micro then, and within the limits last
+ * year, it was micro last year too (s384A(3)). This period's own accounts,
+ * filed before the tax return, are passed over for the ones before them.
+ * Older accounts leave room for two years over the limits since, and
+ * settle nothing. False when the register cannot say, and a company over
+ * the limits this year is then refused.
+ */
+export function registerLastAccountsMicro(input: ReturnInput): boolean {
+  const identity = input.eligibility?.identity;
+  if (identity?.source !== "register" || registerContradiction(input) !== undefined) return false;
+  const start = input.company.periodStart;
+  if (!ISO_DATE.test(start)) return false;
+  const filed = Array.isArray(identity.registerEarlierAccounts) ? [...identity.registerEarlierAccounts] : [];
+  if (identity.registerLastAccountsMadeUpTo !== undefined) {
+    filed.push({ madeUpTo: identity.registerLastAccountsMadeUpTo, type: identity.registerLastAccountsType ?? "" });
+  }
+  const before = filed.filter((a) => ISO_DATE.test(a.madeUpTo) && a.madeUpTo < start).sort((a, b) => (a.madeUpTo < b.madeUpTo ? 1 : -1))[0];
+  if (before === undefined) return false;
+  // The year after those accounts, at its longest, reaches this period.
+  const [y, m, d] = before.madeUpTo.split("-").map(Number) as [number, number, number];
+  const next = new Date(Date.UTC(y, m - 1, d + 1));
+  const day = next.getUTCDate();
+  next.setUTCDate(1);
+  next.setUTCMonth(next.getUTCMonth() + 18);
+  next.setUTCDate(Math.min(day, new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate()));
+  if (next.toISOString().slice(0, 10) < start) return false;
+  return /^(amended )?micro company accounts$/i.test(before.type);
+}
+
+/**
+ * CTY has not read what the register says of the last accounts: the facts
+ * are not from the register (or not this company's), or it lists accounts
+ * whose type the filing history did not give. Reading it again may settle
+ * what `registerLastAccountsMicro` could not, so the refusal says that and
+ * not that the register has no micro company accounts (D35).
+ */
+export function registerLastAccountsUnread(input: ReturnInput): boolean {
+  const identity = input.eligibility?.identity;
+  if (identity?.source !== "register" || registerContradiction(input) !== undefined) return true;
+  return identity.registerLastAccountsMadeUpTo !== undefined && identity.registerLastAccountsType === undefined;
+}

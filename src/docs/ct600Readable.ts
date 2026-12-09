@@ -17,6 +17,8 @@ const SECTIONS: { title: string; holds: (box: string) => boolean }[] = [
   { title: "Repayment", holds: (b) => num(b) !== null && num(b)! >= 920 && num(b)! <= 935 },
   { title: "Declaration", holds: (b) => num(b) !== null && num(b)! >= 975 },
   { title: "Supplementary page CT600A: loans to participators", holds: (b) => b.startsWith("A") },
+  { title: "Supplementary page CT600E: charities and CASCs", holds: (b) => b.startsWith("E") },
+  { title: "Supplementary page CT600J: tax avoidance schemes", holds: (b) => b.startsWith("J") },
 ];
 
 function num(box: string): number | null {
@@ -28,9 +30,16 @@ function esc(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-/** Box 4's 0 means none of HMRC's special company types; amounts get commas, dates words. */
+/** HMRC's fixed wording for boxes 90A and 90B, which the return sends as it stands, in words an owner reads. */
+const REASON_IN_WORDS: Record<string, string> = {
+  "PoA differs from AP-a/cs with sep rtn": "The accounts cover a longer period and are attached to the company's other return for it",
+  "Other - PDF attached with explanation": "Another reason, explained in the note attached",
+};
+
+/** Box 4's 0 means none of HMRC's special company types; a reason is put into words; amounts get commas, dates words. */
 export function boxShown(b: { box: string; value: string }): string {
   if (b.box === "4" && b.value === "0") return "0 (none of HMRC's special company types)";
+  if (b.box === "90A" || b.box === "90B") return REASON_IN_WORDS[b.value] ?? b.value;
   if (/^-?\d+\.\d{2}$/.test(b.value)) {
     const [whole, pence] = b.value.split(".");
     return `${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${pence}`;
@@ -52,11 +61,15 @@ export function ct600Html(boxes: readonly BoxValue[], status: string, partLabel 
   const company = value("1");
   const title = `Company Tax Return (CT600)${partLabel ? ` — ${partLabel}` : ""}`;
   const sections = SECTIONS.map((section) => {
-    const rows = boxes.filter((b) => section.holds(b.box));
+    // The form's order: 80A, 80B, 85A, 90A, 90B, where the return's XML gives the accounts' boxes first.
+    const rows = boxes.filter((b) => section.holds(b.box))
+      .map((b, i) => ({ b, i }))
+      .sort((x, y) => (num(x.b.box) ?? Infinity) - (num(y.b.box) ?? Infinity) || x.i - y.i)
+      .map(({ b }) => b);
     if (rows.length === 0) return "";
     return `<h2>${esc(section.title)}</h2>
 <table>
-${rows.map((b) => `<tr><td class="box">${esc(b.box)}</td><td>${esc(b.label)}</td><td class="value">${esc(boxShown(b))}</td></tr>`).join("\n")}
+${rows.map((b) => `<tr><td class="box">${esc(b.box)}</td><td>${esc(b.label)}</td><td class="value${boxShown(b).length > 40 ? " words" : ""}">${esc(boxShown(b))}</td></tr>`).join("\n")}
 </table>`;
   }).join("\n");
   return `<!DOCTYPE html>
@@ -75,6 +88,7 @@ table { width: 100%; border-collapse: collapse; }
 td { padding: 0.3rem 0.4rem; border-bottom: 1px solid #ddd; vertical-align: top; }
 td.box { width: 4.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 td.value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.value.words { white-space: normal; max-width: 18rem; }
 .foot { margin-top: 2rem; color: #555; font-size: 0.85rem; }
 @media print { body { margin: 0; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
 </style>

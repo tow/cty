@@ -56,6 +56,8 @@ export const STATUTORY_FIGURES: {
       changeFrom: string;
       employees: number;
     };
+    /** SI 1998/3175 reg 3: a large company pays by instalments; in pence */
+    quarterlyInstalments: { profitsThreshold: number; liabilityDeMinimis: number };
     cicDividendCapPercent: number;
     carHireDisallowedFraction: number;
     /** Long-life asset spending in a year at or below this, in pence, is ordinary plant (CAA 2001 s99) */

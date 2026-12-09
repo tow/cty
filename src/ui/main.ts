@@ -13,7 +13,7 @@ import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
 import LICENSE_TEXT from "../../LICENSE?raw";
 import { SCHEMA_VERSION, type CompanyLegalForm, type NotAllowableExpenses, type ReturnInput } from "../model/types.ts";
-import { identityFromProfile, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
+import { accountsFiled, identityFromProfile, lastAccountsType, officerDisplayName, registerDefaults, type CompanyProfile as RegisterProfile } from "../ch/lookup.ts";
 import { REFUSED_ENTITY_LABELS } from "../engine/eligibility.ts";
 import { isDormant, noFiguresEntered } from "../engine/dormant.ts";
 import { CASC_PROPERTY_LIMIT, CT600E_ASSETS_ADDED_FROM, clearTaxOnlyFigures, emptyCasc } from "../engine/casc.ts";
@@ -24,6 +24,7 @@ import {
   EQUIPMENT_CONFIRMATION,
   LOAN_EXCLUSIONS,
   LOAN_SIGNPOST,
+  PRIOR_YEAR_LABEL,
   OTHER_SOFTWARE,
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
@@ -31,8 +32,8 @@ import {
   type Exclusion,
 } from "../engine/exclusions.ts";
 import { readReturnInput } from "../model/migrate.ts";
-import { compute } from "../engine/compute.ts";
-import { validate } from "../engine/refusals.ts";
+import { compute, donationsName } from "../engine/compute.ts";
+import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
 import {
@@ -49,7 +50,6 @@ import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { splitFirstPeriod, yearFraction } from "../engine/dates.ts";
 import { FIGURES } from "../engine/statutoryFigures.ts";
-import { reliefWindowLastDay } from "../engine/participatorLoans.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
@@ -62,7 +62,9 @@ import {
   sentEvents, statisticsAvailable, statisticsOn, stepCode, track, trackOutcome, trackSubmitted,
 } from "./telemetry.ts";
 import { isCasc } from "../engine/casc.ts";
-import { GOTCHA_CARDS, GOTCHAS, type GotchaCard } from "./gotchas.ts";
+import { accuracyDeclaration, exportLine } from "./documentsNamed.ts";
+import { GOTCHA_CARDS, GOTCHA_GUIDANCE, GOTCHAS, type GotchaCard } from "./gotchas.ts";
+import { GUIDANCE, type GuidancePage } from "./guidance.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -83,9 +85,20 @@ function secondPeriodStart(): string {
  * day that return starts. Asked once the figure it splits is entered, and
  * kept on screen while it holds a figure of its own (D14).
  */
-function secondPeriodSplit(of: number, label: string, get: () => number, set: (v: number) => void, key: string): HTMLElement[] {
-  if (!stateIsLong() || (of === 0 && get() === 0)) return [];
-  return [labelled(`${label} from ${secondPeriodStart()} (£)`, moneyInput(get, set), key)];
+function secondPeriodSplit(of: () => number, label: string, get: () => number, set: (v: number) => void, key: string): HTMLElement[] {
+  // The period's dates are on another step: a 12-month period never asks.
+  if (!stateIsLong()) return [];
+  const asked = () => of() !== 0 || get() !== 0;
+  return [liveRegion(() => String(asked()),
+    () => (asked() ? [labelled(`${label} from ${secondPeriodStart()} (£)`, moneyInput(get, set), key)] : []))];
+}
+
+/** The same question as a row of a column of figures, set in under the row it splits. */
+function secondPeriodSplitRow(of: () => number, label: string, get: () => number, set: (v: number) => void, key: string): HTMLElement[] {
+  if (!stateIsLong()) return [];
+  const asked = () => of() !== 0 || get() !== 0;
+  return [liveRegion(() => String(asked()),
+    () => (asked() ? columnCells(`${label} from ${secondPeriodStart()} (£)`, moneyInput(get, set), key, undefined, "sub-row") : []))];
 }
 
 /**
@@ -259,19 +272,99 @@ function registerRefusedEntity(): boolean {
   return e?.identity?.source === "register" && e.legalEntity !== undefined && e.legalEntity !== "uk-private-company";
 }
 
-function isVisible(field: string): boolean {
+/** A legal form CTY refuses, read from the register or from a saved return. */
+function refusedEntity(): keyof typeof REFUSED_ENTITY_LABELS | undefined {
+  const entity = state.eligibility?.legalEntity;
+  return entity === undefined || entity === "uk-private-company" ? undefined : entity;
+}
+
+type Shown = { severity: "error" | "warning"; field: string; message: string; code?: string };
+
+/**
+ * A refusal: a valid company or return outside what CTY prepares. It is not
+ * a mistake to fix and not a question still to answer, so it is never
+ * called an error and is drawn in its own style.
+ */
+function isRefusal(f: { severity: string; code?: string }): boolean {
+  const code = f.code ?? "";
+  return f.severity === "error" && code.startsWith("scope.") && !code.startsWith("scope.unanswered.");
+}
+
+/** A long period's two returns are a fact told, with nothing to check. */
+const isNote = (f: { field: string }) => f.field === "company.period";
+
+/**
+ * A question still to answer: the owner has made no mistake, so it is not
+ * called an error and is drawn as a note.
+ */
+const isUnanswered = (f: { code?: string }) => (f.code ?? "").startsWith("scope.unanswered.");
+
+function findingText(f: Shown): string {
+  if (isRefusal(f) || isNote(f) || isUnanswered(f)) return f.message;
+  return `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`;
+}
+
+function findingClass(f: Shown): string {
+  return isRefusal(f) ? "refusal" : isNote(f) || isUnanswered(f) ? "note" : f.severity;
+}
+
+function isVisible(f: { severity: string; field: string; code?: string }): boolean {
   // Said the moment it is known, untouched: a long period's two returns,
-  // and a refusal of the legal form the register read.
-  if (field === "company.period") return true;
-  if (field === "eligibility.legalEntity" && registerRefusedEntity()) return true;
+  // and a refusal, which no later answer on this field will change.
+  if (isNote(f) || isRefusal(f)) return true;
+  // A sheet with figures in it that does not balance is a mistake whenever
+  // the owner comes to it, a return opened with one included (D33).
+  if (f.field === "balanceSheet" && f.severity === "error" && sheetEntered()) return true;
   // Exact-field findings show once that field is touched; aggregate findings
   // (e.g. "balanceSheet" must balance) show once anything under them is.
   // Touching a section's tick does not touch the fields it opens: each shows
   // its error once the owner leaves it or presses Next.
   for (const t of touched) {
-    if (t === field || t.startsWith(`${field}.`)) return true;
+    if (t === f.field || t.startsWith(`${f.field}.`)) return true;
   }
   return false;
+}
+
+/**
+ * Parts of a step that follow the figures as they are typed (a limit
+ * passed, a question or a box that the figures bring on screen). Each is
+ * rebuilt in place when what it says changes, so the box being typed in and
+ * the one Tab goes to next are never replaced. A part holding the focus
+ * waits until the focus has left it.
+ */
+const liveRegions: { el: HTMLElement; said: string; says: () => string; build: () => Node[] }[] = [];
+function liveRegion(says: () => string, build: () => Node[]): HTMLElement {
+  const el = h("div", { class: "live" }, ...build());
+  liveRegions.push({ el, said: says(), says, build });
+  return el;
+}
+function refreshLiveRegions(): void {
+  for (const region of liveRegions) {
+    if (!region.el.isConnected || region.el.contains(document.activeElement)) continue;
+    const says = region.says();
+    if (says === region.said) continue;
+    region.said = says;
+    region.el.replaceChildren(...region.build());
+  }
+}
+
+/**
+ * What only the accounts need: the day they were approved and the activity
+ * they describe. A dormant company sends no accounts (D15), and dormancy is
+ * asked on Review once nothing is entered. So while nothing is entered and
+ * the box is unticked, these two left empty are not yet errors: Next passes
+ * them, and Review says what a company that was not dormant still owes.
+ * The validator requires them all along; a wrong date is an error at once.
+ */
+const ACCOUNTS_ONLY: Record<string, string> = {
+  "company.accountsApprovedOn": "the date the directors approved them",
+  "company.principalActivity": "the company's principal activity",
+};
+function waitsOnDormant(f: { field: string }): boolean {
+  const c = state.company;
+  const empty = f.field === "company.accountsApprovedOn" ? (c.accountsApprovedOn ?? "").trim() === ""
+    : f.field === "company.principalActivity" ? (c.principalActivity ?? "").trim() === "" : false;
+  return empty && !cascReturn() && !isDormant(state) && noFiguresEntered(state);
 }
 
 /**
@@ -280,8 +373,8 @@ function isVisible(field: string): boolean {
  * and the owner sees it; the next press moves on.
  */
 function revealStepErrors(): boolean {
-  const errors = validate(state).filter((f) => f.severity === "error" && stepOfField(f.field) === step);
-  const fresh = errors.filter((f) => !isVisible(f.field) && errorSlots.get(f.field)?.isConnected);
+  const errors = standingFindings().filter((f) => f.severity === "error" && stepOfField(f.field) === step && !waitsOnDormant(f));
+  const fresh = errors.filter((f) => !isVisible(f) && errorSlots.get(f.field)?.isConnected);
   for (const f of errors) touched.add(f.field);
   refreshFindings();
   const first = fresh[0];
@@ -314,6 +407,31 @@ function syncDerivedReserve(): void {
   reserveWhyText = why;
   const whyLine = document.getElementById("derived-reserve-why");
   if (whyLine) whyLine.textContent = why;
+  syncSheetSides();
+}
+
+/**
+ * The two sides of each year's balance sheet and the gap between them, kept
+ * in step with every figure typed: plain figures, since a half-filled sheet
+ * is not a mistake. `validate` refuses a gap once the owner has left the sheet.
+ */
+const SHEET_SIDES = ["netAssets", "capitalAndReserves", "diff"] as const;
+
+/** The owner has typed a figure into this year's sheet (the reserve is worked out, never typed). */
+function sheetEntered(): boolean {
+  return Object.entries(state.balanceSheet.current).some(([key, v]) => key !== "profitAndLossReserve" && typeof v === "number" && v !== 0);
+}
+function syncSheetSides(within: ParentNode = document): void {
+  const isGuarantee = state.company.legalForm === "guarantee";
+  for (const year of ["current", "prior"] as const) {
+    const column = state.balanceSheet[year];
+    if (!column) continue;
+    const sides = balanceSheetSides(column, isGuarantee);
+    for (const side of SHEET_SIDES) {
+      const cell = within.querySelector(`#sheet-${year}-${side}`);
+      if (cell) cell.textContent = gbp(sides[side]);
+    }
+  }
 }
 
 /**
@@ -325,36 +443,51 @@ function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): s
   const out = guarantee ? "distributions" : "dividends";
   const parts = `profit after tax ${gbp(profitAfterTax)} (from Income & expenses), minus ${out} ${gbp(paidOut)}`;
   if (state.balanceSheet.prior === undefined) {
-    return `The reserve is this first year's ${parts}. To change it, change those figures.`;
+    return `The reserve is this first period's ${parts}. To change it, change those figures.`;
   }
-  const line = `The reserve is last year's reserve ${gbp(opening)} (in the Prior year column), plus this year's ${parts}.`;
+  const line = `The reserve is last year's reserve ${gbp(opening)} (in the Last year column), plus this period's ${parts}.`;
   return opening === 0
-    ? `${line} Last year's reserve is empty: copy it, with the rest of the Prior year column, from last year's balance sheet.`
+    ? `${line} Last year's reserve is empty: copy it, with the rest of the Last year column, from last year's balance sheet.`
     : line;
+}
+
+/**
+ * What the validator finds in the return now. A filed return's figures are
+ * kept as filed, so nothing found in them now is said on any step.
+ */
+function standingFindings(): ReturnType<typeof validate> {
+  return state.hmrcFiling ? [] : validate(state);
 }
 
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
 function refreshFindings(): void {
   syncDerivedReserve();
-  const findings = validate(state).filter((f) => isVisible(f.field));
+  refreshLiveRegions();
+  const findings = standingFindings().filter(isVisible);
   trackFindings(findings);
   // The sheet is checked once the owner has left it: mid-entry, with half
   // the figures in, it cannot balance yet and saying so is noise.
   const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
   const inSheet = (document.activeElement?.getAttribute("data-field-control") ?? "").startsWith("balanceSheet.");
+  // The difference figure is marked as the error is: held back the same.
+  for (const [year, key] of [["current", "balanceSheet"], ["prior", "balanceSheet.prior.profitAndLossReserve"]] as const) {
+    const shown = !inSheet && findings.some((f) => f.field === key && f.severity === "error");
+    document.getElementById(`sheet-${year}-diff`)?.classList.toggle("error", shown);
+  }
   for (const [key, slot] of errorSlots) {
     const own = findings.filter((f) => f.field === key && !(BALANCE_KEYS.has(key) && inSheet));
     slot.replaceChildren(
       ...own.map((f) =>
-        h("div", { class: `field-finding ${f.severity}` },
-          `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`),
+        h("div", { class: `field-finding ${findingClass(f)}` }, findingText(f)),
       ),
     );
     // Mark the control invalid and point screen readers at its finding.
     const control = document.querySelector(`[data-field-control="${CSS.escape(key)}"]`);
     if (control) {
       if (own.some((f) => f.severity === "error")) {
-        control.setAttribute("aria-invalid", "true");
+        // A refusal is read out with its control, which is not thereby invalid.
+        if (own.some((f) => f.severity === "error" && !isRefusal(f))) control.setAttribute("aria-invalid", "true");
+        else control.removeAttribute("aria-invalid");
         control.setAttribute("aria-describedby", slotId(key));
       } else {
         control.removeAttribute("aria-invalid");
@@ -369,7 +502,7 @@ function refreshFindings(): void {
     findings.filter((f) => f.severity === "error").map((f) => stepOfField(f.field)),
   );
   const anyErrors = new Set(
-    validate(state).filter((f) => f.severity === "error").map((f) => stepOfField(f.field)),
+    standingFindings().filter((f) => f.severity === "error").map((f) => stepOfField(f.field)),
   );
   document.querySelectorAll("nav.steps button[data-step]").forEach((b) => {
     const idx = Number((b as HTMLElement).dataset["step"]);
@@ -406,27 +539,6 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
   return e;
 }
 
-/**
- * Re-render after leaving a field, but never under a click in progress:
- * leaving a field by clicking a box or button fires the field's change
- * between the press and the release, and a re-render there replaces the
- * thing being clicked, so the click would be lost.
- */
-let pointerHeld = false;
-let renderOwed = false;
-function renderSoon(): void {
-  if (pointerHeld) renderOwed = true;
-  else render();
-}
-document.addEventListener("pointerdown", () => { pointerHeld = true; }, true);
-for (const type of ["pointerup", "pointercancel"]) {
-  document.addEventListener(type, () => {
-    pointerHeld = false;
-    // After the click itself has been delivered.
-    if (renderOwed) setTimeout(() => { if (renderOwed) { renderOwed = false; render(); } }, 0);
-  }, true);
-}
-
 function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
   const input = h("input", { type: "text", inputmode: "decimal", placeholder: "0.00" }) as HTMLInputElement;
   input.value = poundsToDisplay(get());
@@ -458,33 +570,69 @@ function shortInput(input: HTMLInputElement): HTMLInputElement {
 
 /** Help's entry to open at, once Help is rendered (D34). */
 let helpAnchor: string | null = null;
+/** Where the owner was on the form when Help or About opened, to go back to. */
+let leftForm: { step: number; scroll: number; link: GotchaCard | null } | null = null;
 
-/** The end of a card with tax gotchas: one link to its entries in Help (D34). */
+/** The guidance page the browser could not be opened at, so its address is shown instead. */
+let guidanceUnopened: GuidancePage | null = null;
+
+/**
+ * A link to the HMRC guidance CTY's text summarises (D36). The Rust core
+ * opens the page: the webview names it and passes no address.
+ */
+function guidanceLink(page: GuidancePage): HTMLElement {
+  const link = h("button", { class: "link guidance", "data-guidance": page }, GUIDANCE[page].link);
+  link.addEventListener("click", () => {
+    invoke("open_guidance_page", { page }).then(
+      () => { if (guidanceUnopened === page) { guidanceUnopened = null; render(); } },
+      () => { guidanceUnopened = page; render(); });
+  });
+  return guidanceUnopened === page
+    ? h("span", {}, link, " ", h("span", { class: "muted" }, "Your browser did not open. The page is:"), " ", h("code", {}, GUIDANCE[page].url))
+    : link;
+}
+
+/**
+ * A sentence that says how a figure is classified, closed by the HMRC
+ * guidance it summarises (D36).
+ */
+function withGuidance(sentence: string, page: GuidancePage): (Node | string)[] {
+  return [`${sentence.replace(/\.$/, "")} (`, guidanceLink(page), ")."];
+}
+
+/** The text of a card's link to its entries in Help: where it goes. */
+const LESS_COMMON_CASES = "Less common cases in Help";
+
+/** The last line of a card with tax gotchas, on its own: its entries in Help (D34). */
 function lessCommonCases(card: GotchaCard): HTMLElement {
-  const link = h("button", { class: "link less-common" }, "Less common cases");
+  const link = h("button", { class: "link less-common", "data-gotchas": card }, LESS_COMMON_CASES);
   link.addEventListener("click", () => { auxView = "help"; helpAnchor = `gotchas-${card}`; render(); });
-  return h("p", {}, link);
+  return h("p", { class: "card-links" }, link);
 }
 
 /**
  * Figures of one kind, read down a column (D33): label and hint on the
  * left, the box in the column. A row's error shows under its label.
  */
-function columnRows(rows: readonly (readonly [label: string, control: HTMLElement, field: string, hint?: string | undefined])[]): HTMLElement {
+function columnRows(rows: readonly (readonly [label: string, control: HTMLElement, field: string, hint?: string | undefined, after?: readonly HTMLElement[] | undefined])[]): HTMLElement {
   const grid = h("div", { class: "grid two" }, h("span", { class: "head" }, ""), h("span", { class: "head" }, ""));
-  for (const [label, control, field, hint] of rows) {
-    const id = `column-${field.replace(/[^A-Za-z0-9]/g, "-")}`;
-    control.id = id;
-    wireTouch(control, field);
-    grid.append(
-      h("div", {},
-        h("label", { class: "row-label", for: id }, label),
-        ...(hint ? [h("span", { class: "row-hint" }, hint)] : []),
-        fieldErrorSlot(field)),
-      control,
-    );
-  }
+  // What follows a row (a question about its figure) sits straight under it.
+  for (const [label, control, field, hint, after] of rows) grid.append(...columnCells(label, control, field, hint), ...(after ?? []));
   return grid;
+}
+
+/** One row of a column of figures: its label, hint and findings, then its box. */
+function columnCells(label: string, control: HTMLElement, field: string, hint?: string, cls?: string): HTMLElement[] {
+  const id = `column-${field.replace(/[^A-Za-z0-9]/g, "-")}`;
+  control.id = id;
+  wireTouch(control, field);
+  return [
+    h("div", cls ? { class: cls } : {},
+      h("label", { class: "row-label", for: id }, label),
+      ...(hint ? [h("span", { class: "row-hint" }, hint)] : []),
+      fieldErrorSlot(field)),
+    control,
+  ];
 }
 
 function labelled(text: string, control: HTMLElement, fieldKey?: string): HTMLElement {
@@ -555,8 +703,11 @@ async function runChCheck(): Promise<void> {
     return;
   }
   if (chCheck?.crn === crn) {
-    // Cached; only retry a failed fetch, and not more than every 30s.
-    if (!chCheck.error || Date.now() - (chCheck.failedAt ?? 0) < 30_000) return;
+    // Cached; only retry a fetch that failed or left the last accounts'
+    // type unread (the micro-entity refusal sends the owner back here to
+    // read it again, D35), and not more than every 30s.
+    const unread = chCheck.error !== undefined || chCheck.failedAt !== undefined;
+    if (chCheck.pending || !unread || Date.now() - (chCheck.failedAt ?? 0) < 30_000) return;
   }
   chCheck = { crn, pending: true };
   updateChPanel();
@@ -568,7 +719,29 @@ async function runChCheck(): Promise<void> {
       pending: false,
       httpStatus: page.status,
       profile: page.status === 200 ? parseCompanyPage(page.body) : null,
+      // A page that could not be read is read again; a missing company is not.
+      ...(page.status !== 200 && page.status !== 404 ? { failedAt: Date.now() } : {}),
     };
+    // The filing history says what type the last accounts were (D35). Read
+    // before the register's facts are adopted, so the question it settles
+    // never shows and then goes; its failure is silent, and the question
+    // is then asked.
+    if (chCheck.profile?.lastAccountsMadeUpTo !== undefined) {
+      try {
+        const history = await invoke<{ status: number; body: string }>("companies_house_filing_history", { crn });
+        if (crnNormalized() !== crn) return;
+        const type = history?.status === 200 ? lastAccountsType(history.body, chCheck.profile.lastAccountsMadeUpTo) : undefined;
+        if (type !== undefined) {
+          const last = chCheck.profile.lastAccountsMadeUpTo;
+          chCheck.profile.lastAccountsType = type;
+          // Last year's, when the last accounts are this period's own.
+          chCheck.profile.earlierAccounts = accountsFiled(history.body).filter((a) => a.madeUpTo < last);
+        }
+      } catch {
+        /* no accounts type this time */
+      }
+      if (chCheck.profile.lastAccountsType === undefined) chCheck.failedAt = Date.now();
+    }
     // The register is authoritative for who the company is (D14).
     adoptRegisterIdentity(crn, chCheck.profile ?? null);
     // The registered name is now known: fill an empty name field with it.
@@ -627,6 +800,8 @@ function adoptRegisterIdentity(crn: string, profile: RegisterProfile | null): vo
     ...(profile!.subtype !== undefined ? { registerSubtype: profile!.subtype } : {}),
     ...(profile!.incorporated !== undefined ? { registerIncorporated: profile!.incorporated } : {}),
     ...(profile!.lastAccountsMadeUpTo !== undefined ? { registerLastAccountsMadeUpTo: profile!.lastAccountsMadeUpTo } : {}),
+    ...(profile!.lastAccountsType !== undefined ? { registerLastAccountsType: profile!.lastAccountsType } : {}),
+    ...(profile!.earlierAccounts?.length ? { registerEarlierAccounts: profile!.earlierAccounts } : {}),
   };
   e.legalEntity = identity.legalEntity;
   if (identity.legalForm) {
@@ -735,6 +910,9 @@ function emptyPriorColumn(): NonNullable<ReturnInput["balanceSheet"]["prior"]> {
   };
 }
 
+/** A finding on a group of figures lands on the box it is shown under. */
+const FINDING_CONTROL: Record<string, string> = { income: "income.turnover" };
+
 /**
  * Take the user to the place a finding is fixed: the step, then the control
  * for the field (or the group's message slot), scrolled into view, focused,
@@ -748,12 +926,18 @@ function goToFinding(field: string): void {
     render();
   }
   markTouched(field);
-  const control = document.querySelector(`[data-field-control="${CSS.escape(field)}"]`) as HTMLElement | null;
+  const control = document.querySelector(`[data-field-control="${CSS.escape(FINDING_CONTROL[field] ?? field)}"]`) as HTMLElement | null;
   const slot = document.getElementById(slotId(field));
   const where = control ?? slot ?? (field.includes(".") ? document.getElementById(slotId(field.split(".")[0]!)) : null);
   if (!where) return;
   where.scrollIntoView({ block: "center" });
   if (control && typeof control.focus === "function") control.focus({ preventScroll: true });
+  else if (where.classList.contains("field-findings")) {
+    // No one box to land on (the balance sheet as a whole): the keyboard
+    // lands on the message itself, which stays shown while focus is on it.
+    where.tabIndex = -1;
+    where.focus({ preventScroll: true });
+  }
   const flash = where.closest("label, .confirm, .field-findings") ?? where;
   flash.classList.add("flash");
   setTimeout(() => flash.classList.remove("flash"), 1600);
@@ -835,13 +1019,16 @@ let identityPanel: HTMLElement | null = null;
 
 /**
  * A signpost (D14): the situations CTY cannot prepare a return for, then one
- * confirmation that none applies. CTY never asks which.
+ * confirmation that none applies. CTY never asks which. The list is what the
+ * tick answers, so it is body text, and the two are one group, set apart
+ * from what follows.
  */
-function signpost(lead: string, exclusions: readonly Exclusion[]): Node[] {
-  return [
-    h("p", { class: "muted" }, lead),
-    h("ul", { class: "muted" }, ...exclusions.map(({ text }) => h("li", {}, text))),
-  ];
+function gate(lead: string, exclusions: readonly Exclusion[], tick: HTMLElement, ...between: Node[]): HTMLElement {
+  return h("div", { class: "gate" },
+    h("p", {}, lead),
+    h("ul", {}, ...exclusions.map(({ text }) => h("li", {}, text))),
+    ...between,
+    tick);
 }
 
 /**
@@ -925,12 +1112,12 @@ function scopeContent(): Node[] {
   if (e.legalEntity !== "uk-private-company") return [];
   const nodes: Node[] = [
     h("h2", {}, "Can CTY prepare this return?"),
-    ...signpost("CTY can't prepare the return for a company that:", SITUATION_EXCLUSIONS),
-    h("p", { class: "muted" }, OTHER_SOFTWARE),
-    checkbox("situations-none", "The company is none of these",
-      () => e.confirmedNoSituations === true,
-      (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
-      "eligibility.confirmedNoSituations"),
+    gate("CTY can't prepare the return for a company that:", SITUATION_EXCLUSIONS,
+      checkbox("situations-none", "The company is none of these",
+        () => e.confirmedNoSituations === true,
+        (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
+        "eligibility.confirmedNoSituations"),
+      h("p", { class: "muted" }, OTHER_SOFTWARE)),
     // An exempt CASC is served (D24): ticked, its CT600E replaces the tax
     // figures. Set apart, so it does not read as a second confirmation.
     h("div", { class: "separate" }, checkbox("casc", "It's a Community Amateur Sports Club (CASC) registered with HMRC",
@@ -954,6 +1141,8 @@ function scopeContent(): Node[] {
         "A CIC must also file form CIC34 with its Companies House accounts each year. CTY does not prepare it."),
     ));
   }
+  // Last year's length changes its turnover limit: uncommon, so in Help (D34, D35).
+  nodes.push(lessCommonCases("scope"));
   return nodes;
 }
 
@@ -973,6 +1162,12 @@ function renderEligibility(): HTMLElement {
 
 function renderCompany(): HTMLElement {
   const c = state.company;
+  const dormant = isDormant(state);
+  const associated = shortInput(textInput(
+    () => String(c.associatedCompanies),
+    (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
+    "number",
+  ));
   return h(
     "div",
     { class: "card" },
@@ -989,32 +1184,74 @@ function renderCompany(): HTMLElement {
           h("p", { class: "muted" }, "The amount each member agreed to contribute if the company is wound up — usually £1."),
         ]
       : []),
-    labelled("Unique Taxpayer Reference (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
+    labelled("Unique Taxpayer Reference, or UTR (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
     labelled("Accounting period start", textInput(() => c.periodStart, (v) => { c.periodStart = v; syncPriorYear(); }, "date"), "company.periodStart"),
     labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),
     fieldErrorSlot("company.period"),
-    labelled("Other companies controlled by the same people — for example another company you or your fellow shareholders own (0 if none)", shortInput(textInput(
-      () => String(c.associatedCompanies),
-      (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
-      "number",
-    )), "company.associatedCompanies"),
-    // A company with no trade or business in the period is not associated (CTA 2010 s18E(4)).
-    h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one."),
+    labelled("Other companies controlled by the same people — for example another company you or your fellow shareholders own (0 if none)", associated, "company.associatedCompanies"),
+    // A company with no trade or business in the period is not associated
+    // (CTA 2010 s18E(4)). Only an owner who counted one needs it (D34).
+    liveRegion(() => String(c.associatedCompanies > 0), () => (c.associatedCompanies > 0
+      ? [h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one.")]
+      : [])),
     labelled("Average employees during the period", shortInput(textInput(
       () => String(c.averageEmployees),
       (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
     )), "company.averageEmployees"),
-    labelled("Director approving the accounts and return", textInput(() => c.directorName, (v) => (c.directorName = v)), "company.directorName"),
-    // Printed in the accounts and typed into Companies House (D32).
-    labelled("Date the directors approved the accounts", textInput(
-      () => c.accountsApprovedOn ?? "",
-      (v) => { if (v.trim() === "") delete c.accountsApprovedOn; else c.accountsApprovedOn = v; },
-      "date",
-    ), "company.accountsApprovedOn"),
-    labelled("Principal activity of the company (e.g. “software development”)", textInput(() => c.principalActivity, (v) => (c.principalActivity = v)), "company.principalActivity"),
+    liveRegion(microSays, microRefusal),
+    // A dormant company's return goes alone (D15): no accounts for the
+    // director to approve, and nothing that carries a date or an activity.
+    labelled(dormant ? "Director approving the return" : "Director approving the accounts and return",
+      textInput(() => c.directorName, (v) => (c.directorName = v)), "company.directorName"),
+    ...(dormant ? [] : [
+      // Printed in the accounts and typed into Companies House (D32).
+      // Said only where the register lists the company as dormant (D15).
+      ...(registerListsDormant() && !cascReturn() && noFiguresEntered(state)
+        ? [h("p", { class: "muted" }, DORMANT_APPROVAL_HINT)]
+        : []),
+      labelled("Date the directors approved the accounts", textInput(
+        () => c.accountsApprovedOn ?? "",
+        (v) => { if (v.trim() === "") delete c.accountsApprovedOn; else c.accountsApprovedOn = v; },
+        "date",
+      ), "company.accountsApprovedOn"),
+      h("p", { class: "muted" }, ACCOUNTS_APPROVED_HINT),
+      labelled("Principal activity of the company (e.g. “software development”)", textInput(() => c.principalActivity, (v) => (c.principalActivity = v)), "company.principalActivity"),
+    ]),
     fieldErrorSlot("company"),
   );
+}
+
+/** What the approval date is, for an owner whose accounts CTY is about to build (D32). */
+const ACCOUNTS_APPROVED_HINT =
+  "The day you, as director, sign off these accounts as final. For most owners that is the day they check them on Review & file.";
+
+const DORMANT_APPROVAL_HINT = "Was the company dormant for the whole period? Leave the approval date empty and go to Review & file.";
+
+/** What the micro-entity refusal says now: its notices are rebuilt when it changes. */
+function microSays(): string {
+  return standingFindings().find((f) => f.field === MICRO_ENTITY_FIELD)?.message ?? "";
+}
+
+/**
+ * The micro-entity refusal (s384A, D35), under the employee count, the one
+ * limit asked on this step: said the moment this period's figures are over
+ * two limits, unless the register shows the company was a micro-entity
+ * last year. Nothing is asked about earlier years.
+ */
+function microRefusal(): Node[] {
+  return microEntityTest(state).over ? [fieldErrorSlot(MICRO_ENTITY_FIELD)] : [];
+}
+
+/**
+ * The same refusal, said at the figure that takes the company over a limit
+ * (turnover, the balance sheet), on its own step.
+ */
+function microNotice(limit: "turnover" | "balanceSheet"): Node[] {
+  const micro = microEntityTest(state);
+  if (!micro.over || !micro.passed[limit]) return [];
+  const standing = standingFindings().find((f) => f.field === MICRO_ENTITY_FIELD);
+  return standing ? [h("div", { class: "field-finding refusal" }, standing.message)] : [];
 }
 
 const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
@@ -1031,7 +1268,7 @@ const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
 ];
 
 /**
- * The costs within the expenses that can't be claimed, one figure each
+ * The costs within the expenses that HMRC doesn't allow, one figure each
  * (D30 as amended 2026-12-07), CATO's adjustments in the owner's terms plus
  * the car hire and anything else. The car hire's 15% is CTY's working,
  * shown in the computation on review, never on the form.
@@ -1049,14 +1286,34 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
   ["grassrootsDirect", "Direct grassroots sport payments"],
   ["buildingOrLandFees", "Fees for buying a building or land"],
   ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
-  ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "Enter the whole year's payments. The CO2 is on its V5C logbook."],
-  ["other", "Anything else in the expenses that can't be claimed", "Such as a director's personal costs, or improvements to a building."],
+  ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "Enter the whole period's payments. The CO2 is on its V5C logbook."],
+  ["other", "Anything else in the expenses that HMRC doesn't allow", "Such as a director's personal costs, or improvements to a building."],
 ];
 
-/** How much of the expenses went on each cost that can't be claimed against tax. */
+/** What each donation's long-period question calls it. */
+const DONATION_SPLITS: Record<DonationKey, string> = {
+  charitable: "Of the charity donations, the amount paid",
+  grassrootsBody: "Of the governing-body payments, the amount paid",
+  grassrootsDirect: "Of the direct grassroots payments, the amount paid",
+};
+
+/** The folded question that holds the two grassroots sport rows. */
+const GRASSROOTS_QUESTION = "Did the company pay towards grassroots sport?";
+/** Set once the owner opens the grassroots sport rows; a new or opened return starts without. */
+let grassrootsOpened = false;
+
+/** How much of the expenses went on each cost HMRC doesn't allow against tax. */
 function renderNotAllowable(): HTMLElement {
   const d = (state.donations ??= { charitable: 0, grassrootsBody: 0, grassrootsDirect: 0 });
-  const rows = NOT_ALLOWABLE_ROWS.map(([key, label, hint]) => {
+  // Few companies pay towards grassroots sport, so its two rows are folded
+  // under a question, as other rare questions are, until the owner opens it
+  // or one holds a figure (D30 as amended 2026-12-09, D34).
+  const grassrootsShown = grassrootsOpened || d.grassrootsBody !== 0 || d.grassrootsDirect !== 0
+    || (d.grassrootsBodyInSecondPeriod ?? 0) !== 0 || (d.grassrootsDirectInSecondPeriod ?? 0) !== 0
+    // A finding the validator files against a row needs the row to sit beside.
+    || validate(state).some((f) => f.field === "donations.grassrootsBody" || f.field === "donations.grassrootsDirect");
+  const isGrassroots = (key: string) => key === "grassrootsBody" || key === "grassrootsDirect";
+  const row = ([key, label, hint]: (typeof NOT_ALLOWABLE_ROWS)[number]) => {
     const motor = state.expenses.motorAndTravel;
     const donation = DONATION_KEYS.includes(key) ? key as DonationKey : undefined;
     const field = key === "carHire" ? "expenses.motorAndTravel.highEmissionCarHire"
@@ -1067,23 +1324,33 @@ function renderNotAllowable(): HTMLElement {
         ? moneyInput(() => d[donation], (v) => (d[donation] = v))
         : moneyInput(() => state.expenses.notAllowable?.[key as keyof NotAllowableExpenses] ?? 0,
           (v) => ((state.expenses.notAllowable ??= {})[key as keyof NotAllowableExpenses] = v));
-    // In a long period each donation brings its own split.
-    if (donation && stateIsLong()) control.addEventListener("change", renderSoon);
-    return [`${label} (£)`, control, field, hint] as const;
+    // In a long period, how much was paid in the second return is asked
+    // straight under the donation it splits.
+    const split = donation === undefined ? [] : secondPeriodSplitRow(() => d[donation], DONATION_SPLITS[donation],
+      () => d[`${donation}InSecondPeriod`] ?? 0, (v) => (d[`${donation}InSecondPeriod`] = v), `donations.${donation}InSecondPeriod`);
+    return [`${label} (£)`, control, field, hint, split] as const;
+  };
+  // The rows are built only once the question is open, so a closed one holds nothing to tab into.
+  const grassroots = h("details", { class: "rare", ...(grassrootsShown ? { open: "" } : {}) },
+    h("summary", {}, GRASSROOTS_QUESTION),
+    ...(grassrootsShown ? [columnRows(NOT_ALLOWABLE_ROWS.filter(([key]) => isGrassroots(key)).map(row))] : []));
+  grassroots.addEventListener("toggle", () => {
+    const open = (grassroots as HTMLDetailsElement).open;
+    grassrootsOpened = open;
+    if (open && !grassrootsShown) {
+      render();
+      document.querySelector<HTMLElement>('[data-field-control="donations.grassrootsBody"]')?.focus();
+    }
   });
   const card = h("div", { class: "card" },
-    h("h2", {}, "Costs that can't be claimed against tax"),
+    h("h2", {}, GOTCHA_CARDS.costs),
     h("p", { class: "muted" },
-      "Some costs in the accounts can't reduce the tax. Enter how much of the expenses above went on each. CTY does the sums."),
-    columnRows(rows),
+      ...withGuidance("HMRC doesn't allow some costs in the accounts to reduce the tax.", "costs"),
+      " Enter how much of the expenses above went on each. CTY does the sums."),
+    columnRows(NOT_ALLOWABLE_ROWS.filter(([key]) => !isGrassroots(key)).map(row)),
+    grassroots,
   );
   card.append(
-    ...secondPeriodSplit(d.charitable, "Of the charity donations, the amount paid",
-      () => d.charitableInSecondPeriod ?? 0, (v) => (d.charitableInSecondPeriod = v), "donations.charitableInSecondPeriod"),
-    ...secondPeriodSplit(d.grassrootsBody, "Of the governing-body payments, the amount paid",
-      () => d.grassrootsBodyInSecondPeriod ?? 0, (v) => (d.grassrootsBodyInSecondPeriod = v), "donations.grassrootsBodyInSecondPeriod"),
-    ...secondPeriodSplit(d.grassrootsDirect, "Of the direct grassroots payments, the amount paid",
-      () => d.grassrootsDirectInSecondPeriod ?? 0, (v) => (d.grassrootsDirectInSecondPeriod = v), "donations.grassrootsDirectInSecondPeriod"),
     fieldErrorSlot("donations"),
     fieldErrorSlot("expenses.notAllowable"),
     lessCommonCases("costs"),
@@ -1103,13 +1370,13 @@ function cascReturn(): boolean {
 
 function renderIncome(): HTMLElement {
   const casc = cascReturn();
-  // The part of each row that can't be claimed is asked as the list below
+  // The part of each row that HMRC doesn't allow is asked as the list below
   // (D30 as amended 2026-12-07). A save from before the list keeps its
   // column, shown while any of it is non-zero so the owner can see and clear it.
   const legacyColumn = !casc && EXPENSE_ROWS.some(([key]) => (state.expenses[key] as { disallowable: number }).disallowable !== 0);
   const grid = h("div", { class: legacyColumn ? "grid" : "grid two" },
     h("span", { class: "head" }, ""), h("span", { class: "head" }, "Total (£)"),
-    ...(legacyColumn ? [h("span", { class: "head" }, "of which can't be claimed (£)")] : []),
+    ...(legacyColumn ? [h("span", { class: "head" }, "of which HMRC doesn't allow (£)")] : []),
   );
   for (const [key, label] of EXPENSE_ROWS) {
     const entry = state.expenses[key] as { total: number; disallowable: number };
@@ -1155,17 +1422,18 @@ function renderIncome(): HTMLElement {
       h("h2", {}, "Income"),
       // Said only where CTY has a reason to think it: the register lists the
       // company as dormant, or the owner has said so (D15).
-      ...(!casc && (isDormant(state) || registerListsDormant())
-        ? [h("p", { class: "muted" }, "Dormant all year? Leave everything at zero and go to Review.")]
-        : []),
+      // Once the owner has said it, the line no longer asks.
+      ...(casc ? [] : isDormant(state)
+        ? [h("p", { class: "muted" }, "You have said the company was dormant, so every figure here stays at zero.")]
+        : registerListsDormant()
+          ? [h("p", { class: "muted" }, "Was the company dormant for the whole period? Leave everything at zero and go to Review & file.")]
+          : []),
       labelled("Turnover (£)", moneyInput(() => state.income.turnover, (v) => (state.income.turnover = v)), "income.turnover"),
+      // The refusal on the profit (D35) is about turnover less costs: said here.
+      fieldErrorSlot("income"),
+      ...(casc ? [] : [liveRegion(microSays, () => microNotice("turnover"))]),
       labelled(casc ? "Other income — subscriptions, grants, donations, interest, rent (£)" : "Bank and other interest received (£)",
         moneyInput(() => state.income.otherIncome, (v) => (state.income.otherIncome = v)), "income.otherIncome"),
-      // The line is filed as interest (D29): rent and grants have their own homes.
-      ...(casc ? [] : [h("p", { class: "muted" },
-        "Interest only. Rent goes in the property section below. " +
-          "A grant towards running the business goes in turnover, and one towards buying equipment comes off what the equipment cost.")]),
-      fieldErrorSlot("income"),
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
@@ -1187,28 +1455,36 @@ function renderCasc(): HTMLElement {
   return h("div", { class: "card" },
     h("h2", {}, "The club's exemption"),
     h("p", { class: "muted" },
-      "To claim the exemption, HMRC needs the year's income and spending again, sorted into its own lines (form CT600E). " +
+      "To claim the exemption, HMRC needs the period's income and spending again, sorted into its own lines (form CT600E). " +
         "Take them from the club's accounts. They need not add up to the boxes above."),
     h("h3", {}, "Income"),
-    money("Bar, catering, events, sponsorship and other trading (£)", () => casc.income.trading, (v) => (casc.income.trading = v), "casc.income.trading"),
-    money("Bank interest and other investment income (£)", () => casc.income.investment, (v) => (casc.income.investment = v), "casc.income.investment"),
-    money(`Rent and other income from land or buildings — up to ${gbp(CASC_PROPERTY_LIMIT)} a year (£)`, () => casc.income.property, (v) => (casc.income.property = v), "casc.income.property"),
-    money("Gift Aid claimed (£)", () => casc.income.giftAid, (v) => (casc.income.giftAid = v), "casc.income.giftAid"),
-    money("Membership subscriptions, grants, donations and anything else (£)", () => casc.income.otherSources, (v) => (casc.income.otherSources = v), "casc.income.otherSources"),
+    // Parts of one whole, so a column (D33).
+    columnRows([
+      ["Bar, catering, events, sponsorship and other trading (£)", moneyInput(() => casc.income.trading, (v) => (casc.income.trading = v)), "casc.income.trading"],
+      ["Bank interest and other investment income (£)", moneyInput(() => casc.income.investment, (v) => (casc.income.investment = v)), "casc.income.investment"],
+      [`Rent and other income from land or buildings — up to ${gbp(CASC_PROPERTY_LIMIT)} a year (£)`, moneyInput(() => casc.income.property, (v) => (casc.income.property = v)), "casc.income.property"],
+      ["Gift Aid claimed (£)", moneyInput(() => casc.income.giftAid, (v) => (casc.income.giftAid = v)), "casc.income.giftAid"],
+      ["Membership subscriptions, grants, donations and anything else (£)", moneyInput(() => casc.income.otherSources, (v) => (casc.income.otherSources = v)), "casc.income.otherSources"],
+    ]),
     h("h3", {}, "Spending"),
-    money("Costs of the bar, catering, events and other trading (£)", () => casc.expenditure.trading, (v) => (casc.expenditure.trading = v), "casc.expenditure.trading"),
-    money("Costs of the land or buildings that earn the rent (£)", () => casc.expenditure.property, (v) => (casc.expenditure.property = v), "casc.expenditure.property"),
-    money("General running and administration costs (£)", () => casc.expenditure.generalAdmin, (v) => (casc.expenditure.generalAdmin = v), "casc.expenditure.generalAdmin"),
-    money("Everything else, including the costs of the sport itself (£)", () => casc.expenditure.other, (v) => (casc.expenditure.other = v), "casc.expenditure.other"),
+    columnRows([
+      ["Costs of the bar, catering, events and other trading (£)", moneyInput(() => casc.expenditure.trading, (v) => (casc.expenditure.trading = v)), "casc.expenditure.trading"],
+      ["Costs of the land or buildings that earn the rent (£)", moneyInput(() => casc.expenditure.property, (v) => (casc.expenditure.property = v)), "casc.expenditure.property"],
+      ["General running and administration costs (£)", moneyInput(() => casc.expenditure.generalAdmin, (v) => (casc.expenditure.generalAdmin = v)), "casc.expenditure.generalAdmin"],
+      ["Everything else, including the costs of the sport itself (£)", moneyInput(() => casc.expenditure.other, (v) => (casc.expenditure.other = v)), "casc.expenditure.other"],
+    ]),
     h("h3", {}, "Equipment, buildings and other fixed assets"),
     money("Received for any sold this period (£)", () => casc.assets.tangibleDisposals, (v) => (casc.assets.tangibleDisposals = v), "casc.assets.tangibleDisposals"),
     money(assetsAdded ? "Bought or added this period, at their accounts value (£)" : "Held at the end of the period, at their accounts value (£)",
       () => casc.assets.tangibleAddedOrHeld, (v) => (casc.assets.tangibleAddedOrHeld = v), "casc.assets.tangibleAddedOrHeld"),
-    ...signpost(CASC_SIGNPOST, CASC_EXCLUSIONS),
-    checkbox("casc-none", "None of these apply",
-      () => casc.confirmedAllExempt === true,
-      (v) => { if (v) casc.confirmedAllExempt = true; else delete casc.confirmedAllExempt; },
-      "casc.confirmedAllExempt"),
+    // The gate covers the whole exemption, not the fixed assets above it:
+    // its own heading, after the figures as on the other cards (D14, D33).
+    h("h3", {}, "Before you claim"),
+    gate(CASC_SIGNPOST, CASC_EXCLUSIONS,
+      checkbox("casc-none", "None of these apply",
+        () => casc.confirmedAllExempt === true,
+        (v) => { if (v) casc.confirmedAllExempt = true; else delete casc.confirmedAllExempt; },
+        "casc.confirmedAllExempt")),
     fieldErrorSlot("casc"),
   );
 }
@@ -1221,7 +1497,6 @@ function renderPropertyIncome(): HTMLElement {
     (v) => (property.grossReceipts = v),
   );
   const expenses = moneyInput(() => property.expenses, (v) => (property.expenses = v));
-  for (const input of [gross, expenses]) input.addEventListener("change", renderSoon);
   const card = h(
     "div",
     { class: "card" },
@@ -1246,13 +1521,17 @@ function renderPropertyIncome(): HTMLElement {
       "property.expenses",
     ),
   );
-  if (property.grossReceipts !== 0 || property.expenses !== 0) card.append(
-    ...signpost("CTY can't prepare the return if any of these apply to the property income:", PROPERTY_EXCLUSIONS),
-    checkbox("property-none", "None of these apply",
-      () => property.confirmedIncidental === true,
-      (v) => { if (v) property.confirmedIncidental = true; else delete property.confirmedIncidental; },
-      "property.confirmedIncidental"),
-  );
+  // Asked the moment either figure is typed.
+  const entered = () => property.grossReceipts !== 0 || property.expenses !== 0;
+  card.append(liveRegion(() => String(entered()), () => (entered()
+    ? [
+        gate("CTY can't prepare the return if any of these apply to the property income:", PROPERTY_EXCLUSIONS,
+          checkbox("property-none", "None of these apply",
+            () => property.confirmedIncidental === true,
+            (v) => { if (v) property.confirmedIncidental = true; else delete property.confirmedIncidental; },
+            "property.confirmedIncidental")),
+      ]
+    : [])));
   card.append(fieldErrorSlot("property"));
   return card;
 }
@@ -1277,24 +1556,37 @@ function renderCars(): HTMLElement {
   const zero = moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v));
   const other = moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v));
   const over50 = moneyInput(() => ca.carAdditionsToSpecialPool ?? 0, (v) => (ca.carAdditionsToSpecialPool = v));
-  for (const input of [zero, other, over50]) input.addEventListener("change", renderSoon);
+  // Only a period running past the allowance's last day can hold a car
+  // bought after it (D34); ISO dates compare as text.
+  const fyaClause = state.company.periodEnd > ZERO_EMISSION_CAR_FYA_LAST_DAY ? ` bought on or before ${fyaLastDay()}` : "";
+  // Money for something sold reveals the car exclusion; a car bought does not (D6).
+  const revealed = () => ca.disposalProceeds !== 0 || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
   return h("div", { class: "card" },
     h("h2", {}, "Cars"),
     // Three parts of what was spent on cars, so a column (D33).
+    // In a long period, each split sits straight under the car row it splits.
     columnRows([
-      [`New electric cars (zero emissions) bought on or before ${fyaLastDay()} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions"],
-      ["Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool"],
-      ["Any car emitting more than 50g/km of CO2 (£)", over50, "capitalAllowances.carAdditionsToSpecialPool", "The CO2 is on its V5C logbook."],
+      [`New electric cars (zero emissions)${fyaClause} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions", undefined,
+        secondPeriodSplitRow(() => ca.zeroEmissionCarAdditions ?? 0, "Of the electric cars, the amount bought",
+          () => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v),
+          "capitalAllowances.zeroEmissionCarsInSecondPeriod")],
+      ["Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool", undefined,
+        secondPeriodSplitRow(() => ca.carAdditionsToMainPool ?? 0, "Of the other cars of 50g/km or less, the amount bought",
+          () => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v),
+          "capitalAllowances.carAdditionsToMainPoolInSecondPeriod")],
+      ["Any car emitting more than 50g/km of CO2 (£)", over50, "capitalAllowances.carAdditionsToSpecialPool", "The CO2 is on its V5C logbook.",
+        secondPeriodSplitRow(() => ca.carAdditionsToSpecialPool ?? 0, "Of the cars over 50g/km, the amount bought",
+          () => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v),
+          "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod")],
     ]),
-    ...secondPeriodSplit(ca.zeroEmissionCarAdditions ?? 0, "Of the electric cars, the amount bought",
-      () => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v),
-      "capitalAllowances.zeroEmissionCarsInSecondPeriod"),
-    ...secondPeriodSplit(ca.carAdditionsToMainPool ?? 0, "Of the other cars of 50g/km or less, the amount bought",
-      () => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v),
-      "capitalAllowances.carAdditionsToMainPoolInSecondPeriod"),
-    ...secondPeriodSplit(ca.carAdditionsToSpecialPool ?? 0, "Of the cars over 50g/km, the amount bought",
-      () => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v),
-      "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod"),
+    // The one exclusion left is a car sold (D6): asked here, under the
+    // cars, whichever sale figure revealed it.
+    liveRegion(() => String(revealed()), () => (revealed()
+      ? [checkbox("equipment-none", EQUIPMENT_CONFIRMATION,
+          () => tax.confirmedNoExclusions === true,
+          (v) => { if (v) tax.confirmedNoExclusions = true; else delete tax.confirmedNoExclusions; },
+          "taxPath.confirmedNoExclusions")]
+      : [])),
     // A double cab pick-up is a car from 1 April 2025 (D6): the Equipment
     // card routes it here; the transition before then is a gotcha (D34).
     lessCommonCases("cars"),
@@ -1313,110 +1605,103 @@ function renderAllowances(): HTMLElement {
   const additions = moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v));
   const disposals = moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v));
   const specialBroughtForward = moneyInput(() => ca.specialPoolBroughtForward ?? 0, (v) => (ca.specialPoolBroughtForward = v));
-  const fixtures = moneyInput(() => ca.fixturesInAdditions ?? 0, (v) => (ca.fixturesInAdditions = v));
-  const specialDisposals = moneyInput(() => ca.specialPoolDisposalProceeds ?? 0, (v) => (ca.specialPoolDisposalProceeds = v));
   const broughtIn = moneyInput(() => ca.equipmentBroughtIn ?? 0, (v) => (ca.equipmentBroughtIn = v));
-  for (const input of [broughtForward, additions, disposals, specialBroughtForward, fixtures, specialDisposals, broughtIn]) {
-    input.addEventListener("change", renderSoon);
-  }
+  // What follows a figure shows as the figure is typed, each in a part of
+  // its own, so the box in use and the next one stay where they are.
   // Cars over 50g/km and things built into a building go to the special
   // rate pool (D6): money for one sold comes out of that pool, so it is
   // asked once the pool exists.
-  const specialPoolExists = (ca.specialPoolBroughtForward ?? 0) !== 0
+  const specialPoolExists = () => (ca.specialPoolBroughtForward ?? 0) !== 0
     || (ca.carAdditionsToSpecialPool ?? 0) !== 0 || (ca.fixturesInAdditions ?? 0) !== 0
     || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
-  // The one exclusion left is a car sold (D6): a car bought, or money for
-  // something sold, reveals it.
-  const equipmentRevealed = ca.disposalProceeds !== 0 || (ca.zeroEmissionCarAdditions ?? 0) !== 0
-    || (ca.carAdditionsToMainPool ?? 0) !== 0 || (ca.carAdditionsToSpecialPool ?? 0) !== 0
-    || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
+  const fixturesAsked = () => ca.additionsQualifyingForAIA !== 0 || (ca.fixturesInAdditions ?? 0) !== 0;
   // A first period, by the register, has nothing carried forward (D14); a
   // figure already entered keeps its box so it can be cleared.
   const firstPeriod = periodStartsAtIncorporation(state);
   const showBroughtForward = !firstPeriod || ca.mainPoolBroughtForward !== 0;
   const showSpecialBroughtForward = !firstPeriod || (ca.specialPoolBroughtForward ?? 0) !== 0;
-  const longLife = longLifeLine(ca.additionsQualifyingForAIA);
   return h(
     "div",
     {},
     h("div", { class: "card" },
       h("h2", {}, "Equipment"),
       h("p", { class: "muted" },
-        "Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business. Cars, and pick-ups with a back seat, go in the next section."),
+        ...withGuidance("Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business.", "equipment"),
+        " ",
+        ...withGuidance("Cars, and pick-ups with a back seat, go in the next section.", "cars")),
       // What the AIA does not take (D28): a building, land or a structure.
       // Equipment owned before or brought in has its own figure below, with
       // no AIA. Entertaining-only equipment is a gotcha (D34).
       h("p", { class: "muted" },
-        "Leave out buildings and land, and work on them such as a car park, fencing or a road. " +
-        "Things owned before the business started using them have their own box below."),
+        "Leave out buildings and land, and work on them such as a car park, fencing or a road."),
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       // Fixtures are special-rate expenditure inside the equipment (D6),
       // asked only once there is equipment for them to be part of.
-      ...(ca.additionsQualifyingForAIA !== 0 || (ca.fixturesInAdditions ?? 0) !== 0
-        ? [
-            labelled("Of that, things built into a building — its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
-              fixtures, "capitalAllowances.fixturesInAdditions"),
-            // Long-life assets join the fixtures only past s99's limit, so
-            // the line is read only by an owner who spent past it.
-            ...(longLife ? [h("p", { class: "muted" }, longLife)] : []),
-          ]
-        : []),
-      ...secondPeriodSplit(ca.additionsQualifyingForAIA, "Of the equipment bought, the amount bought",
+      liveRegion(() => String(fixturesAsked()), () => (fixturesAsked()
+        ? [labelled("Of that, things built into a building — its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
+            moneyInput(() => ca.fixturesInAdditions ?? 0, (v) => (ca.fixturesInAdditions = v)), "capitalAllowances.fixturesInAdditions")]
+        : [])),
+      // Long-life assets join the fixtures only past s99's limit, so
+      // the line is read only by an owner who spent past it.
+      liveRegion(() => longLifeLine(ca.additionsQualifyingForAIA) ?? "", () => {
+        const longLife = longLifeLine(ca.additionsQualifyingForAIA);
+        return longLife ? [h("p", { class: "muted" }, longLife)] : [];
+      }),
+      ...secondPeriodSplit(() => ca.additionsQualifyingForAIA, "Of the equipment bought, the amount bought",
         () => ca.additionsInSecondPeriod ?? 0, (v) => (ca.additionsInSecondPeriod = v),
         "capitalAllowances.additionsInSecondPeriod"),
-      ...secondPeriodSplit(ca.fixturesInAdditions ?? 0, "Of the things built into a building, the amount bought",
+      ...secondPeriodSplit(() => ca.fixturesInAdditions ?? 0, "Of the things built into a building, the amount bought",
         () => ca.fixturesInSecondPeriod ?? 0, (v) => (ca.fixturesInSecondPeriod = v),
         "capitalAllowances.fixturesInSecondPeriod"),
       // Owned before, given, or brought in from a sole trade: the main pool
       // at its value then, with no AIA (CAA 2001 ss13, 14, 218, 265; D28).
       labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began (£)",
         broughtIn, "capitalAllowances.equipmentBroughtIn"),
-      h("p", { class: "muted" },
-        "Its value is what it would have sold for then, or what it first cost if that was less. " +
-        "Cars brought in go in the next section."),
-      ...(showBroughtForward
-        ? [h("p", { class: "muted" }, "Leave out equipment from earlier years: it is in the value carried forward below.")]
-        : []),
-      ...secondPeriodSplit(ca.equipmentBroughtIn ?? 0, "Of the things brought in, the amount brought into use",
+      // Read only by an owner who has something brought in (D34). Past the
+      // first period the figure could be last year's equipment, already in
+      // the value carried forward: the check shows with the figure (D28).
+      liveRegion(() => String((ca.equipmentBroughtIn ?? 0) !== 0), () => ((ca.equipmentBroughtIn ?? 0) !== 0
+        ? [h("p", { class: "muted" },
+            "Its value is what it would have sold for then, or what it first cost if that was less. " +
+            "Cars brought in go in the next section."),
+          ...(showBroughtForward
+            ? [h("p", { class: "muted" }, "Leave out equipment from earlier periods: it is in the value carried forward below.")]
+            : [])]
+        : [])),
+      ...secondPeriodSplit(() => ca.equipmentBroughtIn ?? 0, "Of the things brought in, the amount brought into use",
         () => ca.equipmentBroughtInSecondPeriod ?? 0, (v) => (ca.equipmentBroughtInSecondPeriod = v),
         "capitalAllowances.equipmentBroughtInSecondPeriod"),
       labelled("Money received for equipment sold or scrapped this period, including a car of 50g/km or less (£)", disposals, "capitalAllowances.disposalProceeds"),
-      ...secondPeriodSplit(ca.disposalProceeds, "Of the money for equipment sold, the amount received",
+      ...secondPeriodSplit(() => ca.disposalProceeds, "Of the money for equipment sold, the amount received",
         () => ca.disposalsInSecondPeriod ?? 0, (v) => (ca.disposalsInSecondPeriod = v),
         "capitalAllowances.disposalsInSecondPeriod"),
       ...(showBroughtForward
         ? [
-            labelled("Equipment value carried forward from last year's tax computation — 0 for a first year (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
-            // The name on CTY's own computation (computations.ts), quoted.
-            h("p", { class: "muted" }, "On last year's tax computation from CTY, this is “Main pool written down value carried forward”."),
+            labelled("Equipment value carried forward from last year's tax computation — 0 if none (£)", broughtForward, "capitalAllowances.mainPoolBroughtForward"),
+            // The pool's name as a computation prints it, CTY's or anyone's, quoted.
+            h("p", { class: "muted" }, "On last year's tax computation, look for the “main pool” value carried forward."),
           ]
         : []),
       ...(showSpecialBroughtForward
         ? [
             labelled("Cars over 50g/km and things built into a building: value carried forward from last year's tax computation — 0 if none (£)", specialBroughtForward, "capitalAllowances.specialPoolBroughtForward"),
-            h("p", { class: "muted" }, "On last year's tax computation from CTY, this is “Special rate pool written down value carried forward”."),
+            h("p", { class: "muted" }, "On last year's tax computation, look for the “special rate pool” value carried forward."),
           ]
         : []),
-      ...(specialPoolExists
+      liveRegion(() => String(specialPoolExists()), () => (specialPoolExists()
         ? [labelled("Money received for cars over 50g/km or things built into a building, sold or scrapped this period (£)",
-            specialDisposals, "capitalAllowances.specialPoolDisposalProceeds")]
-        : []),
-      ...secondPeriodSplit(ca.specialPoolDisposalProceeds ?? 0, "Of the money for cars over 50g/km or things built into a building sold, the amount received",
+            moneyInput(() => ca.specialPoolDisposalProceeds ?? 0, (v) => (ca.specialPoolDisposalProceeds = v)),
+            "capitalAllowances.specialPoolDisposalProceeds")]
+        : [])),
+      ...secondPeriodSplit(() => ca.specialPoolDisposalProceeds ?? 0, "Of the money for cars over 50g/km or things built into a building sold, the amount received",
         () => ca.specialPoolDisposalsInSecondPeriod ?? 0, (v) => (ca.specialPoolDisposalsInSecondPeriod = v),
         "capitalAllowances.specialPoolDisposalsInSecondPeriod"),
       fieldErrorSlot("capitalAllowances"),
       lessCommonCases("equipment"),
     ),
     renderCars(),
-    // Below the cars, so it follows whichever figure revealed it.
-    ...(equipmentRevealed
-      ? [h("div", { class: "card" },
-          checkbox("equipment-none", EQUIPMENT_CONFIRMATION,
-            () => tax.confirmedNoExclusions === true,
-            (v) => { if (v) tax.confirmedNoExclusions = true; else delete tax.confirmedNoExclusions; },
-            "taxPath.confirmedNoExclusions"))]
-      : []),
-    renderLosses(),
+    // The loss follows the equipment figures above it.
+    liveRegion(lossSays, () => { const losses = renderLosses(); return losses === "" ? [] : [losses]; }),
     renderParticipatorLoans(),
     renderAvoidanceSchemes(),
   );
@@ -1473,17 +1758,25 @@ function checkbox(
  * back to the previous period (s37(3)(b)). Both only appear once the
  * figures actually show a loss; there is nothing to claim otherwise.
  */
-function renderLosses(): HTMLElement | string {
+function lossSays(): string {
+  try {
+    const c = stateIsLong() ? computeLongPeriod(state).combined : compute(state);
+    return `${c.tradingLossArising}/${c.nonTradingProfits}`;
+  } catch {
+    return "";
+  }
+}
+
+function renderLosses(): HTMLElement | "" {
   // A first period, by the register, has no earlier losses (D14).
   const showBroughtForward = !periodStartsAtIncorporation(state) || state.losses.broughtForward !== 0;
   const card = h("div", { class: "card" },
     h("h2", {}, "Losses"),
     ...(showBroughtForward
       ? [
-          labelled("Losses from earlier years not yet used, from last year's tax computation (£)",
+          labelled("Trading losses carried forward on last year's tax computation — 0 if none (£)",
             moneyInput(() => state.losses.broughtForward, (v) => (state.losses.broughtForward = v)),
             "losses.broughtForward"),
-          h("p", { class: "muted" }, "On last year's tax computation from CTY, this is “Trading losses carried forward”."),
         ]
       : []),
   );
@@ -1533,7 +1826,7 @@ function renderLosses(): HTMLElement | string {
       "A first period longer than 12 months has no earlier period to carry a loss back to."));
   } else {
     card.append(checkbox("loss-carry-back",
-      "Carry what's left back against the previous accounting period's profits (a repayment)",
+      "Carry what's left back against last year's profits (a repayment)",
       () => !!cb,
       (v) => {
         if (v) {
@@ -1552,11 +1845,11 @@ function renderLosses(): HTMLElement | string {
 
   if (cb) {
     card.append(
-      h("p", { class: "muted" }, "From the Corporation Tax return filed for the period immediately before this one."),
-      labelled("Previous period start",
+      h("p", { class: "muted" }, "From last year's Corporation Tax return."),
+      labelled("Start of last year",
         textInput(() => cb.priorPeriodStart, (v) => (cb.priorPeriodStart = v), "date"),
         "losses.carryBack.start"),
-      labelled("Previous period end",
+      labelled("End of last year",
         textInput(() => cb.priorPeriodEnd, (v) => (cb.priorPeriodEnd = v), "date"),
         "losses.carryBack.end"),
       labelled("Its profits chargeable to corporation tax — box 315 of that return (£)",
@@ -1581,7 +1874,7 @@ function renderLosses(): HTMLElement | string {
 let repaymentDisclosureOpen = false;
 
 function renderRepayment(): HTMLElement | string {
-  if (cascReturn() || state.hmrcFiling) return "";
+  if (cascReturn() || state.hmrcFiling || refusedEntity() !== undefined) return "";
   const rep = state.repayment;
   const carryBack = !!state.losses.carryBack;
   const box = checkbox("repay-bank", "Pay any repayment into the company's bank account",
@@ -1597,7 +1890,7 @@ function renderRepayment(): HTMLElement | string {
   if (carryBack || rep) {
     card = h("div", { class: "card" },
       h("h2", {}, carryBack ? "Where HMRC should pay the repayment" : "Where HMRC should pay any repayment"),
-      ...(carryBack ? [h("p", { class: "muted" }, "Carrying the loss back means HMRC repays tax it charged for the previous period.")] : []),
+      ...(carryBack ? [h("p", { class: "muted" }, "Carrying the loss back means HMRC repays tax it charged for last year.")] : []),
       box);
   } else {
     card = h("details", { class: "card rare", ...(repaymentDisclosureOpen ? { open: "" } : {}) },
@@ -1620,12 +1913,6 @@ function renderRepayment(): HTMLElement | string {
 /** The period end as the owner writes it, or a description while it isn't a date yet. */
 function periodEndText(): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(state.company.periodEnd) ? longDate(state.company.periodEnd) : "the period end date";
-}
-
-/** The last day a repayment after the period end is relieved in this return (s458), as the owner writes it. */
-function reliefWindowText(): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(state.company.periodEnd)) return "the day nine months after the period end";
-  return longDate(reliefWindowLastDay(state.company.periodEnd).toISOString().slice(0, 10));
 }
 
 /** The day before an ISO date, or "" if it isn't a usable date. */
@@ -1653,24 +1940,25 @@ function renderParticipatorLoans(): HTMLElement {
         else delete state.participatorLoans;
       },
       "participatorLoans"),
-    lessCommonCases("loans"),
   );
+  // The card ends with its less common cases, open or not (D34).
+  const closing = lessCommonCases("loans");
   const pl = state.participatorLoans;
-  if (!pl) return card;
+  if (!pl) { card.append(closing); return card; }
 
+  // A long period's loans are refused at the tick, by the validator, so
+  // the card asks nothing more.
   if (stateIsLong()) {
-    card.append(h("div", { class: "finding error" },
-      "A period longer than 12 months is filed as two returns, and loans would need " +
-        `allocating between them. CTY can't prepare that. ${OTHER_SOFTWARE}`));
+    card.append(closing);
     return card;
   }
 
   card.append(
-    ...signpost(LOAN_SIGNPOST, LOAN_EXCLUSIONS),
-    checkbox("loans-no-part3", "None of these apply",
-      () => pl.confirmedNoPart3Claim === true,
-      (v) => { if (v) pl.confirmedNoPart3Claim = true; else delete pl.confirmedNoPart3Claim; },
-      "participatorLoans.confirmedNoPart3Claim"),
+    gate(LOAN_SIGNPOST, LOAN_EXCLUSIONS,
+      checkbox("loans-no-part3", "None of these apply",
+        () => pl.confirmedNoPart3Claim === true,
+        (v) => { if (v) pl.confirmedNoPart3Claim = true; else delete pl.confirmedNoPart3Claim; },
+        "participatorLoans.confirmedNoPart3Claim")),
     checkbox("loans-repaid-before-end",
       "Some loans made during the period were repaid, released or written off before the period ended",
       () => !!pl.repaidBeforePeriodEnd,
@@ -1710,8 +1998,9 @@ function renderParticipatorLoans(): HTMLElement {
       "participatorLoans.earlier"),
     h("h2", {}, "Repaid since the period ended"),
     h("p", { class: "muted" },
-      "Repayments, releases or write-offs made after the period end. " +
-        `Those made by ${reliefWindowText()} cancel the tax on that amount in this return.`),
+      // Which of them cancel tax in this return is CTY's working, from each
+      // one's date, shown in the computation at review (D34).
+      "Repayments, releases or write-offs made after the period end."),
   );
   pl.repayments.forEach((r, i) => {
     const row = `participatorLoans.repayments[${i}]`;
@@ -1745,7 +2034,7 @@ function renderParticipatorLoans(): HTMLElement {
     pl.repayments.push({ name: pl.loans[0]?.name ?? "", amount: 0, date: "" });
     render();
   });
-  card.append(addRepayment, fieldErrorSlot("participatorLoans"));
+  card.append(addRepayment, fieldErrorSlot("participatorLoans"), closing);
   return card;
 }
 
@@ -1788,13 +2077,6 @@ function renderAvoidanceSchemes(): HTMLElement {
         "arrangement to arise. HMRC allows up to 10 rows on CT600J; report any excess " +
         "scheme references separately on form AAG4."),
   );
-  if (stateIsLong()) {
-    card.append(h("div", { class: "finding error" },
-      "This period of account needs two Corporation Tax returns. CTY cannot tell which " +
-        "return or returns each CT600J reference belongs on, so it will not copy these rows " +
-        `to both returns or guess an allocation. ${OTHER_SOFTWARE}`));
-  }
-
   schemes.forEach((scheme, index) => {
     const refKey = `avoidanceSchemes.${index}.referenceNumber`;
     const dateKey = `avoidanceSchemes.${index}.accountingPeriodEnd`;
@@ -1855,8 +2137,8 @@ function renderBalanceSheet(): HTMLElement {
   const isGuarantee = state.company.legalForm === "guarantee";
   const hasPrior = state.balanceSheet.prior !== undefined;
   const grid = h("div", { class: "grid" },
-    h("span", { class: "head" }, ""), h("span", { class: "head" }, "This year (£)"),
-    h("span", { class: "head" }, hasPrior ? "Prior year (£)" : ""),
+    h("span", { class: "head" }, ""), h("span", { class: "head" }, "This period (£)"),
+    h("span", { class: "head" }, hasPrior ? "Last year (£)" : ""),
   );
   // A club (D24) pays no dividends and has no unpaid shares: those two are
   // shown only while a figure is there to clear.
@@ -1890,19 +2172,31 @@ function renderBalanceSheet(): HTMLElement {
   if (hasPrior) wireTouch(priorReserve, "balanceSheet.prior.profitAndLossReserve");
   grid.append(
     h("span", { class: "row-label" }, state.company.legalForm === "guarantee"
-      ? "Members’ funds / profit and loss reserve (calculated: opening reserve + profit after tax − distributions)"
-      : "Profit and loss reserve (calculated: opening reserve + profit after tax − dividends)"),
+      ? "Members’ funds / profit and loss reserve"
+      : "Profit and loss reserve"),
     h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
     h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, reserveWhyText)),
     h("div", { class: "row-findings" }, ...(hasPrior ? [fieldErrorSlot("balanceSheet.prior.profitAndLossReserve")] : [])),
   );
+  // Both sides and the gap between them, for each year, as the owner types.
+  const sideLabels = { netAssets: "Net assets", capitalAndReserves: isGuarantee ? "Members’ funds" : "Capital and reserves", diff: "Difference" };
+  for (const side of SHEET_SIDES) {
+    const cls = side === "netAssets" ? " sides-start" : "";
+    grid.append(
+      h("span", { class: `row-label${cls}` }, sideLabels[side]),
+      h("span", { class: `derived${cls}`, id: `sheet-current-${side}` }, ""),
+      hasPrior ? h("span", { class: `derived${cls}`, id: `sheet-prior-${side}` }, "") : h("span", {}),
+    );
+  }
+  // A sheet that does not balance is said where its difference is shown.
+  grid.append(h("div", { class: "row-findings" }, fieldErrorSlot("balanceSheet")));
   // Whether there is a prior-year column is a fact the register settles when
   // it can (D14); it is asked when the register could not, and shown again,
   // refused, while the stored column disagrees with it.
   const toggle = registerPriorYear(state) !== undefined && !priorYearContradictsRegister(state)
     ? h("span", {})
-    : checkbox("has-prior-year", "This isn't the company's first year of accounts — enter last year's balance sheet alongside",
+    : checkbox("has-prior-year", PRIOR_YEAR_LABEL,
         () => hasPrior,
         (v) => {
           if (v) state.balanceSheet.prior ??= emptyPriorColumn();
@@ -1910,7 +2204,6 @@ function renderBalanceSheet(): HTMLElement {
         },
         "balanceSheet.prior");
   const dividendInput = moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v));
-  if (isCic && !isGuarantee) dividendInput.addEventListener("change", renderSoon);
   const distributions = isCic && isGuarantee
     ? h("p", { class: "muted" }, "A CIC limited by guarantee cannot pay owner distributions, so this amount is fixed at £0.")
     : casc && (state.dividendsPaid ?? 0) === 0
@@ -1922,15 +2215,18 @@ function renderBalanceSheet(): HTMLElement {
     dividendInput,
     "dividendsPaid",
   );
-  const cicCappedDividends = isCic && !isGuarantee && (state.dividendsPaid ?? 0) > 0
-    ? labelled(
-        "Of those dividends, amount subject to the CIC 35% cap (£)",
-        moneyInput(
-          () => state.company.cic?.dividendsSubjectToCap ?? 0,
-          (v) => { state.company.cic!.dividendsSubjectToCap = v; },
-        ),
-        "company.cic.dividendsSubjectToCap",
-      )
+  const capAsked = () => (state.dividendsPaid ?? 0) > 0;
+  const cicCappedDividends = isCic && !isGuarantee
+    ? liveRegion(() => String(capAsked()), () => (capAsked()
+      ? [labelled(
+          "Of those dividends, amount subject to the CIC 35% cap (£)",
+          moneyInput(
+            () => state.company.cic?.dividendsSubjectToCap ?? 0,
+            (v) => { state.company.cic!.dividendsSubjectToCap = v; },
+          ),
+          "company.cic.dividendsSubjectToCap",
+        )]
+      : []))
     : h("span", {});
   const distributionGuidance = isCic && !isGuarantee
     ? h("p", { class: "muted" },
@@ -1947,8 +2243,17 @@ function renderBalanceSheet(): HTMLElement {
     (v) => (state.balanceSheet.ownsResidentialProperty = v),
     "balanceSheet.ownsResidentialProperty",
   );
-  return h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
-    grid, fieldErrorSlot("balanceSheet"), distributions, cicCappedDividends, distributionGuidance, residential, h("div", {}, toggle));
+  const sheet = h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
+    grid, liveRegion(microSays, () => microNotice("balanceSheet")), h("div", {}, toggle));
+  syncSheetSides(sheet);
+  // Figures under their labels and a tick, so a card of their own: the
+  // sheet's card keeps to its column (D33). A club with no dividend to
+  // clear is asked only about property.
+  const paidOutShown = !(casc && (state.dividendsPaid ?? 0) === 0);
+  const paidOutHeading = !paidOutShown ? "Property" : isGuarantee ? "Distributions and property" : "Dividends and property";
+  const paidOut = h("div", { class: "card" }, h("h2", {}, paidOutHeading),
+    distributions, cicCappedDividends, distributionGuidance, residential);
+  return h("div", {}, sheet, paidOut);
 }
 
 // ---------- review & submit ----------
@@ -1963,20 +2268,26 @@ function compRow(label: string, pence: number, cls = ""): HTMLElement {
   return h("tr", { class: cls }, h("td", {}, label), h("td", { class: "num" }, gbp(pence)));
 }
 
+const NOT_DORMANT_OWES = "If the company was not dormant, its accounts go with the return. On Company details, enter";
+
 function renderReview(): HTMLElement {
-  const findings = validate(state);
+  // A filed return shows as filed and nothing else.
+  const findings = standingFindings();
   const errors = findings.filter((f) => f.severity === "error");
+  const refusals = findings.filter(isRefusal);
   const container = h("div", {});
   let dormantHere = false;
-  // Confirmed here, at the point of filing (D14); CTY files original returns only.
+  // Confirmed here, at the point of filing (D14); CTY files original returns
+  // only. Not asked while a refusal stands: there is no return to confirm.
   if (state.eligibility?.legalEntity === "uk-private-company" && !state.hmrcFiling) {
     const e = state.eligibility;
-    const card = h("div", { class: "card" },
-      checkbox("return-original", RETURN_CONFIRMATION,
+    const card = h("div", { class: "card" });
+    if (refusals.length === 0) {
+      card.append(checkbox("return-original", RETURN_CONFIRMATION,
         () => e.returnType === "original",
         (v) => { if (v) e.returnType = "original"; else delete e.returnType; },
-        "eligibility.returnType"),
-    );
+        "eligibility.returnType"));
+    }
     // Dormant (D15): asked once nothing is entered; a tick stays on screen so
     // it can be cleared, and with figures it is refused beside the box.
     if (!cascReturn() && (noFiguresEntered(state) || isDormant(state))) {
@@ -1993,20 +2304,46 @@ function renderReview(): HTMLElement {
       dormantHere = true;
       touched.add("company.dormant");
     }
-    container.append(card);
+    // The dormant tick stays while a refusal stands, so it can be cleared.
+    if (card.childElementCount > 0) container.append(card);
   }
   // Where HMRC pays a repayment (D14): above the findings, so its own
-  // errors never hide it.
-  container.append(renderRepayment());
+  // errors never hide it. Not asked of a return CTY will not prepare.
+  if (refusals.length === 0) container.append(renderRepayment());
+
+  // A refusal stands alone: CTY will not prepare this return, so no input
+  // error sends the owner off to fix a figure, and no check questions one.
+  // They come back if the refusal goes.
+  if (refusals.length > 0) {
+    for (const f of refusals) {
+      const item = h("div", { class: "finding refusal", "data-field": f.field }, f.message);
+      // What the register says the company is cannot be changed here.
+      if (f.field !== "eligibility.legalEntity") {
+        const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(f.field)]}`);
+        go.addEventListener("click", () => goToFinding(f.field));
+        item.append(go);
+      }
+      container.append(item);
+    }
+    if (refusedEntity() === undefined) {
+      container.append(h("p", { class: "muted" },
+        "CTY can't prepare this return. If a figure or answer above is wrong, correct it. Otherwise there is nothing to fix."));
+    }
+    return container;
+  }
 
   // A question asked right here, not yet answered, is the next thing to do,
   // not an error: the tick box above says it, so it is not repeated below.
   const askedHere = (f: { code?: string; field: string }) =>
-    (f.code ?? "").startsWith("scope.unanswered.") && (f.field === "eligibility.returnType" || f.field === "company.dormant");
+    isUnanswered(f) && (f.field === "eligibility.returnType" || f.field === "company.dormant");
   for (const f of findings) {
-    if (askedHere(f) || (dormantHere && f.field === "company.dormant")) continue;
-    const item = h("div", { class: `finding ${f.severity}`, "data-field": f.field },
-      `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`);
+    // A long period's two returns are said at the dates; nothing to check here.
+    if (askedHere(f) || (dormantHere && f.field === "company.dormant") || isNote(f)) continue;
+    // Not an error while the dormant box above could still answer it.
+    const waits = waitsOnDormant(f);
+    const item = waits
+      ? h("div", { class: "finding note", "data-field": f.field }, `${NOT_DORMANT_OWES} ${ACCOUNTS_ONLY[f.field]!}.`)
+      : h("div", { class: `finding ${findingClass(f)}`, "data-field": f.field }, findingText(f));
     const target = stepOfField(f.field);
     if (target <= 5) {
       const go = h("button", { class: "secondary" }, target < 5 ? `Go to ${STEPS[target]}` : "Show me");
@@ -2016,17 +2353,23 @@ function renderReview(): HTMLElement {
     container.append(item);
   }
   if (errors.length > 0) {
-    container.append(h("p", { class: "muted" }, errors.every(askedHere)
+    // Questions waiting on other steps are answered, not fixed.
+    const listed = errors.filter((f) => !askedHere(f));
+    // What waits on the dormant box says for itself what to do.
+    if (listed.length > 0 && listed.every(waitsOnDormant)) return container;
+    container.append(h("p", { class: "muted" }, listed.length === 0
       ? "Tick the box above to continue."
-      : "Fix the errors above to continue."));
+      : !listed.every((f) => isUnanswered(f) || waitsOnDormant(f)) ? "Fix the errors above to continue."
+      : listed.length === 1 ? "Answer the question above to continue."
+      : "Answer the questions above to continue."));
     return container;
   }
 
   const compTable = (comp: Computation) => {
     const rows: HTMLElement[] = [
       compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
-      compRow("Add back: depreciation and costs that can't be claimed", comp.totalAddBacks),
-      compRow("Less: non-trade income", -comp.nonTradeIncomeDeducted),
+      compRow("Add back: depreciation and costs HMRC doesn't allow", comp.totalAddBacks),
+      compRow("Less: non-trading income", -comp.nonTradeIncomeDeducted),
       compRow("Less: allowances for equipment and cars", -comp.totalCapitalAllowances),
     ];
     if (comp.tradingLossArising > 0) {
@@ -2035,7 +2378,7 @@ function renderReview(): HTMLElement {
       rows.push(compRow("Trading profit", comp.tradingProfit));
     }
     if (comp.lossesUsed > 0) rows.push(compRow("Losses brought forward used", -comp.lossesUsed));
-    rows.push(compRow("Non-trading income (interest)", comp.otherIncome));
+    rows.push(compRow("Non-trading income (bank and other interest received)", comp.otherIncome));
     if (comp.propertyReceipts > 0) {
       rows.push(compRow("UK property-business profit", comp.propertyBusinessProfit));
     }
@@ -2043,10 +2386,10 @@ function renderReview(): HTMLElement {
       rows.push(compRow("This period's loss set against other income", -comp.lossSetAgainstSamePeriod));
     }
     if (comp.qualifyingDonationsUsed > 0) {
-      rows.push(compRow("Qualifying donations", -comp.qualifyingDonationsUsed));
+      rows.push(compRow(`Less: ${donationsName(state.donations)}`, -comp.qualifyingDonationsUsed));
     }
     rows.push(
-      compRow("Taxable total profits", comp.taxableTotalProfits, "total"),
+      compRow("Profits chargeable to corporation tax", comp.taxableTotalProfits, "total"),
       ...comp.fyParts.map((p) =>
         compRow(`Tax at ${(p.rateApplied * 100).toFixed(0)}% on ${gbp(p.profits)} (financial year ${p.fy})`, p.taxBeforeMarginalRelief),
       ),
@@ -2064,7 +2407,7 @@ function renderReview(): HTMLElement {
       rows.push(compRow("Total tax payable", comp.totalTaxPayable, "total"));
     }
     if (comp.lossCarriedBack > 0) {
-      rows.push(compRow("Loss carried back to the previous period", comp.lossCarriedBack));
+      rows.push(compRow("Loss carried back to last year", comp.lossCarriedBack));
       if (comp.carryBackRepaymentEstimate !== undefined) {
         rows.push(
           compRow("Estimated repayment for that period", comp.carryBackRepaymentEstimate),
@@ -2072,7 +2415,7 @@ function renderReview(): HTMLElement {
       }
     }
     if (comp.lossesCarriedForward > 0) {
-      rows.push(compRow("Losses carried forward to next year", comp.lossesCarriedForward));
+      rows.push(compRow("Losses carried forward to the next period", comp.lossesCarriedForward));
     }
     return h("table", { class: "comp" }, ...rows);
   };
@@ -2081,11 +2424,11 @@ function renderReview(): HTMLElement {
 
   if (cascReturn()) {
     // An exempt club (D24): nothing is taxed, so there is no trading computation to show.
-    container.append(h("div", { class: "card" }, h("h2", {}, "Computation"),
+    container.append(h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"),
       h("p", {}, "All of the club's income is exempt. No Corporation Tax to pay.")));
   } else if (stateIsLong()) {
     const lp = computeLongPeriod(state);
-    const card = h("div", { class: "card" }, h("h2", {}, "Computation"),
+    const card = h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"),
       h("p", { class: "muted" },
         "This long period is two Corporation Tax accounting periods — one return each, one set of accounts."));
     for (const part of lp.parts) {
@@ -2098,7 +2441,7 @@ function renderReview(): HTMLElement {
     );
     container.append(card);
   } else {
-    container.append(h("div", { class: "card" }, h("h2", {}, "Computation"), compTable(compute(state))));
+    container.append(h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"), compTable(compute(state))));
   }
 
   // The documents are built on arrival, and rebuilt when a figure has
@@ -2117,9 +2460,13 @@ function renderReview(): HTMLElement {
         .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; reportError(e); })
         .finally(() => { preparing = false; render(); });
     }
-    container.append(h("p", { class: "muted" }, prepareError
-      ? `CTY could not build the documents: ${prepareError}`
-      : "Building the accounts, computations and CT600…"));
+    // A filed return whose documents can't be built again says only that:
+    // the reason is about figures that are kept as filed.
+    container.append(h("p", { class: "muted" }, !prepareError
+      ? "Building the accounts, tax computation and CT600…"
+      : state.hmrcFiling
+        ? `CTY can't show this return's documents again.${state.hmrcFiling.files ? " The copies kept when it was filed are in the export." : ""}`
+        : `CTY could not build the documents: ${prepareError}`));
     return container;
   }
 
@@ -2142,11 +2489,18 @@ function renderReview(): HTMLElement {
     return fullHeight(frame, h("details", { class: "doc" }, h("summary", {}, title), frame));
   };
   if (prepared.accountsHtml === undefined) {
-    docs.append(h("p", { class: "muted" }, "Nothing is attached. The return gives HMRC's reason “Company dormant” for both the accounts and the computation."));
+    docs.append(h("p", { class: "muted" }, "Nothing is attached. The return gives HMRC's reason “Company dormant” for both the accounts and the tax computation."));
   } else {
     docs.append(docFrame("Accounts", prepared.accountsHtml));
   }
   const multi = prepared.parts.length > 1;
+  // The export line and the declaration name only the documents this return has.
+  const named = {
+    accounts: prepared.accountsHtml !== undefined,
+    computation: prepared.parts.some((p) => p.computationsHtml !== undefined),
+    note: prepared.parts.some((p) => p.explanationText !== undefined),
+    returns: prepared.parts.length,
+  };
   for (const part of prepared.parts) {
     const tag = multi ? ` — ${part.label}` : "";
     if (part.computationsHtml !== undefined) docs.append(docFrame(`Tax computation${tag}`, part.computationsHtml));
@@ -2167,7 +2521,7 @@ function renderReview(): HTMLElement {
     exportBtn.disabled = exporting;
     exportBtn.addEventListener("click", () => void exportReturn());
     docs.append(
-      h("p", { class: "muted" }, "Export puts the CT600, accounts and computations in a folder, marked as a draft. Each opens in any web browser."),
+      h("p", { class: "muted" }, exportLine(named)),
       exportBtn);
   }
   container.append(docs);
@@ -2176,7 +2530,6 @@ function renderReview(): HTMLElement {
 
   // Declaration + submit. The record is saved once HMRC has replied (renderSubmission).
 
-  const returnsWord = prepared.parts.length > 1 ? "both returns" : "this return";
   const tick = (id: string, get: () => boolean, set: (v: boolean) => void, text: string) => {
     const box = h("input", { type: "checkbox", id, "data-non-return": "declaration" }) as HTMLInputElement;
     box.checked = get();
@@ -2185,7 +2538,7 @@ function renderReview(): HTMLElement {
   };
   const decl = h("div", {},
     tick("confirm-accuracy", () => confirmedAccuracy, (v) => (confirmedAccuracy = v),
-      `I have checked ${returnsWord}, the accounts and the computations, and confirm they are correct and complete. I am submitting my own company's return and am responsible for its accuracy.`),
+      accuracyDeclaration(named)),
     tick("confirm-liability", () => confirmedNoLiability, (v) => (confirmedNoLiability = v),
       "I understand that CTY's authors accept no responsibility for errors in what is submitted."));
 
@@ -2265,6 +2618,24 @@ function updateChIntel(): void {
 function renderCompaniesHouse(): HTMLElement {
   const container = h("div", {});
   const isCic = (state.company.status ?? "ordinary") === "cic";
+  // A refused company has no accounts from CTY to file. A return already
+  // filed keeps its figures to copy.
+  const entity = refusedEntity();
+  const standing = standingFindings();
+  const refusals = standing.filter(isRefusal);
+  if (!state.hmrcFiling && (entity !== undefined || refusals.length > 0)) {
+    // A return refused on its tax has accounts CTY could have prepared, so
+    // the reason given here is the one the owner was given: the return.
+    const ofAccounts = entity !== undefined || refusals.some((f) => (f.code ?? "").startsWith("scope.accounts."));
+    container.append(h("div", { class: "card" },
+      h("h2", {}, "File your accounts at Companies House"),
+      h("p", {}, entity !== undefined && entity !== "other"
+        ? `CTY can't prepare accounts for ${REFUSED_ENTITY_LABELS[entity]}, so there is nothing here to file. ${OTHER_SOFTWARE}`
+        : ofAccounts
+          ? `CTY can't prepare this company's accounts, so there is nothing here to file at Companies House. ${OTHER_SOFTWARE}`
+          : `CTY can't prepare this company's return, so it has no accounts for you to file at Companies House. ${OTHER_SOFTWARE}`)));
+    return container;
+  }
   const groups = webfilingFigures(state);
   if (groups.length === 0) {
     const go = h("button", { class: "secondary" }, `Go to ${STEPS[0]}`);
@@ -2276,18 +2647,20 @@ function renderCompaniesHouse(): HTMLElement {
     return container;
   }
   if (chWalkIndex >= groups.length) chWalkIndex = groups.length - 1;
-  const copyText = (pence: number) =>
-    pence % 100 === 0 ? String(pence / 100) : (pence / 100).toFixed(2);
+  // WebFiling takes whole pounds, and webfilingFigures gives them.
+  const copyText = (pence: number) => String(Math.round(pence / 100));
+  const wholeGbp = (pence: number) =>
+    (pence < 0 ? "−" : "") + "£" + Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
 
   // Header card: what this is, register intelligence, filed state, mini mode.
   const head = h("div", { class: "card" },
     h("h2", {}, "File your accounts at Companies House"),
     h("p", { class: "muted" },
       isCic
-        ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service. Your figures are laid out below to copy from."
+        ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service. Your figures are laid out below to copy from, in whole pounds."
         : isDormant(state)
-          ? "A dormant company still files accounts at Companies House. In WebFiling choose dormant company accounts if the company has never traded, otherwise micro-entity accounts. Your figures are laid out below to copy from."
-          : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy."),
+          ? "A dormant company still files accounts at Companies House. In WebFiling choose dormant company accounts if the company has never traded, otherwise micro-entity accounts. Your figures are laid out below to copy from, in whole pounds, as WebFiling takes them."
+          : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Figures are in whole pounds, as WebFiling takes them."),
     chIntel());
   const mini = h("button", { class: "secondary" },
     miniMode ? "Restore full window" : "Keep on top beside your browser");
@@ -2318,7 +2691,7 @@ function renderCompaniesHouse(): HTMLElement {
       h("label", { for: `walk-${key}` }, r.label,
         r.note ? h("div", { class: "muted" }, r.note) : ""));
     if (r.pence !== undefined) {
-      const btn = h("button", { class: "copyable walk-value", title: "Click to copy" }, gbp(r.pence));
+      const btn = h("button", { class: "copyable walk-value", title: "Click to copy" }, wholeGbp(r.pence));
       btn.addEventListener("click", () => {
         void navigator.clipboard?.writeText(copyText(r.pence!));
         btn.classList.add("copied");
@@ -3008,7 +3381,7 @@ function renderExported(): HTMLElement | null {
   const card = h("div", { class: "card exported" });
   if (lastExport) {
     card.append(h("p", {}, `Exported to ${lastExport.dir}`));
-    if (!lastExport.complete) card.append(h("p", { class: "muted" }, "The CT600, accounts and computations are added once the return is complete."));
+    if (!lastExport.complete) card.append(h("p", { class: "muted" }, "The CT600, accounts and tax computation are added once the return is complete."));
   }
   if (exportError) card.append(h("p", { class: "status rejected" }, exportError));
   const done = h("button", { class: "secondary" }, "Done") as HTMLButtonElement;
@@ -3170,6 +3543,7 @@ function restoreKeptReturn(): void {
 async function newReturn(): Promise<void> {
   if (!(await confirmReplace("new"))) return;
   state = emptyInput();
+  grassrootsOpened = false;
   forgetReturn();
   step = 0;
   auxView = null;
@@ -3191,6 +3565,7 @@ function adoptSavedReturn(text: string): boolean {
   const input = readReturnInput(parsed.input ?? parsed);
   if (!input) return false;
   state = input;
+  grassrootsOpened = false;
   prepared = null;
   preparedInputFingerprint = null;
   // Another return's answers, ticks and copies never carry over to this one.
@@ -3253,7 +3628,7 @@ function renderHelp(): HTMLElement {
       h("ul", {},
         h("li", {}, "The company's registration number and its 10-digit UTR (on letters from HMRC)."),
         h("li", {}, "The Government Gateway sign-in enrolled for Corporation Tax for this company."),
-        h("li", {}, "The year's figures: income, expenses by category, and the balance sheet."),
+        h("li", {}, "The period's figures: income, expenses by category, and the balance sheet."),
         h("li", {}, "If the company has filed before: last year's tax computation, for any losses and equipment value carried forward."),
       ),
     ),
@@ -3266,23 +3641,25 @@ function renderHelp(): HTMLElement {
       "Check the accounting period. The UTR is on any Corporation Tax letter from HMRC. The director named here signs off the accounts and the return."),
 
     section("Income & expenses",
-      "Enter each expense category's total from the accounts. Then enter how much of those expenses went on costs that can't be claimed against tax, such as entertaining clients, fines or a director's personal costs. CTY does the sums.",
-      "Rent from property goes in its own section, up to £5,200 a year. Donations to charity or sport are in the same list: they don't count as costs, but they reduce the profit taxed, though not below zero.",
-      "If the company was dormant — no trade and no income of any kind — leave every figure at zero. At review, tick that it was dormant: HMRC then needs no accounts or computation with the return."),
+      h("p", {}, "Enter each expense category's total from the accounts. ",
+        ...withGuidance("Then enter how much of them went on costs HMRC doesn't allow, such as entertaining clients, fines or a director's personal costs.", "costs"),
+        " CTY does the sums."),
+      "Rent from property goes in its own section, up to £5,200 a year. Donations to charities and CASCs, and grassroots sport payments, are in the same list: they don't count as costs, but they reduce the profit taxed, though not below zero.",
+      "If the company was dormant — no trade and no income of any kind — leave every figure at zero. On Review & file, tick that it was dormant: HMRC then needs no accounts or tax computation with the return."),
 
     section("Allowances & losses",
-      "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's computation. Cars have their own boxes. CTY works out the allowances and shows the working at review.",
-      "If the year made a loss, CTY carries it forward against future profits. You can instead use it now: against this year's other income, or against last year's profits for a repayment.",
-      "If a shareholder, or a relative or business partner of one, owed the company money at the year end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
+      "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's tax computation. Cars have their own boxes. CTY works out the allowances and shows the working on Review & file.",
+      "If the period made a loss, CTY carries it forward against future profits. You can instead use it now: against this period's other income, or against last year's profits for a repayment.",
+      "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
 
     section("Balance sheet",
-      "Enter the year-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this year's profit after tax and any dividends. If this isn't the company's first year of accounts, last year's column is entered alongside."),
+      "Enter the period-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, last year's column is entered alongside."),
 
     section("Review & file",
-      "Every CT600 box is shown by number, with the accounts and computations CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
-      "Export puts the CT600, accounts and computations in a new folder, marked as drafts. They open in any web browser.",
+      "Every CT600 box is shown by number, with the accounts and tax computation CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
+      "Export puts the CT600, accounts and tax computation in a new folder, marked as drafts. They open in any web browser.",
       "If HMRC rejects the return, nothing was filed. Each error names the box and the step to fix. Fix it and file again.",
-      "Once HMRC accepts the return, it is kept as filed, even if you close CTY. Export it for the company's records: the folder holds the CT600, accounts, computations and HMRC's acknowledgment.",
+      "Once HMRC accepts the return, it is kept as filed, even if you close CTY. Export it for the company's records: the folder holds the CT600, accounts, tax computation and HMRC's acknowledgment.",
       "Did you file a return before CTY kept a record of it? Record it on Review & file with the date it was filed, then export it.",
       "CTY keeps your return as you type, so you can close it and carry on later. Export makes a folder with a copy of the return that Open brings back, on this computer or another. New… starts an empty one."),
 
@@ -3296,7 +3673,9 @@ function renderHelp(): HTMLElement {
       ...(Object.keys(GOTCHAS) as GotchaCard[]).map((card) =>
         h("div", { id: `gotchas-${card}`, class: "gotchas" },
           h("h3", {}, GOTCHA_CARDS[card]),
-          ...GOTCHAS[card].map((g) => h("div", { class: "gotcha" }, h("h4", {}, g.title), h("p", {}, g.text)))))),
+          ...GOTCHAS[card].map((g) => h("div", { class: "gotcha" }, h("h4", {}, g.title), h("p", {}, g.text))),
+          // The source the group's entries summarise (D36).
+          ...(GOTCHA_GUIDANCE[card] ? [h("p", {}, ...withGuidance("Each answer above follows HMRC's rules.", GOTCHA_GUIDANCE[card]!))] : [])))),
 
     section("If CTY can't prepare your return",
       "Some companies need a return CTY doesn't prepare, such as one with audited accounts, or one that sold an investment for more than it paid. " +
@@ -3406,7 +3785,6 @@ function submittedFacts(p: PreparedReturn): { kind: "trading" | "dormant" | "clu
 }
 
 function render(): void {
-  renderOwed = false;
   trackView();
   // Compact keep-on-top mode belongs to the Companies House step only.
   if (miniMode && step !== 6) {
@@ -3416,11 +3794,21 @@ function render(): void {
   // A re-render of the same view (a box ticked, a section opened) must not
   // move the page: keep the scroll position and the focused control.
   const sameView = renderedView === `${step}/${auxView}/${noticeAccepted}`;
-  const previousScroll = sameView ? (app.querySelector<HTMLElement>(".content")?.scrollTop ?? 0) : 0;
+  const scrolled = app.querySelector<HTMLElement>(".content")?.scrollTop ?? 0;
+  // Help and About open over the form and go back to the place they were
+  // opened from: the same scroll position, and the link that was pressed.
+  const formWasShown = renderedView.split("/")[1] === "null";
+  if (auxView && formWasShown) {
+    leftForm = { step, scroll: scrolled, link: helpAnchor ? helpAnchor.replace("gotchas-", "") as GotchaCard : null };
+  }
+  const returning = !auxView && !formWasShown && leftForm?.step === step ? leftForm : null;
+  if (!auxView) leftForm = null;
+  const previousScroll = sameView ? scrolled : returning ? returning.scroll : 0;
   const focusedKey = sameView ? document.activeElement?.getAttribute("data-field-control") ?? null : null;
   renderedView = `${step}/${auxView}/${noticeAccepted}`;
   keepReturn();
   errorSlots.clear();
+  liveRegions.length = 0;
   app.replaceChildren();
 
   // ---- sidebar: brand, the stepper, and (without a native menu) the utilities ----
@@ -3479,6 +3867,24 @@ function render(): void {
       const locked = h("fieldset", { class: "locked", disabled: "" }, RENDERERS[step]!());
       content.append(renderLockedNotice(), locked);
     } else {
+      // A refused legal form is said on Your company and at Review; the
+      // steps between keep one line, so no one enters a year of figures
+      // for a return CTY will not prepare.
+      if (refusedEntity() !== undefined && step > 0 && step < STEPS.indexOf("Review & file")) {
+        content.append(h("div", { class: "finding refusal" }, `CTY can't prepare a return for this company. ${OTHER_SOFTWARE}`));
+      } else if (refusedEntity() === undefined && step < STEPS.indexOf("Review & file")) {
+        // The same for a return refused on its figures or answers: the
+        // reason stays where it is given, and every other step points there.
+        const refusal = validate(state).find(isRefusal);
+        const saidHere = refusal !== undefined && (stepOfField(refusal.field) === step
+          || (refusal.field === MICRO_ENTITY_FIELD && (step === 2 || step === 4) && microNotice(step === 2 ? "turnover" : "balanceSheet").length > 0));
+        if (refusal && !saidHere) {
+          const target = STEPS[stepOfField(refusal.field)]!;
+          const go = h("button", { class: "secondary" }, `Go to ${target}`);
+          go.addEventListener("click", () => goToFinding(refusal.field));
+          content.append(h("div", { class: "finding refusal" }, `CTY can't prepare this return. ${target} says why. ${OTHER_SOFTWARE}`, go));
+        }
+      }
       content.append(RENDERERS[step]!());
     }
     if (step > 0) {
@@ -3505,16 +3911,25 @@ function render(): void {
   // The error-report question is a pop-up over the form, asked once.
   const ask = noticeAccepted && !updatingTo ? renderReportsAsk() : null;
   if (ask) app.append(h("div", { class: "modal-backdrop" }, h("div", { class: "modal", role: "dialog", "aria-modal": "true" }, ask)));
-  content.scrollTop = previousScroll;
-  if (auxView === "help" && helpAnchor) {
-    document.getElementById(helpAnchor)?.scrollIntoView({ block: "start" });
-    helpAnchor = null;
+  if (returning?.link) {
+    document.querySelector<HTMLElement>(`button.less-common[data-gotchas="${returning.link}"]`)?.focus({ preventScroll: true });
   }
   if (focusedKey) {
     const again = document.querySelector(`[data-field-control="${CSS.escape(focusedKey)}"]`) as HTMLElement | null;
     again?.focus({ preventScroll: true });
   }
   refreshFindings();
+  // After the findings and the Companies House lines are drawn: until then
+  // the page is shorter, and the position kept may be past its end.
+  content.scrollTop = previousScroll;
+  if (auxView === "help" && helpAnchor) {
+    // The card's entries sit near the end of Help and can't always reach
+    // the top of the screen, so they are marked as well as scrolled to.
+    const entries = document.getElementById(helpAnchor);
+    entries?.classList.add("arrived");
+    entries?.scrollIntoView({ block: "start" });
+    helpAnchor = null;
+  }
 }
 
 /** True once the native menu bar carries File, Edit and Help; the sidebar then drops its links. */

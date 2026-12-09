@@ -86,7 +86,7 @@ describe("refusals for long periods", () => {
     expect(w?.severity).toBe("warning");
     // The two returns' dates as an owner writes them, and the loan case CTY can't prepare (D8).
     expect(w?.message).toContain("HMRC needs two returns: 1 April 2024 to 31 March 2025, and 1 April to 30 September 2025.");
-    expect(w?.message).toContain("If a director or shareholder owed the company money at the end of the period");
+    expect(w?.message).toContain("CTY prepares both, unless a director or shareholder owed the company money at the end of the period.");
   });
 
   it("errors beyond 18 months", () => {

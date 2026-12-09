@@ -5,9 +5,11 @@
  * from the FRC 2023 suite (FRS-105 entry point).
  */
 
-import type { ReturnInput, BalanceSheetColumn } from "../model/types.ts";
+import type { ReturnInput } from "../model/types.ts";
+import { wholePoundBalanceSheet, type WholePoundBalanceSheet } from "../engine/balanceSheet.ts";
 import type { Computation } from "../engine/compute.ts";
-import { longDate } from "../engine/dates.ts";
+import { wholePoundIncomeStatement } from "../engine/incomeStatement.ts";
+import { longDate, longRange, parseISO } from "../engine/dates.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
   context,
@@ -54,7 +56,7 @@ export const ACCOUNTS_IXBRL_CONTEXT_SITES = {
 const fact = (
   concept: string,
   contextRef: string,
-  kind: "money" | "pure" | "text",
+  kind: "money" | "pure" | "text" | "date",
   presence: "always" | "conditional" = "always",
 ) => ({ concept, contextRef, kind, presence });
 
@@ -96,7 +98,7 @@ export const ACCOUNTS_IXBRL_FACT_SITES = defineFactSites({
   "statement.average-employees": fact("uk-core:AverageNumberEmployeesDuringPeriod", "period", "pure"),
   "statement.director-name": fact("uk-bus:NameEntityOfficer", "director", "text"),
   "statement.director-signing": fact("uk-core:DirectorSigningFinancialStatements", "director", "text"),
-  "statement.authorisation-date": fact("uk-core:DateAuthorisationFinancialStatementsForIssue", "end", "text"),
+  "statement.authorisation-date": fact("uk-core:DateAuthorisationFinancialStatementsForIssue", "end", "date"),
   "header.company-name": fact("uk-bus:EntityCurrentLegalOrRegisteredName", "period", "text"),
   "header.company-number": fact("uk-bus:UKCompaniesHouseRegisteredNumber", "period", "text"),
   "header.period-start": fact("uk-bus:StartDateForPeriodCoveredByReport", "end", "text"),
@@ -145,14 +147,24 @@ function fmt(pence: number): string {
   return Math.round(pence / 100).toLocaleString("en-GB");
 }
 
+/** A line of a statement: its label, its figure and, on a balance sheet with comparatives, the earlier figure. */
 function row(label: string, cur: XmlElement | string, prior?: XmlElement | string): XmlElement {
   return el(
     "tr",
     {},
     el("td", {}, label),
     el("td", { class: "num" }, cur),
-    el("td", { class: "num" }, prior ?? ""),
+    prior === undefined ? undefined : el("td", { class: "num" }, prior),
   );
+}
+
+/** Whether the period is exactly 12 months: it ends the day before the anniversary of its start. */
+function isTwelveMonths(start: string, end: string): boolean {
+  const anniversary = parseISO(start);
+  anniversary.setUTCFullYear(anniversary.getUTCFullYear() + 1);
+  const dayAfterEnd = parseISO(end);
+  dayAfterEnd.setUTCDate(dayAfterEnd.getUTCDate() + 1);
+  return anniversary.getTime() === dayAfterEnd.getTime();
 }
 
 export function buildAccounts(input: ReturnInput, comp: Computation): string {
@@ -177,6 +189,8 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     : isGuarantee
       ? "header.legal-form.guarantee"
       : "header.legal-form.shares";
+  // A long or short period is not a "year" in what the accounts say.
+  const isYear = isTwelveMonths(c.periodStart, c.periodEnd);
   const bs = input.balanceSheet;
   const hasPrior = bs.prior !== undefined;
   const priorEnd = hasPrior ? priorPeriodEnd(c.periodStart) : undefined;
@@ -249,90 +263,82 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     e.otherExpenses.total +
     comp.propertyExpenses;
 
-  const cur = bs.current;
-  const currentAssets = (b: BalanceSheetColumn) => b.debtors + b.cashAtBankAndInHand;
-  const netCurrent = (b: BalanceSheetColumn) => currentAssets(b) - b.creditorsDueWithinOneYear;
-  const notPaid = (b: BalanceSheetColumn) => b.calledUpShareCapitalNotPaid ?? 0;
-  const netAssets = (b: BalanceSheetColumn) =>
-    notPaid(b) + b.fixedAssets + netCurrent(b) - b.creditorsDueAfterOneYear;
+  // Whole pounds by the rule the Companies House guide uses, so the two
+  // filings show one figure on every line and each column adds up.
+  const cur = wholePoundBalanceSheet(bs.current, isGuarantee);
+  const prior = bs.prior ? wholePoundBalanceSheet(bs.prior, isGuarantee) : undefined;
+  const notPaidShown =
+    !isGuarantee && ((bs.current.calledUpShareCapitalNotPaid ?? 0) > 0 || (bs.prior?.calledUpShareCapitalNotPaid ?? 0) > 0);
 
   const bsRow = (
     label: string,
     siteId: AccountsBalanceSite,
-    value: (b: BalanceSheetColumn) => number,
-    ctx: [string, string] = ["end", "prior-end"],
-    opts: { sign?: "negative" } = {},
+    value: (b: WholePoundBalanceSheet) => number,
   ) =>
     row(
       label,
-      emit(`${siteId}.current` as AccountsFactSiteId, value(cur), opts),
-      hasPrior ? emit(`${siteId}.prior` as AccountsFactSiteId, value(bs.prior!), opts) : undefined,
+      emit(`${siteId}.current` as AccountsFactSiteId, value(cur)),
+      prior ? emit(`${siteId}.prior` as AccountsFactSiteId, value(prior)) : undefined,
     );
+
+  // Whole pounds by one rule (engine/incomeStatement.ts): income as the
+  // return rounds it, and a profit that the lines above it add up to.
+  const pnl = wholePoundIncomeStatement({
+    turnover: comp.turnover,
+    interest: comp.otherIncome,
+    propertyReceipts: comp.propertyReceipts,
+    costOfSales: e.costOfSales.total,
+    staffCosts: e.staffCosts.total,
+    depreciation: e.depreciationAndDisposalLosses,
+    otherCharges,
+    tax: comp.totalTaxPayable,
+  });
 
   const profitAndLoss = el(
     "table",
     { class: "statement" },
     el("caption", {}, "Income statement"),
-    row("Turnover", emit("pnl.turnover", comp.turnover)),
-    row("Other income", emit("pnl.other-income", comp.otherIncome + comp.propertyReceipts)),
+    row("Turnover", emit("pnl.turnover", pnl.turnover)),
+    row("Other income", emit("pnl.other-income", pnl.otherIncome)),
     row(
       "Cost of raw materials and consumables",
-      emit("pnl.cost-of-sales", e.costOfSales.total),
+      emit("pnl.cost-of-sales", pnl.costOfSales),
     ),
     row(
       "Staff costs",
-      emit("pnl.staff-costs", e.staffCosts.total),
+      emit("pnl.staff-costs", pnl.staffCosts),
     ),
     row(
       "Depreciation and other amounts written off assets",
-      emit("pnl.depreciation", e.depreciationAndDisposalLosses),
+      emit("pnl.depreciation", pnl.depreciation),
     ),
-    row("Other charges", emit("pnl.other-charges", otherCharges)),
+    row("Other charges", emit("pnl.other-charges", pnl.otherCharges)),
     // Includes the s455 charge on any loan to a participator: it is tax the
     // company owes at the balance sheet date (see compute.ts).
-    row("Tax", emit("pnl.tax", comp.totalTaxPayable)),
-    row("Profit or loss", emit("pnl.profit-loss", comp.profitAfterTax)),
+    row("Tax", emit("pnl.tax", pnl.tax)),
+    row("Profit (loss)", emit("pnl.profit-loss", pnl.profit)),
   );
 
   const balanceSheet = el(
     "table",
     { class: "statement" },
-    el("caption", {}, "Balance sheet"),
-    ...(!isGuarantee && (notPaid(cur) > 0 || (hasPrior && notPaid(bs.prior!) > 0))
-      ? [bsRow(
-          "Called up share capital not paid",
-          "balance.called-up-unpaid",
-          notPaid,
-        )]
+    el("caption", {}, `Balance sheet as at ${longDate(c.periodEnd)}`),
+    ...(priorEnd
+      ? [el("tr", {}, el("th", {}, ""), el("th", { class: "num" }, longDate(c.periodEnd)), el("th", { class: "num" }, longDate(priorEnd)))]
+      : []),
+    ...(notPaidShown
+      ? [bsRow("Called up share capital not paid", "balance.called-up-unpaid", (b) => b.calledUpShareCapitalNotPaid)]
       : []),
     bsRow("Fixed assets", "balance.fixed-assets", (b) => b.fixedAssets),
     bsRow("Debtors", "balance.debtors", (b) => b.debtors),
     bsRow("Cash at bank and in hand", "balance.cash", (b) => b.cashAtBankAndInHand),
-    bsRow("Current assets", "balance.current-assets", currentAssets),
-    bsRow(
-      "Creditors: amounts falling due within one year",
-      "balance.creditors-within",
-      (b) => b.creditorsDueWithinOneYear,
-      ["end-within", "prior-end-within"],
-    ),
-    bsRow("Net current assets (liabilities)", "balance.net-current", netCurrent),
-    bsRow(
-      "Total assets less current liabilities",
-      "balance.total-assets-less-current",
-      (b) => notPaid(b) + b.fixedAssets + netCurrent(b),
-    ),
-    bsRow(
-      "Creditors: amounts falling due after more than one year",
-      "balance.creditors-after",
-      (b) => b.creditorsDueAfterOneYear,
-      ["end-after", "prior-end-after"],
-    ),
-    bsRow("Net assets", "balance.net-assets", netAssets),
-    bsRow(
-      isGuarantee ? "Members' funds" : "Capital and reserves",
-      "balance.equity",
-      (b) => (isGuarantee ? 0 : b.calledUpShareCapital) + b.profitAndLossReserve,
-    ),
+    bsRow("Current assets", "balance.current-assets", (b) => b.currentAssets),
+    bsRow("Creditors: amounts falling due within one year", "balance.creditors-within", (b) => b.creditorsDueWithinOneYear),
+    bsRow("Net current assets (liabilities)", "balance.net-current", (b) => b.netCurrentAssets),
+    bsRow("Total assets less current liabilities", "balance.total-assets-less-current", (b) => b.totalAssetsLessCurrentLiabilities),
+    bsRow("Creditors: amounts falling due after more than one year", "balance.creditors-after", (b) => b.creditorsDueAfterOneYear),
+    bsRow("Net assets", "balance.net-assets", (b) => b.netAssets),
+    bsRow(isGuarantee ? "Members' funds" : "Capital and reserves", "balance.equity", (b) => b.equity),
   );
 
   const statements = el(
@@ -343,7 +349,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       {},
       emit(
         "statement.audit-exemption",
-        `For the year ending ${longDate(c.periodEnd)} the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.`,
+        `For the ${isYear ? "year" : "period"} ending ${longDate(c.periodEnd)} the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.`,
       ),
     ),
     el(
@@ -415,7 +421,9 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       {},
       hidden,
       el("h1", {}, `${c.name}`),
-      el("h2", {}, `Unaudited micro-entity accounts for the year ended ${longDate(c.periodEnd)}`),
+      el("h2", {}, isYear
+        ? `Unaudited micro-entity accounts for the year ended ${longDate(c.periodEnd)}`
+        : `Unaudited micro-entity accounts for the period from ${longRange(c.periodStart, c.periodEnd)}`),
       el("p", {}, `Company number ${c.registrationNumber}`),
       el(
         "p",
@@ -454,8 +462,8 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
 
 /**
  * The day the directors approved the accounts (D32). The validator asks for
- * it before anything is filed; the tagged fact keeps the ISO form its date
- * type reads.
+ * it before anything is filed. The accounts print it in words, and the
+ * fact's format reads it back as the date.
  */
 function approvalDate(input: ReturnInput): string {
   const approved = input.company.accountsApprovedOn?.trim();

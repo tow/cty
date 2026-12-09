@@ -4,8 +4,11 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compute } from "../engine/compute.ts";
+import { wholePoundBalanceSheet } from "../engine/balanceSheet.ts";
 import { buildAccounts } from "./accounts.ts";
 import { buildComputations } from "./computations.ts";
+import { buildIRenvelope } from "./ct600.ts";
+import { extractBoxes } from "./boxes.ts";
 import type { ReturnInput } from "../model/types.ts";
 import qualification from "../testing/ixbrl-qualification.json";
 import { oraclePython } from "../testing/oracles.ts";
@@ -95,6 +98,24 @@ describe("iXBRL documents", () => {
     }
   });
 
+  it("accounts call a period that is not 12 months a period, in the heading and the audit statement", () => {
+    const year = buildAccounts(input, comp);
+    expect(year).toContain("accounts for the year ended 31 March 2025");
+    expect(year).toContain("For the year ending 31 March 2025 the company was entitled");
+    for (const [start, end, range] of [
+      ["2023-10-01", "2025-03-31", "1 October 2023 to 31 March 2025"],
+      ["2024-07-01", "2025-03-31", "1 July 2024 to 31 March 2025"],
+    ] as const) {
+      const other = sampleInput();
+      other.company.periodStart = start;
+      other.company.periodEnd = end;
+      const html = buildAccounts(other, comp);
+      expect(html).toContain(`accounts for the period from ${range}`);
+      expect(html).toContain("For the period ending 31 March 2025 the company was entitled");
+      expect(html).not.toMatch(/year ended|year ending/);
+    }
+  });
+
   it("accounts omit prior-year contexts for a first year", () => {
     const html = buildAccounts(input, comp);
     expect(html).not.toContain('id="prior-end"');
@@ -150,6 +171,52 @@ describe("iXBRL documents", () => {
     const ttp = Math.floor(comp.taxableTotalProfits / 100).toLocaleString("en-GB");
     expect(html).toContain(`>${ttp}<`);
     expect(html).toContain('name="ct-comp:TaxPayable"');
+  });
+
+  it("prints a negative figure in brackets around the tag, which keeps the sign", () => {
+    const loss = sampleInput();
+    loss.income.turnover = 20_000_00;
+    loss.losses.broughtForward = 0;
+    loss.balanceSheet.current.creditorsDueWithinOneYear = 60_000_00;
+    loss.balanceSheet.current.profitAndLossReserve = 900_00;
+    const lossComp = compute(loss);
+    expect(lossComp.profitAfterTax).toBeLessThan(0);
+    const accounts = buildAccounts(loss, lossComp);
+    expect(accounts).toMatch(/<td>Profit \(loss\)<\/td><td class="num"><span>\(<ix:nonFraction\b[^>]*name="uk-core:ProfitLoss"[^>]*sign="-"[^>]*>[\d,]+<\/ix:nonFraction>\)<\/span>/);
+    expect(accounts).toMatch(/Net current assets \(liabilities\)<\/td><td class="num"><span>\(<ix:nonFraction\b[^>]*sign="-"[^>]*>8,000<\/ix:nonFraction>\)<\/span>/);
+    const computations = buildComputations(loss, lossComp);
+    for (const label of ["Profit \\(loss\\) before tax", "Profit \\(loss\\) per accounts"]) {
+      expect(computations).toMatch(new RegExp(`<td>${label}</td><td class="num"><span>\\(<ix:nonFraction\\b[^>]*sign="-"[^>]*>[\\d,]+</ix:nonFraction>\\)</span>`));
+    }
+    // A positive figure has neither brackets nor a sign.
+    expect(buildAccounts(input, comp)).toMatch(/<td>Profit \(loss\)<\/td><td class="num"><ix:nonFraction\b(?![^>]*sign=)/);
+  });
+
+  it("prints the approval date in words, tagged so it reads back as the date (D32)", () => {
+    const html = buildAccounts(input, comp);
+    expect(html).toMatch(/ on <ix:nonNumeric\b[^>]*format="ixt:datedaymonthyearen"[^>]*name="uk-core:DateAuthorisationFinancialStatementsForIssue"[^>]*>15 January 2026<\/ix:nonNumeric>\./);
+  });
+
+  it("dates the balance sheet and heads each column with its date", () => {
+    const first = buildAccounts(input, comp);
+    expect(first).toContain("<caption>Balance sheet as at 31 March 2025</caption>");
+    expect(first).not.toContain("<th");
+    // No empty column: one figure per line where there are no comparatives.
+    expect(first).not.toContain('<td class="num"></td>');
+    const later = sampleInput();
+    later.balanceSheet.prior = { ...later.balanceSheet.current, cashAtBankAndInHand: 30_000_00, profitAndLossReserve: 30_900_00 };
+    const html = buildAccounts(later, compute(later));
+    expect(html).toContain('<caption>Balance sheet as at 31 March 2025</caption><tr><th></th><th class="num">31 March 2025</th><th class="num">31 March 2024</th></tr>');
+    expect(html).not.toContain('<td class="num"></td>');
+  });
+
+  it("the computation's profit and loss shows other income and the rate as a percentage", () => {
+    const html = buildComputations(input, comp);
+    expect(html).toContain('<td>Bank and other interest received</td><td class="num">250</td>');
+    expect(html).toContain("<td>Rate of tax (%)</td>");
+    const none = sampleInput();
+    none.income.otherIncome = 0;
+    expect(buildComputations(none, compute(none))).not.toContain("Bank and other interest received");
   });
 
   it("tags incidental rent in the UK property hypercube without a business-name dimension", () => {
@@ -268,22 +335,24 @@ describe("iXBRL qualification corpus", () => {
       expect(fact(document, document.type === "accounts" ? "uk-bus:EntityCurrentLegalOrRegisteredName" : "ct-comp:CompanyName"))
         .toBe(document.input.company.name);
       if (document.type === "accounts") {
-        expect(fact(document, "uk-core:TurnoverRevenue", "period")).toBe(pounds(document.computation.turnover));
-        expect(fact(document, "uk-core:ProfitLoss", "period")).toBe(pounds(document.computation.profitAfterTax));
+        // Income as the return rounds it, and a profit the lines add up to (engine/incomeStatement.ts).
+        expect(fact(document, "uk-core:TurnoverRevenue", "period")).toBe(Math.floor(document.computation.turnover / 100));
+        const line = (concept: string) => fact(document, concept, "period") as number;
+        expect(line("uk-core:ProfitLoss")).toBe(
+          line("uk-core:TurnoverRevenue") + line("uk-core:OtherOperatingIncomeFormat2") - line("uk-core:RawMaterialsConsumablesUsed")
+            - line("uk-core:StaffCostsEmployeeBenefitsExpense") - line("uk-core:DepreciationAmortisationImpairmentExpense")
+            - line("uk-core:OtherOperatingExpensesFormat2") - line("uk-core:IncomeTaxExpenseCredit"),
+        );
+        expect(Math.abs(line("uk-core:ProfitLoss") - document.computation.profitAfterTax / 100)).toBeLessThan(4);
+        // Net assets as the rounded lines add up (engine/balanceSheet.ts).
         expect(fact(document, "uk-core:NetAssetsLiabilities", "end")).toBe(
-          pounds(
-            document.input.balanceSheet.current.fixedAssets
-              + document.input.balanceSheet.current.debtors
-              + document.input.balanceSheet.current.cashAtBankAndInHand
-              + (document.input.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0)
-              - document.input.balanceSheet.current.creditorsDueWithinOneYear
-              - document.input.balanceSheet.current.creditorsDueAfterOneYear,
-          ),
+          pounds(wholePoundBalanceSheet(document.input.balanceSheet.current, document.input.company.legalForm === "guarantee").netAssets),
         );
       } else {
-        expect(fact(document, "ct-comp:TaxPayable")).toBe(pounds(document.computation.totalTaxPayable));
+        // Pounds and pence, as box 525 has it.
+        expect(fact(document, "ct-comp:TaxPayable")).toBe(document.computation.totalTaxPayable / 100);
         expect(fact(document, "ct-comp:TotalProfitsChargeableToCorporationTax")).toBe(
-          pounds(document.computation.taxableTotalProfits),
+          pounds(document.computation.wholePounds.taxableTotalProfits),
         );
       }
     }
@@ -295,6 +364,144 @@ describe("iXBRL qualification corpus", () => {
     expect(longParts.reduce((sum, part) => sum + part.computation.totalTaxPayable, 0)).toBe(
       longAccounts.computation.totalTaxPayable,
     );
+  });
+
+  /**
+   * The computation supports the return, so a figure that is in both is the
+   * same figure: the CT600's whole pounds, rounded down, not the pence
+   * rounded to the nearest pound; and for tax, the CT600's pounds and pence.
+   */
+  it("gives every computation figure that is also a CT600 box the box's figure", () => {
+    const BOX_OF: [concept: string, contextId: string, box: string][] = [
+      ["uk-core:TurnoverRevenue", "period", "145"],
+      ["ct-comp:FY1TaxAtFirstRate", "company", "345"],
+      ["ct-comp:FY2TaxAtFirstRate", "company", "395"],
+      ["ct-comp:CorporationTaxChargeable", "company", "430"],
+      ["ct-comp:MarginalRateReliefForRingFenceTradesPayable", "company", "435"],
+      ["ct-comp:TaxPayableOnLoansToParticipators", "company", "480"],
+      ["ct-comp:TaxChargeable", "company", "510"],
+      ["ct-comp:TaxPayable", "company", "525"],
+      ["ct-comp:MainPoolAnnualInvestmentAllowance", "trade", "690"],
+      ["ct-comp:AdjustedLossOfPeriod", "trade", "780"],
+      ["ct-comp:AdjustedTradingProfitOfThisPeriod", "company", "155"],
+      ["ct-comp:TradingLossesBroughtForwardSetAgainstTradingProfits", "company", "160"],
+      ["ct-comp:NetTradingProfits", "company", "165"],
+      ["ct-comp:IncomeFromAPropertyBusiness", "company", "190"],
+      ["ct-comp:ProfitsBeforeOtherDeductionsAndReliefs", "company", "235"],
+      ["ct-comp:TradingLossesOfThisOrLaterAP", "company", "275"],
+      ["ct-comp:TradingLossesBroughtForwardSetAgainstTotalProfits", "company", "285"],
+      ["ct-comp:QualifyingDonations", "company", "305"],
+      ["ct-comp:TotalProfitsChargeableToCorporationTax", "company", "315"],
+      ["ct-comp:FY1AmountOfProfitChargeableAtFirstRate", "company", "335"],
+      ["ct-comp:FY2AmountOfProfitChargeableAtFirstRate", "company", "385"],
+    ];
+    // Pence on every leaf: a profit, brought-forward losses, rent, a donation.
+    const profit = sampleInput();
+    profit.income.turnover = 150_000_55;
+    profit.income.otherIncome = 250_75;
+    profit.losses.broughtForward = 1_000_60;
+    profit.property = { grossReceipts: 5_200_45, expenses: 1_200_10 };
+    profit.donations = { charitable: 300_99, grassrootsBody: 0, grassrootsDirect: 0 };
+    // A loss set against the same period's interest and rent.
+    const loss = sampleInput();
+    loss.income.turnover = 50_000_55;
+    loss.income.otherIncome = 3_000_75;
+    loss.losses.broughtForward = 0;
+    loss.property = { grossReceipts: 9_200_45, expenses: 1_200_10 };
+    const pairs = [
+      ...documents.filter((d) => d.type === "computation").map((d) => ({ name: d.name, input: d.input, computation: d.computation, html: d.html })),
+      ...[profit, loss].map((input, index) => {
+        const computation = compute(input);
+        return { name: `pence-${index}`, input, computation, html: buildComputations(input, computation) };
+      }),
+    ];
+    const attachments = { computationsBase64: "eA==", accountsBase64: "eA==" };
+    const compared = new Set<string>();
+    for (const pair of pairs) {
+      const boxes = new Map(extractBoxes(buildIRenvelope(pair.input, pair.computation, attachments)).map((b) => [b.box, Number(b.value)]));
+      const facts = observeFacts(pair.html);
+      for (const [concept, contextId, box] of BOX_OF) {
+        const fact = facts.find((f) => f.concept === concept && f.contextId === contextId);
+        if (fact && boxes.has(box)) compared.add(box);
+        expect(fact?.value ?? 0, `${pair.name}: ${concept} against box ${box}`).toBe(boxes.get(box) ?? 0);
+      }
+    }
+    // Every pairing was met with both sides present at least once.
+    expect([...compared].sort()).toEqual(BOX_OF.map(([, , box]) => box).sort());
+  });
+
+  it("deducts non-trading income as boxes 170 and 190 have it, and rounds the profit per accounts down as the adjusted profit is", () => {
+    const input = sampleInput();
+    input.income.turnover = 150_000_55;
+    input.income.otherIncome = 250_75;
+    input.property = { grossReceipts: 5_200_45, expenses: 1_200_10 };
+    const computation = compute(input);
+    const boxes = new Map(extractBoxes(buildIRenvelope(input, computation, { computationsBase64: "eA==", accountsBase64: "eA==" })).map((b) => [b.box, Number(b.value)]));
+    const facts = observeFacts(buildComputations(input, computation));
+    const value = (concept: string, contextId: string) => facts.find((f) => f.concept === concept && f.contextId === contextId)!.value;
+    expect(value("ct-comp:AdjustmentsOtherDeductions", "trade")).toBe(boxes.get("170")! + boxes.get("190")!);
+    expect(value("ct-comp:ProfitLossPerAccounts", "trade")).toBe(Math.floor(computation.profitPerAccountsBeforeTax / 100));
+    expect(value("uk-core:ProfitLossBeforeTax", "period")).toBe(value("ct-comp:ProfitLossPerAccounts", "trade"));
+    // The tax lines carry pence, so they add up as the return's do.
+    const tax = facts.filter((f) => ["ct-comp:FY1TaxAtFirstRate", "ct-comp:FY2TaxAtFirstRate"].includes(f.concept));
+    expect(tax.every((f) => f.decimals === "2")).toBe(true);
+    expect(Math.round(tax.reduce((sum, f) => sum + (f.value as number), 0) * 100)).toBe(
+      Math.round((value("ct-comp:CorporationTaxChargeable", "company") as number) * 100),
+    );
+  });
+
+  it("each table of the computation adds up to the figure it ends on, pence in the books or not", () => {
+    // Label and whole-pound figure of every line, a bracketed figure negative.
+    const lines = (html: string) =>
+      [...html.matchAll(/<tr><td>([^<]*)<\/td><td class="num">(.*?)<\/td><\/tr>/g)].map(([, label, cell]) => {
+        const figure = Number(cell!.replace(/<[^>]*>/g, "").replace(/[(),]/g, ""));
+        return [label!, cell!.includes(">(") ? -figure : figure] as const;
+      });
+    const wda = sampleInput(); // 18% of 8,000 is whole pounds; 17.01% of 8,001 is not
+    wda.capitalAllowances.mainPoolBroughtForward = 8_001_00;
+    wda.company.periodStart = "2026-04-01";
+    wda.company.periodEnd = "2027-03-31";
+    wda.company.accountsApprovedOn = "2027-06-15";
+    const pence = sampleInput();
+    pence.income.turnover = 150_000_67;
+    pence.income.otherIncome = 250_50;
+    pence.expenses.generalAdmin.total = 5_000_50;
+    const rent = sampleInput();
+    rent.property = { grossReceipts: 3_000_60, expenses: 400_00 };
+    const loss = sampleInput();
+    loss.income.turnover = 20_000_00;
+    loss.expenses.generalAdmin.total = 5_000_50;
+    loss.losses.broughtForward = 0;
+    for (const input of [sampleInput(), wda, pence, rent, loss]) {
+      const computation = compute(input);
+      const all = lines(buildComputations(input, computation));
+      const at = (label: string, from = 0) => all.findIndex(([l], i) => i >= from && l === label);
+      const figure = (label: string) => all[at(label)]?.[1] ?? 0;
+      const between = (start: number, end: number) => all.slice(start, end).map(([, f]) => f);
+      const sum = (figures: number[]) => figures.reduce((a, b) => a + b, 0);
+
+      const income = ["Turnover", "Bank and other interest received", "Property income"];
+      const costs = between(0, at("Total costs")).reduce((total, f, i) => (income.includes(all[i]![0]) ? total : total + f), 0);
+      expect(costs).toBe(figure("Total costs"));
+      expect(sum(income.map(figure)) - figure("Total costs")).toBe(figure("Profit (loss) before tax"));
+
+      if (input.property) {
+        expect(figure("Property income")).toBe(figure("Property receipts per accounts"));
+        expect(figure("Property expenses")).toBe(figure("Less: property expenses per accounts"));
+        expect(figure("Property receipts per accounts") - figure("Less: property expenses per accounts")).toBe(figure("Income from a UK property business"));
+      }
+
+      const start = at("Profit (loss) per accounts");
+      expect(all[start]![1]).toBe(figure("Profit (loss) before tax"));
+      const result = computation.tradingProfit > 0 ? at("Adjusted profit for the period", start) : at("Adjusted trading loss of the period");
+      const taken = /^Less: non-trading income$|allowance/;
+      const carried = /carried forward$/;
+      const working = all.slice(start, result).filter(([l]) => !carried.test(l));
+      expect(sum(working.map(([l, f]) => (taken.test(l) ? -f : f)))).toBe(computation.tradingProfit > 0 ? all[result]![1] : -all[result]![1]);
+      if (computation.tradingLossArising > 0) {
+        expect(figure("Trading losses carried forward")).toBe(figure("Adjusted trading loss of the period"));
+      }
+    }
   });
 
   it("uses profit concepts only for profits and the loss concept for losses", () => {

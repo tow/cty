@@ -27,8 +27,10 @@ export const BOX_MAP: Record<string, [string, string]> = {
   "CompanyInformation/PeriodCovered/From": ["30", "Return period: from"],
   "CompanyInformation/PeriodCovered/To": ["35", "Return period: to"],
   "ReturnInfoSummary/EarlierPeriod": ["45", "Claim or relief affecting an earlier period"],
+  "ReturnInfoSummary/MultipleReturns": ["50", "Making more than one return for this company now"],
   "ReturnInfoSummary/RegisteredAvoidanceScheme": ["65", "Registered tax avoidance scheme or monitored promoter reference"],
   "ReturnInfoSummary/Accounts/ThisPeriodAccounts": ["80A", "Accounts attached for this period"],
+  "ReturnInfoSummary/Accounts/DifferentPeriod": ["85A", "Accounts attached are for a different period"],
   "ReturnInfoSummary/Accounts/NoAccountsReason": ["90A", "Reason no accounts are attached"],
   "ReturnInfoSummary/Computations/ThisPeriodComputations": ["80B", "Computations attached for this period"],
   "ReturnInfoSummary/Computations/NoComputationsReason": ["90B", "Reason no computations are attached"],
@@ -164,10 +166,9 @@ export function unmappedLeafPaths(irenvelope: XmlElement): string[] {
   );
   if (!returnEl) return [];
   const misses: string[] = [];
+  // The attachment bodies and the declaration's tick; nothing else is exempt.
   const IGNORED = new Set([
     "AttachedFiles",
-    "ReturnInfoSummary/Accounts",
-    "ReturnInfoSummary/Computations",
     "Declaration/AcceptDeclaration",
   ]);
   const walk = (el: XmlElement, path: string) => {

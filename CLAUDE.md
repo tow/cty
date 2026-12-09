@@ -74,3 +74,21 @@ in the factory's `decisions.md`.
   email, here.
 - This repo is personal work outside the ArcticRex task store
   (`.no-veloci`): action items go in the factory's `plan.md`, not Veloci.
+
+## The form's conventions
+
+Every screen holds these.
+
+- A less common question sits behind a disclosure whose summary is the
+  question itself ("Have you been given a scheme reference number…?"). A
+  link never reveals form content; it goes somewhere: Help, or an HMRC page.
+- Grey text is commentary: an owner can skip it and still answer correctly.
+  Anything needed to answer a control, such as the cases a "None of these
+  apply" tick covers, is body text, grouped with that tick.
+- A note sits under the box it is about and talks only about that box.
+- A link to HMRC's guidance sits at the end of the sentence it supports. A
+  card's link to its less common cases in Help is its last line, on its own.
+- A problem with a figure is shown as an error where the figure is typed,
+  as well as at Review.
+- A refusal says, in the owner's terms, what puts the company outside CTY,
+  with its figure, and what to do instead. How CTY found out isn't said.

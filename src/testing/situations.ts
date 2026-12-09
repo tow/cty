@@ -41,7 +41,7 @@ export type Entry =
   | { step: StepName; tick: string; untick?: true }
   /** A choice made in a labelled select. */
   | { step: StepName; select: string; value: string }
-  /** A button pressed (e.g. "Add a loan"). */
+  /** A button pressed (e.g. "Add a loan"), or a folded question opened by its summary. */
   | { step: StepName; press: string }
   /** A row field inside a repeatable row: the `index`th control labelled `row`. */
   | { step: StepName; row: string; index: number; value: string };
@@ -114,6 +114,21 @@ const line = (id: string, side: "inside" | "outside") => `line:${id}/${side}`;
 const q = (key: string, answer: string | boolean) => `question:${key}=${String(answer)}`;
 
 const HOLDS: Status = { holds: true };
+/** Not the company's first year: last year's balance sheet, which balances, beside this year's. */
+function hadPreviousYear(input: ReturnInput): void {
+  const capital = input.balanceSheet.current.calledUpShareCapital;
+  input.balanceSheet.prior = {
+    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: capital,
+    creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: capital, profitAndLossReserve: 0,
+  };
+}
+/** The register's last accounts, made up to the day before this period, described as `type` in its filing history (D35). */
+function filedLastYear(input: ReturnInput, type: string): void {
+  const identity = input.eligibility!.identity!;
+  identity.registerIncorporated = "2015-01-01";
+  identity.registerLastAccountsMadeUpTo = new Date(Date.parse(`${input.company.periodStart}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  identity.registerLastAccountsType = type;
+}
 /** The built-in figure under "Equipment bought this period" (D6 as amended): its allowances go to box 695. */
 const BUILT_IN = "Of that, things built into a building";
 
@@ -207,13 +222,13 @@ function expense(id: string, owner: string, covers: string[], row: string, pound
 
 /**
  * A cost that is not allowable. The owner types it in the row the accounts
- * put it in, and in the figure on the "Costs that can't be claimed against tax" card that names it.
+ * put it in, and in the figure on the "Costs HMRC doesn't allow against tax" card that names it.
  */
 function disallowed(id: string, owner: string, covers: string[], row: string, pounds: number, figure: string, belongs: string): Situation {
   return {
     id, owner, covers,
     natural: {
-      why: `The "${row}" row, then the "Costs that can't be claimed against tax" figure that names it.`,
+      why: `The "${row}" row, then the "Costs HMRC doesn't allow against tax" figure that names it.`,
       entries: [{ step: INCOME, label: [row], pounds, add: true }, { step: INCOME, label: [figure], pounds }],
     },
     belongs, must: "Added back: box 155 stays £90,000.",
@@ -477,13 +492,71 @@ export const SITUATIONS: readonly Situation[] = [
     expect: [{ returns: 1 }], status: HOLDS,
   },
   {
-    id: "micro-limits-two-exceeded", owner: "Turnover topped £700,000 and we have eleven staff",
+    id: "micro-limits-two-exceeded", owner: "Turnover topped £700,000 and we have eleven staff; last year an accountant filed fuller accounts for us",
     covers: [line("micro.sizeLimits", "outside"), refusal("accounts.micro-size-limits", "outside"), figure("micro-entity limits (refusals.ts)", "outside")],
+    base: (input) => { input.company.periodStart = "2024-10-01"; input.company.periodEnd = "2025-09-30"; hadPreviousYear(input); filedLastYear(input, "Total exemption full accounts"); },
+    natural: { why: "Turnover and cost of sales, and the average employees on the Company details step.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 700_000 }, { step: INCOME, label: ["Cost of sales"], pounds: 600_000 }, { step: DETAILS, label: ["Average employees"], text: "11" }] },
+    belongs: "Over two of the three limits, a company is micro only if it was a micro-entity last year (s384A(3), (4)); the register does not show that it was, so CTY refuses (D35).",
+    must: "Refused by name, without asking about a previous year.",
+    expect: [{ refusedCode: "scope.accounts.micro-size-limits" }], status: HOLDS,
+  },
+  {
+    id: "micro-limits-two-exceeded-one-year", owner: "We went over £700,000 and took on our eleventh person this year; last year we were well under and filed micro-entity accounts",
+    covers: [line("micro.sizeLimits", "inside")],
+    base: (input) => { input.company.periodStart = "2024-10-01"; input.company.periodEnd = "2025-09-30"; hadPreviousYear(input); filedLastYear(input, "Micro company accounts"); },
+    natural: { why: "Turnover and cost of sales, and the average employees on the Company details step; Companies House shows last year's micro-entity accounts.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 700_000 }, { step: INCOME, label: ["Cost of sales"], pounds: 600_000 }, { step: DETAILS, label: ["Average employees"], text: "11" }] },
+    belongs: "Still micro: a company stops qualifying only when it is over the limits in two consecutive years (Companies Act 2006 s384A(3)).",
+    must: "Served: one CT600.",
+    expect: [{ returns: 1 }], status: HOLDS,
+  },
+  scopeLine("micro-over-limits-last-year", "We've shrunk: under the limits this year, after a year with £1.2 million of sales and eleven staff",
+    [excl("SITUATION_EXCLUSIONS.overMicroLimitsLastYear", "outside"), fact("overMicroLimitsLastYear", "outside")], /was over two of the micro-entity limits last year/,
+    "Within the limits this year but over them last year: micro only if it kept the status through last year, which no look back of fixed length settles (Companies Act 2006 s384A(3)); outside CTY (D35)."),
+  {
+    id: "micro-within-limits-previous-years-too", owner: "Our third year, and we've always been tiny; last year an accountant filed fuller accounts for us",
+    covers: [excl("SITUATION_EXCLUSIONS.overMicroLimitsLastYear", "inside"), fact("overMicroLimitsLastYear", "inside")],
+    base: (input) => { hadPreviousYear(input); filedLastYear(input, "Total exemption full accounts"); },
+    natural: { why: "Nothing is asked about earlier years; the first step's list has the company within the limits last year.", entries: [] },
+    belongs: "Micro: within the limits this year and last year is two years running, whatever came before (Companies Act 2006 s384A(3)).",
+    must: "Served: one CT600.",
+    expect: [{ returns: 1 }], status: HOLDS,
+  },
+  {
+    id: "micro-limits-two-exceeded-first-year", owner: "Our first year: £700,000 of sales and eleven of us already",
+    covers: [line("micro.sizeLimits", "outside"), refusal("accounts.micro-size-limits", "outside")],
     base: (input) => { input.company.periodStart = "2024-10-01"; input.company.periodEnd = "2025-09-30"; },
     natural: { why: "Turnover and cost of sales, and the average employees on the Company details step.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 700_000 }, { step: INCOME, label: ["Cost of sales"], pounds: 600_000 }, { step: DETAILS, label: ["Average employees"], text: "11" }] },
-    belongs: "Not micro: two of three limits exceeded (s384A).",
+    belongs: "Not micro: a first financial year has no previous year, so the limits are tested on this year alone (s384A(1)).",
     must: "Refused by name.",
     expect: [{ refusedCode: "scope.accounts.micro-size-limits" }], status: HOLDS,
+  },
+  {
+    id: "micro-long-period-turnover", owner: "Our first accounts ran 18 months, from May 2025, with £1.2 million of sales, and there are eleven of us",
+    covers: [line("micro.sizeLimits", "inside"), figure("micro-entity limits (refusals.ts)", "inside")],
+    base: (input) => { input.company.periodStart = "2025-05-01"; input.company.periodEnd = "2026-10-31"; },
+    natural: { why: "Turnover is turnover; the Company details step asks the average employees.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 1_200_000 }, { step: INCOME, label: ["Cost of sales"], pounds: 1_000_000 }, { step: DETAILS, label: ["Average employees"], text: "11" }] },
+    belongs: "The £1m turnover limit is adjusted for a financial year that is not a year (s384A(5)): about £1.5m for 18 months, so only the staff are over, and it is micro.",
+    must: "Served: two CT600s.",
+    expect: [{ returns: 2 }], status: HOLDS,
+  },
+  {
+    id: "profits-under-instalment-line", owner: "We made about £1.4 million profit on £1.5 million of sales; it's just the two of us",
+    covers: [refusal("tax.quarterly-instalments", "inside"), figure("quarterly instalments (refusals.ts)", "inside"), fact("quarterlyInstalments", "inside")],
+    // The profit was paid out, so the balance sheet stays small (micro: only turnover is over).
+    base: (input) => { input.company.periodStart = "2025-07-01"; input.company.periodEnd = "2026-06-30"; input.dividendsPaid = 1_000_000_00; },
+    natural: { why: "Turnover is turnover.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 1_500_000 }] },
+    belongs: "Under £1.5m of profits a company never pays by quarterly instalments (SI 1998/3175 reg 3(1)); micro, as only turnover is over a limit.",
+    must: "Served: one CT600.",
+    expect: [{ returns: 1 }], status: HOLDS,
+  },
+  {
+    id: "profits-over-instalment-line", owner: "A huge year: £2 million of sales and nearly all of it profit",
+    covers: [refusal("tax.quarterly-instalments", "outside"), figure("quarterly instalments (refusals.ts)", "outside"), fact("quarterlyInstalments", "outside")],
+    base: (input) => { input.company.periodStart = "2025-07-01"; input.company.periodEnd = "2026-06-30"; input.dividendsPaid = 1_400_000_00; },
+    natural: { why: "Turnover is turnover.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 2_000_000 }] },
+    belongs: "Over £1.5m of profits, tax can be due by quarterly instalments if the previous 12 months were over it too (reg 3(1), (5)); CTY refuses either way (D35).",
+    must: "Refused by name.",
+    expect: [{ refusedCode: "scope.tax.quarterly-instalments" }], status: HOLDS,
   },
 
   // ======== Period ========
@@ -494,6 +567,29 @@ export const SITUATIONS: readonly Situation[] = [
     belongs: "An accounting period ends at 12 months (s10 CTA 2009): two returns for one set of accounts.",
     must: "Two CT600s.",
     expect: [{ returns: 2 }], status: HOLDS,
+  },
+  {
+    id: "period-before-2023", owner: "Our accounts ran from 1 July 2022 to 30 June 2023",
+    covers: [refusal("period.before-2023", "outside")],
+    natural: { why: "The Company details step asks for the accounting period's start and end.", entries: [
+      { step: DETAILS, label: ["Accounting period start"], text: "2022-07-01" },
+      { step: DETAILS, label: ["Accounting period end"], text: "2023-06-30" },
+    ] },
+    belongs: "A period starting before 1 April 2023 is taxed at the rates of financial years CTY does not hold: refused by name (D37).",
+    must: "Refused at the dates.",
+    expect: [{ refusedCode: "scope.period.before-2023" }, { step: DETAILS, shows: /CTY prepares returns for periods starting on or after 1 April 2023/ }], status: HOLDS,
+  },
+  {
+    id: "period-from-april-2023", owner: "Our accounts ran from 1 April 2023 to 31 March 2024",
+    covers: [refusal("period.before-2023", "inside")],
+    base: (input) => { input.company.accountsApprovedOn = "2024-06-30"; },
+    natural: { why: "The Company details step asks for the accounting period's start and end.", entries: [
+      { step: DETAILS, label: ["Accounting period start"], text: "2023-04-01" },
+      { step: DETAILS, label: ["Accounting period end"], text: "2024-03-31" },
+    ] },
+    belongs: "Financial year 2023 is the first whose rates CTY holds (D37).",
+    must: "One CT600.",
+    expect: [{ returns: 1 }], status: HOLDS,
   },
   {
     id: "period-a-day-over", owner: "Our accounts ran from 1 April 2024 to 1 April 2025",
@@ -510,7 +606,7 @@ export const SITUATIONS: readonly Situation[] = [
     natural: { why: "The loans card.", entries: [{ step: ALLOWANCES, tick: "owed the company money at the end of the period" }] },
     belongs: "Loans allocated between the two returns of a long period: refused by name (D8/D9).",
     must: "Refused at the card.",
-    expect: [{ step: ALLOWANCES, shows: /loans would need allocating between them/ }], status: HOLDS,
+    expect: [{ step: ALLOWANCES, shows: /loans to directors or shareholders would need allocating between them/ }], status: HOLDS,
   },
   {
     id: "long-period-carry-back", owner: "15-month first period with a loss, and I'd like money back",
@@ -528,7 +624,7 @@ export const SITUATIONS: readonly Situation[] = [
     natural: { why: "The scheme-reference card.", entries: [{ step: ALLOWANCES, tick: "The company has an SRN or PRN to report" }] },
     belongs: "Which of two returns a reference belongs on is not something CTY can tell (D8).",
     must: "Refused at the card.",
-    expect: [{ step: ALLOWANCES, shows: /will not copy these rows/ }], status: HOLDS,
+    expect: [{ step: ALLOWANCES, shows: /CTY will not duplicate or allocate them/ }], status: HOLDS,
   },
   {
     id: "dormant", owner: "The company didn't do anything this year",
@@ -555,10 +651,10 @@ export const SITUATIONS: readonly Situation[] = [
     id: "second-year-no-register", owner: "Our second year; Companies House couldn't be reached",
     covers: [q("balanceSheet.prior", true)],
     base: (input) => { input.eligibility!.identity = { source: "unavailable" }; },
-    natural: { why: "The balance sheet asks whether this is the first year of accounts.", entries: [{ step: BALANCE, tick: "This isn't the company's first year of accounts" }] },
+    natural: { why: "The balance sheet asks whether this is the first year of accounts.", entries: [{ step: BALANCE, tick: "This isn't the company's first period of accounts" }] },
     belongs: "Accounts after the first carry the prior year's balance sheet (FRS 105).",
     must: "The prior column is asked for.",
-    expect: [{ step: BALANCE, shows: /Prior year/ }], status: HOLDS,
+    expect: [{ step: BALANCE, shows: /Last year \(£\)/ }], status: HOLDS,
   },
 
   // ======== CASC ========
@@ -723,11 +819,11 @@ export const SITUATIONS: readonly Situation[] = [
     covers: [],
     base: longPeriod,
     natural: {
-      why: "The donations are in the accounts' expenses; the costs that can't be claimed list each kind, then how much of each was paid in the second period.",
+      why: "The donations are in the accounts' expenses; the costs HMRC doesn't allow list each kind, then how much of each was paid in the second period.",
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true },
         { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
-        { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 },
+        { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 },
         { step: INCOME, label: ["Of the charity donations"], pounds: 500 },
         { step: INCOME, label: ["Of the governing-body payments"], pounds: 1_000 },
       ],
@@ -740,7 +836,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "long-period-grassroots-direct", owner: "18-month period; paid the junior rugby club £1,500 for kit, directly, in the first year",
     covers: [],
     base: longPeriod,
-    natural: { why: "The payment is in the accounts' expenses; the list's direct grassroots line, none of it in the second period.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 1_500 }, { step: INCOME, label: ["Of the direct grassroots payments"], pounds: 0 }] },
+    natural: { why: "The payment is in the accounts' expenses; the list's direct grassroots line, none of it in the second period.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 1_500 }, { step: INCOME, label: ["Of the direct grassroots payments"], pounds: 0 }] },
     belongs: "Relieved in the period paid (s217A): the first return.",
     must: "Two returns; box 305 £1,500 on the first.",
     expect: [{ returns: 2 }, { ...box.donations, pounds: 1_500 }], status: HOLDS,
@@ -1227,7 +1323,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "donation-in-accounts", owner: "Gave £500 to a charity; the bookkeeping put it in sundry expenses",
     covers: ["cato:adjust-donations"],
     natural: {
-      why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the costs that can't be claimed list donations to charities.",
+      why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the costs HMRC doesn't allow list donations to charities.",
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
         { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
@@ -1240,7 +1336,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "donation-sports-club", owner: "Gave £300 to the local amateur football club, a registered CASC, and got nothing back",
     covers: [],
-    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list CASCs.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 300, add: true }, { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 300 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list CASCs.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 300, add: true }, { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 300 }] },
     belongs: "A qualifying donation to a CASC (CTA 2010 Part 6), box 305.",
     must: "Box 305 £300.",
     expect: [{ ...box.donations, pounds: 300 }], status: HOLDS,
@@ -1248,7 +1344,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-body", owner: "Paid £1,000 to the county FA's grassroots fund",
     covers: ["cato:grassroots"],
-    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list payments through a sport governing body.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_000, add: true }, { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list payments through a sport governing body.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_000, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 }] },
     belongs: "Grassroots sport relief (CTA 2010 Part 6 Chapter 2A), box 305.",
     must: "Box 305 £1,000.",
     expect: [{ ...box.donations, pounds: 1_000 }], status: HOLDS,
@@ -1256,7 +1352,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-direct-at-cap", owner: "Paid the junior rugby club £2,500 for new kit, directly",
     covers: [line("grassroots.directCap", "inside"), figure("GRASSROOTS_DIRECT_CAP", "inside")],
-    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 2_500, add: true }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 2_500 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 2_500, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 2_500 }] },
     belongs: "Direct grassroots payments relieved up to £2,500 a year (CTA 2010 s217A(9)).",
     must: "Box 305 £2,500.",
     expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,
@@ -1264,7 +1360,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-direct-over-cap", owner: "Paid the junior rugby club £3,000 directly",
     covers: [line("grassroots.directCap", "outside"), figure("GRASSROOTS_DIRECT_CAP", "outside")],
-    natural: { why: "The payment is in the accounts' expenses; the costs that can't be claimed list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 3_000, add: true }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 3_000 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 3_000, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 3_000 }] },
     belongs: "Relief capped at £2,500 (s217A(9)).",
     must: "Box 305 £2,500.",
     expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,
@@ -1375,11 +1471,11 @@ export const SITUATIONS: readonly Situation[] = [
     covers: [q("losses.carryBack", true), "cato:relief-carry-back", refusal("long-period.carry-back", "inside"), q("repayment", true)],
     base: lossYear,
     natural: {
-      why: "The Losses card offers the carry-back and asks the previous period; Review & file asks where HMRC should pay the repayment.",
+      why: "The Losses card offers the carry-back and asks for last year's dates; Review & file asks where HMRC should pay the repayment.",
       entries: [
         { step: ALLOWANCES, tick: "Carry what's left back" },
-        { step: ALLOWANCES, label: ["Previous period start"], text: "2023-04-01" },
-        { step: ALLOWANCES, label: ["Previous period end"], text: "2024-03-31" },
+        { step: ALLOWANCES, label: ["Start of last year"], text: "2023-04-01" },
+        { step: ALLOWANCES, label: ["End of last year"], text: "2024-03-31" },
         { step: ALLOWANCES, label: ["Its profits chargeable"], pounds: 20_000 },
         { step: REVIEW, tick: "Pay any repayment into the company's bank account" },
         { step: REVIEW, label: ["Bank or building society name"], text: "Example Bank" },
@@ -1404,7 +1500,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "losses-brought-forward", owner: "Last year's return showed £4,000 of losses still to use",
     covers: ["cato:relief-brought-forward"],
-    natural: { why: "The Losses card asks for losses from earlier years.", entries: [{ step: ALLOWANCES, label: ["Losses from earlier years"], pounds: 4_000 }] },
+    natural: { why: "The Losses card asks for trading losses carried forward on last year's tax computation.", entries: [{ step: ALLOWANCES, label: ["Trading losses carried forward"], pounds: 4_000 }] },
     belongs: "Carried-forward trading losses (CTA 2010 s45), box 160.",
     must: "Box 160 £4,000.",
     expect: [{ ...box.lossesBroughtForward, pounds: 4_000 }], status: HOLDS,

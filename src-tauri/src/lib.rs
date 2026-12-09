@@ -96,6 +96,17 @@ async fn companies_house_officers(crn: String) -> Result<ch::ChPage, String> {
     ch::fetch_officers_page(&client, &crn).await
 }
 
+/// The public filing history, for the type of the last accounts filed.
+#[tauri::command]
+async fn companies_house_filing_history(crn: String) -> Result<ch::ChPage, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("CTY")
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+    ch::fetch_filing_history_page(&client, &crn).await
+}
+
 /// Where a tip goes, fixed at compile time (`CTY_TIP_URL`). Absent
 /// in developer builds and forks that set none: the app then asks for nothing.
 const TIP_URL: Option<&str> = option_env!("CTY_TIP_URL");
@@ -116,6 +127,36 @@ const OPENER_REPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(1
 #[tauri::command]
 async fn open_tip_page() -> Result<(), String> {
     let url = tip_url().ok_or("No tip page in this build")?;
+    open_in_browser(url).await
+}
+
+/// HMRC's guidance pages the form and Help link to (D36), by the name the
+/// webview asks for them by. `src/ui/guidance.ts` holds the same addresses
+/// to show when the browser can't be opened; a test holds the two together.
+const GUIDANCE_PAGES: &[(&str, &str)] = &[
+    ("costs", "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim37000"),
+    ("entertaining", "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim45000"),
+    ("equipment", "https://www.gov.uk/capital-allowances/what-you-can-claim-on"),
+    ("cars", "https://www.gov.uk/capital-allowances/business-cars"),
+    ("loans", "https://www.gov.uk/hmrc-internal-manuals/company-taxation-manual/ctm61505"),
+];
+
+/// The address of a guidance page, if `page` names one.
+fn guidance_url(page: &str) -> Option<&'static str> {
+    GUIDANCE_PAGES.iter().find(|(name, _)| *name == page).map(|(_, url)| *url)
+}
+
+/// Open one of HMRC's guidance pages in the user's browser. The webview
+/// names the page, never an address: a name not in `GUIDANCE_PAGES` opens
+/// nothing.
+#[tauri::command]
+async fn open_guidance_page(page: String) -> Result<(), String> {
+    let url = guidance_url(&page).ok_or("No such guidance page")?;
+    open_in_browser(url.to_string()).await
+}
+
+/// Hand an address held by this core to the system's opener.
+async fn open_in_browser(url: String) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     let mut cmd = std::process::Command::new("open");
     #[cfg(target_os = "windows")]
@@ -193,6 +234,13 @@ mod tests {
         let q = super::update_question("1.0.0", "0.5.4", Some(" Files a club's return. "));
         assert_eq!(q, "CTY 1.0.0 is available. You have 0.5.4.\n\nWhat's new: Files a club's return.\n\nYour return in progress is kept.");
         assert!(!super::update_question("1.0.0", "0.5.4", Some("  ")).contains("What's new"));
+    }
+
+    #[test]
+    fn a_guidance_page_is_opened_by_name_and_only_on_gov_uk() {
+        assert_eq!(super::guidance_url("cars"), Some("https://www.gov.uk/capital-allowances/business-cars"));
+        assert_eq!(super::guidance_url("https://example.com"), None);
+        assert!(super::GUIDANCE_PAGES.iter().all(|(_, url)| url.starts_with("https://www.gov.uk/")));
     }
 
     use super::run_opener;
@@ -352,12 +400,14 @@ pub fn run() {
             endpoint_info,
             companies_house_page,
             companies_house_officers,
+            companies_house_filing_history,
             tip_url,
             show_folder,
             reports::error_reports_enabled,
             reports::send_error_report,
             reports::track,
-            open_tip_page
+            open_tip_page,
+            open_guidance_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running application");

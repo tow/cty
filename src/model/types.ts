@@ -52,6 +52,20 @@ export interface CompanyIdentity {
    */
   registerIncorporated?: ISODate;
   registerLastAccountsMadeUpTo?: ISODate;
+  /**
+   * The register's description of those last accounts, from its filing
+   * history, as evidence for whether the company was a micro-entity last
+   * year (`registerLastAccountsMicro`, D35). Absent when the history could
+   * not be read.
+   */
+  registerLastAccountsType?: string;
+  /**
+   * The accounts the filing history lists for earlier dates, with the
+   * register's description of each. When the last accounts are this
+   * period's own, filed before the tax return, last year's are among
+   * these (D35).
+   */
+  registerEarlierAccounts?: { madeUpTo: ISODate; type: string }[];
 }
 
 /**

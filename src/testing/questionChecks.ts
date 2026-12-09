@@ -51,6 +51,8 @@ export type Predicate =
   | { repaymentInWindow: true }
   /** What the register settles about the prior-year column (D14): `registerPriorYear`. */
   | { registerPriorYear: "required" | "none" }
+  /** A refusal stands: the validator raises a scope code that is not a question still to answer (D14). */
+  | { refused: true }
   | { and: Predicate[] }
   | { or: Predicate[] }
   | { not: Predicate };
@@ -194,6 +196,10 @@ export function holds(predicate: Predicate, input: ReturnInput): boolean {
     });
   }
   if ("registerPriorYear" in predicate) return registerPriorYear(input) === predicate.registerPriorYear;
+  if ("refused" in predicate) {
+    return validate(input).some(({ severity, code }) =>
+      severity === "error" && (code ?? "").startsWith("scope.") && !(code ?? "").startsWith("scope.unanswered."));
+  }
   if ("and" in predicate) return predicate.and.every((item) => holds(item, input));
   if ("or" in predicate) return predicate.or.some((item) => holds(item, input));
   return !holds(predicate.not, input);

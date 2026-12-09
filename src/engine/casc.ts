@@ -11,7 +11,7 @@
  */
 
 import type { CascInput, ReturnInput } from "../model/types.ts";
-import { daysInclusive, daysInYearFrom } from "./dates.ts";
+import { daysInclusive, daysInYearFrom, longRange } from "./dates.ts";
 import { FIGURES } from "./statutoryFigures.ts";
 
 /** Gross property income a CASC may have exempt in a 12-month period (s663(5) CTA 2010; GOV.UK "Work out taxable income for a CASC"). */
@@ -153,7 +153,7 @@ export function emptyCasc(): CascInput {
 export function exemptionNote(input: ReturnInput): string[] {
   const c = input.company;
   return [
-    `${c.name} (UTR ${c.utr}): Company Tax Return for the period ${c.periodStart} to ${c.periodEnd}.`,
+    `${c.name} (UTR ${c.utr}): Company Tax Return for the period ${longRange(c.periodStart, c.periodEnd)}.`,
     "No tax computation is attached. The company is a Community Amateur Sports Club registered with HMRC. " +
       "Its supplementary page CT600E, box E20, confirms that all its income and gains are exempt from tax " +
       "and have been, or will be, applied for qualifying purposes only.",

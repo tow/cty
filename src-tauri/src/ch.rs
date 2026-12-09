@@ -1,6 +1,7 @@
 //! Optional, user-initiated Companies House check (advisory only).
 //!
-//! Fetches the company's *public web page* — the same one a browser shows —
+//! Fetches the company's *public web pages* — the same ones a browser shows:
+//! the company page, its officers and its filing history —
 //! so no API key or credential of any kind is involved. The host is a
 //! compile-time constant, the only data sent is the registration number in
 //! the URL path, and the response is parsed in the UI layer and never
@@ -22,6 +23,12 @@ pub async fn fetch_company_page(client: &reqwest::Client, crn: &str) -> Result<C
 /// The public officers list for the company (same host, same pattern).
 pub async fn fetch_officers_page(client: &reqwest::Client, crn: &str) -> Result<ChPage, String> {
     fetch_page(client, crn, "/officers").await
+}
+
+/// The public filing history for the company (same host, same pattern):
+/// the type of the last accounts filed is read from it (D35).
+pub async fn fetch_filing_history_page(client: &reqwest::Client, crn: &str) -> Result<ChPage, String> {
+    fetch_page(client, crn, "/filing-history").await
 }
 
 async fn fetch_page(client: &reqwest::Client, crn: &str, path: &str) -> Result<ChPage, String> {

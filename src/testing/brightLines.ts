@@ -95,9 +95,10 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     source: `${CA}/ca23153`,
     appliedBy: "owner",
     wording: {
-      reveal: { "capitalAllowances.zeroEmissionCarAdditions": 20_000_00 },
+      // Only a period that runs past the day can hold a car bought after it.
+      reveal: { "company.periodStart": "2026-07-01", "company.periodEnd": "2027-06-30", "capitalAllowances.zeroEmissionCarAdditions": 20_000_00 },
       anchor: "capitalAllowances.zeroEmissionCarAdditions",
-      states: [/on or before 31 March 2027/],
+      states: [/New electric cars \(zero emissions\) bought on or before 31 March 2027/],
     },
   },
   {
@@ -154,17 +155,9 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     id: "loan.reliefWindow",
     definition: "Part 2 relief: repaid, released or written off earlier than nine months and one day after the end of the period.",
     source: CT600A,
-    appliedBy: "owner",
-    wording: {
-      reveal: {
-        participatorLoans: {
-          loans: [{ name: "A Director", amount: 1_000_00 }],
-          repayments: [{ name: "A Director", amount: 1_000_00, date: "2025-06-30" }],
-        },
-      },
-      anchor: "participatorLoans.repayments*",
-      states: [/made after the period end/, /Those made by 31 December 2026 cancel the tax/],
-    },
+    // CTY sorts each repayment by its date; the card asks only for those
+    // made after the period end, and the computation shows the relief (D34).
+    appliedBy: "cty",
   },
   {
     id: "loan.madeFromApril2026",
@@ -179,7 +172,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
   },
   {
     id: "micro.sizeLimits",
-    definition: "Micro-entity: any two of turnover £1 million or less, balance sheet £500,000 or less, 10 employees or less.",
+    definition: "Micro-entity: any two of turnover £1 million or less, balance sheet £500,000 or less, 10 employees or less; the turnover limit proportionately adjusted for a financial year that is not a year, and the status changing only when the conditions are met or failed in two consecutive years (Companies Act 2006 s384A(3), (5)).",
     source: `${GOV}/annual-accounts/microentities-small-and-dormant-companies`,
     appliedBy: "cty",
   },
@@ -207,7 +200,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     source: `${GOV}/hmrc-internal-manuals/company-taxation-manual/ctm03940`,
     appliedBy: "owner",
     wording: {
-      reveal: {},
+      reveal: { "company.associatedCompanies": 1 },
       anchor: "company.associatedCompanies",
       states: [/controlled by the same people/, /Leave out a company that did no business at all in the period/],
     },
@@ -229,7 +222,8 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
     source: `${GOV}/hmrc-internal-manuals/company-taxation-manual/ctm09525`,
     appliedBy: "owner",
     wording: {
-      reveal: {},
+      // The two rows are folded to a link until one holds a figure (D30 as amended 2026-12-09).
+      reveal: { "donations.grassrootsDirect": 1_000_00 },
       anchor: "donations.grassrootsDirect",
       states: [/qualifying sport governing body/],
     },

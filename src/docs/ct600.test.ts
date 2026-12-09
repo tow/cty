@@ -161,6 +161,18 @@ describe("CT600 XML", () => {
     expect(unmappedLeafPaths(envelope)).toEqual([]);
   });
 
+  it("shows that more than one return is being made, and that the accounts attached are for a different period", () => {
+    const input = sampleInput();
+    const first = buildIRenvelope(input, compute(input), ATTACHMENTS, undefined, { multipleReturns: true, accounts: "different-period" });
+    const byBox = Object.fromEntries(extractBoxes(first).map((b) => [b.box, b.value]));
+    expect(byBox["50"]).toBe("yes");
+    expect(byBox["85A"]).toBe("yes");
+    expect(unmappedLeafPaths(first)).toEqual([]);
+    const second = buildIRenvelope(input, compute(input), ATTACHMENTS, undefined, { multipleReturns: true, accounts: "with-accompanying-return" });
+    expect(Object.fromEntries(extractBoxes(second).map((b) => [b.box, b.value]))["90A"]).toBe("PoA differs from AP-a/cs with sep rtn");
+    expect(unmappedLeafPaths(second)).toEqual([]);
+  });
+
   it("keeps boxes and computation consistent", () => {
     const input = sampleInput();
     const comp = compute(input);

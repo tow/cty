@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { validate } from "./refusals.ts";
+import { overInstalmentThreshold } from "./payment.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope, registerIdentity } from "../testing/eligibility.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { isDormant } from "./dormant.ts";
-import { registerPriorYear } from "./register.ts";
+import { registerLastAccountsMicro, registerPriorYear } from "./register.ts";
 
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
@@ -258,7 +259,7 @@ describe("input plausibility checks", () => {
     const i = base();
     delete i.company.accountsApprovedOn;
     expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message)
-      .toBe("Enter the date the directors approved the accounts. The accounts state it.");
+      .toBe("Enter the date the directors approved the accounts: the day you signed them off as final, after the period ended.");
     i.company.accountsApprovedOn = i.company.periodEnd;
     expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message).toContain("after the period ends");
     i.company.accountsApprovedOn = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
@@ -376,7 +377,12 @@ describe("derived-reserve era checks", () => {
     const i = base();
     i.balanceSheet.prior = { ...i.balanceSheet.current, profitAndLossReserve: 40_000_00 };
     const lastYear = () => errors(i).filter((f) => f.field === "balanceSheet.prior.profitAndLossReserve");
+    const p0 = i.balanceSheet.prior;
     expect(lastYear()[0]?.message).toMatch(/^Last year's balance sheet does not balance/);
+    // A negative amount reads as the Balance sheet step writes it: the minus before the pound sign.
+    p0.profitAndLossReserve = -10_000_00;
+    expect(lastYear()[0]?.message).toContain("plus the profit and loss reserve is −£9,900.00");
+    p0.profitAndLossReserve = 40_000_00;
     const p = i.balanceSheet.prior;
     // Make the cash whatever balances the column.
     p.cashAtBankAndInHand = p.calledUpShareCapital + p.profitAndLossReserve + p.creditorsDueWithinOneYear +
@@ -638,5 +644,213 @@ describe("CATO incidental property-income boundary", () => {
     delete input.property!.confirmedIncidental;
     const finding = errors(input).find((f) => f.field === "property.confirmedIncidental");
     expect(finding?.code).toBe("scope.unanswered.property.confirmedIncidental");
+  });
+});
+
+/** D35: nothing is asked about earlier years; a refusal names the company's own figures. */
+describe("micro-entity limits and quarterly instalments, as the owner reads them", () => {
+  const overTwo = (): ReturnInput => {
+    const input = supportedReturnInput();
+    input.company.averageEmployees = 11;
+    input.balanceSheet.current.cashAtBankAndInHand += 600_000_00;
+    input.balanceSheet.current.creditorsDueAfterOneYear += 600_000_00;
+    return input;
+  };
+  const previousYear = (input: ReturnInput) => {
+    const capital = input.balanceSheet.current.calledUpShareCapital;
+    input.balanceSheet.prior = {
+      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: capital,
+      creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: capital, profitAndLossReserve: 0,
+    };
+  };
+  const at = (input: ReturnInput) => validate(input).filter((f) => f.field === "company.microEntity");
+  const microLastYear = (input: ReturnInput, madeUpTo = "2024-03-31", type = "Micro company accounts") => {
+    const identity = input.eligibility!.identity!;
+    identity.registerIncorporated = "2015-01-01";
+    identity.registerLastAccountsMadeUpTo = madeUpTo;
+    identity.registerLastAccountsType = type;
+  };
+
+  it("serves a company over the limits only when the register shows micro-entity accounts for last year, and asks nothing", () => {
+    const input = overTwo();
+    previousYear(input);
+    // The register cannot say: refused, with the company's own figures.
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    expect(at(input)[0]!.message).toBe(
+      "The company is too big for the micro-entity accounts CTY prepares. " +
+        "It has 11 employees (limit 10) and £700,000 of fixed assets, debtors and cash (limit £316,000). " +
+        "Only a company that filed micro-entity accounts last year can be over the limits for one year. Use other Corporation Tax software or an accountant.");
+    // Micro company accounts made up to the day before this period: its first year over, and served.
+    microLastYear(input);
+    expect(at(input)).toEqual([]);
+    expect(validate(input).filter((f) => f.severity === "error")).toEqual([]);
+    // Any other type of accounts does not show it.
+    microLastYear(input, "2024-03-31", "Total exemption full accounts");
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    // Nor accounts that are this period's own, with none before them.
+    microLastYear(input, input.company.periodEnd);
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    // This period's accounts filed before the tax return: last year's are the ones before them.
+    const identity = input.eligibility!.identity!;
+    identity.registerEarlierAccounts = [{ madeUpTo: "2024-03-31", type: "Micro company accounts" }, { madeUpTo: "2023-03-31", type: "Total exemption full accounts" }];
+    expect(at(input)).toEqual([]);
+    identity.registerEarlierAccounts = [{ madeUpTo: "2024-03-31", type: "Total exemption full accounts" }, { madeUpTo: "2023-03-31", type: "Micro company accounts" }];
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    expect(at(input)[0]!.message).toContain("Only a company that filed micro-entity accounts last year can be over the limits for one year.");
+  });
+
+  it("says the register's accounts could not be read, not that there are none, when it did not read them", () => {
+    const unread =
+      "If last year's accounts were micro-entity accounts, it can be over the limits for one year: " +
+      "go back to Your company to look them up again. Use other Corporation Tax software or an accountant.";
+    // Accounts listed, their type not read from the filing history.
+    const noType = overTwo();
+    previousYear(noType);
+    microLastYear(noType);
+    delete noType.eligibility!.identity!.registerLastAccountsType;
+    expect(at(noType).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    expect(at(noType)[0]!.message).toContain(unread);
+    // The register not reached, and the owner's own answers about the company.
+    for (const source of ["unavailable", "answered"] as const) {
+      const input = overTwo();
+      previousYear(input);
+      input.eligibility!.identity = { source };
+      expect(at(input)[0]!.message).toContain(unread);
+    }
+    // Read, and another type: none found.
+    microLastYear(noType, "2024-03-31", "Total exemption full accounts");
+    expect(at(noType)[0]!.message).toContain("Only a company that filed micro-entity accounts last year can be over the limits for one year. Use other");
+    expect(at(noType)[0]!.message).not.toContain("look them up again");
+  });
+
+  it("reads micro-entity accounts on the register only from the 18 months before the period", () => {
+    const input = overTwo();
+    previousYear(input);
+    // The period starts 1 April 2024. One year still to file between: micro then, within last year, micro now.
+    microLastYear(input, "2023-03-31");
+    expect(registerLastAccountsMicro(input)).toBe(true);
+    // A last year of the full 18 months, 1 October 2022 to 31 March 2024: the year before's accounts end the day before it.
+    microLastYear(input, "2022-09-30");
+    expect(registerLastAccountsMicro(input)).toBe(true);
+    // Older: two years over the limits could lie between.
+    microLastYear(input, "2022-09-29");
+    expect(registerLastAccountsMicro(input)).toBe(false);
+    // Counted in months from the day after the accounts, whatever the month's length.
+    input.company.periodStart = "2025-08-31";
+    microLastYear(input, "2024-02-29");
+    expect(registerLastAccountsMicro(input)).toBe(true);
+    microLastYear(input, "2024-02-28");
+    expect(registerLastAccountsMicro(input)).toBe(false);
+    input.company.periodStart = "2024-04-01";
+    microLastYear(input, "2022-03-31");
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    // Within the limits this year, the gap changes nothing: nothing is asked or refused.
+    const within = supportedReturnInput();
+    previousYear(within);
+    microLastYear(within, "2020-03-31");
+    expect(validate(within).filter((f) => f.severity === "error")).toEqual([]);
+  });
+
+  it("refuses first accounts over the limits, and says they are the first only where the register says so", () => {
+    const input = overTwo();
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    expect(at(input)[0]!.message).toContain("for one year");
+    input.eligibility!.identity!.registerIncorporated = input.company.periodStart;
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    // First accounts have no year over the limits allowed: the limits and what to do, nothing more.
+    expect(at(input)[0]!.message).toBe(
+      "The company is too big for the micro-entity accounts CTY prepares. " +
+        "It has 11 employees (limit 10) and £700,000 of fixed assets, debtors and cash (limit £316,000). " +
+        "Use other Corporation Tax software or an accountant.");
+  });
+
+  it("asks a company within the limits nothing about earlier years, and ignores an answer an older save holds", () => {
+    const input = supportedReturnInput();
+    previousYear(input);
+    const before = validate(input);
+    expect(before.filter((f) => f.severity === "error")).toEqual([]);
+    // Saves from before D35 was rebuilt can hold either answer; neither is read.
+    Object.assign(input.company, { withinMicroLimitsLastYear: false, overMicroLimitsBefore: true });
+    expect(validate(input)).toEqual(before);
+    const over = overTwo();
+    previousYear(over);
+    Object.assign(over.company, { withinMicroLimitsLastYear: true });
+    expect(at(over).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+  });
+
+  it("refuses profits over the instalment line with CTY's own figure, before any other error is fixed, and checks no figure of a refused return", () => {
+    const input = supportedReturnInput();
+    input.company.periodStart = "2025-07-01";
+    input.company.periodEnd = "2026-06-30";
+    input.company.accountsApprovedOn = "2026-07-15";
+    input.income.turnover = 2_000_000_00;
+    input.balanceSheet.current.cashAtBankAndInHand += 100;
+    const findings = validate(input);
+    // The balance sheet does not balance; the refusal stands beside that error.
+    expect(findings.some((f) => f.field === "balanceSheet" && f.severity === "error")).toBe(true);
+    const refusal = findings.find((f) => f.code === "scope.tax.quarterly-instalments")!;
+    expect(refusal.message).toMatch(/^The company's taxable profit for 1 July 2025 to 30 June 2026 is £1,9[\d,]+\. CTY prepares returns for taxable profits up to £1,500,000\. Use other Corporation Tax software or an accountant\.$/);
+    expect(findings.filter((f) => f.severity === "warning" && f.field.startsWith("balanceSheet"))).toEqual([]);
+    // A figure the profit is worked out from is in error: the profit is not known.
+    input.expenses.generalAdmin.total = -1;
+    expect(validate(input).some((f) => f.code === "scope.tax.quarterly-instalments")).toBe(false);
+  });
+
+  it("divides the instalment line by one plus the associated companies, and says so", () => {
+    const input = supportedReturnInput();
+    input.company.periodStart = "2025-07-01";
+    input.company.periodEnd = "2026-06-30";
+    input.company.accountsApprovedOn = "2026-07-15";
+    input.income.turnover = 810_000_00;
+    const instalments = () => validate(input).find((f) => f.code === "scope.tax.quarterly-instalments");
+    // Alone, £1.5m is the line: served.
+    expect(instalments()).toBeUndefined();
+    // One associated company: £750,000 (SI 1998/3175 reg 3(6)-(8)).
+    input.company.associatedCompanies = 1;
+    expect(instalments()!.message).toContain(
+      "CTY prepares returns for taxable profits up to £750,000 for a company with one other company controlled by the same people. Use other");
+    input.company.associatedCompanies = 2;
+    expect(instalments()!.message).toContain("CTY prepares returns for taxable profits up to £500,000 for a company with 2 other companies controlled by the same people. ");
+    // The £10,000 of tax is not divided, and profits at the divided line are not over it.
+    expect(overInstalmentThreshold("2025-07-01", "2026-06-30", 750_000_00, 187_500_00, 1)).toMatchObject({ over: false, threshold: 750_000_00 });
+    expect(overInstalmentThreshold("2025-07-01", "2026-06-30", 750_000_01, 187_500_00, 1).over).toBe(true);
+    expect(overInstalmentThreshold("2025-07-01", "2026-06-30", 30_000_00, 10_000_00, 99).over).toBe(false);
+  });
+
+  it("says where the instalment line of a short period comes from", () => {
+    const input = supportedReturnInput();
+    input.company.periodStart = "2026-01-01";
+    input.company.periodEnd = "2026-06-30";
+    input.company.accountsApprovedOn = "2026-07-15";
+    input.income.turnover = 800_000_00;
+    const instalments = () => validate(input).find((f) => f.code === "scope.tax.quarterly-instalments");
+    // 181 days of a 365-day year: £1.5m reduced by days (reg 3(10), D27).
+    expect(instalments()!.message).toContain(
+      "CTY prepares returns for taxable profits up to £743,835 for a period this short (£1,500,000 for a year). Use other");
+    input.income.turnover = 400_000_00;
+    input.company.associatedCompanies = 1;
+    expect(instalments()!.message).toContain(
+      "CTY prepares returns for taxable profits up to £371,917 for a period this short (£1,500,000 for a year) and for a company with one other company controlled by the same people. ");
+  });
+
+  it("refuses a long period's loans at the tick, with no loan entered", () => {
+    const input = supportedReturnInput();
+    input.company.periodStart = "2025-06-10";
+    input.company.periodEnd = "2026-06-30";
+    const refused = () => validate(input).filter((f) => f.code === "scope.long-period.ct600a").map((f) => [f.severity, f.field]);
+    expect(refused()).toEqual([]);
+    input.participatorLoans = { loans: [], repayments: [] };
+    expect(refused()).toEqual([["error", "participatorLoans"]]);
+    delete input.participatorLoans;
+    expect(refused()).toEqual([]);
+  });
+
+  it("says a long period needs two returns without sending the owner away", () => {
+    const input = supportedReturnInput();
+    input.company.periodStart = "2025-06-10";
+    input.company.periodEnd = "2026-06-30";
+    const note = validate(input).find((f) => f.field === "company.period")!;
+    expect(note.message).toMatch(/CTY prepares both, unless a director or shareholder owed the company money at the end of the period\.$/);
+    expect(note.message).not.toContain("Use other Corporation Tax software");
   });
 });

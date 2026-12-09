@@ -43,6 +43,12 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   // How its accounts are prepared
   { id: "frs102", kind: "accounts", text: "has fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },
   { id: "audited", kind: "accounts", text: "has audited accounts" },
+  // Last year's size, for the two-year rule (s384A(3), D35). Both sets of
+  // limits: a period that began before 6 April 2025 tests every year at the
+  // old ones (SI 2024/1303 reg 3), and the period is not known on this step.
+  // The balance sheet limit is named by its figures: it is tested on the
+  // assets, not on the net assets at the foot of a balance sheet.
+  { id: "overMicroLimitsLastYear", kind: "accounts", text: "was over two of the micro-entity limits last year: £1,000,000 turnover, £500,000 fixed assets plus debtors plus cash, 10 employees (£632,000 and £316,000 if this period began before 6 April 2025)" },
   // What happened this period
   { id: "multipleTrades", kind: "period", text: "runs two separate businesses, each with its own books, such as a café and a consultancy" },
   { id: "gains", kind: "period", text: "sold property, shares or another investment this period for more than it paid" },
@@ -96,3 +102,6 @@ export const CASC_EXCLUSIONS: readonly Exclusion[] = [
   { id: "gainsNotApplied", text: "It sold land, buildings or investments and the money wasn't kept for the club" },
 ];
 export const CASC_SIGNPOST = "CTY can't prepare the return if any of these apply to the club:";
+
+/** The balance sheet's first-year tick box (D14): its label, and its name where a refusal turns on it. */
+export const PRIOR_YEAR_LABEL = "This isn't the company's first period of accounts";

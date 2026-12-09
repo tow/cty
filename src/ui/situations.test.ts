@@ -99,7 +99,7 @@ function enter(entry: Entry, violations: string[]): void {
     return;
   }
   if ("press" in entry) {
-    const button = [...app().querySelectorAll("button")].find((b) => b.textContent!.includes(entry.press));
+    const button = [...app().querySelectorAll<HTMLElement>("button, summary")].find((b) => b.textContent!.includes(entry.press));
     if (!button) return void violations.push(`no button "${entry.press}" on ${entry.step}`);
     button.click();
     return;

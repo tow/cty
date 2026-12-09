@@ -11,6 +11,7 @@
  */
 
 import type { BalanceSheetColumn, CompanyLegalForm, Pence, ReturnInput } from "../model/types.ts";
+import { wholePoundBalanceSheet } from "../engine/balanceSheet.ts";
 import { longDate } from "../engine/dates.ts";
 
 /** A stored date as the owner reads it; anything unparseable as typed. */
@@ -24,7 +25,7 @@ function ownerDate(iso: string): string {
 
 export interface CopilotRow {
   label: string;
-  /** A money value to type (absent for instructions/statements) */
+  /** A money value to type, in whole pounds (absent for instructions/statements) */
   pence?: Pence;
   /** Free-text guidance instead of, or alongside, a value */
   note?: string;
@@ -35,27 +36,27 @@ export interface CopilotGroup {
   rows: CopilotRow[];
 }
 
+/**
+ * WebFiling's boxes take whole pounds: the same figures, rounded by the same
+ * rule, as the accounts print (engine/balanceSheet.ts).
+ */
 function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm): CopilotRow[] {
   const isGuarantee = legalForm === "guarantee";
-  const notPaid = col.calledUpShareCapitalNotPaid ?? 0;
-  const currentAssets = col.debtors + col.cashAtBankAndInHand;
-  const netCurrentAssets = currentAssets - col.creditorsDueWithinOneYear;
-  const totalLessCurrentLiabilities = notPaid + col.fixedAssets + netCurrentAssets;
-  const netAssets = totalLessCurrentLiabilities - col.creditorsDueAfterOneYear;
+  const bs = wholePoundBalanceSheet(col, isGuarantee);
   return [
-    ...(!isGuarantee ? [{ label: "Called up share capital not paid", pence: notPaid }] : []),
-    { label: "Fixed assets", pence: col.fixedAssets },
-    { label: "Current assets", pence: currentAssets, note: "debtors plus cash at bank and in hand" },
-    { label: "Creditors: amounts falling due within one year", pence: col.creditorsDueWithinOneYear },
-    { label: "Net current assets (liabilities)", pence: netCurrentAssets },
-    { label: "Total assets less current liabilities", pence: totalLessCurrentLiabilities },
-    { label: "Creditors: amounts falling due after more than one year", pence: col.creditorsDueAfterOneYear },
-    { label: "Provisions for liabilities", pence: 0, note: "not captured by CTY" },
-    { label: "Accruals and deferred income", pence: 0, note: "not captured by CTY — CTY's creditors figures include these" },
-    { label: "Total net assets (liabilities)", pence: netAssets },
+    ...(!isGuarantee ? [{ label: "Called up share capital not paid", pence: bs.calledUpShareCapitalNotPaid }] : []),
+    { label: "Fixed assets", pence: bs.fixedAssets },
+    { label: "Current assets", pence: bs.currentAssets, note: "debtors plus cash at bank and in hand" },
+    { label: "Creditors: amounts falling due within one year", pence: bs.creditorsDueWithinOneYear },
+    { label: "Net current assets (liabilities)", pence: bs.netCurrentAssets },
+    { label: "Total assets less current liabilities", pence: bs.totalAssetsLessCurrentLiabilities },
+    { label: "Creditors: amounts falling due after more than one year", pence: bs.creditorsDueAfterOneYear },
+    { label: "Provisions for liabilities", pence: 0, note: "enter 0: these accounts have none" },
+    { label: "Accruals and deferred income", pence: 0, note: "enter 0: these are already inside the creditors figures above" },
+    { label: "Total net assets (liabilities)", pence: bs.netAssets },
     isGuarantee
-      ? { label: "Members' funds", pence: col.profitAndLossReserve, note: "reserves alone; the member guarantee is contingent and is not balance-sheet equity" }
-      : { label: "Capital and reserves", pence: col.calledUpShareCapital + col.profitAndLossReserve, note: "called-up share capital plus the profit and loss reserve; must equal total net assets" },
+      ? { label: "Members' funds", pence: bs.equity, note: "reserves alone; the member guarantee is contingent and is not balance-sheet equity" }
+      : { label: "Capital and reserves", pence: bs.equity, note: "called-up share capital plus the profit and loss reserve; must equal total net assets" },
   ];
 }
 
@@ -78,8 +79,8 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
       ? [{
           screen: "CIC filing route",
           rows: [
-            { label: "Annual CIC report", note: "Prepare form CIC34 for the same accounting date and file it with the accounts. CTY does not prepare or file CIC34." },
-            { label: "Accounts service", note: "Use the Companies House CIC accounts service or a supported iXBRL package filing route; do not use WebFiling." },
+            { label: "Annual CIC report", note: "Fill in form CIC34 yourself, for the same accounting date, and file it together with the accounts. Companies House publishes the form." },
+            { label: "Accounts service", note: "File through the Companies House CIC accounts service, not WebFiling." },
             { label: "Asset lock", note: "Review the CIC34 disclosures for community benefit, stakeholder engagement, directors' remuneration, asset transfers, dividends and any capped interest." },
           ],
         }]
@@ -96,16 +97,15 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
     { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current, legalForm) },
   ];
 
+  // The column the form calls "Last year (£)". First accounts have none, and
+  // say so on the balance sheet itself.
   if (input.balanceSheet.prior) {
     groups.push({
-      screen: "Balance sheet — previous year",
+      screen: "Balance sheet — last year",
       rows: balanceSheetRows(input.balanceSheet.prior, legalForm),
     });
   } else {
-    groups.push({
-      screen: "Balance sheet — previous year",
-      rows: [{ label: "Comparatives", note: "first year — there are no previous-year figures to enter" }],
-    });
+    groups.at(-1)!.rows.push({ label: "Comparatives", note: "These are the company's first accounts, so there are no earlier figures to enter." });
   }
 
   groups.push(
@@ -131,7 +131,11 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
           label: "Date of approval",
           note: input.company.accountsApprovedOn
             ? ownerDate(input.company.accountsApprovedOn)
-            : "the date the directors approved the accounts, entered on Company details",
+            // A dormant company is not asked for the date (D15), so there is
+            // nowhere on Company details to point.
+            : input.company.dormant
+              ? "the date the directors approved the accounts you are filing at Companies House"
+              : "the date the directors approved the accounts, entered on Company details",
         },
       ],
     },

@@ -5,6 +5,8 @@ import {
   compareWithInput,
   directorNote,
   evaluateChPage,
+  accountsFiled,
+  lastAccountsType,
   officerDisplayName,
   parseCompanyPage,
   parseOfficersPage,
@@ -304,5 +306,31 @@ describe("register defaults (D14)", () => {
   it("starts a first period at incorporation when no accounts have been filed", () => {
     expect(registerDefaults({ name: "X", incorporated: "2025-06-10", nextAccountsMadeUpTo: "2026-06-30" }))
       .toEqual({ periodStart: "2025-06-10", periodEnd: "2026-06-30" });
+  });
+});
+
+describe("lastAccountsType", () => {
+  const history = readFileSync(new URL("./fixtures/google-uk-filing-history.html", import.meta.url), "utf8");
+
+  it("reads the type of the accounts made up to a date from a real filing history page", () => {
+    expect(lastAccountsType(history, "2025-12-31")).toBe("Full accounts");
+    expect(lastAccountsType(history, "2020-06-30")).toBe("Full accounts");
+  });
+
+  it("says nothing when the page lists no accounts for that date", () => {
+    expect(lastAccountsType(history, "2025-03-31")).toBeUndefined();
+    expect(lastAccountsType("<html><body>Page not found</body></html>", "2025-12-31")).toBeUndefined();
+  });
+
+  it("takes the most recently filed, so amended accounts replace the ones they amend", () => {
+    const rows = "<td>\n<strong>Amended micro company accounts</strong> made up to 31 March 2025\n</td>" +
+      "<td>\n<strong>Total exemption full accounts</strong> made up to 31 March 2025\n</td>" +
+      "<td>\n<strong>Micro company accounts</strong> made up to 31 March 2024\n</td>";
+    expect(lastAccountsType(rows, "2025-03-31")).toBe("Amended micro company accounts");
+    expect(lastAccountsType(rows, "2024-03-31")).toBe("Micro company accounts");
+    expect(accountsFiled(rows)).toEqual([
+      { madeUpTo: "2025-03-31", type: "Amended micro company accounts" },
+      { madeUpTo: "2024-03-31", type: "Micro company accounts" },
+    ]);
   });
 });

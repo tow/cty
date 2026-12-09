@@ -85,19 +85,17 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
     }
   }
 
-  // The equipment and car exclusions are confirmed beside the figures that
-  // reveal them (D14), and required only while such a figure is non-zero,
-  // exactly when the form shows them.
-  // An exempt CASC has neither on screen (D24): nothing of it is taxed.
+  // The car exclusion is confirmed beside the figures that
+  // reveal it (D14), and required only while such a figure is non-zero,
+  // exactly when the form shows it.
+  // An exempt CASC has neither figure on screen (D24): nothing of it is taxed.
   const casc = e?.legalEntity === "uk-private-company" && input.company.casc === true;
   const tax = input.taxPath;
   const ca = input.capitalAllowances;
-  const carsBought = (ca.zeroEmissionCarAdditions !== undefined && ca.zeroEmissionCarAdditions !== 0)
-    || (ca.carAdditionsToMainPool !== undefined && ca.carAdditionsToMainPool !== 0)
-    || (ca.carAdditionsToSpecialPool !== undefined && ca.carAdditionsToSpecialPool !== 0);
-  // Since fixtures are served (D6), the one line left is a car sold: a
-  // car bought or money received for something sold reveals it.
-  const equipmentRevealed = carsBought || ca.disposalProceeds !== 0 || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
+  // Since fixtures are served (D6), the one line left is a car sold: money
+  // received for something sold reveals it. A car bought does not: buying
+  // one says nothing about having sold another.
+  const equipmentRevealed = ca.disposalProceeds !== 0 || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
   if (!casc && equipmentRevealed && (tax === undefined || tax.confirmedNoExclusions !== true)) {
     findings.push(unanswered("taxPath.confirmedNoExclusions", "Tick to confirm that the company has not sold or scrapped an electric car it bought new."));
   }

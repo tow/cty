@@ -163,10 +163,10 @@ describe("cars this tool cannot handle", () => {
   // The disposal of a relieved zero-emission car and other special-rate
   // expenditure are signposted beside the car figures and gated by one
   // confirmation (D14).
-  it("requires the equipment confirmation once a car or disposal figure is entered", () => {
+  it("requires the car confirmation once a disposal figure is entered", () => {
     for (const reveal of [
-      (i: ReturnInput) => { i.capitalAllowances.carAdditionsToMainPool = 5_000_00; },
       (i: ReturnInput) => { i.capitalAllowances.disposalProceeds = 100_00; },
+      (i: ReturnInput) => { i.capitalAllowances.specialPoolDisposalProceeds = 100_00; },
     ]) {
       const i = base();
       i.balanceSheet.current.cashAtBankAndInHand += i.balanceSheet.current.fixedAssets;
@@ -177,6 +177,13 @@ describe("cars this tool cannot handle", () => {
       const e = errors(i).filter((f) => f.field === "taxPath.confirmedNoExclusions");
       expect(e).toHaveLength(1);
       expect(e[0]!.code).toBe("scope.unanswered.taxPath.confirmedNoExclusions");
+    }
+    // A car bought reveals nothing: only money received for something sold does.
+    for (const field of ["carAdditionsToMainPool", "carAdditionsToSpecialPool", "zeroEmissionCarAdditions"] as const) {
+      const i = base();
+      delete i.taxPath!.confirmedNoExclusions;
+      i.capitalAllowances[field] = 10_000_00;
+      expect(errors(i).some((f) => f.field === "taxPath.confirmedNoExclusions")).toBe(false);
     }
   });
 
@@ -410,8 +417,11 @@ describe("cars over 50g/km: the special rate pool (D6)", () => {
     expect(html).toContain('name="ct-comp:SpecialRatePoolWrittenDownValue"');
   });
 
-  it("asks the car confirmation for a car or money received, not for equipment or a pool's value", () => {
+  it("asks the car confirmation for money received, not for a car bought, equipment or a pool's value", () => {
     for (const quiet of [
+      (i: ReturnInput) => { i.capitalAllowances.zeroEmissionCarAdditions = 5_000_00; },
+      (i: ReturnInput) => { i.capitalAllowances.carAdditionsToMainPool = 5_000_00; },
+      (i: ReturnInput) => { i.capitalAllowances.carAdditionsToSpecialPool = 5_000_00; },
       (i: ReturnInput) => { i.capitalAllowances.specialPoolBroughtForward = 5_000_00; },
       (i: ReturnInput) => { i.capitalAllowances.additionsQualifyingForAIA = 5_000_00; i.capitalAllowances.fixturesInAdditions = 1_000_00; },
       (i: ReturnInput) => { i.capitalAllowances.mainPoolBroughtForward = 5_000_00; },
@@ -422,7 +432,6 @@ describe("cars over 50g/km: the special rate pool (D6)", () => {
       expect(errors(i).some((f) => f.field === "taxPath.confirmedNoExclusions")).toBe(false);
     }
     for (const reveal of [
-      (i: ReturnInput) => { i.capitalAllowances.carAdditionsToSpecialPool = 5_000_00; },
       (i: ReturnInput) => { i.capitalAllowances.specialPoolDisposalProceeds = 100_00; },
     ]) {
       const i = base();

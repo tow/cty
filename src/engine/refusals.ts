@@ -10,11 +10,13 @@ import { validateEligibility } from "./eligibility.ts";
 import { compute, GRASSROOTS_DIRECT_CAP, NOT_ALLOWABLE_KEYS } from "./compute.ts";
 import {
   daysInclusive,
+  daysInYearFrom,
   longerThanEighteenMonths,
   longerThanTwelveMonths,
   longRange,
   parseISO,
   splitFirstPeriod,
+  yearFraction,
 } from "./dates.ts";
 import {
   EARLIEST_SUPPORTED_FY,
@@ -33,10 +35,15 @@ import {
 } from "./casc.ts";
 import { taxonomyOutsideWindow } from "./taxonomyWindows.ts";
 import { OTHER_SOFTWARE } from "./exclusions.ts";
-import { registerContradiction, registerPriorYear } from "./register.ts";
+import { overInstalmentThreshold } from "./payment.ts";
+import { registerContradiction, registerLastAccountsMicro, registerLastAccountsUnread, registerPriorYear } from "./register.ts";
 
+/** Money as the screen writes it: the minus before the pound sign. */
 const fmt = (p: number) =>
-  "£" + (p / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+  (p < 0 ? "−" : "") + "£" + (Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+
+/** A limit in whole pounds, e.g. "£1,000,000". */
+const pounds = (p: number) => "£" + Math.floor(p / 100).toLocaleString("en-GB");
 
 /** An ISO date as a user would write it, e.g. "31 March 2026". */
 const longDate = (d: string) =>
@@ -81,6 +88,85 @@ const NEW_MICRO_TURNOVER_LIMIT = FIGURES.microEntity.turnoverFrom;
 const NEW_MICRO_BALANCE_SHEET_LIMIT = FIGURES.microEntity.balanceSheetFrom;
 const MICRO_LIMIT_CHANGE_START = FIGURES.microEntity.changeFrom;
 const MICRO_EMPLOYEE_LIMIT = FIGURES.microEntity.employees;
+/**
+ * The micro-entity size test for this period (Companies Act 2006 s384A(4),
+ * D35): over when two or more of turnover, balance sheet total and average
+ * employees exceed their limits. The turnover limit is adjusted for a
+ * financial year that is not a year (s384A(5)) by days, as D27 reduces every
+ * limit: down for a short period, up for a long one; the other two are not.
+ * The limits in force are those for the period's start (SI 2024/1303 reg 9(3)).
+ */
+export interface MicroEntityTest {
+  /** Over two or more of the three limits this period. */
+  over: boolean;
+  /** Which limits this period's figures are over. */
+  passed: { turnover: boolean; balanceSheet: boolean; employees: boolean };
+  /** The turnover limit for this period, adjusted for its length. */
+  turnoverLimit: number;
+  /** The turnover limit for a 12-month year. */
+  fullTurnoverLimit: number;
+  balanceSheetLimit: number;
+  /** What the Act calls the balance sheet total: the assets, before anything owed is taken off. */
+  balanceSheetTotal: number;
+}
+
+/**
+ * Where the micro-entity refusal is said: under the employee count on
+ * Company details, the one limit asked there. Not a stored answer.
+ */
+export const MICRO_ENTITY_FIELD = "company.microEntity";
+
+export function microEntityTest(input: ReturnInput): MicroEntityTest {
+  const c = input.company;
+  const dated = /^\d{4}-\d{2}-\d{2}$/;
+  const usesNew = !dated.test(c.periodStart) || c.periodStart >= MICRO_LIMIT_CHANGE_START;
+  const fullTurnoverLimit = usesNew ? NEW_MICRO_TURNOVER_LIMIT : OLD_MICRO_TURNOVER_LIMIT;
+  const balanceSheetLimit = usesNew ? NEW_MICRO_BALANCE_SHEET_LIMIT : OLD_MICRO_BALANCE_SHEET_LIMIT;
+  let fraction = 1;
+  if (dated.test(c.periodStart) && dated.test(c.periodEnd) && c.periodEnd >= c.periodStart) {
+    fraction = longerThanTwelveMonths(c.periodStart, c.periodEnd)
+      ? daysInclusive(c.periodStart, c.periodEnd) / daysInYearFrom(c.periodStart)
+      : yearFraction(c.periodStart, c.periodEnd);
+  }
+  const turnoverLimit = Math.floor(fullTurnoverLimit * fraction);
+  const bs = input.balanceSheet.current;
+  const balanceSheetTotal = (bs.calledUpShareCapitalNotPaid ?? 0) + bs.fixedAssets + bs.debtors + bs.cashAtBankAndInHand;
+  const passed = {
+    turnover: input.income.turnover > turnoverLimit,
+    balanceSheet: balanceSheetTotal > balanceSheetLimit,
+    employees: c.averageEmployees > MICRO_EMPLOYEE_LIMIT,
+  };
+  const over = Object.values(passed).filter(Boolean).length >= 2;
+  return { over, passed, turnoverLimit, fullTurnoverLimit, balanceSheetLimit, balanceSheetTotal };
+}
+
+/** The assets the balance sheet limit is tested on, as the balance sheet step labels them. */
+function balanceSheetTotalParts(input: ReturnInput): string {
+  return (input.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0) !== 0
+    ? "share capital not paid, fixed assets, debtors and cash"
+    : "fixed assets, debtors and cash";
+}
+
+/**
+ * That the company is too big for CTY's accounts, and the limits this
+ * period's figures are over, each with the company's own figure, so the
+ * owner can check them against what they entered (D35). Meaningful only
+ * when the test is over.
+ */
+export function microLimitsPassed(input: ReturnInput, micro: MicroEntityTest = microEntityTest(input)): string {
+  const has: string[] = [];
+  if (micro.passed.turnover) {
+    const adjusted = micro.turnoverLimit !== micro.fullTurnoverLimit ? " for a period of this length" : "";
+    has.push(`turnover of ${pounds(input.income.turnover)} (limit ${pounds(micro.turnoverLimit)}${adjusted})`);
+  }
+  if (micro.passed.employees) has.push(`${input.company.averageEmployees} employees (limit ${MICRO_EMPLOYEE_LIMIT})`);
+  if (micro.passed.balanceSheet) {
+    has.push(`${pounds(micro.balanceSheetTotal)} of ${balanceSheetTotalParts(input)} (limit ${pounds(micro.balanceSheetLimit)})`);
+  }
+  const listed = has.length > 2 ? `${has.slice(0, -1).join(", ")} and ${has.at(-1)}` : has.join(" and ");
+  return `The company is too big for the micro-entity accounts CTY prepares. It has ${listed}.`;
+}
+
 /** The maximum gross property income accepted by HMRC's former CATO service: a product limit (D5), not statutory. */
 export const CATO_PROPERTY_RECEIPTS_LIMIT = 5_200_00;
 
@@ -116,6 +202,27 @@ function longPeriodOrFalse(start: string, end: string): boolean {
     return false;
   }
 }
+
+/**
+ * The two sides a balance sheet column must make equal, and the gap between
+ * them. A guarantee is contingent and never equity: a guarantee company's
+ * net assets reconcile to reserves alone. The form shows these as the
+ * figures are typed; `validate` refuses a gap.
+ */
+export function balanceSheetSides(
+  col: ReturnInput["balanceSheet"]["current"],
+  isGuarantee: boolean,
+): { netAssets: number; capitalAndReserves: number; diff: number } {
+  const assets = (col.calledUpShareCapitalNotPaid ?? 0) + col.fixedAssets + col.debtors + col.cashAtBankAndInHand;
+  const netAssets = assets - col.creditorsDueWithinOneYear - col.creditorsDueAfterOneYear;
+  const capitalAndReserves = (isGuarantee ? 0 : col.calledUpShareCapital) + col.profitAndLossReserve;
+  return { netAssets, capitalAndReserves, diff: netAssets - capitalAndReserves };
+}
+
+/** A long period's loans, refused at the tick: the card shows no loan rows there, so the tick is the whole answer. */
+const LONG_PERIOD_LOANS_REFUSAL =
+  "A period longer than 12 months is filed as two returns, and loans to directors or " +
+  `shareholders would need allocating between them. CTY can't prepare that. ${OTHER_SOFTWARE}`;
 
 export function validate(input: ReturnInput): Finding[] {
   const findings: Finding[] = [];
@@ -190,15 +297,15 @@ export function validate(input: ReturnInput): Finding[] {
     err(
       "balanceSheet.prior",
       `Companies House has this company's accounts made up to ${longDate(input.eligibility!.identity!.registerLastAccountsMadeUpTo!)}, ` +
-        "before this period starts. Enter last year's balance sheet alongside this year's.",
+        "before this period starts. Enter last year's balance sheet alongside this period's.",
       "input.prior-year-contradicts-register",
     );
   }
   if (priorYear === "none" && input.balanceSheet.prior !== undefined) {
     err(
       "balanceSheet.prior",
-      "Companies House shows this is the company's first period of accounts, so there is no prior year. " +
-        "Untick the box to remove last year's figures, or check the period start date.",
+      "Companies House shows this is the company's first period of accounts, so there are no figures for last year. " +
+        "Untick the box to remove them, or check the period start date.",
       "input.prior-year-contradicts-register",
     );
   }
@@ -342,7 +449,7 @@ export function validate(input: ReturnInput): Finding[] {
   if (!isDormant(input)) {
     const approved = (c.accountsApprovedOn ?? "").trim();
     if (approved === "") {
-      err("company.accountsApprovedOn", "Enter the date the directors approved the accounts. The accounts state it.");
+      err("company.accountsApprovedOn", "Enter the date the directors approved the accounts: the day you signed them off as final, after the period ended.");
     } else {
       try {
         const day = parseISO(approved);
@@ -372,21 +479,24 @@ export function validate(input: ReturnInput): Finding[] {
           "Check the dates against your incorporation letter and accounting reference date.",
       );
     } else if (longerThanTwelveMonths(c.periodStart, c.periodEnd)) {
-      // Said on Company details the moment the dates make it long, before
-      // any figure that depends on it (its own slot, always shown).
+      // Said on Company details the moment the dates make it long (its own
+      // slot, always shown). What a long period refuses is said where it is
+      // entered, the loans card (scope.long-period.ct600a); the note names it
+      // in a clause, so that owner knows before entering the year's figures
+      // and no other long-period owner is given a sentence to act on.
       const { ap1, ap2 } = splitFirstPeriod(c.periodStart, c.periodEnd);
       warn(
         "company.period",
         `This period is longer than 12 months, so HMRC needs two returns: ` +
-          `${longRange(ap1.start, ap1.end)}, and ${longRange(ap2.start, ap2.end)}. CTY prepares both. ` +
-          `If a director or shareholder owed the company money at the end of the period, CTY can't ` +
-          `prepare this return. Use other Corporation Tax software or an accountant.`,
+          `${longRange(ap1.start, ap1.end)}, and ${longRange(ap2.start, ap2.end)}. CTY prepares both, ` +
+          `unless a director or shareholder owed the company money at the end of the period.`,
       );
     }
     if (start < parseISO(`${EARLIEST_SUPPORTED_FY}-04-01`)) {
       err(
         "company.periodStart",
         `CTY prepares returns for periods starting on or after 1 April ${EARLIEST_SUPPORTED_FY}. ${OTHER_SOFTWARE}`,
+        "scope.period.before-2023",
       );
     }
     if (c.periodEnd > LAST_SUPPORTED_PERIOD_END) {
@@ -419,22 +529,32 @@ export function validate(input: ReturnInput): Finding[] {
     err("company.associatedCompanies", "The associated-company count must be a whole number.");
   }
 
-  // Micro-entity eligibility: FRS 105 requires meeting 2 of the 3 limits.
+  // Micro-entity eligibility (s384A, D35): two of the three limits, the
+  // turnover limit adjusted for a period that is not a year. Within them
+  // this period, the company is micro: a first year on its own figures
+  // (s384A(1)), a later year because the opening list has it within them
+  // last year too (s384A(3)). Over them, it is micro only in its first year
+  // over, as a micro-entity last year: the register shows micro-entity
+  // accounts, and the opening list has last year within the limits.
+  // Otherwise refused. Nothing is asked about earlier years.
   const bs = input.balanceSheet.current;
-  const notPaid = bs.calledUpShareCapitalNotPaid ?? 0;
-  const balanceSheetTotal = notPaid + bs.fixedAssets + bs.debtors + bs.cashAtBankAndInHand;
-  const usesNewMicroLimits = !/^\d{4}-\d{2}-\d{2}$/.test(c.periodStart) || c.periodStart >= MICRO_LIMIT_CHANGE_START;
-  const turnoverLimit = usesNewMicroLimits ? NEW_MICRO_TURNOVER_LIMIT : OLD_MICRO_TURNOVER_LIMIT;
-  const balanceLimit = usesNewMicroLimits ? NEW_MICRO_BALANCE_SHEET_LIMIT : OLD_MICRO_BALANCE_SHEET_LIMIT;
-  const overTurnover = input.income.turnover > turnoverLimit;
-  const overBalance = balanceSheetTotal > balanceLimit;
-  const overEmployees = c.averageEmployees > MICRO_EMPLOYEE_LIMIT;
-  if ([overTurnover, overBalance, overEmployees].filter(Boolean).length >= 2) {
+  const micro = microEntityTest(input);
+  if (micro.over && !registerLastAccountsMicro(input)) {
+    // First accounts only where the register says so; where it cannot say,
+    // the owner may not have reached the balance sheet's tick box yet.
+    const firstAccounts = input.balanceSheet.prior === undefined && (!privateCompany || registerPriorYear(input) === "none");
     err(
-      "company",
-      `This company exceeds two of the three micro-entity limits (${usesNewMicroLimits ? "£1m" : "£632,000"} turnover, ` +
-        `${usesNewMicroLimits ? "£500,000" : "£316,000"} balance sheet, 10 employees), so it cannot report under FRS 105 ` +
-        "and CTY can't prepare its accounts. " + OTHER_SOFTWARE,
+      MICRO_ENTITY_FIELD,
+      `${microLimitsPassed(input, micro)} ` +
+        // A first year has no year over the limits to allow; a later one is
+        // allowed one, after micro-entity accounts the year before.
+        (firstAccounts
+          ? ""
+          // Not read is not "none": reading the register again may serve this company.
+          : registerLastAccountsUnread(input)
+            ? "If last year's accounts were micro-entity accounts, it can be over the limits for one year: go back to Your company to look them up again. "
+            : "Only a company that filed micro-entity accounts last year can be over the limits for one year. ") +
+        OTHER_SOFTWARE,
       "scope.accounts.micro-size-limits",
     );
   }
@@ -693,35 +813,38 @@ export function validate(input: ReturnInput): Finding[] {
       );
     }
     if (cb.priorTaxableProfits < 0) {
-      err("losses.carryBack.profits", "The previous period's taxable profits cannot be negative.");
+      err("losses.carryBack.profits", "Last year's profits chargeable to Corporation Tax cannot be negative.");
     }
     try {
       const priorStart = parseISO(cb.priorPeriodStart);
       const priorEnd = parseISO(cb.priorPeriodEnd);
       const thisStart = parseISO(c.periodStart);
       if (priorEnd < priorStart) {
-        err("losses.carryBack.end", "The previous period ends before it starts.");
+        err("losses.carryBack.end", "Last year ends before it starts.");
       } else {
         if (priorEnd.getTime() !== thisStart.getTime() - 86_400_000) {
           err(
             "losses.carryBack.end",
-            "The previous period must end the day before this period starts — carry-back " +
+            "Last year must end the day before this period starts — carry-back " +
               "goes to the immediately preceding accounting period.",
           );
         }
         if (daysInclusive(cb.priorPeriodStart, cb.priorPeriodEnd) > 366) {
           err(
             "losses.carryBack",
-            "The previous period is longer than 12 months, which an accounting period cannot be — " +
+            "Last year is longer than 12 months, which an accounting period cannot be — " +
               "check the dates against the return you filed for it.",
           );
         }
       }
     } catch {
-      err("losses.carryBack.start", "Enter the previous period's start and end dates, each as a day, month and year.");
+      err("losses.carryBack.start", "Enter last year's start and end dates, each as a day, month and year.");
     }
   }
-  const rep = cascReturn ? undefined : input.repayment;
+  // A refused legal form is asked nothing about a repayment: its details
+  // are off screen and not read.
+  const entityRefused = input.eligibility?.legalEntity !== undefined && !privateCompany;
+  const rep = cascReturn || entityRefused ? undefined : input.repayment;
   if (rep) {
     if (rep.bankName.trim().length < 2) err("repayment.bankName", "Enter the bank or building society name.");
     nameCharacters("repayment.bankName", rep.bankName);
@@ -755,16 +878,8 @@ export function validate(input: ReturnInput): Finding[] {
       "scope.unanswered.participatorLoans.confirmedNoPart3Claim",
     );
   }
+  if (pl && longPeriod) err("participatorLoans", LONG_PERIOD_LOANS_REFUSAL, "scope.long-period.ct600a");
   if (pl && (pl.loans.length > 0 || (pl.outstandingFromEarlierPeriods ?? 0) !== 0 || pl.repayments.length > 0)) {
-    if (longPeriod) {
-      err(
-        "participatorLoans",
-        "A period longer than 12 months is filed as two returns, and loans to directors or " +
-          "shareholders would need allocating between them. CTY can't prepare that. " +
-          OTHER_SOFTWARE,
-        "scope.long-period.ct600a",
-      );
-    }
     if ((pl.outstandingFromEarlierPeriods ?? 0) < 0) {
       err("participatorLoans.earlier", "Amounts cannot be negative.");
     }
@@ -833,7 +948,7 @@ export function validate(input: ReturnInput): Finding[] {
             "participatorLoans",
             `The repayment for "${name}" is more than nine months after the period end, so its ` +
               "relief cannot be claimed in this return. The s455 tax is charged now; claim the " +
-              "relief separately (form L2P, or next year's return) once it falls due — nine " +
+              "relief separately (form L2P, or the next period's return) once it falls due — nine " +
               "months after the end of the period the repayment was made in.",
           );
         }
@@ -914,7 +1029,7 @@ export function validate(input: ReturnInput): Finding[] {
   // Balance-sheet lines that can never be negative (the reserve can).
   // Each finding is filed against its own cell, so it appears under that cell.
   const columns: [string, typeof bs, "current" | "prior"][] = [["", bs, "current"]];
-  if (input.balanceSheet.prior) columns.push([" (previous year)", input.balanceSheet.prior, "prior"]);
+  if (input.balanceSheet.prior) columns.push([" (last year)", input.balanceSheet.prior, "prior"]);
   for (const [suffix, col, which] of columns) {
     const cell = (field: string) => `balanceSheet.${which}.${field}`;
     if (col.cashAtBankAndInHand < 0) {
@@ -1016,17 +1131,12 @@ export function validate(input: ReturnInput): Finding[] {
   // The balance sheet must balance, last year's column as much as this
   // year's: the accounts carry both. A guarantee is contingent and never
   // equity: guarantee-company net assets reconcile to reserves alone.
-  const imbalance = (col: typeof bs) => {
-    const assets = (col.calledUpShareCapitalNotPaid ?? 0) + col.fixedAssets + col.debtors + col.cashAtBankAndInHand;
-    const netAssets = assets - col.creditorsDueWithinOneYear - col.creditorsDueAfterOneYear;
-    const capitalAndReserves = (isGuarantee ? 0 : col.calledUpShareCapital) + col.profitAndLossReserve;
-    return { netAssets, capitalAndReserves, diff: netAssets - capitalAndReserves };
-  };
+  const imbalance = (col: typeof bs) => balanceSheetSides(col, isGuarantee);
   const imbalanceText = (lead: string, m: ReturnType<typeof imbalance>) =>
-    `${lead}: net assets are ${fmt(m.netAssets)} but ` +
+    `${lead}. Net assets are ${fmt(m.netAssets)}, but ` +
     `${isGuarantee ? "the profit and loss reserve is" : "called-up share capital plus the profit and loss reserve is"} ` +
-    `${fmt(m.capitalAndReserves)} — a difference of ${fmt(Math.abs(m.diff))}` +
-    `${m.diff > 0 ? " (capital and reserves too low)" : " (capital and reserves too high)"}.`;
+    `${fmt(m.capitalAndReserves)}. ${isGuarantee ? "The reserve is" : "Capital and reserves are"} ` +
+    `${fmt(Math.abs(m.diff))} too ${m.diff > 0 ? "low" : "high"}.`;
   const thisYear = imbalance(bs);
   if (thisYear.diff !== 0) {
     // This year's reserve starts from last year's, so an empty one is the
@@ -1036,7 +1146,7 @@ export function validate(input: ReturnInput): Finding[] {
       "balanceSheet",
       imbalanceText("The balance sheet does not balance", thisYear) +
         (emptyOpening && thisYear.diff > 0
-          ? " Last year's reserve is £0.00. If the company kept profits from earlier years, copy last year's balance sheet into the Prior year column."
+          ? " Last year's reserve is £0.00. If the company kept profits from earlier periods, copy last year's balance sheet into the Last year column."
           : ""),
     );
   }
@@ -1046,16 +1156,63 @@ export function validate(input: ReturnInput): Finding[] {
       err(
         "balanceSheet.prior.profitAndLossReserve",
         imbalanceText("Last year's balance sheet does not balance", lastYear) +
-          " Copy the Prior year column from last year's balance sheet as filed.",
+          " Copy the Last year column from last year's balance sheet as filed.",
       );
     }
   }
 
-  // Cross-checks against the computed tax, only once the input is otherwise
-  // sound (computing on broken input would produce noise, not insight).
-  if (findings.every((f) => f.severity !== "error")) {
+  // Quarterly instalments (D35), decided per accounting period on CTY's own
+  // taxable profits. Said as soon as the profit can be worked out, whatever
+  // else is still to do (an unbalanced sheet, an unanswered question): an
+  // owner over the line is not sent to fix a return CTY will not prepare.
+  // An error in a figure or date the profit is worked out from leaves it
+  // unknown, and an entity refused already needs no second refusal.
+  const PROFIT_FIELDS = ["income", "expenses", "donations", "property", "capitalAllowances", "losses", "participatorLoans",
+    "casc", "company.periodStart", "company.periodEnd", "company.associatedCompanies", "company.dormant", "company.casc"];
+  const profitKnown = !entityRefused
+    && !findings.some((f) => f.severity === "error" && PROFIT_FIELDS.some((p) => f.field === p || f.field.startsWith(`${p}.`) || f.field.startsWith(`${p}[`)));
+  let computed: { long: ReturnType<typeof computeLongPeriod> | undefined; comp: ReturnType<typeof compute> } | undefined;
+  if (profitKnown) {
     try {
-      const comp = isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input);
+      const long = isLongPeriod(input) ? computeLongPeriod(input) : undefined;
+      const comp = long ? long.combined : compute(input);
+      computed = { long, comp };
+      const periods = long
+        ? long.parts.map((part) => ({ start: part.input.company.periodStart, end: part.input.company.periodEnd, c: part.computation }))
+        : [{ start: c.periodStart, end: c.periodEnd, c: comp }];
+      for (const ap of periods) {
+        const { over, threshold, fullYearLine, reducedForLength } = overInstalmentThreshold(ap.start, ap.end, ap.c.taxableTotalProfits, ap.c.totalTaxPayable, c.associatedCompanies);
+        if (over) {
+          // Over the line a company can owe its tax in quarterly
+          // instalments, which CTY doesn't prepare (D35). The line is reduced
+          // for a short period and shared with the associated companies:
+          // said, so the owner can see where a figure under £1.5m comes from.
+          const others = c.associatedCompanies;
+          const sharedWith = `with ${others === 1 ? "one other company" : `${others} other companies`} controlled by the same people`;
+          const why = [
+            ...(reducedForLength ? [`for a period this short (${pounds(fullYearLine)} for a year)`] : []),
+            ...(others > 0 ? [`for a company ${sharedWith}`] : []),
+          ].join(" and ");
+          err(
+            "income",
+            `The company's taxable profit for ${longRange(ap.start, ap.end)} is ${pounds(ap.c.taxableTotalProfits)}. ` +
+              `CTY prepares returns for taxable profits up to ${pounds(threshold)}${why ? ` ${why}` : ""}. ` + OTHER_SOFTWARE,
+            "scope.tax.quarterly-instalments",
+          );
+          break;
+        }
+      }
+    } catch {
+      /* computation not possible yet; the errors above explain why */
+    }
+  }
+
+  // Cross-checks against the computed tax, only once the input is otherwise
+  // sound (computing on broken input would produce noise, not insight) and
+  // the return is one CTY prepares: a refused return gets no figure checks.
+  if (computed && findings.every((f) => f.severity !== "error")) {
+    try {
+      const comp = computed.comp;
       if (comp.totalTaxPayable > 0 && bs.creditorsDueWithinOneYear < comp.totalTaxPayable) {
         const s455Note =
           comp.s455TaxPayable > 0
@@ -1094,7 +1251,7 @@ export function validate(input: ReturnInput): Finding[] {
         warn(
           "dividendsPaid",
           `${isGuarantee ? "Distributions" : "Dividends"} of ${fmt(dividends)} exceed the distributable profits ` +
-            `(${fmt(Math.max(0, distributable))}: the opening reserve plus this year's profit ` +
+            `(${fmt(Math.max(0, distributable))}: the opening reserve plus this period's profit ` +
             `after tax). A company cannot lawfully make distributions beyond its distributable ` +
             `profits — check the figure, and ask an accountant if it's right.`,
         );
@@ -1104,11 +1261,11 @@ export function validate(input: ReturnInput): Finding[] {
         : bs.profitAndLossReserve;
       if (reserveMovement > comp.profitAfterTax) {
         const scope = input.balanceSheet.prior
-          ? "grew this year by more than"
+          ? "grew this period by more than"
           : "exceeds";
         warn(
           "balanceSheet",
-          `The profit and loss reserve ${scope} the year's profit after tax ` +
+          `The profit and loss reserve ${scope} the period's profit after tax ` +
             `(${fmt(reserveMovement)} vs ${fmt(comp.profitAfterTax)}). Reserves can only ` +
             `increase by profit — owner distributions reduce them. Check the balance sheet against ` +
             `the income and expenses entered.`,
@@ -1153,7 +1310,7 @@ export function validate(input: ReturnInput): Finding[] {
         warn(
           "losses.carryBack",
           "Nothing can be carried back: the loss is fully used against this period's other " +
-            "income, or the previous period shows no taxable profits.",
+            "income, or last year shows no profits chargeable to Corporation Tax.",
         );
       }
       // A loan outstanding at the period end is money owed to the company.
@@ -1173,5 +1330,13 @@ export function validate(input: ReturnInput): Finding[] {
     }
   }
 
+  // While a refusal stands, nothing is asked about filing the return (D14):
+  // the first-return confirmation and the repayment details are off screen
+  // and not read.
+  const isRefusal = ({ severity, code }: Finding) =>
+    severity === "error" && (code ?? "").startsWith("scope.") && !(code ?? "").startsWith("scope.unanswered.");
+  if (findings.some(isRefusal)) {
+    return findings.filter((f) => isRefusal(f) || (f.field !== "eligibility.returnType" && f.field !== "repayment" && !f.field.startsWith("repayment.")));
+  }
   return findings;
 }

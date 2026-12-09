@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { webfilingFigures } from "./webfiling.ts";
+import { compute } from "../engine/compute.ts";
+import { buildAccounts } from "../docs/accounts.ts";
+import { observeFacts } from "../testing/ixbrlQualification.ts";
 import type { ReturnInput } from "../model/types.ts";
 
 function input(): ReturnInput {
@@ -56,6 +59,24 @@ describe("webfilingFigures", () => {
     expect(row(groups, "Capital and reserves").pence).toBe(36_000_00);
   });
 
+  it("gives whole pounds that add up, with the two totals equal", () => {
+    const i = input();
+    // Pence on every line, as a reserve with profit after tax has; it balances to the penny.
+    Object.assign(i.balanceSheet.current, {
+      fixedAssets: 9_000_50, debtors: 12_000_50, cashAtBankAndInHand: 40_000_49,
+      creditorsDueWithinOneYear: 20_000_50, creditorsDueAfterOneYear: 5_000_50,
+      calledUpShareCapital: 100_00, profitAndLossReserve: 35_900_49,
+    });
+    const groups = webfilingFigures(i);
+    const p = (label: string) => row(groups, label).pence!;
+    for (const g of groups) for (const r of g.rows) if (r.pence !== undefined) expect(r.pence % 100).toBe(0);
+    expect(p("Net current assets (liabilities)")).toBe(p("Current assets") - p("Creditors: amounts falling due within one year"));
+    expect(p("Total assets less current liabilities")).toBe(p("Fixed assets") + p("Net current assets (liabilities)"));
+    expect(p("Total net assets (liabilities)")).toBe(p("Total assets less current liabilities") - p("Creditors: amounts falling due after more than one year"));
+    // Each total rounded on its own would give 36,000 and 36,001.
+    expect(p("Capital and reserves")).toBe(p("Total net assets (liabilities)"));
+  });
+
   it("carries the sign-in checklist and approval details", () => {
     const groups = webfilingFigures(input());
     expect(row(groups, "Company number").note).toBe("12345678");
@@ -66,20 +87,79 @@ describe("webfilingFigures", () => {
     approved.company.accountsApprovedOn = "2025-06-20";
     // The same date the accounts filed with HMRC state (D32).
     expect(row(webfilingFigures(approved), "Date of approval").note).toBe("20 June 2025");
+    // A dormant company is not asked for the date, so the row points nowhere.
+    const dormant = input();
+    dormant.company.dormant = true;
+    expect(row(webfilingFigures(dormant), "Date of approval").note)
+      .toBe("the date the directors approved the accounts you are filing at Companies House");
     expect(row(groups, "Average number of employees").note).toBe("3");
   });
 
-  it("marks a first year as having no comparatives", () => {
+  it("gives every balance sheet figure as the accounts filed with HMRC print it", () => {
+    const CONCEPT: Record<string, [concept: string, context: string]> = {
+      "Called up share capital not paid": ["uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset", "end"],
+      "Fixed assets": ["uk-core:FixedAssets", "end"],
+      "Current assets": ["uk-core:CurrentAssets", "end"],
+      "Creditors: amounts falling due within one year": ["uk-core:Creditors", "end-within"],
+      "Net current assets (liabilities)": ["uk-core:NetCurrentAssetsLiabilities", "end"],
+      "Total assets less current liabilities": ["uk-core:TotalAssetsLessCurrentLiabilities", "end"],
+      "Creditors: amounts falling due after more than one year": ["uk-core:Creditors", "end-after"],
+      "Total net assets (liabilities)": ["uk-core:NetAssetsLiabilities", "end"],
+      "Capital and reserves": ["uk-core:Equity", "end"],
+    };
+    const i = input();
+    i.company.accountsApprovedOn = "2025-06-20";
+    // Pence that round each line one way and each exact subtotal the other.
+    Object.assign(i.balanceSheet.current, {
+      calledUpShareCapitalNotPaid: 10_40,
+      fixedAssets: 9_000_50, debtors: 12_000_40, cashAtBankAndInHand: 40_000_40,
+      creditorsDueWithinOneYear: 20_000_60, creditorsDueAfterOneYear: 5_000_50,
+      calledUpShareCapital: 100_00, profitAndLossReserve: 35_910_60,
+    });
+    i.balanceSheet.prior = {
+      calledUpShareCapitalNotPaid: 10_40,
+      fixedAssets: 1_000_50, debtors: 2_000_40, cashAtBankAndInHand: 3_000_40,
+      creditorsDueWithinOneYear: 9_000_60, creditorsDueAfterOneYear: 0,
+      calledUpShareCapital: 100_00, profitAndLossReserve: -3_088_90,
+    };
+    const facts = observeFacts(buildAccounts(i, compute(i)));
+    const groups = webfilingFigures(i);
+    let compared = 0;
+    for (const [screen, prefix] of [["Balance sheet", ""], ["Balance sheet — last year", "prior-"]] as const) {
+      const rows = groups.find((g) => g.screen === screen)!.rows;
+      for (const [label, [concept, context]] of Object.entries(CONCEPT)) {
+        const fact = facts.filter((f) => f.concept === concept && f.contextId === prefix + context);
+        expect(fact, `${screen}: ${label}`).toHaveLength(1);
+        expect(rows.find((r) => r.label === label)!.pence, `${screen}: ${label}`).toBe((fact[0]!.value as number) * 100);
+        compared += 1;
+      }
+    }
+    expect(compared).toBe(18);
+    // The lines the accounts print add up to the totals they print.
+    const value = (concept: string, context: string) => facts.find((f) => f.concept === concept && f.contextId === context)!.value as number;
+    expect(value("uk-core:CurrentAssets", "end")).toBe(value("uk-core:Debtors", "end") + value("uk-core:CashBankOnHand", "end"));
+    expect(value("uk-core:NetAssetsLiabilities", "prior-end")).toBeLessThan(0);
+  });
+
+  it("tells the owner what to type where the accounts have no figure", () => {
     const groups = webfilingFigures(input());
-    const prior = groups.find((g) => g.screen.includes("previous year"))!;
-    expect(prior.rows[0]!.note).toContain("first year");
+    expect(row(groups, "Provisions for liabilities")).toEqual({ label: "Provisions for liabilities", pence: 0, note: "enter 0: these accounts have none" });
+    expect(row(groups, "Accruals and deferred income").note).toBe("enter 0: these are already inside the creditors figures above");
+    expect(JSON.stringify(groups)).not.toContain("not captured");
+  });
+
+  it("marks a company's first accounts as having no comparatives, whatever the period's length", () => {
+    const groups = webfilingFigures(input());
+    expect(groups.some((g) => g.screen === "Balance sheet — last year")).toBe(false);
+    expect(row(groups, "Comparatives").note).toBe("These are the company's first accounts, so there are no earlier figures to enter.");
+    expect(JSON.stringify(groups)).not.toMatch(/previous year|last year|first year/);
   });
 
   it("shows prior-year figures when present", () => {
     const i = input();
     i.balanceSheet.prior = { ...i.balanceSheet.current, fixedAssets: 1_000_00 };
     const groups = webfilingFigures(i);
-    const prior = groups.find((g) => g.screen.includes("previous year"))!;
+    const prior = groups.find((g) => g.screen.includes("last year"))!;
     expect(prior.rows.find((r) => r.label === "Fixed assets")!.pence).toBe(1_000_00);
   });
 

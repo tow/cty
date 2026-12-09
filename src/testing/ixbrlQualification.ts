@@ -13,7 +13,7 @@ import {
   COMPUTATIONS_IXBRL_SCHEMA_REFS,
   buildComputations,
 } from "../docs/computations.ts";
-import type { IxbrlFactKind, IxbrlFactSite, IxbrlPresence } from "../docs/ixbrl.ts";
+import { LONG_DATE_FORMAT, type IxbrlFactKind, type IxbrlFactSite, type IxbrlPresence } from "../docs/ixbrl.ts";
 
 export interface IxbrlQualificationCase {
   id: string;
@@ -171,7 +171,7 @@ export function observeFacts(html: string): ObservedFact[] {
     const decimals = attribute(attrs, "decimals");
     const format = attribute(attrs, "format");
     const kind: IxbrlFactKind = match[1] === "nonNumeric"
-      ? "text"
+      ? format === "" ? "text" : "date"
       : unitRef === "GBP"
         ? "money"
         : decimals === "2"
@@ -246,8 +246,11 @@ function factAttributesMatch(fact: ObservedFact, site: IxbrlFactSite): boolean {
   if (site.kind === "text") {
     return fact.unitRef === "" && fact.decimals === "" && fact.format === "";
   }
+  if (site.kind === "date") {
+    return fact.unitRef === "" && fact.decimals === "" && fact.format === LONG_DATE_FORMAT;
+  }
   const expected = site.kind === "money"
-    ? ["GBP", "0", "ixt:numdotdecimal"]
+    ? ["GBP", site.pence ? "2" : "0", "ixt:numdotdecimal"]
     : site.kind === "percentage"
       ? ["pure", "2", "ixt:numdotdecimal"]
       : ["pure", "0", "ixt:numdotdecimal"];

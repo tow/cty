@@ -83,6 +83,8 @@ describe("release-blocking eligibility and scope gate", () => {
     delete quiet.taxPath!.confirmedNoExclusions;
     expect(validate(quiet).some(({ code }) => code === "scope.unanswered.taxPath.confirmedNoExclusions")).toBe(false);
     quiet.capitalAllowances.carAdditionsToMainPool = 5_000_00;
+    expect(validate(quiet).some(({ code }) => code === "scope.unanswered.taxPath.confirmedNoExclusions")).toBe(false);
+    quiet.capitalAllowances.disposalProceeds = 100_00;
     expect(validate(quiet).some(({ code }) => code === "scope.unanswered.taxPath.confirmedNoExclusions")).toBe(true);
 
     const noProperty = supportedReturnInput();
