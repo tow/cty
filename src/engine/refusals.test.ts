@@ -679,7 +679,7 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     expect(at(input)[0]!.message).toBe(
       "The company is too big for the micro-entity accounts CTY prepares. " +
         "It has 11 employees (limit 10) and £700,000 of fixed assets, debtors and cash (limit £316,000). " +
-        "Only a company that filed micro-entity accounts last year can be over the limits for one year. Use other Corporation Tax software or an accountant.");
+        "Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year. Use other Corporation Tax software or an accountant.");
     // Micro company accounts made up to the day before this period: its first year over, and served.
     microLastYear(input);
     expect(at(input)).toEqual([]);
@@ -696,7 +696,7 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     expect(at(input)).toEqual([]);
     identity.registerEarlierAccounts = [{ madeUpTo: "2024-03-31", type: "Total exemption full accounts" }, { madeUpTo: "2023-03-31", type: "Micro company accounts" }];
     expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
-    expect(at(input)[0]!.message).toContain("Only a company that filed micro-entity accounts last year can be over the limits for one year.");
+    expect(at(input)[0]!.message).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year.");
   });
 
   it("says the register's accounts could not be read, not that there are none, when it did not read them", () => {
@@ -719,7 +719,7 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     }
     // Read, and another type: none found.
     microLastYear(noType, "2024-03-31", "Total exemption full accounts");
-    expect(at(noType)[0]!.message).toContain("Only a company that filed micro-entity accounts last year can be over the limits for one year. Use other");
+    expect(at(noType)[0]!.message).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year. Use other");
     expect(at(noType)[0]!.message).not.toContain("look them up again");
   });
 
@@ -754,7 +754,7 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
   it("refuses first accounts over the limits, and says they are the first only where the register says so", () => {
     const input = overTwo();
     expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
-    expect(at(input)[0]!.message).toContain("for one year");
+    expect(at(input)[0]!.message).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year.");
     input.eligibility!.identity!.registerIncorporated = input.company.periodStart;
     expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
     // First accounts have no year over the limits allowed: the limits and what to do, nothing more.

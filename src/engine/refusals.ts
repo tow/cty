@@ -553,7 +553,7 @@ export function validate(input: ReturnInput): Finding[] {
           // Not read is not "none": reading the register again may serve this company.
           : registerLastAccountsUnread(input)
             ? "If last year's accounts were micro-entity accounts, it can be over the limits for one year: go back to Your company to look them up again. "
-            : "Only a company that filed micro-entity accounts last year can be over the limits for one year. ") +
+            : "Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year. ") +
         OTHER_SOFTWARE,
       "scope.accounts.micro-size-limits",
     );

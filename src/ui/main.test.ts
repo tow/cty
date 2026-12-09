@@ -965,7 +965,7 @@ describe("allowances and losses, priced by who reads them", () => {
     // Refused at once under the employee count, with the company's own figures and no question.
     const refusal = () => document.querySelector(".field-finding.refusal")?.textContent ?? "";
     expect(refusal()).toMatch(/^The company is too big for the micro-entity accounts CTY prepares\. It has 12 employees \(limit 10\) and £[\d,]+ of fixed assets, debtors and cash \(limit £500,000\)\. /);
-    expect(refusal()).toContain("Only a company that filed micro-entity accounts last year can be over the limits for one year. Use other Corporation Tax software or an accountant.");
+    expect(refusal()).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year. Use other Corporation Tax software or an accountant.");
     expect(document.querySelectorAll("select[data-field-control^='company.']")).toHaveLength(0);
     // Back within the limit, the refusal goes as the figure is typed, and returns with it.
     type(control("company.averageEmployees")!, "3");
@@ -1111,11 +1111,15 @@ describe("allowances and losses, priced by who reads them", () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const input = supportedReturnInput();
     input.eligibility = { identity: { source: "register", registerNumber: "12345678", registerType: "plc" }, legalEntity: "public-limited-company" };
-    const line = "CTY can't prepare a return for this company. Use other Corporation Tax software or an accountant.";
+    const line = "CTY can't prepare a return for this company. Your company says why. Use other Corporation Tax software or an accountant.";
     for (const step of [1, 2, 3, 4]) {
       load(input, step);
       expect(bodyText(), `step ${step}`).toContain(line);
     }
+    // The pointer goes where the reason is.
+    load(input, 3);
+    [...document.querySelectorAll("button")].find((b) => b.textContent === "Go to Your company")!.click();
+    expect(document.querySelector(".field-finding.refusal")?.textContent).toContain("This is a public limited company (PLC)");
     load(input, 0);
     expect(bodyText()).not.toContain("Error:");
     expect(document.querySelector(".field-finding.refusal")?.textContent).toContain("This is a public limited company (PLC)");
@@ -1860,7 +1864,7 @@ describe("the Companies House register on screen", () => {
       await open("07654332");
       expect(api().state().eligibility?.identity?.registerLastAccountsType).toBe("Total exemption full accounts");
       expect(refused()).toBe(true);
-      expect(bodyText()).toContain("Only a company that filed micro-entity accounts last year can be over the limits for one year.");
+      expect(bodyText()).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year.");
     }, { "07654332": history("Total exemption full accounts") });
     // No filing history this time: refused as not read, and read again on going back to Your company.
     const histories: Record<string, string> = {};
@@ -1869,7 +1873,7 @@ describe("the Companies House register on screen", () => {
       expect(api().state().eligibility?.identity?.registerLastAccountsType).toBeUndefined();
       expect(refused()).toBe(true);
       expect(bodyText()).toContain("If last year's accounts were micro-entity accounts, it can be over the limits for one year: go back to Your company to look them up again.");
-      expect(bodyText()).not.toContain("Only a company that filed micro-entity accounts last year");
+      expect(bodyText()).not.toContain("Last year's accounts weren't micro-entity accounts");
       histories["07654333"] = history("Micro company accounts");
       const later = Date.now() + 31_000;
       const now = vi.spyOn(Date, "now").mockReturnValue(later);

@@ -441,7 +441,11 @@ function syncSheetSides(within: ParentNode = document): void {
 function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): string {
   const guarantee = state.company.legalForm === "guarantee";
   const out = guarantee ? "distributions" : "dividends";
-  const parts = `profit after tax ${gbp(profitAfterTax)} (from Income & expenses), minus ${out} ${gbp(paidOut)}`;
+  // The figure paid out is typed below the sheet, so the reason says where;
+  // where there is no box for it (a club paying none, a guarantee CIC) it is left out.
+  const box = !(state.company.status === "cic" && guarantee) && !(cascReturn() && paidOut === 0);
+  const parts = `profit after tax ${gbp(profitAfterTax)} (from Income & expenses)` +
+    (box ? `, minus ${out} ${gbp(paidOut)} (the box below)` : "");
   if (state.balanceSheet.prior === undefined) {
     return `The reserve is this first period's ${parts}. To change it, change those figures.`;
   }
@@ -1347,8 +1351,10 @@ function renderNotAllowable(): HTMLElement {
     h("p", { class: "muted" },
       ...withGuidance("HMRC doesn't allow some costs in the accounts to reduce the tax.", "costs"),
       " Enter how much of the expenses above went on each. CTY does the sums."),
-    columnRows(NOT_ALLOWABLE_ROWS.filter(([key]) => !isGrassroots(key)).map(row)),
+    // The folded question comes before the catch-all, so "Anything else" ends the list.
+    columnRows(NOT_ALLOWABLE_ROWS.filter(([key]) => !isGrassroots(key) && key !== "other").map(row)),
     grassroots,
+    columnRows(NOT_ALLOWABLE_ROWS.filter(([key]) => key === "other").map(row)),
   );
   card.append(
     fieldErrorSlot("donations"),
@@ -2369,7 +2375,7 @@ function renderReview(): HTMLElement {
     const rows: HTMLElement[] = [
       compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
       compRow("Add back: depreciation and costs HMRC doesn't allow", comp.totalAddBacks),
-      compRow("Less: non-trading income", -comp.nonTradeIncomeDeducted),
+      compRow("Less: non-trading income (bank and other interest received)", -comp.nonTradeIncomeDeducted),
       compRow("Less: allowances for equipment and cars", -comp.totalCapitalAllowances),
     ];
     if (comp.tradingLossArising > 0) {
@@ -2628,7 +2634,8 @@ function renderCompaniesHouse(): HTMLElement {
     // the reason given here is the one the owner was given: the return.
     const ofAccounts = entity !== undefined || refusals.some((f) => (f.code ?? "").startsWith("scope.accounts."));
     container.append(h("div", { class: "card" },
-      h("h2", {}, "File your accounts at Companies House"),
+      // Nothing to file from here: the heading doesn't tell the owner to.
+      h("h2", {}, "Your accounts at Companies House"),
       h("p", {}, entity !== undefined && entity !== "other"
         ? `CTY can't prepare accounts for ${REFUSED_ENTITY_LABELS[entity]}, so there is nothing here to file. ${OTHER_SOFTWARE}`
         : ofAccounts
@@ -3871,7 +3878,10 @@ function render(): void {
       // steps between keep one line, so no one enters a year of figures
       // for a return CTY will not prepare.
       if (refusedEntity() !== undefined && step > 0 && step < STEPS.indexOf("Review & file")) {
-        content.append(h("div", { class: "finding refusal" }, `CTY can't prepare a return for this company. ${OTHER_SOFTWARE}`));
+        // Its reason is on Your company: said, with a way there, as every other step's pointer is.
+        const go = h("button", { class: "secondary" }, `Go to ${STEPS[0]}`);
+        go.addEventListener("click", () => { step = 0; render(); });
+        content.append(h("div", { class: "finding refusal" }, `CTY can't prepare a return for this company. ${STEPS[0]} says why. ${OTHER_SOFTWARE}`, go));
       } else if (refusedEntity() === undefined && step < STEPS.indexOf("Review & file")) {
         // The same for a return refused on its figures or answers: the
         // reason stays where it is given, and every other step points there.
