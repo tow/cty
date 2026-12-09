@@ -53,6 +53,7 @@ import { FIGURES } from "../engine/statutoryFigures.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
+import { UPDATES_COPY, UPDATES_PAGE } from "./updates.ts";
 import { ct600Html } from "../docs/ct600Readable.ts";
 import { filingPlan } from "../docs/filingPlan.ts";
 import { accountsDueDate, taxToPayLine } from "../engine/payment.ts";
@@ -2981,6 +2982,7 @@ function renderSubmission(): HTMLElement {
   if (!submitting && askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0)) {
     const ask = renderTip(TIP_COPY.afterFiling);
     if (ask) div.append(ask);
+    div.append(renderUpdates());
   }
   return div;
 }
@@ -3175,6 +3177,28 @@ function renderTip(lead: string): HTMLElement | null {
     give,
     h("p", { class: "muted" }, TIP_COPY.small));
   if (tipOpenFailed) card.append(h("p", { class: "muted" }, TIP_COPY.fallback, " ", h("code", {}, tipUrl)));
+  return card;
+}
+
+// ---------- the updates list (D39) ----------
+
+/** Set while the browser could not be opened, so the page address is shown instead. */
+let updatesOpenFailed = false;
+
+/** The way to the updates list on CTY's website. Nothing is counted or sent. */
+function renderUpdates(): HTMLElement {
+  const open = h("button", { class: "secondary" }, UPDATES_COPY.button);
+  open.addEventListener("click", () => {
+    invoke("open_updates_page").then(
+      () => { if (updatesOpenFailed) { updatesOpenFailed = false; render(); } },
+      () => { updatesOpenFailed = true; render(); });
+  });
+  const card = h("div", { class: "card updates" },
+    h("h3", {}, UPDATES_COPY.heading),
+    h("p", {}, UPDATES_COPY.lead),
+    open,
+    h("p", { class: "muted" }, UPDATES_COPY.small));
+  if (updatesOpenFailed) card.append(h("p", { class: "muted" }, UPDATES_COPY.fallback, " ", h("code", {}, UPDATES_PAGE)));
   return card;
 }
 
@@ -3465,6 +3489,7 @@ function renderFiled(): HTMLElement {
   if (!submitting && askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0)) {
     const tip = renderTip(TIP_COPY.afterFiling);
     if (tip) card.append(tip);
+    card.append(renderUpdates());
   }
   return card;
 }
@@ -3724,6 +3749,7 @@ function renderAbout(): HTMLElement {
     h("ul", {}, ...SITUATION_EXCLUSIONS.map((x) => h("li", {}, x.text))),
     h("p", {}, OTHER_SOFTWARE),
     ...(tipUrl ? [renderTip(TIP_COPY.about)!] : []),
+    renderUpdates(),
     ...renderStatisticsSetting(),
     ...renderReportsSetting(),
     h("h3", {}, "Licence and credits"),
@@ -4094,6 +4120,8 @@ if (import.meta.env.MODE === "test") {
     },
     /** The ask on the About or after an accepted filing, for the copy rules. */
     tip: (where: "about" | "afterFiling") => renderTip(TIP_COPY[where]),
+    /** The way to the updates list, for the copy rules. */
+    updates: () => renderUpdates(),
     /** The help, about and first-run notice, rendered for the copy rules. */
     view: (name: "help" | "about" | "notice" | "reports") =>
       name === "help" ? renderHelp() : name === "about" ? renderAbout() : name === "reports" ? (renderReportsAsk() ?? h("div", {})) : renderNotice(),

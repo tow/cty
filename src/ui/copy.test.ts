@@ -26,6 +26,7 @@ interface TestApi {
   setUpdating: (u: { version: string; percent: number | null } | null) => void;
   setTipUrl: (url: string | null) => void;
   tip: (where: "about" | "afterFiling") => HTMLElement | null;
+  updates: () => HTMLElement;
 }
 
 let api: TestApi;
@@ -121,6 +122,8 @@ describe("rule 5: what the owner reads", () => {
       for (const { where, text } of textOf(api.tip(at)!, `tip (${at})`)) for (const v of copyViolations(where, text)) violations.add(v);
     }
     api.setTipUrl(null);
+    // The way to the updates list, on the About and after filing.
+    for (const { where, text } of textOf(api.updates(), "updates")) for (const v of copyViolations(where, text)) violations.add(v);
     // The Updating screen.
     api.setUpdating({ version: "9.9.9", percent: 42 });
     for (const { where, text } of textOf(document.querySelector(".updating")!, "updating")) for (const v of copyViolations(where, text)) violations.add(v);

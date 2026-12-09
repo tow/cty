@@ -155,6 +155,17 @@ async fn open_guidance_page(page: String) -> Result<(), String> {
     open_in_browser(url.to_string()).await
 }
 
+/// The updates list's signup, on CTY's website (D39). Fixed here, with
+/// nothing about the install in it: CTY never takes or sends an email address.
+const UPDATES_URL: &str = "https://www.datamediate.com/cty/#updates";
+
+/// Open the updates signup in the user's browser. As with the tip page, the
+/// webview names no URL.
+#[tauri::command]
+async fn open_updates_page() -> Result<(), String> {
+    open_in_browser(UPDATES_URL.to_string()).await
+}
+
 /// Hand an address held by this core to the system's opener.
 async fn open_in_browser(url: String) -> Result<(), String> {
     #[cfg(target_os = "macos")]
@@ -229,6 +240,12 @@ fn run_opener(mut cmd: std::process::Command, wait: std::time::Duration) -> Resu
 
 #[cfg(all(test, unix))]
 mod tests {
+    #[test]
+    fn the_updates_page_is_fixed_and_carries_nothing_about_the_install() {
+        assert_eq!(super::UPDATES_URL, "https://www.datamediate.com/cty/#updates");
+        assert!(!super::UPDATES_URL.contains('?'));
+    }
+
     #[test]
     fn the_update_question_says_what_is_new_and_that_the_return_is_kept() {
         let q = super::update_question("1.0.0", "0.5.4", Some(" Files a club's return. "));
@@ -407,7 +424,8 @@ pub fn run() {
             reports::send_error_report,
             reports::track,
             open_tip_page,
-            open_guidance_page
+            open_guidance_page,
+            open_updates_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running application");

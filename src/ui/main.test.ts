@@ -1459,8 +1459,8 @@ describe("a filed return (D21)", () => {
 
     (api() as unknown as { setTipUrl: (u: string | null) => void }).setTipUrl("https://example.com/tip");
     api().setOutcomes([{ label: "", outcome: { state: "accepted", correlation_id: "C2", response_xml: "<r/>" } }]);
-    // What to pay, how, what is next, then the tip, in that order.
-    const parts = [".to-pay", ".pay-how", ".next-step", ".card.tip"].map((selector) => document.querySelector(selector));
+    // What to pay, how, what is next, the tip, then the updates signup, in that order.
+    const parts = [".to-pay", ".pay-how", ".next-step", ".card.tip", ".card.updates"].map((selector) => document.querySelector(selector));
     for (const [i, part] of parts.entries()) expect(part, `part ${i}`).not.toBeNull();
     for (let i = 1; i < parts.length; i++) {
       expect(parts[i - 1]!.compareDocumentPosition(parts[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `part ${i}`).toBeTruthy();
