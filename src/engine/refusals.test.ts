@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { validate } from "./refusals.ts";
+import { OTHER_SOFTWARE } from "./exclusions.ts";
+import { LAST_SUPPORTED_PERIOD_END } from "./financialYears.ts";
 import { overInstalmentThreshold } from "./payment.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope, registerIdentity } from "../testing/eligibility.ts";
@@ -37,6 +39,8 @@ function base(): ReturnInput {
     },
   };
 }
+
+afterEach(() => { vi.useRealTimers(); });
 
 const errors = (i: ReturnInput) => validate(i).filter((f) => f.severity === "error");
 const warnings = (i: ReturnInput) => validate(i).filter((f) => f.severity === "warning");
@@ -128,7 +132,7 @@ describe("identity facts against the register they were read from (D14)", () => 
     const input = supportedReturnInput();
     input.company.registrationNumber = "SC123456";
     expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
-    expect(errors(input).find((f) => f.code === "input.identity-contradicts-register")?.message).toContain("for company 12345678, not SC123456");
+    expect(errors(input).find((f) => f.code === "input.identity-contradicts-register")?.message).toMatch(/12345678.*SC123456/);
     input.company.registrationNumber = "sc123456";
     expect(contradiction(input)).toEqual(["eligibility.legalEntity"]);
     input.company.registrationNumber = "SC12";
@@ -176,7 +180,7 @@ describe("the prior-year column against the register (D14)", () => {
     const input = withRegister({ registerIncorporated: "2020-01-01", registerLastAccountsMadeUpTo: "2024-03-31" }, false);
     expect(registerPriorYear(input)).toBe("required");
     expect(refused(input)).toEqual(["balanceSheet.prior"]);
-    expect(errors(input).find((f) => f.field === "balanceSheet.prior")?.message).toContain("made up to 31 March 2024");
+    expect(errors(input).find((f) => f.field === "balanceSheet.prior")?.message).toContain("31 March 2024");
     expect(refused(withRegister({ registerLastAccountsMadeUpTo: "2024-03-31" }, true))).toEqual([]);
   });
 
@@ -208,16 +212,15 @@ describe("periods past the tabled financial years", () => {
     const i = base();
     i.company.periodStart = "2026-04-02";
     i.company.periodEnd = "2027-04-01";
-    expect(errors(i).map((f) => f.message)).toContainEqual(
-      expect.stringContaining("tax rates for periods ending by 2027-03-31"),
-    );
+    // The finding names the last period end this version has rates for.
+    expect(errors(i).some((f) => f.field === "company.periodEnd" && f.message.includes(LAST_SUPPORTED_PERIOD_END))).toBe(true);
   });
 
   it("accepts the last tabled period end", () => {
     const i = base();
     i.company.periodStart = "2026-04-01";
     i.company.periodEnd = "2027-03-31";
-    expect(errors(i).map((f) => f.message).join("\n")).not.toContain("tax rates for periods");
+    expect(errors(i).some((f) => f.field === "company.periodEnd" && f.message.includes(LAST_SUPPORTED_PERIOD_END))).toBe(false);
   });
 });
 
@@ -233,12 +236,13 @@ describe("input plausibility checks", () => {
   });
 
   it("rejects a period that has not ended yet", () => {
+    // The base period ends 31 March 2025: a day before that it has not ended, a day after it has.
     const i = base();
-    const future = new Date(Date.now() + 200 * 86_400_000).toISOString().slice(0, 10);
-    const start = new Date(Date.now() - 200 * 86_400_000).toISOString().slice(0, 10);
-    i.company.periodStart = start;
-    i.company.periodEnd = future;
-    expect(errors(i).some((f) => f.message.includes("hasn't ended"))).toBe(true);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2025-03-30T12:00:00Z"));
+    expect(errors(i).filter((f) => f.field === "company.periodEnd")).toHaveLength(1);
+    vi.setSystemTime(new Date("2025-04-01T12:00:00Z"));
+    expect(errors(i).filter((f) => f.field === "company.periodEnd")).toEqual([]);
   });
 
   it("warns when the name lacks Limited/Ltd, unless the register supplied the company", () => {
@@ -258,12 +262,11 @@ describe("input plausibility checks", () => {
   it("asks for the accounts' approval date, after the period and not in the future (D32)", () => {
     const i = base();
     delete i.company.accountsApprovedOn;
-    expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message)
-      .toBe("Enter the date the directors approved the accounts: the day you signed them off as final, after the period ended.");
+    expect(errors(i).some((f) => f.field === "company.accountsApprovedOn")).toBe(true);
     i.company.accountsApprovedOn = i.company.periodEnd;
-    expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message).toContain("after the period ends");
+    expect(errors(i).some((f) => f.field === "company.accountsApprovedOn")).toBe(true);
     i.company.accountsApprovedOn = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-    expect(errors(i).find((f) => f.field === "company.accountsApprovedOn")?.message).toContain("in the future");
+    expect(errors(i).some((f) => f.field === "company.accountsApprovedOn")).toBe(true);
     i.company.accountsApprovedOn = "2025-02-30";
     expect(errors(i).some((f) => f.field === "company.accountsApprovedOn")).toBe(true);
     // A dormant company attaches no accounts, so nothing asks for it.
@@ -276,7 +279,7 @@ describe("input plausibility checks", () => {
   it("rejects negative cash with the overdraft hint", () => {
     const i = base();
     i.balanceSheet.current.cashAtBankAndInHand = -5_000_00;
-    expect(errors(i).some((f) => f.message.includes("overdraft"))).toBe(true);
+    expect(errors(i).some((f) => f.field === "balanceSheet.current.cashAtBankAndInHand")).toBe(true);
   });
 
   it("rejects negative share capital and debtors", () => {
@@ -284,15 +287,15 @@ describe("input plausibility checks", () => {
     i.balanceSheet.current.calledUpShareCapital = -1_00;
     i.balanceSheet.current.debtors = -1_00;
     const es = errors(i);
-    expect(es.some((f) => f.message.includes("share capital"))).toBe(true);
-    expect(es.some((f) => f.message.includes("Debtors"))).toBe(true);
+    expect(es.some((f) => f.field === "balanceSheet.current.calledUpShareCapital")).toBe(true);
+    expect(es.some((f) => f.field === "balanceSheet.current.debtors")).toBe(true);
   });
 
   it("warns on zero share capital", () => {
     const i = base();
     i.balanceSheet.current.calledUpShareCapital = 0;
     i.balanceSheet.current.profitAndLossReserve = 70_000_00;
-    expect(warnings(i).some((f) => f.message.includes("share capital is £0"))).toBe(true);
+    expect(warnings(i).some((f) => f.field === "balanceSheet.current.calledUpShareCapital")).toBe(true);
   });
 
   it("warns on staff costs with zero employees", () => {
@@ -328,7 +331,7 @@ describe("input plausibility checks", () => {
     const i = base();
     i.expenses.depreciationAndDisposalLosses = 1_000_00;
     i.balanceSheet.current.fixedAssets = 0;
-    expect(warnings(i).some((f) => f.message.includes("depreciation"))).toBe(true);
+    expect(warnings(i).some((f) => f.field === "balanceSheet.current.fixedAssets")).toBe(true);
   });
 
   it("warns when creditors are smaller than the tax due", () => {
@@ -336,7 +339,7 @@ describe("input plausibility checks", () => {
     // ~£90k profit → ~£20k tax; creditors only £3k.
     i.balanceSheet.current.creditorsDueWithinOneYear = 3_000_00;
     i.balanceSheet.current.profitAndLossReserve = 96_900_00;
-    const w = warnings(i).find((f) => f.message.includes("tax due on these figures"));
+    const w = warnings(i).find((f) => f.field === "balanceSheet.current.creditorsDueWithinOneYear");
     expect(w).toBeDefined();
   });
 
@@ -346,7 +349,7 @@ describe("input plausibility checks", () => {
     // profit after tax is ~£72k — fine. Push the reserve above it.
     i.balanceSheet.current.profitAndLossReserve = 79_900_00;
     i.balanceSheet.current.cashAtBankAndInHand = 90_000_00;
-    const w = warnings(i).find((f) => f.message.includes("Reserves can only"));
+    const w = warnings(i).find((f) => f.field === "balanceSheet");
     expect(w).toBeDefined();
   });
 
@@ -354,7 +357,7 @@ describe("input plausibility checks", () => {
     const i = base();
     i.balanceSheet.prior = { ...i.balanceSheet.current, profitAndLossReserve: 40_000_00 };
     // Movement 29,900 is well under profit after tax.
-    expect(warnings(i).some((f) => f.message.includes("Reserves can only"))).toBe(false);
+    expect(warnings(i).some((f) => f.field === "balanceSheet")).toBe(false);
   });
 });
 
@@ -362,7 +365,7 @@ describe("derived-reserve era checks", () => {
   it("rejects unpaid share capital exceeding the called-up capital", () => {
     const i = base();
     i.balanceSheet.current.calledUpShareCapitalNotPaid = 200_00; // capital is £100
-    expect(errors(i).some((f) => f.message.includes("cannot exceed the called-up"))).toBe(true);
+    expect(errors(i).some((f) => f.field === "balanceSheet.current.calledUpShareCapitalNotPaid")).toBe(true);
   });
 
   it("counts unpaid share capital as an asset in the balance equation", () => {
@@ -370,7 +373,7 @@ describe("derived-reserve era checks", () => {
     // Swap £1 of cash for £1 of unpaid share capital: still balances.
     i.balanceSheet.current.calledUpShareCapitalNotPaid = 1_00;
     i.balanceSheet.current.cashAtBankAndInHand = 80_000_00 - 1_00;
-    expect(errors(i).filter((f) => f.message.includes("does not balance"))).toEqual([]);
+    expect(errors(i).filter((f) => f.field === "balanceSheet")).toEqual([]);
   });
 
   it("checks last year's column balances too, under last year's reserve", () => {
@@ -378,10 +381,10 @@ describe("derived-reserve era checks", () => {
     i.balanceSheet.prior = { ...i.balanceSheet.current, profitAndLossReserve: 40_000_00 };
     const lastYear = () => errors(i).filter((f) => f.field === "balanceSheet.prior.profitAndLossReserve");
     const p0 = i.balanceSheet.prior;
-    expect(lastYear()[0]?.message).toMatch(/^Last year's balance sheet does not balance/);
+    expect(lastYear()).toHaveLength(1);
     // A negative amount reads as the Balance sheet step writes it: the minus before the pound sign.
     p0.profitAndLossReserve = -10_000_00;
-    expect(lastYear()[0]?.message).toContain("plus the profit and loss reserve is −£9,900.00");
+    expect(lastYear()[0]?.message).toContain("−£9,900.00");
     p0.profitAndLossReserve = 40_000_00;
     const p = i.balanceSheet.prior;
     // Make the cash whatever balances the column.
@@ -398,14 +401,19 @@ describe("derived-reserve era checks", () => {
     };
     i.balanceSheet.current.cashAtBankAndInHand += 5_000_00;
     const msg = errors(i).find((f) => f.field === "balanceSheet")?.message ?? "";
-    expect(msg).toContain("Last year's reserve is £0.00");
+    // The same shortfall with last year's reserve filled in: the message without the pointer.
+    const filled = structuredClone(i);
+    filled.balanceSheet.prior!.profitAndLossReserve = 1_00;
+    const plain = errors(filled).find((f) => f.field === "balanceSheet")?.message ?? "";
+    expect(plain).not.toBe("");
+    expect(msg.startsWith(plain)).toBe(true);
+    expect(msg.length).toBeGreaterThan(plain.length);
   });
 
   it("warns on dividends beyond distributable profits", () => {
     const i = base();
     i.dividendsPaid = 80_000_00; // profit after tax is ~£69,900
-    const w = warnings(i).find((f) => f.field === "dividendsPaid");
-    expect(w?.message).toContain("distributable");
+    expect(warnings(i).some((f) => f.field === "dividendsPaid")).toBe(true);
   });
 
   it("accepts lawful dividends quietly", () => {
@@ -429,7 +437,7 @@ describe("companies limited by guarantee", () => {
   it("accepts a positive per-member guarantee and reconciles equity to reserves alone", () => {
     const input = guaranteeCompany();
     expect(errors(input)).toEqual([]);
-    expect(warnings(input).some((f) => f.message.includes("share capital is £0"))).toBe(false);
+    expect(warnings(input).some((f) => f.field === "balanceSheet.current.calledUpShareCapital")).toBe(false);
   });
 
   it("requires a positive guarantee amount", () => {
@@ -442,17 +450,19 @@ describe("companies limited by guarantee", () => {
     const input = guaranteeCompany();
     input.balanceSheet.current.calledUpShareCapital = 100;
     input.balanceSheet.current.calledUpShareCapitalNotPaid = 100;
-    expect(errors(input).some((f) => f.message.includes("has no share capital"))).toBe(true);
+    expect(errors(input).some((f) => f.field === "balanceSheet.current.calledUpShareCapital")).toBe(true);
   });
 
-  it("uses distribution language and asks for an articles check", () => {
+  it("warns on any distribution, with its amount, where a share company is quiet", () => {
     const input = guaranteeCompany();
     input.dividendsPaid = 100_00;
-    const messages = warnings(input)
-      .filter((f) => f.field === "dividendsPaid")
-      .map((f) => f.message);
-    expect(messages.some((message) => message.includes("distributed") && message.includes("articles"))).toBe(true);
-    expect(messages.every((message) => !message.startsWith("Dividends"))).toBe(true);
+    const shares = base();
+    shares.dividendsPaid = 100_00;
+    const said = (i: ReturnInput) => warnings(i).filter((f) => f.field === "dividendsPaid").map((f) => f.message);
+    // A guarantee company is warned on a distribution a share company makes quietly, with the amount.
+    expect(said(input)).toHaveLength(1);
+    expect(said(input)[0]).toContain("£100.00");
+    expect(said(shares)).toEqual([]);
   });
 });
 
@@ -485,7 +495,7 @@ describe("community interest companies", () => {
     input.expenses.bankChargesAndInterest.total = 100_00;
     expect(errors(input)).toEqual([]);
     expect(warnings(input).some((finding) =>
-      finding.code === "regulatory.cic-performance-interest" && finding.message.includes("detailed CIC34")
+      finding.code === "regulatory.cic-performance-interest"
     )).toBe(true);
   });
 
@@ -498,15 +508,15 @@ describe("community interest companies", () => {
     const excessive = cicCompany();
     excessive.dividendsPaid = 10_000_00;
     excessive.company.cic!.dividendsSubjectToCap = 10_001_00;
-    expect(errors(excessive).some((finding) => finding.message.includes("cannot exceed total"))).toBe(true);
+    expect(errors(excessive).some((finding) => finding.field === "company.cic.dividendsSubjectToCap")).toBe(true);
 
     const fractional = cicCompany();
     fractional.company.cic!.dividendsSubjectToCap = 0.5;
-    expect(errors(fractional).some((finding) => finding.message.includes("whole number of pence"))).toBe(true);
+    expect(errors(fractional).some((finding) => finding.field === "company.cic.dividendsSubjectToCap")).toBe(true);
 
     const negative = cicCompany();
     negative.company.cic!.dividendsSubjectToCap = -1;
-    expect(errors(negative).some((finding) => finding.message.includes("cannot be negative"))).toBe(true);
+    expect(errors(negative).some((finding) => finding.field === "company.cic.dividendsSubjectToCap")).toBe(true);
   });
 
   it("accepts the exact 35% boundary and warns one penny above it", () => {
@@ -533,7 +543,7 @@ describe("community interest companies", () => {
 
     const guarantee = cicCompany("guarantee");
     guarantee.dividendsPaid = 100_00;
-    expect(errors(guarantee).some((finding) => finding.message.includes("cannot pay owner distributions"))).toBe(true);
+    expect(errors(guarantee).some((finding) => finding.code === "scope.cic.guarantee-owner-distribution")).toBe(true);
   });
 
   it("rejects stale CIC details on an ordinary company", () => {
@@ -555,7 +565,6 @@ describe("residential property and ATED", () => {
     const i = base();
     i.balanceSheet.ownsResidentialProperty = true;
     const w = warnings(i).find((f) => f.field === "balanceSheet.ownsResidentialProperty");
-    expect(w?.message).toContain("Enveloped Dwellings");
     expect(w?.message).toContain("£500,000");
   });
 
@@ -610,24 +619,22 @@ describe("CATO incidental property-income boundary", () => {
     const input = withProperty();
     input.property!.grossReceipts = 5_200_01;
     const finding = errors(input).find((f) => f.field === "property.grossReceipts");
-    expect(finding?.message).toContain("over £5,200");
-    expect(finding?.message).toContain("other Corporation Tax software");
+    expect(finding?.code).toBe("scope.property.beyond-incidental");
+    expect(finding?.message).toContain("£5,200");
   });
 
   it("refuses a property loss one penny beyond the boundary", () => {
     const input = withProperty();
     input.property!.expenses = input.property!.grossReceipts + 1;
     const finding = errors(input).find((f) => f.field === "property.expenses");
-    expect(finding?.message).toContain("property loss");
-    expect(finding?.message).toContain("accountant");
+    expect(finding?.code).toBe("scope.property.loss");
   });
 
   it("refuses property activity without trade income", () => {
     const input = withProperty();
     input.income.turnover = 0;
     const finding = errors(input).find((f) => f.field === "property");
-    expect(finding?.message).toContain("only activity is letting property");
-    expect(finding?.message).toContain("other Corporation Tax software");
+    expect(finding?.code).toBe("scope.property.sole-activity");
   });
 
   it("takes bank charges and interest in the expenses as the trade's once the property list is confirmed (D5, amended 2026-12-08)", () => {
@@ -664,6 +671,11 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     };
   };
   const at = (input: ReturnInput) => validate(input).filter((f) => f.field === "company.microEntity");
+  /** The company's own figures and the limits they are over, as overTwo makes them. */
+  const ownFigures = (message: string) => {
+    expect(message).toMatch(/\b11\b[^]*\b10\b/);
+    expect(message).toMatch(/£700,000[^]*£316,000/);
+  };
   const microLastYear = (input: ReturnInput, madeUpTo = "2024-03-31", type = "Micro company accounts") => {
     const identity = input.eligibility!.identity!;
     identity.registerIncorporated = "2015-01-01";
@@ -676,10 +688,8 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     previousYear(input);
     // The register cannot say: refused, with the company's own figures.
     expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
-    expect(at(input)[0]!.message).toBe(
-      "The company is too big for the micro-entity accounts CTY prepares. " +
-        "It has 11 employees (limit 10) and £700,000 of fixed assets, debtors and cash (limit £316,000). " +
-        "Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year. Use other Corporation Tax software or an accountant.");
+    const notMicro = at(input)[0]!.message;
+    ownFigures(notMicro);
     // Micro company accounts made up to the day before this period: its first year over, and served.
     microLastYear(input);
     expect(at(input)).toEqual([]);
@@ -696,31 +706,33 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     expect(at(input)).toEqual([]);
     identity.registerEarlierAccounts = [{ madeUpTo: "2024-03-31", type: "Total exemption full accounts" }, { madeUpTo: "2023-03-31", type: "Micro company accounts" }];
     expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
-    expect(at(input)[0]!.message).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year.");
+    expect(at(input)[0]!.message).toBe(notMicro);
   });
 
   it("says the register's accounts could not be read, not that there are none, when it did not read them", () => {
-    const unread =
-      "If last year's accounts were micro-entity accounts, it can be over the limits for one year: " +
-      "go back to Your company to look them up again. Use other Corporation Tax software or an accountant.";
+    // Read, and none micro: the refusal the unread cases must differ from.
+    const read = overTwo();
+    previousYear(read);
+    const notMicro = at(read)[0]!.message;
     // Accounts listed, their type not read from the filing history.
     const noType = overTwo();
     previousYear(noType);
     microLastYear(noType);
     delete noType.eligibility!.identity!.registerLastAccountsType;
     expect(at(noType).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
-    expect(at(noType)[0]!.message).toContain(unread);
+    const unread = at(noType)[0]!.message;
+    expect(unread).not.toBe(notMicro);
+    ownFigures(unread);
     // The register not reached, and the owner's own answers about the company.
     for (const source of ["unavailable", "answered"] as const) {
       const input = overTwo();
       previousYear(input);
       input.eligibility!.identity = { source };
-      expect(at(input)[0]!.message).toContain(unread);
+      expect(at(input)[0]!.message).toBe(unread);
     }
     // Read, and another type: none found.
     microLastYear(noType, "2024-03-31", "Total exemption full accounts");
-    expect(at(noType)[0]!.message).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year. Use other");
-    expect(at(noType)[0]!.message).not.toContain("look them up again");
+    expect(at(noType)[0]!.message).toBe(notMicro);
   });
 
   it("reads micro-entity accounts on the register only from the 18 months before the period", () => {
@@ -752,16 +764,19 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
   });
 
   it("refuses first accounts over the limits, and says they are the first only where the register says so", () => {
+    const read = overTwo();
+    previousYear(read);
+    const notMicro = at(read)[0]!.message;
     const input = overTwo();
     expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
-    expect(at(input)[0]!.message).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year.");
+    expect(at(input)[0]!.message).toBe(notMicro);
     input.eligibility!.identity!.registerIncorporated = input.company.periodStart;
     expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
     // First accounts have no year over the limits allowed: the limits and what to do, nothing more.
-    expect(at(input)[0]!.message).toBe(
-      "The company is too big for the micro-entity accounts CTY prepares. " +
-        "It has 11 employees (limit 10) and £700,000 of fixed assets, debtors and cash (limit £316,000). " +
-        "Use other Corporation Tax software or an accountant.");
+    const first = at(input)[0]!.message;
+    ownFigures(first);
+    expect(first).not.toBe(notMicro);
+    expect(first.length).toBeLessThan(notMicro.length);
   });
 
   it("asks a company within the limits nothing about earlier years, and ignores an answer an older save holds", () => {
@@ -789,7 +804,8 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     // The balance sheet does not balance; the refusal stands beside that error.
     expect(findings.some((f) => f.field === "balanceSheet" && f.severity === "error")).toBe(true);
     const refusal = findings.find((f) => f.code === "scope.tax.quarterly-instalments")!;
-    expect(refusal.message).toMatch(/^The company's taxable profit for 1 July 2025 to 30 June 2026 is £1,9[\d,]+\. CTY prepares returns for taxable profits up to £1,500,000\. Use other Corporation Tax software or an accountant\.$/);
+    expect(refusal.message).toContain("1 July 2025 to 30 June 2026");
+    expect(refusal.message).toMatch(/£1,9\d\d,\d{3}[^]*£1,500,000/);
     expect(findings.filter((f) => f.severity === "warning" && f.field.startsWith("balanceSheet"))).toEqual([]);
     // A figure the profit is worked out from is in error: the profit is not known.
     input.expenses.generalAdmin.total = -1;
@@ -807,10 +823,9 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     expect(instalments()).toBeUndefined();
     // One associated company: £750,000 (SI 1998/3175 reg 3(6)-(8)).
     input.company.associatedCompanies = 1;
-    expect(instalments()!.message).toContain(
-      "CTY prepares returns for taxable profits up to £750,000 for a company with one other company controlled by the same people. Use other");
+    expect(instalments()!.message).toContain("£750,000");
     input.company.associatedCompanies = 2;
-    expect(instalments()!.message).toContain("CTY prepares returns for taxable profits up to £500,000 for a company with 2 other companies controlled by the same people. ");
+    expect(instalments()!.message).toContain("£500,000");
     // The £10,000 of tax is not divided, and profits at the divided line are not over it.
     expect(overInstalmentThreshold("2025-07-01", "2026-06-30", 750_000_00, 187_500_00, 1)).toMatchObject({ over: false, threshold: 750_000_00 });
     expect(overInstalmentThreshold("2025-07-01", "2026-06-30", 750_000_01, 187_500_00, 1).over).toBe(true);
@@ -825,12 +840,10 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     input.income.turnover = 800_000_00;
     const instalments = () => validate(input).find((f) => f.code === "scope.tax.quarterly-instalments");
     // 181 days of a 365-day year: £1.5m reduced by days (reg 3(10), D27).
-    expect(instalments()!.message).toContain(
-      "CTY prepares returns for taxable profits up to £743,835 for a period this short (£1,500,000 for a year). Use other");
+    expect(instalments()!.message).toMatch(/£743,835[^]*£1,500,000/);
     input.income.turnover = 400_000_00;
     input.company.associatedCompanies = 1;
-    expect(instalments()!.message).toContain(
-      "CTY prepares returns for taxable profits up to £371,917 for a period this short (£1,500,000 for a year) and for a company with one other company controlled by the same people. ");
+    expect(instalments()!.message).toMatch(/£371,917[^]*£1,500,000/);
   });
 
   it("refuses a long period's loans at the tick, with no loan entered", () => {
@@ -850,7 +863,7 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     input.company.periodStart = "2025-06-10";
     input.company.periodEnd = "2026-06-30";
     const note = validate(input).find((f) => f.field === "company.period")!;
-    expect(note.message).toMatch(/CTY prepares both, unless a director or shareholder owed the company money at the end of the period\.$/);
-    expect(note.message).not.toContain("Use other Corporation Tax software");
+    expect(note.severity).toBe("warning");
+    expect(note.message).not.toContain(OTHER_SOFTWARE);
   });
 });

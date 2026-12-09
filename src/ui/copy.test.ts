@@ -149,7 +149,6 @@ describe("rule 5: what the owner reads", () => {
   }, 300_000);
 
   it("every refusal closes with one sentence, and CTY is called CTY", () => {
-    expect(OTHER_SOFTWARE).toBe("Use other Corporation Tax software or an accountant.");
     // The rules catch the variants they replace (negative controls).
     for (const variant of [
       "Speak to an accountant, or file through other software.",

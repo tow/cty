@@ -1,7 +1,80 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
+import { validate } from "../engine/refusals.ts";
 import { TIP_COPY } from "./tip.ts";
+
+/*
+ * What the owner is told is proved once, by the copy rules and by review;
+ * these tests prove what only the screen does. They find a question by its
+ * field, a finding by the slot of the field it is about, and compare what is
+ * shown with what validate() returned, never with a sentence typed again.
+ */
+
+/** The return as the form holds it. */
+function formState(): ReturnInput {
+  return (globalThis as { __ctyTest?: { state: () => ReturnInput } }).__ctyTest!.state();
+}
+
+/** The control the form draws for a field, or null while the question is not asked. */
+function asked(key: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-field-control="${key}"]`);
+}
+
+/** validate()'s findings on a field, for the form as it stands. */
+function fired(field: string, severity?: "error" | "warning"): ReturnType<typeof validate> {
+  return validate(formState()).filter((f) => f.field === field && (!severity || f.severity === severity));
+}
+
+/** The findings shown in a field's own slot. */
+function shownAt(field: string): string[] {
+  const slot = document.getElementById(`ff-${field.replace(/[^a-zA-Z0-9]/g, "-")}`);
+  return slot ? [...slot.querySelectorAll(".field-finding")].map((e) => e.textContent!) : [];
+}
+
+/** Whether a finding validate() makes on the field is shown in that field's slot, in its own words. */
+function showing(field: string, severity?: "error" | "warning"): boolean {
+  return fired(field, severity).some((f) => shownAt(field).some((text) => text.includes(f.message)));
+}
+
+/** validate()'s finding with this code, for the form as it stands. */
+function finding(code: string): ReturnType<typeof validate>[number] | undefined {
+  return validate(formState()).find((f) => f.code === code);
+}
+
+/** The notes shown straight under a field's box, before the next question. */
+function notesUnder(key: string): string[] {
+  const notes: string[] = [];
+  const slot = document.getElementById(`ff-${key.replace(/[^a-zA-Z0-9]/g, "-")}`);
+  const field = slot && slot.parentElement!.contains(asked(key)) ? slot.parentElement! : asked(key)!.closest("div")!;
+  for (let next = field.nextElementSibling; next; next = next.nextElementSibling) {
+    if (next.matches("[data-field-control]") || next.querySelector("[data-field-control]")) break;
+    if (next.matches("p.muted")) notes.push(next.textContent!);
+    else if (next.matches(".live")) notes.push(...[...next.querySelectorAll("p.muted")].map((p) => p.textContent!));
+    else break;
+  }
+  return notes;
+}
+
+/** What the Companies House step says CTY can't prepare: the company's accounts, its return, or its kind of company. */
+function refusedAtCompaniesHouse(): string | null {
+  return document.querySelector("[data-refused]")?.getAttribute("data-refused") ?? null;
+}
+
+/** The errors anywhere on screen, at a field or in Review's list. */
+function errorsShown(): number {
+  return document.querySelectorAll(".finding.error, .field-finding.error").length;
+}
+
+/** The one-line pointers a step shows to a refusal said on another step. */
+function pointers(): Element[] {
+  return [...document.querySelectorAll(".finding.refusal:not([data-field])")];
+}
+
+/** Where a pointer sends the owner: its button's step. */
+function pointsTo(): string[] {
+  return pointers().map((p) => p.querySelector("button")!.textContent!);
+}
 
 /**
  * Inline-validation behaviour (the "errors not appearing" regression):
@@ -60,47 +133,44 @@ function tick(text: string, checked: boolean): void {
 
 describe("inline validation", () => {
   it("starts on the company step, asks nothing until the register has been asked, and keeps untouched questions quiet", async () => {
-    expect(bodyText()).toContain("Your company");
-    expect(bodyText()).not.toContain("What kind of organisation is it?");
+    expect(document.querySelector("header.pane-head h1")!.textContent).toBe("Your company");
+    for (const key of ["eligibility.legalEntity", "company.legalForm", "company.status", "eligibility.confirmedNoSituations"]) {
+      expect(asked(key), key).toBeNull();
+    }
     expect(document.querySelectorAll(".field-findings").length).toBeGreaterThan(0);
-    expect(bodyText()).not.toContain("community interest company (CIC)?");
-    expect(bodyText()).not.toContain("Does any of this apply");
     expect(findings()).toEqual([]); // untouched form stays quiet
 
     // With no Tauri backend the lookup fails, so the register is unavailable
     // and the identity is asked.
     type(labelInput("Company registration number"), "12345678");
     await new Promise((resolve) => setTimeout(resolve, 900));
-    expect(bodyText()).toContain("This is a private limited company");
+    expect(asked("eligibility.legalEntity")).not.toBeNull();
   });
 
   it("signposts the unsupported entities and confirms the supported one, then states the scope as a signpost with one confirmation", () => {
-    expect(bodyText()).toContain("not a PLC, LLP, partnership");
-    expect(bodyText()).not.toContain("limited by shares or by guarantee");
+    expect(asked("company.legalForm")).toBeNull();
     tick("This is a private limited company", true);
-    expect(bodyText()).toContain("limited by shares or by guarantee");
+    expect(asked("company.legalForm")).not.toBeNull();
     choose("limited by shares or by guarantee", "shares");
     choose("community interest company (CIC)?", "no");
-    expect(bodyText()).toContain("Can CTY prepare this return?");
-    expect(bodyText()).toContain("has audited accounts");
+    expect(asked("eligibility.confirmedNoSituations")).not.toBeNull();
     expect(document.querySelectorAll("select").length).toBe(2); // only the two identity facts are asked
     tick("The company is none of these", true);
-    expect(findings().some((finding) => finding.includes("outside CTY's current scope"))).toBe(false);
-    expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
+    expect(shownAt("eligibility.confirmedNoSituations")).toEqual([]);
   });
 
   it("refuses to proceed while the scope confirmation is unticked, and never asks which situation applies", () => {
     tick("The company is none of these", false);
-    expect(findings().some((finding) => finding.includes("Tick to confirm the company is none of these"))).toBe(true);
+    expect(showing("eligibility.confirmedNoSituations", "error")).toBe(true);
     expect(document.querySelectorAll('input[id^="situation-"]').length).toBe(0);
     tick("The company is none of these", true);
-    expect(findings().some((finding) => finding.includes("Tick to confirm"))).toBe(false);
+    expect(shownAt("eligibility.confirmedNoSituations")).toEqual([]);
   });
 
   it("shows a step's errors when Next is pressed, staying for that press and moving on at the next", () => {
     tick("The company is none of these", false);
     (globalThis as { __ctyTest?: { untouch: () => void } }).__ctyTest!.untouch();
-    const unticked = () => findings().some((finding) => finding.includes("Tick to confirm the company is none of these"));
+    const unticked = () => showing("eligibility.confirmedNoSituations", "error");
     const title = () => document.querySelector("header.pane-head h1")!.textContent;
     expect(unticked()).toBe(false);
     clickButton("Next: Company details");
@@ -115,8 +185,8 @@ describe("inline validation", () => {
 
   it("confirms the first return at the review step and builds no documents until then", () => {
     goToStep("Review & file");
-    expect(bodyText()).toContain("No Corporation Tax return has been filed for this period yet");
-    expect(bodyText()).not.toContain("Building the accounts");
+    expect(asked("eligibility.returnType")).not.toBeNull();
+    expect(document.querySelector("[data-documents]")).toBeNull();
     tick("No Corporation Tax return has been filed for this period yet", true);
     goToStep("Your company");
   });
@@ -127,12 +197,11 @@ describe("inline validation", () => {
     legalForm.value = "guarantee";
     legalForm.dispatchEvent(new Event("change", { bubbles: true }));
     goToStep("Company details");
-    expect(bodyText()).toContain("Maximum amount guaranteed by each member");
+    expect(asked("company.guaranteeAmountPerMember")).not.toBeNull();
 
     goToStep("Balance sheet");
-    expect(bodyText()).not.toContain("Called-up share capital");
-    expect(bodyText()).toContain("Members’ funds / profit and loss reserve");
-    expect(bodyText()).toContain("Distributions paid to members");
+    expect(asked("balanceSheet.current.calledUpShareCapital")).toBeNull();
+    expect(asked("dividendsPaid")).not.toBeNull();
 
     goToStep("Your company");
     const reset = labelSelect("limited by shares or by guarantee");
@@ -144,25 +213,21 @@ describe("inline validation", () => {
     choose("limited by shares or by guarantee", "shares");
     expect(labelSelect("community interest company (CIC)?").value).toBe("no");
     choose("community interest company (CIC)?", "yes");
-    expect(bodyText()).toContain("CIC filing responsibilities");
-    expect(bodyText()).toContain("file form CIC34");
-    expect(bodyText()).toContain("does not prepare it");
-    expect(bodyText()).not.toContain("Does the CIC have excluded");
-    expect(bodyText()).not.toContain("performance-related interest");
+    expect(document.querySelector("#scope-screen .walk")).not.toBeNull();
 
     goToStep("Balance sheet");
-    expect(bodyText()).not.toContain("amount subject to the CIC 35% cap");
+    expect(asked("company.cic.dividendsSubjectToCap")).toBeNull();
     const dividends = labelInput("Dividends paid to shareholders");
     type(dividends, "100");
     dividends.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).toContain("amount subject to the CIC 35% cap");
+    expect(asked("company.cic.dividendsSubjectToCap")).not.toBeNull();
     const resetDividends = labelInput("Dividends paid to shareholders");
     type(resetDividends, "0");
     resetDividends.dispatchEvent(new Event("change", { bubbles: true }));
 
     goToStep("Your company");
     choose("community interest company (CIC)?", "no");
-    expect(bodyText()).not.toContain("CIC filing responsibilities");
+    expect(document.querySelector("#scope-screen .walk")).toBeNull();
     goToStep("Company details");
   });
 
@@ -215,10 +280,11 @@ describe("inline validation", () => {
     const cash = fieldInput("balanceSheet.current.cashAtBankAndInHand");
     cash.focus();
     type(cash, "123456");
-    expect(bodyText()).not.toContain("does not balance");
+    expect(fired("balanceSheet", "error")).not.toEqual([]);
+    expect(showing("balanceSheet", "error")).toBe(false);
     cash.blur();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(bodyText()).toContain("does not balance");
+    expect(showing("balanceSheet", "error")).toBe(true);
     type(cash, "0");
     cash.dispatchEvent(new Event("change", { bubbles: true }));
     goToStep("Company details");
@@ -230,22 +296,22 @@ describe("inline validation", () => {
     type(fixed, "0");
     fixed.dispatchEvent(new Event("change", { bubbles: true }));
     goToStep("Allowances & losses");
-    expect(bodyText()).not.toContain("an electric car it bought new");
+    const confirmation = () => asked("taxPath.confirmedNoExclusions");
+    expect(confirmation()).toBeNull();
     const other = labelInput("Any other car emitting 50g/km");
     type(other, "5000");
     other.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).not.toContain("an electric car it bought new");
-    expect(bodyText()).toContain("built into a building");
+    expect(confirmation()).toBeNull();
     const reset = labelInput("Any other car");
     type(reset, "0");
     reset.dispatchEvent(new Event("change", { bubbles: true }));
     const sold = fieldInput("capitalAllowances.disposalProceeds");
     type(sold, "2400");
     sold.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).toContain("an electric car it bought new");
+    expect(confirmation()).not.toBeNull();
     type(sold, "0");
     sold.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).not.toContain("an electric car it bought new");
+    expect(confirmation()).toBeNull();
     goToStep("Company details");
   });
 
@@ -253,7 +319,7 @@ describe("inline validation", () => {
     goToStep("Company details");
     const utr = labelInput("Unique Taxpayer");
     type(utr, "12345"); // too short
-    expect(findings().some((f) => f.includes("10 digits"))).toBe(true);
+    expect(showing("company.utr", "error")).toBe(true);
   });
 
   it("clears the finding when the value becomes valid", () => {
@@ -264,21 +330,21 @@ describe("inline validation", () => {
     const body = "234567890";
     const sum = body.split("").reduce((a, d, i) => a + weights[i]! * Number(d), 0);
     type(utr, "21987654321"[sum % 11]! + body);
-    expect(findings().some((f) => f.includes("UTR"))).toBe(false);
+    expect(shownAt("company.utr")).toEqual([]);
   });
 
   it("warns on a wrong check digit while typing", () => {
     goToStep("Company details");
     const utr = labelInput("Unique Taxpayer");
     type(utr, "1234567890");
-    expect(findings().some((f) => f.includes("check digit"))).toBe(true);
+    expect(showing("company.utr", "warning")).toBe(true);
   });
 
   it("surfaces a required-field error on blur even with no change event", () => {
     goToStep("Your company");
     const name = labelInput("Company name");
     name.dispatchEvent(new Event("blur"));
-    expect(findings().some((f) => f.includes("company name is required"))).toBe(true);
+    expect(showing("company.name", "error")).toBe(true);
   });
 });
 
@@ -335,50 +401,52 @@ describe("the parity form sections", () => {
 
   it("asks the donations once, in the list of costs HMRC doesn't allow, the grassroots sport rows behind a folded question", () => {
     goToStep("Income & expenses");
-    expect(bodyText()).not.toContain("Charitable and sport donations");
-    labelInput("Donations to charities and CASCs");
+    expect(asked("donations.charitable")).not.toBeNull();
     // Few companies pay towards grassroots sport: a folded question holds its two rows (D30, D34),
     // opened as every less common question is, never by a link.
-    expect(bodyText()).not.toContain("Direct grassroots sport payments");
-    expect(bodyText()).not.toContain("qualifying sport governing body");
-    const summary = [...document.querySelectorAll("details.rare > summary")].find((s) => s.textContent === "Did the company pay towards grassroots sport?") as HTMLElement;
+    expect(asked("donations.grassrootsDirect")).toBeNull();
+    expect(asked("donations.grassrootsBody")).toBeNull();
+    const summary = [...document.querySelectorAll("details.rare > summary")].find((s) => s.textContent!.includes("grassroots sport")) as HTMLElement;
     expect(summary.parentElement!.hasAttribute("open")).toBe(false);
-    // The card's only links go somewhere: HMRC's guidance, closing its sentence, and Help, the card's last line.
-    expect([...document.querySelectorAll("button.link")].map((b) => b.textContent)).toEqual(["HMRC's guidance on what can be claimed", "Less common cases in Help"]);
-    expect(summary.closest(".card")!.lastElementChild!.textContent).toBe("Less common cases in Help");
+    // The card's only links go somewhere: HMRC's guidance, and Help, the card's last line.
+    expect([...document.querySelectorAll("button.link")].map((b) => b.className)).toEqual(["link guidance", "link less-common"]);
+    const card = summary.closest(".card")!;
+    expect(card.lastElementChild!.textContent).toBe(card.querySelector("button.less-common")!.textContent);
     summary.click();
-    labelInput("Grassroots sport payments through a qualifying sport governing body");
-    labelInput("Direct grassroots sport payments");
-    expect(document.querySelector('[data-field-control="donations.grassrootsBody"]')!.closest("details")!.querySelector("summary")!.textContent).toBe("Did the company pay towards grassroots sport?");
-    expect(document.querySelector('[data-field-control="donations.grassrootsBody"]')!.closest("details")!.hasAttribute("open")).toBe(true);
+    expect(asked("donations.grassrootsBody")).not.toBeNull();
+    expect(asked("donations.grassrootsDirect")).not.toBeNull();
+    expect(asked("donations.grassrootsBody")!.closest("details")!.querySelector("summary")!.textContent).toBe(summary.textContent);
+    expect(asked("donations.grassrootsBody")!.closest("details")!.hasAttribute("open")).toBe(true);
   });
 
   it("shows the CATO property limit on the form and validates it inline", () => {
     goToStep("Income & expenses");
-    expect(bodyText()).toContain("Income from UK property");
-    expect(bodyText()).toContain("£5,200 or less");
+    // The limit, as a figure, is on the form before anything is typed.
+    expect(bodyText()).toContain("£5,200");
+    expect(asked("property.confirmedIncidental")).toBeNull();
     const gross = labelInput("Gross property income");
     labelInput("Property expenses");
     type(gross, "5200.01");
-    expect(findings().some((f) => f.includes("over £5,200"))).toBe(true);
+    expect(finding("scope.property.beyond-incidental")?.field).toBe("property.grossReceipts");
+    expect(showing("property.grossReceipts", "error")).toBe(true);
+    expect(shownAt("property.grossReceipts").join(" ")).toContain("£5,200");
     // The confirmation is asked as the figure is typed; leaving the box redraws nothing.
-    expect(bodyText()).toContain("outside the UK");
+    const confirmation = asked("property.confirmedIncidental");
+    expect(confirmation).not.toBeNull();
     gross.dispatchEvent(new Event("change", { bubbles: true }));
     expect(labelInput("Gross property income")).toBe(gross);
-    expect(bodyText()).toContain("outside the UK");
-    expect(bodyText()).toContain("Any of the property is outside the UK");
-    expect(bodyText()).toContain("furnished holiday let from before April 2025");
+    expect(asked("property.confirmedIncidental")).toBe(confirmation);
     const rerenderedGross = labelInput("Gross property income");
     type(rerenderedGross, "0");
-    expect(findings().some((f) => f.includes("over £5,200"))).toBe(false);
+    expect(shownAt("property.grossReceipts")).toEqual([]);
   });
 
   it("hides the loss claims while the company is profitable", () => {
     goToStep("Income & expenses");
     type(labelInput("Turnover"), "80000");
     goToStep("Allowances & losses");
-    expect(bodyText()).not.toContain("Using this period's loss");
-    expect(bodyText()).not.toContain("Set it against this period's other income");
+    expect(asked("losses.claimAgainstSamePeriod")).toBeNull();
+    expect(asked("losses.carryBack")).toBeNull();
   });
 
   it("offers the loss claims once the figures show a loss", () => {
@@ -387,42 +455,43 @@ describe("the parity form sections", () => {
     type(fieldInput("expenses.costOfSales"), "30000");
     goToStep("Allowances & losses");
     // With no other income the same-period claim could change nothing.
-    expect(bodyText()).not.toContain("Set it against this period's other income");
-    expect(bodyText()).toContain("Carry what's left back");
+    expect(asked("losses.claimAgainstSamePeriod")).toBeNull();
+    expect(asked("losses.carryBack")).not.toBeNull();
 
     goToStep("Income & expenses");
     type(fieldInput("income.otherIncome"), "500");
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("Set it against this period's other income");
+    expect(asked("losses.claimAgainstSamePeriod")).not.toBeNull();
   });
 
   it("asks for the previous period only once a carry-back is claimed", () => {
     goToStep("Allowances & losses");
-    expect(bodyText()).not.toContain("Start of last year");
+    expect(asked("losses.carryBack.start")).toBeNull();
     tickCheckbox("Carry what's left back");
-    expect(bodyText()).toContain("Start of last year");
-    labelInput("Its profits chargeable to corporation tax");
-    // The repayment needs somewhere to go: Review & file asks, open under a carry-back (D14).
-    expect(bodyText()).toContain("Review & file asks where HMRC should pay it");
-    expect(bodyText()).not.toContain("Pay any repayment into the company's bank account");
+    expect(asked("losses.carryBack.start")).not.toBeNull();
+    expect(asked("losses.carryBack.profits")).not.toBeNull();
+    // The repayment needs somewhere to go: Review & file asks, not this step (D14).
+    expect(asked("repayment")).toBeNull();
   });
 
   it("shows the fields a tick opens with their errors only once each is left, or Next is pressed", () => {
     goToStep("Allowances & losses");
-    const shown = (text: string) => findings().some((f) => f.includes(text));
     // The carry-back is ticked (above) and its dates are empty: nothing yet.
-    expect(shown("Enter last year's start and end dates")).toBe(false);
+    expect(fired("losses.carryBack.start", "error")).not.toEqual([]);
+    expect(showing("losses.carryBack.start")).toBe(false);
     clickButton("Next: Balance sheet");
     expect(document.querySelector("header.pane-head h1")!.textContent).toBe("Allowances & losses");
-    expect(shown("Enter last year's start and end dates")).toBe(true);
+    expect(showing("losses.carryBack.start", "error")).toBe(true);
     // The repayment card, on Review under the carry-back, follows the same rule.
     goToStep("Review & file");
     tickCheckbox("Pay any repayment into the company's bank account");
-    expect(shown("Enter the bank or building society name")).toBe(false);
-    expect(shown("The sort code must be 6 digits")).toBe(false);
+    expect(fired("repayment.bankName", "error")).not.toEqual([]);
+    expect(fired("repayment.sortCode", "error")).not.toEqual([]);
+    expect(shownAt("repayment.bankName")).toEqual([]);
+    expect(shownAt("repayment.sortCode")).toEqual([]);
     labelInput("Sort code").dispatchEvent(new Event("blur"));
-    expect(shown("The sort code must be 6 digits")).toBe(true);
-    expect(shown("Enter the bank or building society name")).toBe(false);
+    expect(showing("repayment.sortCode", "error")).toBe(true);
+    expect(shownAt("repayment.bankName")).toEqual([]);
     // Clear the details without unticking, which would leave the folded card open.
     delete (globalThis as { __ctyTest?: { state: () => ReturnInput } }).__ctyTest!.state().repayment;
     goToStep("Allowances & losses");
@@ -431,21 +500,21 @@ describe("the parity form sections", () => {
 
   it("keeps the CT600A section closed until the user says there were loans", () => {
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("Loans to directors and shareholders");
-    expect(bodyText()).not.toContain("Loans outstanding at the end of the period");
+    expect(asked("participatorLoans")).not.toBeNull();
+    expect(asked("participatorLoans.earlier")).toBeNull();
     tickCheckbox("A shareholder, or a relative or business partner of one, owed");
-    expect(bodyText()).toContain("Loans outstanding at the end of the period");
+    expect(asked("participatorLoans.earlier")).not.toBeNull();
+    expect(asked("participatorLoans.loans[0]")).toBeNull();
     clickButton("Add a loan");
-    expect(bodyText()).toContain("Amount owed");
+    expect(asked("participatorLoans.loans[0]")).not.toBeNull();
   });
 
   it("keeps CT600J gated, explains the limit, and adds repeatable rows", () => {
     goToStep("Allowances & losses");
-    expect(bodyText()).toContain("Have you been given a scheme reference number to put on the return?");
-    expect(bodyText()).not.toContain("Eight-digit SRN or PRN");
+    expect(asked("avoidanceSchemes")!.closest("details")).not.toBeNull();
+    expect(asked("avoidanceSchemes.0.referenceNumber")).toBeNull();
     tickCheckbox("The company has an SRN or PRN to report");
-    expect(bodyText()).toContain("Eight-digit SRN or PRN");
-    expect(bodyText()).toContain("up to 10 rows");
+    expect(asked("avoidanceSchemes.0.referenceNumber")).not.toBeNull();
     expect(document.querySelectorAll('input[maxlength="8"]').length).toBe(1);
     clickButton("Add another reference");
     expect(document.querySelectorAll('input[maxlength="8"]').length).toBe(2);
@@ -463,27 +532,24 @@ describe("the parity form sections", () => {
     type(sold, "2400");
     sold.dispatchEvent(new Event("change", { bubbles: true }));
     tick("The company has not sold or scrapped an electric car it bought new", false);
-    expect(findings().some((f) => f.includes("Tick to confirm that the company has not sold or scrapped"))).toBe(true);
+    expect(showing("taxPath.confirmedNoExclusions")).toBe(true);
     tick("The company has not sold or scrapped an electric car it bought new", true);
-    expect(findings().some((f) => f.includes("Tick to confirm that the company has not sold"))).toBe(false);
+    expect(shownAt("taxPath.confirmedNoExclusions")).toEqual([]);
   });
 
   it("asks for things built into a building only once equipment is entered, and their sale once the pool exists", () => {
     goToStep("Allowances & losses");
-    expect(bodyText()).not.toContain("Of that, things built into a building");
-    expect(bodyText()).toContain("Leave out buildings and land, and work on them");
-    expect(bodyText()).not.toContain("Bought a double-cab pick-up?");
-    expect(bodyText()).not.toContain("or things built into a building, sold or scrapped");
+    expect(asked("capitalAllowances.fixturesInAdditions")).toBeNull();
+    expect(asked("capitalAllowances.specialPoolDisposalProceeds")).toBeNull();
     const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");
     type(additions, "3000");
-    expect(bodyText()).toContain("Of that, things built into a building");
+    expect(asked("capitalAllowances.fixturesInAdditions")).not.toBeNull();
     additions.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(bodyText()).not.toContain("Cabling for computers");
     const fixtures = fieldInput("capitalAllowances.fixturesInAdditions");
     type(fixtures, "4000");
-    expect(bodyText()).toContain("or things built into a building, sold or scrapped");
+    expect(asked("capitalAllowances.specialPoolDisposalProceeds")).not.toBeNull();
     fixtures.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(findings().some((f) => f.includes("cannot come to more than it"))).toBe(true);
+    expect(showing("capitalAllowances.fixturesInAdditions", "error")).toBe(true);
     for (const key of ["capitalAllowances.fixturesInAdditions", "capitalAllowances.additionsQualifyingForAIA"]) {
       const input = fieldInput(key);
       type(input, "0");
@@ -580,16 +646,11 @@ describe("the dormant confirmation", () => {
     expect(api.state().company.dormant).toBe(true);
     // A new return's one employee is a default; a dormant company has none.
     expect(api.state().company.averageEmployees).toBe(0);
-    // The box is ticked, so the line says what was said and no longer asks it.
-    api.showStep(2);
-    expect(bodyText()).toContain("You have said the company was dormant, so every figure here stays at zero.");
-    expect(bodyText()).not.toContain("Was the company dormant for the whole period?");
     // Nothing is attached, so Company details asks for no approval date or activity (D15).
     api.showStep(1);
     expect(document.querySelector('[data-field-control="company.accountsApprovedOn"]')).toBeNull();
     expect(document.querySelector('[data-field-control="company.principalActivity"]')).toBeNull();
-    expect(bodyText()).toContain("Director approving the return");
-    expect(bodyText()).not.toContain("Director approving the accounts and return");
+    expect(asked("company.directorName")).not.toBeNull();
 
     // A figure entered afterwards: the tick stays on screen, refused beside the box (once), and can be cleared.
     api.state().income.otherIncome = 1_00;
@@ -597,7 +658,10 @@ describe("the dormant confirmation", () => {
     const ticked = document.querySelector<HTMLInputElement>('[data-field-control="company.dormant"]')!;
     expect(ticked).not.toBeNull();
     expect(ticked.checked).toBe(true);
-    expect(bodyText().split("marked dormant, but figures have been entered").length - 1).toBe(1);
+    const dormantWithFigures = finding("input.dormant-with-figures")!;
+    expect(dormantWithFigures.field).toBe("company.dormant");
+    expect(showing("company.dormant", "error")).toBe(true);
+    expect(bodyText().split(dormantWithFigures.message).length - 1).toBe(1);
     ticked.checked = false;
     ticked.dispatchEvent(new Event("change", { bubbles: true }));
     expect(api.state().company.dormant).toBeUndefined();
@@ -619,10 +683,9 @@ describe("the dormant confirmation", () => {
     expect(document.querySelector("h1")?.textContent).toBe("Income & expenses");
     // Review says what a company that was not dormant owes, as a note with the way there; ticking the box ends it.
     api.showStep(5);
-    expect(bodyText()).not.toContain("Error: Enter the date the directors approved the accounts");
+    expect(document.querySelector('.finding.error[data-field="company.accountsApprovedOn"]')).toBeNull();
     const note = document.querySelector('.finding.note[data-field="company.accountsApprovedOn"]')!;
-    expect(note.textContent).toContain("If the company was not dormant, its accounts go with the return. On Company details, enter the date the directors approved them.");
-    expect(note.textContent).toContain("Go to Company details");
+    expect(note.querySelector("button")!.textContent).toBe("Go to Company details");
     const box = document.querySelector<HTMLInputElement>('[data-field-control="company.dormant"]')!;
     box.checked = true;
     box.dispatchEvent(new Event("change", { bubbles: true }));
@@ -636,9 +699,13 @@ describe("the dormant confirmation", () => {
     api.showStep(1);
     clickButton("Next: Income & expenses");
     expect(document.querySelector("h1")?.textContent).toBe("Company details");
-    expect(bodyText()).toContain("Error: Enter the date the directors approved the accounts: the day you signed them off as final, after the period ended.");
+    const [missingDate] = fired("company.accountsApprovedOn", "error");
+    expect(missingDate).toBeDefined();
+    expect(showing("company.accountsApprovedOn", "error")).toBe(true);
+    expect(document.querySelector(`#ff-company-accountsApprovedOn .field-finding.error`)).not.toBeNull();
     api.showStep(5);
-    expect(bodyText()).toContain("Error: Enter the date the directors approved the accounts: the day you signed them off as final, after the period ended.");
+    const atReview = document.querySelector('.finding.error[data-field="company.accountsApprovedOn"]')!;
+    expect(atReview.textContent).toContain(missingDate!.message);
   });
 });
 
@@ -654,29 +721,16 @@ describe("the income step and a club's return", () => {
     input.donations = { charitable: 500_00, grassrootsBody: 0, grassrootsDirect: 0 };
     expect(api().load(JSON.stringify({ input }))).toBe(true);
     api().showStep(2);
-    expect(bodyText()).toContain("Costs HMRC doesn't allow against tax");
-    expect(bodyText()).toContain("HMRC doesn't allow some costs in the accounts to reduce the tax (HMRC's guidance on what can be claimed).");
-    expect(bodyText()).toContain("Anything else in the expenses that HMRC doesn't allow (£)");
-    expect(bodyText()).not.toContain("can't be claimed");
-    expect([...document.querySelectorAll("button.guidance")].map((b) => b.textContent)).toEqual(["HMRC's guidance on what can be claimed"]);
+    expect(asked("expenses.notAllowable.other")).not.toBeNull();
+    // The donations are asked in the same card as the costs HMRC doesn't allow.
+    expect(asked("donations.charitable")!.closest(".card")).toBe(asked("expenses.notAllowable.other")!.closest(".card"));
+    expect([...document.querySelectorAll("button.guidance")].map((b) => b.getAttribute("data-guidance"))).toEqual(["costs"]);
     // A return holding a grassroots figure opens its question on the rows.
-    expect(bodyText()).not.toContain("Direct grassroots sport payments");
+    expect(asked("donations.grassrootsDirect")).toBeNull();
     input.donations.grassrootsDirect = 100_00;
     expect(api().load(JSON.stringify({ input }))).toBe(true);
     api().showStep(2);
-    expect(bodyText()).toContain("Direct grassroots sport payments");
-    expect(document.querySelector('[data-field-control="donations.grassrootsDirect"]')!.closest("details")!.hasAttribute("open")).toBe(true);
-    expect(bodyText()).toContain("Enter the whole period's payments.");
-    expect(bodyText()).toContain("Only where the company got nothing back in return.");
-    expect(bodyText()).not.toContain("sponsorship");
-    expect(bodyText()).not.toContain("Of those expenses");
-    expect(bodyText()).not.toContain("donations section");
-    // The interest box carries no note about rent or grants: each has its own box.
-    expect(bodyText()).not.toContain("Interest only.");
-    expect(bodyText()).not.toContain("grant towards");
-    api().showStep(5);
-    expect(bodyText()).not.toContain("donations section");
-    expect(bodyText()).not.toContain("taxed as interest");
+    expect(asked("donations.grassrootsDirect")!.closest("details")!.hasAttribute("open")).toBe(true);
   });
 
   it("shows a club no trading computation, and no dividends or unpaid shares", async () => {
@@ -691,14 +745,12 @@ describe("the income step and a club's return", () => {
     input.balanceSheet.current.cashAtBankAndInHand += 20_100_00;
     expect(api().load(JSON.stringify({ input }))).toBe(true);
     api().showStep(2);
-    expect(bodyText()).toContain("The club's exemption");
-    expect(bodyText()).not.toContain("(CT600E)");
+    expect(asked("casc.income.trading")).not.toBeNull();
     api().showStep(4);
-    expect(bodyText()).not.toContain("Dividends paid to shareholders");
-    expect(bodyText()).not.toContain("Called-up share capital not paid");
+    expect(asked("dividendsPaid")).toBeNull();
+    expect(asked("balanceSheet.current.calledUpShareCapitalNotPaid")).toBeNull();
     api().showStep(5);
-    expect(bodyText()).toContain("All of the club's income is exempt. No Corporation Tax to pay.");
-    expect(bodyText()).not.toContain("Non-trading income (interest)");
+    expect(document.querySelectorAll("table.comp")).toHaveLength(0);
   });
 });
 
@@ -770,7 +822,7 @@ describe("the register's word on the prior-year column and the company", () => {
     await new Promise((resolve) => setTimeout(resolve, 900));
     expect(api().state().eligibility?.identity).toEqual({ source: "unavailable", registerNumber: "SC123456" });
     expect(api().state().eligibility?.legalEntity).toBeUndefined();
-    expect(bodyText()).toContain("This is a private limited company");
+    expect(asked("eligibility.legalEntity")).not.toBeNull();
   });
 });
 
@@ -791,14 +843,12 @@ describe("allowances and losses, priced by who reads them", () => {
     for (const key of ["capitalAllowances.mainPoolBroughtForward", "capitalAllowances.specialPoolBroughtForward", "losses.broughtForward"]) {
       expect(control(key), key).not.toBeNull();
     }
-    expect(bodyText()).toContain("look for the “main pool” value carried forward");
-    expect(bodyText()).toContain("look for the “special rate pool” value carried forward");
-    expect(bodyText()).toContain("Trading losses carried forward on last year's tax computation — 0 if none (£)");
     // The check on the brought-in box waits for a figure in it (D28).
-    expect(bodyText()).not.toContain("Leave out equipment from earlier periods");
+    expect(notesUnder("capitalAllowances.equipmentBroughtIn")).toEqual([]);
     later.capitalAllowances.equipmentBroughtIn = 2_000_00;
     load(later, 3);
-    expect(bodyText()).toContain("Leave out equipment from earlier periods: it is in the value carried forward below.");
+    // Its value, and, past a first period, the check against the value carried forward.
+    expect(notesUnder("capitalAllowances.equipmentBroughtIn")).toHaveLength(2);
 
     const first = supportedReturnInput();
     first.eligibility!.identity!.registerIncorporated = first.company.periodStart;
@@ -808,8 +858,7 @@ describe("allowances and losses, priced by who reads them", () => {
     }
     first.capitalAllowances.equipmentBroughtIn = 2_000_00;
     load(first, 3);
-    expect(bodyText()).toContain("Its value is what it would have sold for then");
-    expect(bodyText()).not.toContain("Leave out equipment from earlier periods");
+    expect(notesUnder("capitalAllowances.equipmentBroughtIn")).toHaveLength(1);
     expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).not.toContain("Losses");
 
     first.losses.broughtForward = 1_000_00;
@@ -829,14 +878,17 @@ describe("allowances and losses, priced by who reads them", () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const within = supportedReturnInput();
     load(within, 3);
-    expect(bodyText()).toContain("New electric cars (zero emissions) (£)");
-    expect(bodyText()).not.toContain("bought on or before");
+    const label = () => {
+      const box = control("capitalAllowances.zeroEmissionCarAdditions")!;
+      return (box.closest("label") ?? document.querySelector(`label[for="${box.id}"]`))!.textContent!;
+    };
+    expect(label()).not.toMatch(/\d{4}/);
 
     const past = supportedReturnInput();
     past.company.periodStart = "2026-07-01";
     past.company.periodEnd = "2027-06-30";
     load(past, 3);
-    expect(bodyText()).toContain("New electric cars (zero emissions) bought on or before 31 March 2027 (£)");
+    expect(label()).toContain("31 March 2027");
   });
 
   it("says to leave out a dormant company only once another company is counted (D34)", async () => {
@@ -845,33 +897,31 @@ describe("allowances and losses, priced by who reads them", () => {
     none.company.associatedCompanies = 0;
     load(none, 1);
     expect(control("company.associatedCompanies")).not.toBeNull();
-    expect(bodyText()).not.toContain("Leave out a company that did no business");
+    expect(notesUnder("company.associatedCompanies")).toEqual([]);
 
     const one = supportedReturnInput();
     one.company.associatedCompanies = 1;
     load(one, 1);
-    expect(bodyText()).toContain("Leave out a company that did no business at all in the period, such as a dormant one.");
+    expect(notesUnder("company.associatedCompanies")).toHaveLength(1);
   });
 
   it("opens Help at a card's less common cases, and goes back to the same step (D34)", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     load(supportedReturnInput(), 3);
     const links = [...document.querySelectorAll<HTMLButtonElement>("button.less-common")];
-    expect(links.map((b) => b.textContent)).toEqual(["Less common cases in Help", "Less common cases in Help", "Less common cases in Help"]);
+    expect(links.map((b) => b.getAttribute("data-gotchas"))).toHaveLength(3);
     links[1]!.click();
     // The card's entries are marked: they can't always reach the top of the screen.
     expect([...document.querySelectorAll(".gotchas.arrived")].map((e) => e.id)).toEqual(["gotchas-cars"]);
-    expect(bodyText()).toContain("Did the company buy a double-cab pick-up before April 2025?");
-    expect(bodyText()).toContain("HMRC still treats it as a van: enter it in “Equipment bought this period”, not under “Cars”.");
     // The entries' source, and the address when the browser can't be opened (D36).
     const source = document.querySelector<HTMLButtonElement>('#gotchas-cars button.guidance')!;
-    expect(source.textContent).toBe("HMRC's guidance on what counts as a car");
-    expect(document.querySelector('#gotchas-loans button.guidance')?.textContent).toBe("HMRC's guidance on loans to directors and shareholders");
+    expect(source.getAttribute("data-guidance")).toBe("cars");
+    expect(document.querySelector('#gotchas-loans button.guidance')?.getAttribute("data-guidance")).toBe("loans");
     source.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(document.querySelector("#gotchas-cars code")?.textContent).toBe("https://www.gov.uk/capital-allowances/business-cars");
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Back to the form")!.click();
-    expect(bodyText()).toContain("Any car emitting more than 50g/km of CO2");
+    expect(control("capitalAllowances.carAdditionsToSpecialPool")).not.toBeNull();
     // Back at the link the owner left, not the top of the step.
     expect(document.activeElement).toBe([...document.querySelectorAll<HTMLButtonElement>("button.less-common")][1]);
   });
@@ -881,11 +931,10 @@ describe("allowances and losses, priced by who reads them", () => {
     const input = supportedReturnInput();
     delete input.company.legalForm;
     load(input, 6);
-    expect(bodyText()).toContain("Complete Your company first.");
     expect(document.querySelectorAll(".walk-row input[type=checkbox]")).toHaveLength(0);
-    expect(bodyText()).not.toContain("Mark as filed at Companies House");
+    expect([...document.querySelectorAll("button")].map((b) => b.textContent)).not.toContain("Mark as filed at Companies House");
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Go to Your company")!.click();
-    expect(bodyText()).toContain("Company registration number");
+    expect(control("company.registrationNumber")).not.toBeNull();
   });
 
   /** A refusal is a valid company outside CTY, never an error to fix (D14; review of 2026-12-09). */
@@ -896,7 +945,8 @@ describe("allowances and losses, priced by who reads them", () => {
       creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: capital, profitAndLossReserve: 0,
     };
   };
-  const refused = "CTY can't prepare this return. If a figure or answer above is wrong, correct it. Otherwise there is nothing to fix.";
+  /** Review's line under a refusal: nothing to fix. */
+  const refusedAtReview = () => document.querySelector('[data-review="refused"]');
 
   it("refuses a profit over the instalment line at Review whatever else is unfinished, and at the income figures", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
@@ -907,42 +957,42 @@ describe("allowances and losses, priced by who reads them", () => {
     input.income.turnover = 2_000_000_00;
     // The balance sheet no longer balances: an error that used to hide the refusal.
     load(input, 5);
-    const text = bodyText();
-    expect(text).toMatch(/The company's taxable profit for 1 July 2025 to 30 June 2026 is £[\d,]+\. CTY prepares returns for taxable profits up to £1,500,000\. Use other Corporation Tax software or an accountant\./);
-    expect(text).not.toContain("instalments");
-    expect(text).toContain(refused);
+    const instalments = finding("scope.tax.quarterly-instalments")!;
+    // The company's own period and the limit, as figures.
+    expect(instalments.message).toContain("1 July 2025 to 30 June 2026");
+    expect(instalments.message).toContain("£1,500,000");
+    expect(document.querySelector(`.finding.refusal[data-field="${instalments.field}"]`)?.textContent).toContain(instalments.message);
+    expect(refusedAtReview()).not.toBeNull();
     // Nothing is asked about filing a return CTY will not prepare.
     expect(control("eligibility.returnType")).toBeNull();
-    expect(text).not.toContain("Has the company paid HMRC more Corporation Tax than this return shows?");
-    expect(text).not.toContain("Error:");
-    expect(text).not.toContain("Check:");
-    expect(text).not.toContain("does not balance");
-    expect(text).not.toContain("Fix the errors above");
-    expect(document.querySelectorAll(".finding.error, .finding.warning")).toHaveLength(0);
+    expect(control("repayment")).toBeNull();
+    expect(fired("balanceSheet", "error")).not.toEqual([]);
+    expect(errorsShown()).toBe(0);
+    expect(document.querySelectorAll(".finding.warning, .field-finding.warning")).toHaveLength(0);
+    expect(document.querySelector('[data-review="continue"]')).toBeNull();
     // Under the income figures, untouched.
     api().showStep(2);
-    expect(document.querySelector(".field-finding.refusal")?.textContent).toContain("CTY prepares returns for taxable profits up to £1,500,000.");
+    expect(document.querySelector(".field-finding.refusal")?.textContent).toBe(instalments.message);
     // The way there from Review lands on Turnover, with the refusal directly under it.
     api().showStep(5);
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Go to Income & expenses")!.click();
     const turnover = control("income.turnover")!;
     expect(document.activeElement).toBe(turnover);
-    expect(turnover.closest("div")!.nextElementSibling?.textContent).toContain("CTY prepares returns for taxable profits up to £1,500,000.");
+    expect(turnover.closest("div")!.nextElementSibling?.textContent).toContain(instalments.message);
     // Every other step says so in one line, with the way to the reason.
     for (const other of [0, 1, 3, 4]) {
       api().showStep(other);
-      expect(bodyText(), `step ${other}`).toContain("CTY can't prepare this return. Income & expenses says why. Use other Corporation Tax software or an accountant.");
+      expect(pointsTo(), `step ${other}`).toEqual(["Go to Income & expenses"]);
     }
     api().showStep(2);
-    expect(bodyText()).not.toContain("says why");
+    expect(pointers()).toHaveLength(0);
     api().showStep(3);
     [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Go to Income & expenses")!.click();
     expect(document.activeElement).toBe(control("income.turnover")!);
     // Nothing from CTY to file at Companies House, for the reason already given: the return.
     api().showStep(6);
-    expect(bodyText()).toContain("CTY can't prepare this company's return, so it has no accounts for you to file at Companies House.");
-    expect(bodyText()).not.toContain("CTY can't prepare this company's accounts");
-    expect(bodyText()).not.toContain("choose micro-entity accounts");
+    expect(refusedAtCompaniesHouse()).toBe("return");
+    expect(document.querySelectorAll(".walk-row")).toHaveLength(0);
   });
 
   it("refuses the moment the figures pass two limits, asks nothing about earlier years, and serves a company the register shows was micro last year", async () => {
@@ -955,36 +1005,41 @@ describe("allowances and losses, priced by who reads them", () => {
     load(input, 1);
     // Within the limits, a company with a previous year is asked nothing.
     expect(document.querySelectorAll("select[data-field-control^='company.']")).toHaveLength(0);
-    expect(bodyText()).not.toContain("too big for the micro-entity accounts CTY prepares");
+    const micro = () => finding("scope.accounts.micro-size-limits");
+    expect(micro()).toBeUndefined();
     // Eleven staff alone is one limit.
     type(control("company.averageEmployees")!, "11");
-    expect(bodyText()).not.toContain("too big for the micro-entity accounts CTY prepares");
+    expect(micro()).toBeUndefined();
+    expect(document.querySelector(".field-finding.refusal")).toBeNull();
     api().state().balanceSheet.current.cashAtBankAndInHand += 600_000_00;
     api().state().balanceSheet.current.creditorsDueAfterOneYear += 600_000_00;
     type(control("company.averageEmployees")!, "12");
     // Refused at once under the employee count, with the company's own figures and no question.
     const refusal = () => document.querySelector(".field-finding.refusal")?.textContent ?? "";
-    expect(refusal()).toMatch(/^The company is too big for the micro-entity accounts CTY prepares\. It has 12 employees \(limit 10\) and £[\d,]+ of fixed assets, debtors and cash \(limit £500,000\)\. /);
-    expect(refusal()).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year. Use other Corporation Tax software or an accountant.");
+    expect(refusal()).toBe(micro()!.message);
+    expect(refusal()).toMatch(/\b12\b/);
+    expect(refusal()).toContain("£500,000");
+    const shownRefusal = document.querySelector(".field-finding.refusal")!;
+    expect(shownRefusal.closest('[id^="ff-"]')!.id).toBe("ff-company-microEntity");
+    expect(control("company.averageEmployees")!.compareDocumentPosition(shownRefusal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.querySelectorAll("select[data-field-control^='company.']")).toHaveLength(0);
     // Back within the limit, the refusal goes as the figure is typed, and returns with it.
     type(control("company.averageEmployees")!, "3");
-    expect(bodyText()).not.toContain("too big for the micro-entity accounts CTY prepares");
+    expect(document.querySelector(".field-finding.refusal")).toBeNull();
     type(control("company.averageEmployees")!, "12");
-    expect(refusal()).toContain("too big for the micro-entity accounts CTY prepares");
+    expect(refusal()).toBe(micro()!.message);
     api().showStep(5);
-    expect(bodyText()).toContain(refused);
-    expect(bodyText()).not.toContain("Error:");
-    expect(document.querySelectorAll(".finding.error")).toHaveLength(0);
+    expect(refusedAtReview()).not.toBeNull();
+    expect(errorsShown()).toBe(0);
     // A micro-entity refusal is of the accounts, and Companies House says that.
     api().showStep(6);
-    expect(bodyText()).toContain("CTY can't prepare this company's accounts, so there is nothing here to file at Companies House.");
+    expect(refusedAtCompaniesHouse()).toBe("accounts");
     // Said at the balance sheet, the figure that is over; every other step points to Company details.
     api().showStep(4);
-    expect(refusal()).toContain("The company is too big for the micro-entity accounts CTY prepares. It has 12 employees (limit 10)");
-    expect(bodyText()).not.toContain("says why");
+    expect(refusal()).toBe(micro()!.message);
+    expect(pointers()).toHaveLength(0);
     api().showStep(3);
-    expect(bodyText()).toContain("CTY can't prepare this return. Company details says why.");
+    expect(pointsTo()).toEqual(["Go to Company details"]);
 
     // Micro company accounts on the register for last year: its first year over, served with nothing said.
     const identity = input.eligibility!.identity!;
@@ -995,10 +1050,10 @@ describe("allowances and losses, priced by who reads them", () => {
     input.balanceSheet.current.cashAtBankAndInHand += 600_000_00;
     input.balanceSheet.current.creditorsDueAfterOneYear += 600_000_00;
     load(input, 1);
-    expect(bodyText()).not.toContain("CTY can't prepare");
-    expect(bodyText()).not.toContain("too big for the micro-entity accounts CTY prepares");
+    expect(micro()).toBeUndefined();
+    expect(document.querySelectorAll(".finding.refusal, .field-finding.refusal")).toHaveLength(0);
     api().showStep(4);
-    expect(bodyText()).not.toContain("too big for the micro-entity accounts CTY prepares");
+    expect(document.querySelectorAll(".finding.refusal, .field-finding.refusal")).toHaveLength(0);
 
     // First accounts, as the register says: refused as that.
     const first = supportedReturnInput();
@@ -1010,15 +1065,16 @@ describe("allowances and losses, priced by who reads them", () => {
     first.balanceSheet.current.creditorsDueAfterOneYear += 600_000_00;
     first.eligibility!.identity!.registerIncorporated = first.company.periodStart;
     load(first, 1);
-    // A first year has no year over the limits allowed: the refusal says only the limits and what to do.
-    expect(refusal()).toMatch(/^The company is too big for the micro-entity accounts CTY prepares\. It has 11 employees \(limit 10\) and £[\d,]+ of fixed assets, debtors and cash \(limit £500,000\)\. Use other Corporation Tax software or an accountant\.$/);
+    // A first year has no year over the limits allowed: refused as that, with its own figures.
+    expect(refusal()).toBe(micro()!.message);
+    expect(refusal()).toMatch(/\b11\b/);
   });
 
   it("says under the approval date what it is", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     load(supportedReturnInput(), 1);
     const field = control("company.accountsApprovedOn")!.closest("label, div")!;
-    expect(bodyText()).toContain("The day you, as director, sign off these accounts as final. For most owners that is the day they check them on Review & file.");
+    expect(notesUnder("company.accountsApprovedOn")).toHaveLength(1);
     expect(field.compareDocumentPosition(control("company.principalActivity")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1028,22 +1084,25 @@ describe("allowances and losses, priced by who reads them", () => {
     loans.company.periodEnd = "2025-09-30";
     loans.participatorLoans = { loans: [], repayments: [] };
     load(loans, 3);
-    expect(bodyText().split("would need allocating between them")).toHaveLength(2);
+    const loansRefusal = () => finding("scope.long-period.ct600a")!.message;
+    expect(bodyText().split(loansRefusal())).toHaveLength(2);
     expect(document.querySelectorAll(".finding.error")).toHaveLength(0);
-    expect(document.querySelector(".field-finding.refusal")?.textContent).toContain("loans to directors or shareholders would need allocating between them");
+    expect(document.querySelector(".field-finding.refusal")?.textContent).toBe(loansRefusal());
     // The same once a loan is entered.
     loans.participatorLoans.outstandingFromEarlierPeriods = 3_000_00;
     load(loans, 3);
-    expect(bodyText().split("would need allocating between them")).toHaveLength(2);
+    expect(bodyText().split(loansRefusal())).toHaveLength(2);
     expect(document.querySelectorAll(".finding.error")).toHaveLength(0);
 
     const schemes = supportedReturnInput();
     schemes.company.periodEnd = "2025-09-30";
     schemes.avoidanceSchemes = [{ referenceNumber: "12345678", accountingPeriodEnd: "2025-03-31" }];
     load(schemes, 3);
-    expect(bodyText().split("Use other Corporation Tax software or an accountant.")).toHaveLength(2);
+    const schemesRefusal = finding("scope.long-period.ct600j")!.message;
+    expect(bodyText().split(schemesRefusal)).toHaveLength(2);
+    expect(document.querySelectorAll(".finding.refusal, .field-finding.refusal")).toHaveLength(1);
     expect(document.querySelectorAll(".finding.error")).toHaveLength(0);
-    expect(document.querySelector(".field-finding.refusal")?.textContent).toContain("CTY will not duplicate or allocate them");
+    expect(document.querySelector(".field-finding.refusal")?.textContent).toBe(schemesRefusal);
   });
 
   it("refuses a period starting before 1 April 2023 at the dates, untouched, and on every step after", async () => {
@@ -1051,20 +1110,21 @@ describe("allowances and losses, priced by who reads them", () => {
     const input = supportedReturnInput();
     input.company.periodStart = "2022-07-01";
     input.company.periodEnd = "2023-06-30";
-    const said = "CTY prepares returns for periods starting on or after 1 April 2023. Use other Corporation Tax software or an accountant.";
     load(input, 1);
+    const said = finding("scope.period.before-2023")!.message;
+    expect(said).toContain("1 April 2023");
     expect(document.querySelector(".field-finding.refusal")?.textContent).toBe(said);
-    expect(bodyText()).not.toContain("Error:");
+    expect(errorsShown()).toBe(0);
     load(input, 3);
-    expect(bodyText()).toContain("CTY can't prepare this return. Company details says why. Use other Corporation Tax software or an accountant.");
+    expect(pointsTo()).toEqual(["Go to Company details"]);
     load(input, 5);
-    expect(bodyText()).toContain(said);
-    expect(bodyText()).toContain(refused);
-    expect(bodyText()).not.toContain("Error:");
-    expect(bodyText()).not.toContain("Fix the errors above");
+    expect(document.querySelector(".finding.refusal[data-field]")?.textContent).toContain(said);
+    expect(refusedAtReview()).not.toBeNull();
+    expect(errorsShown()).toBe(0);
+    expect(document.querySelector('[data-review="continue"]')).toBeNull();
     load(input, 6);
-    expect(bodyText()).toContain("CTY can't prepare this company's return, so it has no accounts for you to file at Companies House.");
-    expect(bodyText()).not.toContain("Sign in to WebFiling");
+    expect(refusedAtCompaniesHouse()).toBe("return");
+    expect(document.querySelectorAll(".walk-row")).toHaveLength(0);
   });
 
   it("shows a filed return as filed at Review, whatever its figures or answers would raise now", async () => {
@@ -1074,17 +1134,17 @@ describe("allowances and losses, priced by who reads them", () => {
     delete unanswered.company.legalForm;
     unanswered.hmrcFiling = { filedOn: "2026-12-01", source: "owner" };
     load(unanswered, 5);
-    expect(bodyText()).toContain("Filed with HMRC on 1 December 2026");
+    expect(bodyText()).toContain("1 December 2026");
     expect(document.querySelectorAll(".finding")).toHaveLength(0);
-    expect(bodyText()).not.toContain("to continue.");
+    expect(document.querySelector('[data-review="continue"]')).toBeNull();
     // The same for figures CTY would refuse today.
     const refusedNow = supportedReturnInput();
     refusedNow.income.turnover = 2_000_000_00;
     refusedNow.hmrcFiling = { filedOn: "2026-12-01", source: "owner" };
     load(refusedNow, 5);
-    expect(bodyText()).toContain("Filed with HMRC on 1 December 2026");
+    expect(bodyText()).toContain("1 December 2026");
     expect(document.querySelectorAll(".finding")).toHaveLength(0);
-    expect(bodyText()).not.toContain(refused);
+    expect(refusedAtReview()).toBeNull();
   });
 
   it("says nothing found now on a filed return's locked steps, nor why its documents can't be built again", async () => {
@@ -1096,42 +1156,42 @@ describe("allowances and losses, priced by who reads them", () => {
     input.hmrcFiling = { filedOn: "2026-12-01", source: "owner" };
     for (const step of [1, 2, 3, 4]) {
       load(input, step);
-      expect(bodyText()).toContain("This return was filed with HMRC on 1 December 2026");
+      expect(document.querySelector(".filed-notice")?.textContent).toContain("1 December 2026");
       expect(document.querySelectorAll(".finding, .field-finding")).toHaveLength(0);
-      expect(bodyText()).not.toContain("Use other Corporation Tax software");
       expect(document.querySelectorAll("nav.steps button.has-error")).toHaveLength(0);
     }
     load(input, 5);
-    await vi.waitFor(() => expect(bodyText()).toContain("CTY can't show this return's documents again."));
-    expect(bodyText()).not.toContain("could not build");
-    expect(bodyText()).not.toContain("Use other Corporation Tax software");
+    await vi.waitFor(() => expect(document.querySelector('[data-documents="unavailable"]')).not.toBeNull());
+    expect(document.querySelector('[data-documents="failed"]')).toBeNull();
+    expect(document.querySelectorAll(".finding, .field-finding")).toHaveLength(0);
   });
 
   it("tells a refused legal form so on every step, and offers it nothing to fix or file", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const input = supportedReturnInput();
     input.eligibility = { identity: { source: "register", registerNumber: "12345678", registerType: "plc" }, legalEntity: "public-limited-company" };
-    const line = "CTY can't prepare a return for this company. Your company says why. Use other Corporation Tax software or an accountant.";
     for (const step of [1, 2, 3, 4]) {
       load(input, step);
-      expect(bodyText(), `step ${step}`).toContain(line);
+      expect(pointsTo(), `step ${step}`).toEqual(["Go to Your company"]);
     }
+    const [entity] = fired("eligibility.legalEntity", "error");
+    expect(entity).toBeDefined();
     // The pointer goes where the reason is.
     load(input, 3);
     [...document.querySelectorAll("button")].find((b) => b.textContent === "Go to Your company")!.click();
-    expect(document.querySelector(".field-finding.refusal")?.textContent).toContain("This is a public limited company (PLC)");
+    expect(document.querySelector(".field-finding.refusal")?.textContent).toBe(entity!.message);
     load(input, 0);
-    expect(bodyText()).not.toContain("Error:");
-    expect(document.querySelector(".field-finding.refusal")?.textContent).toContain("This is a public limited company (PLC)");
+    expect(errorsShown()).toBe(0);
+    expect(document.querySelector(".field-finding.refusal")?.textContent).toBe(entity!.message);
     load(input, 5);
-    expect(bodyText()).toContain("This is a public limited company (PLC)");
-    expect(bodyText()).not.toContain("Error:");
-    expect(bodyText()).not.toContain("Fix the errors above");
-    expect(bodyText()).not.toContain("Has the company paid HMRC more Corporation Tax than this return shows?");
+    expect(document.querySelector('.finding.refusal[data-field="eligibility.legalEntity"]')?.textContent).toBe(entity!.message);
+    expect(errorsShown()).toBe(0);
+    expect(document.querySelector('[data-review="continue"]')).toBeNull();
+    expect(control("repayment")).toBeNull();
     expect([...document.querySelectorAll("button")].map((b) => b.textContent)).not.toContain("Go to Your company");
     load(input, 6);
-    expect(bodyText()).toContain("CTY can't prepare accounts for a public limited company (PLC), so there is nothing here to file.");
-    expect(bodyText()).not.toContain("Complete Your company first.");
+    expect(refusedAtCompaniesHouse()).toBe("entity");
+    expect([...document.querySelectorAll("button")].map((b) => b.textContent)).not.toContain("Go to Your company");
   });
 
   it("links HMRC's guidance from the cards that classify, by pages the Rust core holds (D36)", async () => {
@@ -1165,21 +1225,21 @@ describe("allowances and losses, priced by who reads them", () => {
     const input = supportedReturnInput();
     input.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
     load(input, 3);
-    expect(bodyText()).toContain("Things a director or the company owned before the business started using them");
-    expect(bodyText()).not.toContain("taken over from a sole trader");
-    expect(bodyText()).not.toContain("expected to last 25 years");
+    expect(control("capitalAllowances.equipmentBroughtIn")).not.toBeNull();
+    // The long-life line, with its limit, only once the equipment bought passes it.
+    expect(bodyText()).not.toContain("£100,000");
 
     input.capitalAllowances.equipmentBroughtIn = 2_000_00;
     input.capitalAllowances.additionsQualifyingForAIA = 100_000_01;
     load(input, 3);
-    expect(bodyText()).not.toContain("sole trader");
-    expect(bodyText()).toContain("If the company spent more than £100,000 this period on equipment expected to last 25 years or more");
+    expect(bodyText()).toContain("£100,000");
 
     // A six-month return reduces the limit by days (CAA 2001 s99(3), D27).
     input.company.periodEnd = "2024-09-30";
     input.capitalAllowances.additionsQualifyingForAIA = 60_000_00;
     load(input, 3);
-    expect(bodyText()).toContain("If the company spent more than £50,136 this period");
+    expect(bodyText()).toContain("£50,136");
+    expect(bodyText()).not.toContain("£100,000");
   });
 
   it("names a long period's second return by its first day, and splits only a figure that was entered", async () => {
@@ -1187,17 +1247,20 @@ describe("allowances and losses, priced by who reads them", () => {
     const input = supportedReturnInput();
     input.company.periodStart = "2025-06-10";
     input.company.periodEnd = "2026-06-30";
+    const splits = () => [...document.querySelectorAll("[data-field-control$='SecondPeriod']")].map((e) => e.getAttribute("data-field-control"));
+    const labelOf = (key: string) => {
+      const box = control(key)!;
+      return (box.closest("label") ?? document.querySelector(`label[for="${box.id}"]`))!.textContent!;
+    };
     load(input, 3);
-    expect(bodyText()).not.toContain("the amount bought from");
-    expect(bodyText()).not.toContain("the amount received from");
+    expect(splits()).toEqual([]);
 
     input.capitalAllowances.additionsQualifyingForAIA = 3_000_00;
     input.capitalAllowances.carAdditionsToSpecialPool = 20_000_00;
     load(input, 3);
-    expect(bodyText()).toContain("Of the equipment bought, the amount bought from 10 June 2026 (£)");
-    expect(bodyText()).toContain("Of the cars over 50g/km, the amount bought from 10 June 2026 (£)");
-    expect(bodyText()).not.toContain("Of the electric cars");
-    expect(bodyText()).not.toContain("Of the money for equipment sold");
+    expect(splits()).toEqual(["capitalAllowances.additionsInSecondPeriod", "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod"]);
+    // Named by the second return's first day.
+    for (const key of splits()) expect(labelOf(key!), key!).toContain("10 June 2026");
 
     // A split holding a figure keeps its box after its total is cleared.
     input.capitalAllowances.disposalsInSecondPeriod = 1_00;
@@ -1212,13 +1275,10 @@ describe("allowances and losses, priced by who reads them", () => {
     input.company.periodEnd = "2026-06-30";
     input.donations = { charitable: 100_00, grassrootsBody: 0, grassrootsDirect: 0 };
     load(input, 2);
-    const text = bodyText();
-    const donation = text.indexOf("Donations to charities and CASCs (£)");
-    const split = text.indexOf("Of the charity donations, the amount paid from 10 June 2026 (£)");
-    expect(donation).toBeGreaterThan(-1);
-    expect(split).toBeGreaterThan(donation);
-    expect(split).toBeLessThan(text.indexOf("Fees for buying a building or land (£)"));
-    expect(control("donations.charitableInSecondPeriod")).not.toBeNull();
+    const order = [...document.querySelectorAll("[data-field-control]")].map((e) => e.getAttribute("data-field-control"));
+    expect(order.indexOf("donations.charitableInSecondPeriod")).toBe(order.indexOf("donations.charitable") + 1);
+    const split = control("donations.charitableInSecondPeriod")!;
+    expect((split.closest("label") ?? document.querySelector(`label[for="${split.id}"]`))!.textContent).toContain("10 June 2026");
     expect(control("donations.grassrootsBodyInSecondPeriod")).toBeNull();
   });
 
@@ -1252,20 +1312,20 @@ describe("allowances and losses, priced by who reads them", () => {
     const focused = document.activeElement as HTMLElement;
     expect(focused.id).toBe("ff-balanceSheet");
     // D33 holds the error back only while a box of the sheet has the cursor.
-    expect(focused.textContent).toContain("does not balance");
+    expect(focused.textContent).toContain(fired("balanceSheet", "error")[0]!.message);
   });
 
   it("puts a sold car of 50g/km or less with the equipment sold", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     load(supportedReturnInput(), 3);
-    expect(bodyText()).toContain("Money received for equipment sold or scrapped this period, including a car of 50g/km or less (£)");
+    expect(control("capitalAllowances.disposalProceeds")!.closest("label")!.textContent).toContain("50g/km or less");
   });
 
   it("asks where HMRC pays a repayment on Review, open under a carry-back and folded otherwise", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const input = supportedReturnInput();
     load(input, 3);
-    expect(bodyText()).not.toContain("Pay any repayment into the company's bank account");
+    expect(control("repayment")).toBeNull();
     api().showStep(5);
     const folded = control("repayment")!;
     expect(folded).not.toBeNull();
@@ -1277,7 +1337,6 @@ describe("allowances and losses, priced by who reads them", () => {
     load(input, 5);
     const open = control("repayment")!;
     expect(open.closest("details")).toBeNull();
-    expect(bodyText()).toContain("Where HMRC should pay the repayment");
     open.checked = true;
     open.dispatchEvent(new Event("change", { bubbles: true }));
     expect(api().state().repayment).toBeDefined();
@@ -1289,16 +1348,13 @@ describe("allowances and losses, priced by who reads them", () => {
     const input = supportedReturnInput();
     input.participatorLoans = { loans: [{ name: "A Director", amount: 1_000_00 }], repayments: [] };
     load(input, 3);
-    // Which repayments cancel tax is CTY's working, shown at review (D34).
-    expect(bodyText()).toContain("Repayments, releases or write-offs made after the period end.");
-    expect(bodyText()).not.toContain("cancel the tax");
-    expect(bodyText()).not.toContain("31 March year end");
     expect(bodyText()).not.toMatch(/\bAFTER\b|\bEARLIER\b/);
-    expect(bodyText()).toContain("Money lent in an earlier period goes in the box after the rows, not in them.");
-    expect(bodyText()).toContain("Loans from earlier periods still outstanding");
-    expect(bodyText()).not.toContain("Leave out of the rows below a loan repaid");
+    // The rows are what was still owed on the period's last day, given as a date.
+    expect(control("participatorLoans.earlier")!.closest(".card")!.textContent).toContain(new Date(`${input.company.periodEnd}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
+    expect(control("participatorLoans.earlier")).not.toBeNull();
+    expect(notesUnder("participatorLoans.repaidBeforePeriodEnd")).toEqual([]);
     tick("Some loans made during the period were repaid", true);
-    expect(bodyText()).toContain("Leave out of the rows below a loan repaid, released or written off in full before the period ended.");
+    expect(notesUnder("participatorLoans.repaidBeforePeriodEnd")).toHaveLength(1);
   });
 });
 
@@ -1306,20 +1362,19 @@ describe("a reply HMRC owes", () => {
   const api = () => (globalThis as { __ctyTest?: { showStep: (i: number) => void } }).__ctyTest!;
   it("is offered on every screen only while a sent return's answer is outstanding", () => {
     localStorage.removeItem("cty-awaiting-hmrc");
+    const offered = () => [...document.querySelectorAll("button")].some((b) => b.textContent === "Get HMRC's reply");
     api().showStep(2);
-    expect(bodyText()).not.toContain("Get HMRC's reply");
+    expect(offered()).toBe(false);
 
     localStorage.setItem("cty-awaiting-hmrc", JSON.stringify({ sentAt: "2026-12-04T14:00:00Z", testInLive: false }));
     for (const step of [0, 2, 5]) {
       api().showStep(step);
-      expect(bodyText()).toContain("HMRC hasn't replied yet");
-      expect(bodyText()).toContain("Don't send it again");
-      expect(bodyText()).toContain("Get HMRC's reply");
+      expect(offered(), `step ${step}`).toBe(true);
     }
 
     localStorage.removeItem("cty-awaiting-hmrc");
     api().showStep(2);
-    expect(bodyText()).not.toContain("Get HMRC's reply");
+    expect(offered()).toBe(false);
   });
 });
 
@@ -1372,13 +1427,13 @@ describe("a filed return (D21)", () => {
     api().setOutcomes([]);
     expect(buttons()).not.toContain("File the return");
     expect(buttons()).toContain("Export…");
-    expect(document.body.textContent).not.toContain("Government Gateway password");
-    expect(document.body.textContent).not.toContain("Have you already filed this return with HMRC?");
+    expect(document.querySelectorAll('input[type="password"]')).toHaveLength(0);
+    expect(document.querySelector(".record-filed")).toBeNull();
 
     // The figures are kept as filed.
     api().showStep(2);
     expect(document.querySelector<HTMLFieldSetElement>("fieldset.locked")?.disabled).toBe(true);
-    expect(document.body.textContent).toContain("Its figures are kept as filed");
+    expect(document.querySelector(".filed-notice")).not.toBeNull();
 
     api().showStep(5);
     api().setSaveFolder("/Users/owner/Documents");
@@ -1387,7 +1442,7 @@ describe("a filed return (D21)", () => {
     expect(Object.keys(api().written()).sort()).toEqual(
       ["accounts.html", "computations.html", "ct600.html", "response.xml", "return.cty", "submission.xml"].map((f) => `${folder(input)}/${f}`));
     expect(api().state().hmrcFiling!.exportedTo).toBe(folder(input));
-    await vi.waitFor(() => expect(document.body.textContent).toContain(`Exported to ${folder(input)}`));
+    await vi.waitFor(() => expect(document.body.textContent).toContain(folder(input)));
     expect(buttons()).toContain("Show the folder");
 
     // The exported return opens as filed, its record inside it.
@@ -1404,16 +1459,15 @@ describe("a filed return (D21)", () => {
 
     (api() as unknown as { setTipUrl: (u: string | null) => void }).setTipUrl("https://example.com/tip");
     api().setOutcomes([{ label: "", outcome: { state: "accepted", correlation_id: "C2", response_xml: "<r/>" } }]);
-    const text = document.body.textContent!;
-    const pay = text.indexOf("Pay HMRC from the company's bank account");
-    const search = text.indexOf("Search GOV.UK for “Pay your Corporation Tax bill”.");
-    const next = text.indexOf("Next: file the accounts at Companies House by 31 December 2025.");
-    const tip = text.indexOf(TIP_COPY.heading);
-    expect(text.indexOf("Corporation Tax to pay:")).toBeGreaterThan(-1);
-    expect(pay).toBeGreaterThan(text.indexOf("Corporation Tax to pay:"));
-    expect(search).toBeGreaterThan(pay);
-    expect(next).toBeGreaterThan(search);
-    expect(tip).toBeGreaterThan(next);
+    // What to pay, how, what is next, then the tip, in that order.
+    const parts = [".to-pay", ".pay-how", ".next-step", ".card.tip"].map((selector) => document.querySelector(selector));
+    for (const [i, part] of parts.entries()) expect(part, `part ${i}`).not.toBeNull();
+    for (let i = 1; i < parts.length; i++) {
+      expect(parts[i - 1]!.compareDocumentPosition(parts[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `part ${i}`).toBeTruthy();
+    }
+    expect(document.querySelector(".card.tip h3")!.textContent).toBe(TIP_COPY.heading);
+    // The accounts' due date, in words.
+    expect(parts[2]!.textContent).toContain("31 December 2025");
     expect(button("Next: Companies House").className).toBe("primary");
     (api() as unknown as { setTipUrl: (u: string | null) => void }).setTipUrl(null);
   }, 40000);
@@ -1432,7 +1486,7 @@ describe("a filed return (D21)", () => {
     press("Record as filed");
     expect(api().state().hmrcFiling).toEqual({ filedOn: "2026-11-20", source: "owner" });
     expect(buttons()).not.toContain("File the return");
-    expect(document.body.textContent).toContain("Filed with HMRC on 20 November 2026, as recorded by the company");
+    expect(document.body.textContent).toContain("20 November 2026");
 
     api().setSaveFolder("/Users/owner/Documents");
     press("Export…");
@@ -1455,9 +1509,9 @@ describe("a filed return (D21)", () => {
     expect(written[`${folder(input, true)}/ct600.html`]).toContain("Draft — not filed.");
     expect(Object.keys(written).map((f) => f.slice(folder(input, true).length + 1)).sort())
       .toEqual(["accounts.html", "computations.html", "ct600.html", "return.cty"]);
-    await vi.waitFor(() => expect(document.body.textContent).toContain(`Exported to ${folder(input, true)}`));
+    await vi.waitFor(() => expect(document.body.textContent).toContain(folder(input, true)));
     press("Done");
-    expect(document.body.textContent).not.toContain("Exported to");
+    expect(document.body.textContent).not.toContain(folder(input, true));
   }, 30000);
 
   it("exports an unfinished return as the return file alone, from any step", async () => {
@@ -1469,7 +1523,7 @@ describe("a filed return (D21)", () => {
     api().setSaveFolder("/Users/owner/Documents");
     press("Export…");
     await vi.waitFor(() => expect(Object.keys(api().written())).toEqual([`${folder(input, true)}/return.cty`]));
-    await vi.waitFor(() => expect(document.body.textContent).toContain("added once the return is complete"));
+    await vi.waitFor(() => expect(document.body.textContent).toContain(folder(input, true)));
   }, 30000);
 });
 
@@ -1483,13 +1537,16 @@ describe("the reserve explanation", () => {
     expect(api.load(JSON.stringify({ input }))).toBe(true);
     api.showStep(4);
     const why = () => document.getElementById("derived-reserve-why")?.textContent ?? "";
-    expect(why()).toMatch(/last year's reserve £0\.00 \(in the Last year column\), plus this period's profit after tax -?£[\d,.]+ \(from Income & expenses\)/);
-    expect(why()).toContain("Last year's reserve is empty");
+    // Each part with its figure: last year's reserve, and this period's profit after tax.
+    expect(why().match(/−?-?£[\d,]+\.\d\d/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(why()).toContain("£0.00");
+    const emptyWhy = why();
     const prior = document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.prior.profitAndLossReserve"]')!;
     prior.value = "7900.14";
     prior.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(why()).toContain("last year's reserve £7,900.14");
-    expect(why()).not.toContain("is empty");
+    expect(why()).toContain("£7,900.14");
+    // The pointer to last year's column goes once it holds a figure.
+    expect(why().split(". ").length).toBeLessThan(emptyWhy.split(". ").length);
   });
 });
 
@@ -1590,7 +1647,7 @@ describe("error reports (D22)", () => {
   it("are never offered or sent in a build without a report destination", () => {
     api().setErrorReports(false);
     api().clearReportsChoice();
-    expect(bodyText()).not.toContain("Error reports");
+    expect(document.querySelector(".error-report")).toBeNull();
     const before = sent();
     api().reportError(new Error("off"));
     expect(sent()).toBe(before);
@@ -1600,7 +1657,6 @@ describe("error reports (D22)", () => {
     api().setErrorReports(true);
     api().clearReportsChoice();
     api().showStep(2);
-    expect(bodyText()).toContain("Error reports");
     // A pop-up over the form, not a card squeezed into the page.
     expect(document.querySelector(".modal-backdrop .modal .error-report")).not.toBeNull();
     expect(document.querySelector(".content .error-report")).toBeNull();
@@ -1609,12 +1665,12 @@ describe("error reports (D22)", () => {
     expect(sent()).toBe(before);
 
     press("Don't send");
-    expect(bodyText()).not.toContain("Error reports");
+    expect(document.querySelector(".error-report")).toBeNull();
     expect(localStorage.getItem("cty-error-reports")).toBe("off");
     api().reportError(new Error("after no"));
     expect(sent()).toBe(before);
     api().showStep(3);
-    expect(bodyText()).not.toContain("Error reports");
+    expect(document.querySelector(".error-report")).toBeNull();
   });
 
   it("once chosen, send scrubbed reports without asking, one per fault, and can be stopped in About", () => {
@@ -1622,7 +1678,7 @@ describe("error reports (D22)", () => {
     api().clearReportsChoice();
     api().showStep(2);
     press("Send error reports");
-    expect(bodyText()).not.toContain("Error reports");
+    expect(document.querySelector(".error-report")).toBeNull();
     const before = sent();
     api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
     api().reportError(new Error("Turnover 98765 for 'Acme Ltd' failed"));
@@ -1633,7 +1689,6 @@ describe("error reports (D22)", () => {
     expect(shown).toContain('"screen":"Income & expenses"');
 
     const about = api().view("about");
-    expect(about.textContent).toContain("CTY sends an error report when something goes wrong.");
     document.body.append(about);
     [...about.querySelectorAll("button")].find((b) => b.textContent === "Stop sending error reports")!.click();
     about.remove();
@@ -1650,13 +1705,13 @@ describe("an accepted update", () => {
   it("shows its download in the window until CTY restarts", () => {
     api().showStep(2);
     api().setUpdating({ version: "9.9.9", percent: null });
-    expect(bodyText()).toContain("Updating to CTY 9.9.9");
-    expect(bodyText()).toContain("Downloading…");
+    const card = () => document.querySelector(".updating");
+    expect(card()?.textContent).toContain("9.9.9");
+    expect(card()?.textContent).not.toContain("%");
     api().setUpdating({ version: "9.9.9", percent: 42 });
-    expect(bodyText()).toContain("Downloading… 42%");
-    expect(bodyText()).toContain("Your return in progress is kept.");
+    expect(card()?.textContent).toContain("42%");
     api().setUpdating(null);
-    expect(bodyText()).not.toContain("Updating to CTY");
+    expect(card()).toBeNull();
   });
 });
 
@@ -1677,12 +1732,12 @@ describe("anonymous statistics (D25)", () => {
     localStorage.removeItem("cty-came-from");
     api().setErrorReports(true);
     api().setStatistics(true);
-    expect(bodyText()).toContain("How did you file last year?");
+    expect(document.querySelectorAll('input[name="came-from"]').length).toBeGreaterThan(0);
     const cato = document.querySelector<HTMLInputElement>('input[name="came-from"][value="cato"]')!;
     cato.checked = true;
     cato.dispatchEvent(new Event("change"));
     press("Continue");
-    expect(bodyText()).not.toContain("How did you file last year?");
+    expect(document.querySelectorAll('input[name="came-from"]')).toHaveLength(0);
     expect(api().statisticsSent().find((e) => e.event === "came_from")?.properties).toEqual({ answer: "cato" });
     expect(localStorage.getItem("cty-came-from")).toBe("cato");
   });
@@ -1696,7 +1751,6 @@ describe("anonymous statistics (D25)", () => {
     expect(typeof left.properties.seconds).toBe("number");
 
     const about = api().view("about");
-    expect(about.textContent).toContain("Statistics");
     document.body.append(about);
     [...about.querySelectorAll("button")].find((b) => b.textContent === "Stop sending statistics")!.click();
     about.remove();
@@ -1799,9 +1853,9 @@ describe("the Companies House register on screen", () => {
       type(labelInput("Company registration number"), "07654321");
       await settle();
       expect(api().state().eligibility?.legalEntity).toBe("public-limited-company");
-      expect(bodyText()).toContain("This is a public limited company (PLC)");
-      expect(bodyText()).not.toContain("Found at Companies House");
-      expect(bodyText()).not.toContain("matches");
+      const [entity] = fired("eligibility.legalEntity", "error");
+      expect(document.querySelector(".field-finding.refusal")?.textContent).toBe(entity!.message);
+      expect(document.querySelector(".ch-check")?.childElementCount ?? 0).toBe(0);
       // Filling in every step first is not offered.
       expect(nextButton().disabled).toBe(true);
     });
@@ -1819,8 +1873,9 @@ describe("the Companies House register on screen", () => {
       expect(api().load(JSON.stringify({ input }))).toBe(true);
       api().showStep(0);
       await settle();
-      const panel = document.querySelector(".ch-check")!.textContent!;
-      expect(panel).toBe("Found at Companies House: LARKSPINDLE DESIGN LTD, an active private company limited by shares.");
+      const panel = document.querySelector(".ch-check")!;
+      expect(panel.childElementCount).toBe(1);
+      expect(panel.textContent).toContain("LARKSPINDLE DESIGN LTD");
       expect(nextButton().disabled).toBe(false);
     });
   });
@@ -1853,7 +1908,13 @@ describe("the Companies House register on screen", () => {
       await settle();
       api().showStep(1);
     };
-    const refused = () => bodyText().includes("too big for the micro-entity accounts CTY prepares");
+    const micro = () => finding("scope.accounts.micro-size-limits");
+    const refused = () => {
+      const shown = document.querySelector(".field-finding.refusal")?.textContent;
+      expect(shown).toBe(micro()?.message);
+      return micro() !== undefined;
+    };
+    let notMicroLastYear = "";
     await withRegister({ "07654331": page }, async () => {
       await open("07654331");
       expect(api().state().eligibility?.identity?.registerLastAccountsType).toBe("Micro company accounts");
@@ -1864,7 +1925,7 @@ describe("the Companies House register on screen", () => {
       await open("07654332");
       expect(api().state().eligibility?.identity?.registerLastAccountsType).toBe("Total exemption full accounts");
       expect(refused()).toBe(true);
-      expect(bodyText()).toContain("Last year's accounts weren't micro-entity accounts, so it can't be over the limits for a year.");
+      notMicroLastYear = micro()!.message;
     }, { "07654332": history("Total exemption full accounts") });
     // No filing history this time: refused as not read, and read again on going back to Your company.
     const histories: Record<string, string> = {};
@@ -1872,8 +1933,8 @@ describe("the Companies House register on screen", () => {
       await open("07654333");
       expect(api().state().eligibility?.identity?.registerLastAccountsType).toBeUndefined();
       expect(refused()).toBe(true);
-      expect(bodyText()).toContain("If last year's accounts were micro-entity accounts, it can be over the limits for one year: go back to Your company to look them up again.");
-      expect(bodyText()).not.toContain("Last year's accounts weren't micro-entity accounts");
+      // Refused as not read, which is not the same as not micro.
+      expect(micro()!.message).not.toBe(notMicroLastYear);
       histories["07654333"] = history("Micro company accounts");
       const later = Date.now() + 31_000;
       const now = vi.spyOn(Date, "now").mockReturnValue(later);
@@ -1908,9 +1969,9 @@ describe("the Companies House register on screen", () => {
       input.eligibility!.identity!.registerNumber = "07654323";
       expect(api().load(JSON.stringify({ input }))).toBe(true);
       api().showStep(6);
-      expect(bodyText()).not.toContain("Enter the company number");
+      expect(bodyText()).not.toContain("31 December 2026");
       await settle();
-      expect(bodyText()).toContain("Companies House expects these accounts by 31 December 2026.");
+      expect(bodyText()).toContain("31 December 2026");
       expect(bodyText()).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     });
   });
@@ -1927,16 +1988,16 @@ describe("Company details", () => {
     input.company.periodEnd = "2026-06-30";
     expect(api().load(JSON.stringify({ input }))).toBe(true);
     api().showStep(1);
-    expect(findings().join(" ")).toContain(
-      "This period is longer than 12 months, so HMRC needs two returns: 10 June 2025 to 9 June 2026, and 10 to 30 June 2026. CTY prepares both, unless a director or shareholder owed the company money at the end of the period.",
-    );
-    // The loan refusal is said on the loans card, where it is entered; the
-    // dates name the case in a clause, and a company CTY serves is not sent
-    // away there.
-    expect(bodyText()).not.toContain("Use other Corporation Tax software or an accountant.");
-    expect(bodyText()).not.toContain("Check: This period is longer");
+    const [twoReturns] = fired("company.period", "warning");
+    expect(document.querySelector("#ff-company-period .field-finding.note")?.textContent).toBe(twoReturns!.message);
+    // Both returns' dates, in words.
+    expect(twoReturns!.message).toContain("10 June 2025 to 9 June 2026");
+    expect(twoReturns!.message).toContain("10 to 30 June 2026");
+    // The loan refusal is said on the loans card, where it is entered; a
+    // company CTY serves is not sent away here, nor checked.
+    expect(document.querySelectorAll(".field-finding.refusal, #ff-company-period .field-finding.warning")).toHaveLength(0);
     api().showStep(5);
-    expect(bodyText()).not.toContain("This period is longer than 12 months");
+    expect(document.querySelector('.finding[data-field="company.period"]')).toBeNull();
   });
 
   it("asks the date the directors approved the accounts, and keeps it (D32)", async () => {
@@ -1948,9 +2009,9 @@ describe("Company details", () => {
     const date = labelInput("Date the directors approved the accounts");
     expect(date.type).toBe("date");
     date.dispatchEvent(new Event("blur"));
-    expect(findings().join(" ")).toContain("Enter the date the directors approved the accounts: the day you signed them off as final, after the period ended.");
+    expect(showing("company.accountsApprovedOn", "error")).toBe(true);
     type(date, "2025-06-20");
     expect(api().state().company.accountsApprovedOn).toBe("2025-06-20");
-    expect(findings().join(" ")).not.toContain("approved the accounts");
+    expect(shownAt("company.accountsApprovedOn")).toEqual([]);
   });
 });

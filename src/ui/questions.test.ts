@@ -238,8 +238,10 @@ describe("planted defects in the rendered form", () => {
     loadContext(context.input);
     const controls = RETURN_STEPS.flatMap(renderedControls);
     controls.push({ key: "eligibility.confirmedNoSituations", step: 0, control: "checkbox", options: ["false", "true"], displayed: "false" });
-    expect(renderedViolations(QUESTION_CONTRACTS, context.id, api.state(), controls))
-      .toContain(`eligibility.confirmedNoSituations in ${context.id}: rendered although it should not be shown`);
+    // The checker's own diagnostic, not owner text: the key and context, and the rule that caught it.
+    expect(renderedViolations(QUESTION_CONTRACTS, context.id, api.state(), controls)
+      .filter((v) => v.startsWith(`eligibility.confirmedNoSituations in ${context.id}`)))
+      .toEqual([expect.stringContaining("should not be shown")]);
   });
 
   it("rule 4: detects a control whose setter is disconnected", () => {
@@ -269,7 +271,8 @@ describe("planted defects in the rendered form", () => {
       if (input.balanceSheet.ownsResidentialProperty !== undefined) return seen;
       return { ...seen, findings: [...seen.findings, "warning|balanceSheet.ownsResidentialProperty|absent"].sort() };
     };
-    expect(displayViolations(QUESTION_CONTRACTS, context.id, state, displayedAnswers(controls), divergent))
-      .toContain(`balanceSheet.ownsResidentialProperty in ${context.id}: the stored state does not behave like the displayed answer false`);
+    expect(displayViolations(QUESTION_CONTRACTS, context.id, state, displayedAnswers(controls), divergent)
+      .filter((v) => v.startsWith(`balanceSheet.ownsResidentialProperty in ${context.id}`)))
+      .toEqual([expect.stringContaining("displayed answer false")]);
   });
 });

@@ -48,6 +48,10 @@ in the factory's `decisions.md`.
   case is invalid; unanswered questions are a third, separate disposition.
 - The validator (`validate()`) is the enforcement boundary; the UI is an
   early explanation of it.
+- A test proves behaviour: which finding fires, on which field, with which
+  figures, and where the UI shows it. Outside the emitted documents, no test
+  types out a sentence of owner text: wording lives in the code, in one
+  place, and the copy rules (`copy.test.ts`) hold it.
 - Changing a question, answer, visibility rule or refusal code without its
   contract in `src/testing/questionContracts.ts` fails the inventory locks —
   in the same commit, citing the decision.

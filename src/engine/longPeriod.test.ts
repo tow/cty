@@ -84,15 +84,15 @@ describe("refusals for long periods", () => {
     expect(findings.filter((f) => f.severity === "error")).toEqual([]);
     const w = findings.find((f) => f.field === "company.period");
     expect(w?.severity).toBe("warning");
-    // The two returns' dates as an owner writes them, and the loan case CTY can't prepare (D8).
-    expect(w?.message).toContain("HMRC needs two returns: 1 April 2024 to 31 March 2025, and 1 April to 30 September 2025.");
-    expect(w?.message).toContain("CTY prepares both, unless a director or shareholder owed the company money at the end of the period.");
+    // The two returns' dates, as an owner writes them.
+    expect(w?.message).toContain("1 April 2024 to 31 March 2025");
+    expect(w?.message).toContain("1 April to 30 September 2025");
   });
 
   it("errors beyond 18 months", () => {
     const input = longInput();
     input.company.periodEnd = "2025-10-01";
-    expect(validate(input).some((f) => f.severity === "error" && f.message.includes("18 months"))).toBe(true);
+    expect(validate(input).some((f) => f.severity === "error" && f.field === "company.periodEnd")).toBe(true);
   });
 
   it("errors when second-period additions exceed the total", () => {

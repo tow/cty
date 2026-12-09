@@ -2332,7 +2332,7 @@ function renderReview(): HTMLElement {
       container.append(item);
     }
     if (refusedEntity() === undefined) {
-      container.append(h("p", { class: "muted" },
+      container.append(h("p", { class: "muted", "data-review": "refused" },
         "CTY can't prepare this return. If a figure or answer above is wrong, correct it. Otherwise there is nothing to fix."));
     }
     return container;
@@ -2363,7 +2363,7 @@ function renderReview(): HTMLElement {
     const listed = errors.filter((f) => !askedHere(f));
     // What waits on the dormant box says for itself what to do.
     if (listed.length > 0 && listed.every(waitsOnDormant)) return container;
-    container.append(h("p", { class: "muted" }, listed.length === 0
+    container.append(h("p", { class: "muted", "data-review": "continue" }, listed.length === 0
       ? "Tick the box above to continue."
       : !listed.every((f) => isUnanswered(f) || waitsOnDormant(f)) ? "Fix the errors above to continue."
       : listed.length === 1 ? "Answer the question above to continue."
@@ -2468,7 +2468,7 @@ function renderReview(): HTMLElement {
     }
     // A filed return whose documents can't be built again says only that:
     // the reason is about figures that are kept as filed.
-    container.append(h("p", { class: "muted" }, !prepareError
+    container.append(h("p", { class: "muted", "data-documents": !prepareError ? "building" : state.hmrcFiling ? "unavailable" : "failed" }, !prepareError
       ? "Building the accounts, tax computation and CT600…"
       : state.hmrcFiling
         ? `CTY can't show this return's documents again.${state.hmrcFiling.files ? " The copies kept when it was filed are in the export." : ""}`
@@ -2636,7 +2636,7 @@ function renderCompaniesHouse(): HTMLElement {
     container.append(h("div", { class: "card" },
       // Nothing to file from here: the heading doesn't tell the owner to.
       h("h2", {}, "Your accounts at Companies House"),
-      h("p", {}, entity !== undefined && entity !== "other"
+      h("p", { "data-refused": entity !== undefined && entity !== "other" ? "entity" : ofAccounts ? "accounts" : "return" }, entity !== undefined && entity !== "other"
         ? `CTY can't prepare accounts for ${REFUSED_ENTITY_LABELS[entity]}, so there is nothing here to file. ${OTHER_SOFTWARE}`
         : ofAccounts
           ? `CTY can't prepare this company's accounts, so there is nothing here to file at Companies House. ${OTHER_SOFTWARE}`
