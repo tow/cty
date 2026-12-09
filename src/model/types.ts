@@ -7,7 +7,7 @@
  */
 
 /**
- * The save format's version. From 1.0 a format change bumps it and adds a
+ * The save format's version. From 0.9.0 a format change bumps it and adds a
  * migration from the previous version (`migrate.ts`), with a save from the
  * release before it in `src/model/saves/`; no earlier version is dropped.
  */

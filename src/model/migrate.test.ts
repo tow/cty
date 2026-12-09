@@ -11,7 +11,7 @@ describe("reading a saved return", () => {
     expect(readReturnInput(current)).toEqual(current);
   });
 
-  // From 1.0 an update never strands a kept return: every released save opens and still prepares,
+  // From 0.9.0 an update never strands a kept return: every released save opens and still prepares,
   // once it has answered any question asked since it was made — each one named by its decision.
   const ASKED_SINCE: Readonly<Record<string, string>> = {
     "company.accountsApprovedOn": "D32: the accounts' approval date is asked, never assumed",

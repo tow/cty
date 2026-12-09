@@ -1,7 +1,7 @@
 import { SCHEMA_VERSION, type ReturnInput } from "./types.ts";
 
 /**
- * Read a saved return. From 1.0 an update never strands a kept return: a
+ * Read a saved return. From 0.9.0 an update never strands a kept return: a
  * save at any earlier schema version is brought forward one step at a time
  * to the current one, and a format change adds a step here (with a saved
  * file from the release before it in `saves/`) instead of dropping the old

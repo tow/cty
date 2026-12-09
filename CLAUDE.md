@@ -54,7 +54,7 @@ in the factory's `decisions.md`.
 - Unexplained drift in a committed certificate or report is a failure, not
   a new baseline.
 - Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
-  save format. From 1.0 an update never strands a kept return: a format
+  save format. From 0.9.0 an update never strands a kept return: a format
   change bumps `schemaVersion` and adds a migration step in
   `src/model/migrate.ts`, with a save from the last release in
   `src/model/saves/`; no earlier version is ever dropped. Adding an optional
