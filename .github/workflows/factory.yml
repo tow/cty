@@ -22,6 +22,8 @@ jobs:
         if: env.HAS_TOKEN == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_DISPATCH_TOKEN }}
-        run: gh workflow run factory.yml -R tow/cty-factory -f cty_sha="${{ github.sha }}"
+        # The REST call needs only Actions: write on the factory repo; `gh workflow run`
+        # also reads the repo's default branch, which that token can't.
+        run: gh api -X POST repos/tow/cty-factory/actions/workflows/factory.yml/dispatches -f ref=main -f "inputs[cty_sha]=${{ github.sha }}"
       - if: env.HAS_TOKEN != 'true'
         run: echo "No FACTORY_DISPATCH_TOKEN; the factory was not asked."
