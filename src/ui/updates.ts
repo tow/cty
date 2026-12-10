@@ -12,7 +12,7 @@ export const UPDATES_PAGE = "https://www.datamediate.com/cty/#updates";
 
 export const UPDATES_COPY = {
   heading: "Updates by email",
-  lead: "Get an email when there's a new version of CTY, or a change to Corporation Tax filing that affects it. You sign up on CTY's website.",
+  lead: "Get an email when there's a new version of CTY, or a change to Corporation Tax filing that affects it.",
   button: "Sign up for updates…",
   small: "It opens CTY's website in your browser. CTY itself never asks for your email address.",
   fallback: "Your browser did not open. The page is:",
