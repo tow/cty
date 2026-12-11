@@ -32,6 +32,9 @@ jobs:
 
   build:
     needs: factory
+    # The release environment: only a v* tag may use it, and the maintainer
+    # approves each run before the signing secrets are reached.
+    environment: release
     strategy:
       fail-fast: false
       matrix:

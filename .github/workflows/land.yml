@@ -1,0 +1,41 @@
+name: land
+
+# A pull request lands when the maintainer's factory passes its commit: main
+# moves forward to that exact commit, so main only ever holds commits the
+# factory checked, and GitHub marks the pull request merged. If main has moved
+# on, the branch is no longer a fast-forward and the pull request waits for a
+# rebase, which the factory checks again.
+
+on:
+  check_run:
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: land
+  cancel-in-progress: false
+
+jobs:
+  land:
+    if: >-
+      github.event.check_run.name == 'factory' &&
+      github.event.check_run.conclusion == 'success' &&
+      format('{0}', github.event.check_run.app.id) == vars.FACTORY_APP_ID
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fast-forward main to the checked commit of an open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.check_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.state == "open" and .base.ref == "main" and .head.sha == env.SHA)][0].number // empty')
+          [ -n "$pr" ] || { echo "No open pull request into main has $SHA at its head."; exit 0; }
+          status=$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)
+          [ "$status" = "ahead" ] || { echo "#$pr is not a fast-forward of main ($status): rebase it."; exit 0; }
+          gh api -X PATCH "repos/$REPO/git/refs/heads/main" -f sha="$SHA" -F force=false >/dev/null
+          echo "main is now $SHA (#$pr)."
