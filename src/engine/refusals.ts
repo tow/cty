@@ -326,8 +326,8 @@ export function validate(input: ReturnInput): Finding[] {
   } else if (!utrCheckDigitValid(utr)) {
     warn(
       "company.utr",
-      "This doesn't look like a valid UTR (its check digit doesn't match) — " +
-        "double-check it against an HMRC letter before filing.",
+      "The “Unique Taxpayer Reference, or UTR (10 digits)” doesn't look right. " +
+        "Compare it with a letter from HMRC before filing.",
     );
   }
   const crn = c.registrationNumber.toUpperCase();
