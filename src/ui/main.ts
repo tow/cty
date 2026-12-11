@@ -1006,18 +1006,26 @@ function updateChPanel(): void {
   // A legal form CTY refuses: the refusal below the name says so, and
   // nothing here suggests the company is otherwise fine.
   if (registerRefusedEntity() && chCheck.profile) return;
+  // Mismatched name: one click adopts the registered one, directly under
+  // the notice it acts on.
+  const profile = chCheck.profile;
+  const adopt =
+    profile && !namesMatch(profile.name, state.company.name) && state.company.name.trim() !== ""
+      ? h("button", { class: "secondary" }, `Use the registered name: ${profile.name}`)
+      : null;
+  adopt?.addEventListener("click", () => {
+    adoptRegisteredName();
+    updateChPanel();
+  });
+  let placed = false;
   for (const n of chNotes()) {
     chPanel.append(h("div", { class: `finding ${n.level === "ok" ? "ok" : n.level}` }, n.message));
+    if (adopt && n.kind === "name-mismatch") {
+      chPanel.append(adopt);
+      placed = true;
+    }
   }
-  // Mismatched name: one click adopts the registered one.
-  if (chCheck.profile && !namesMatch(chCheck.profile.name, state.company.name) && state.company.name.trim() !== "") {
-    const adopt = h("button", { class: "secondary" }, `Use the registered name: ${chCheck.profile.name}`);
-    adopt.addEventListener("click", () => {
-      adoptRegisteredName();
-      updateChPanel();
-    });
-    chPanel.append(adopt);
-  }
+  if (adopt && !placed) chPanel.append(adopt);
 }
 
 function chBlock(): HTMLElement {

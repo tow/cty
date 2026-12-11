@@ -102,6 +102,8 @@ export interface FiledAccounts {
 export interface ChNote {
   level: "ok" | "warning" | "error";
   message: string;
+  /** Set on the note that the registered name differs from the one entered */
+  kind?: "name-mismatch";
 }
 
 const MONTHS: Record<string, string> = {
@@ -257,6 +259,7 @@ export function compareWithInput(
   if (normalizeName(profile.name) !== normalizeName(input.name) && input.name.trim() !== "") {
     notes.push({
       level: "warning",
+      kind: "name-mismatch",
       message:
         `Companies House has this number registered to “${profile.name}”, but you entered ` +
         `“${input.name}”. Check you have the right company number.`,
