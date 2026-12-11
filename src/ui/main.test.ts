@@ -1538,13 +1538,13 @@ describe("the reserve explanation", () => {
     api.showStep(4);
     const why = () => document.getElementById("derived-reserve-why")?.textContent ?? "";
     // Each part with its figure: last year's reserve, and this period's profit after tax.
-    expect(why().match(/−?-?£[\d,]+\.\d\d/g)!.length).toBeGreaterThanOrEqual(2);
-    expect(why()).toContain("£0.00");
+    expect(why().match(/−?-?£[\d,]+/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(why()).toContain("£0");
     const emptyWhy = why();
     const prior = document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.prior.profitAndLossReserve"]')!;
     prior.value = "7900.14";
     prior.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(why()).toContain("£7,900.14");
+    expect(why()).toContain("£7,900");
     // The pointer to last year's column goes once it holds a figure.
     expect(why().split(". ").length).toBeLessThan(emptyWhy.split(". ").length);
   });
@@ -1555,19 +1555,24 @@ describe("the balance sheet's two sides", () => {
   it("shows net assets, capital and reserves and the difference for each year, and follows a figure typed", async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const { balanceSheetSides } = await import("../engine/refusals.ts");
+    const { wholePoundBalanceSheet } = await import("../engine/balanceSheet.ts");
     const api = (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput } }).__ctyTest!;
     const input = supportedReturnInput();
     input.balanceSheet.prior = { ...input.balanceSheet.current, profitAndLossReserve: 0 };
     expect(api.load(JSON.stringify({ input }))).toBe(true);
     api.showStep(4);
     const cell = (id: string) => document.getElementById(id)!.textContent;
-    const pounds = (pence: number) => (pence < 0 ? "−" : "") + "£" + (Math.abs(pence) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+    // Whole pounds, as the accounts show them; a gap under a pound in pence, so it is never hidden as "£0".
+    const pounds = (pence: number) => (pence < 0 ? "−" : "") + "£" + Math.round(Math.abs(pence) / 100).toLocaleString("en-GB");
+    const gap = (pence: number) => pence !== 0 && Math.abs(pence) < 100 ? `${pence < 0 ? "−" : ""}${Math.abs(pence)}p` : pounds(pence);
     const agrees = () => {
       for (const year of ["current", "prior"] as const) {
-        const sides = balanceSheetSides(api.state().balanceSheet[year]!, false);
-        expect(cell(`sheet-${year}-netAssets`)).toBe(pounds(sides.netAssets));
-        expect(cell(`sheet-${year}-capitalAndReserves`)).toBe(pounds(sides.capitalAndReserves));
-        expect(cell(`sheet-${year}-diff`)).toBe(pounds(sides.diff));
+        const column = api.state().balanceSheet[year]!;
+        const sides = balanceSheetSides(column, false);
+        const printed = wholePoundBalanceSheet(column, false);
+        expect(cell(`sheet-${year}-netAssets`)).toBe(pounds(printed.netAssets));
+        expect(cell(`sheet-${year}-capitalAndReserves`)).toBe(pounds(printed.equity));
+        expect(cell(`sheet-${year}-diff`)).toBe(gap(sides.diff));
       }
     };
     agrees();

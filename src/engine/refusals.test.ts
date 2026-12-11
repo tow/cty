@@ -384,7 +384,7 @@ describe("derived-reserve era checks", () => {
     expect(lastYear()).toHaveLength(1);
     // A negative amount reads as the Balance sheet step writes it: the minus before the pound sign.
     p0.profitAndLossReserve = -10_000_00;
-    expect(lastYear()[0]?.message).toContain("−£9,900.00");
+    expect(lastYear()[0]?.message).toContain("−£9,900");
     p0.profitAndLossReserve = 40_000_00;
     const p = i.balanceSheet.prior;
     // Make the cash whatever balances the column.
