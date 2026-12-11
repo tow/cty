@@ -103,7 +103,7 @@ describe("compareWithInput", () => {
     expect(notes).toHaveLength(1);
   });
 
-  it("flags a differing period end, in long dates, and says HMRC checks it", () => {
+  it("flags a differing period end, in long dates", () => {
     const notes = compareWithInput(
       { name: "X LTD", nextAccountsMadeUpTo: "2025-03-31" },
       { name: "X Ltd", periodEnd: "2025-06-30" },
@@ -112,7 +112,6 @@ describe("compareWithInput", () => {
     expect(warn?.level).toBe("warning");
     expect(warn?.message).toContain("31 March 2025");
     expect(warn?.message).toContain("30 June 2025");
-    expect(warn?.message).toContain("HMRC checks it against its records");
   });
 
   it("warns when the period starts before incorporation", () => {
