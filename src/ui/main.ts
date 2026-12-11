@@ -3735,10 +3735,10 @@ function renderHelp(): HTMLElement {
       "Enter the period-end figures from the accounts. The profit and loss reserve is worked out for you from the reserve at the end of the previous period, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, the previous period's column is entered alongside."),
 
     section("Review & file",
-      "Every CT600 box is shown by number, with the accounts and tax computation CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
-      "Export puts the CT600, accounts and tax computation in a new folder, marked as drafts. They open in any web browser.",
+      "Every box of the Corporation Tax return (the CT600) is shown by number, with the accounts and tax computation CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
+      "Export puts the return, accounts and tax computation in a new folder, marked as drafts. They open in any web browser.",
       "If HMRC rejects the return, nothing was filed. Each error names the box and the step to fix. Fix it and file again.",
-      "Once HMRC accepts the return, it is kept as filed, even if you close CTY. Export it for the company's records: the folder holds the CT600, accounts, tax computation and HMRC's acknowledgment.",
+      "Once HMRC accepts the return, it is kept as filed, even if you close CTY. Export it for the company's records: the folder holds the return, accounts, tax computation and HMRC's acknowledgment.",
       "Did you file a return before CTY kept a record of it? Record it on Review & file with the date it was filed, then export it.",
       "CTY keeps your return as you type, so you can close it and carry on later. Export makes a folder with a copy of the return that Open brings back, on this computer or another. New… starts an empty one."),
 
