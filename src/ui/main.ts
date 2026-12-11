@@ -446,14 +446,14 @@ function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): s
   // The figure paid out is typed below the sheet, so the reason says where;
   // where there is no box for it (a club paying none, a guarantee CIC) it is left out.
   const box = !(state.company.status === "cic" && guarantee) && !(cascReturn() && paidOut === 0);
-  const parts = `profit after tax ${gbp(profitAfterTax)} (from Income & expenses)` +
-    (box ? `, minus ${out} ${gbp(paidOut)} (the box below)` : "");
+  const parts = `profit after tax ${gbp(profitAfterTax)} from “${STEPS[2]}”` +
+    (box ? `, minus ${out} ${gbp(paidOut)}` : "");
   if (state.balanceSheet.prior === undefined) {
     return `The reserve is this first period's ${parts}. To change it, change those figures.`;
   }
-  const line = `The reserve is last year's reserve ${gbp(opening)} (in the Last year column), plus this period's ${parts}.`;
+  const line = `The reserve is last year's reserve ${gbp(opening)}, plus this period's ${parts}.`;
   return opening === 0
-    ? `${line} Last year's reserve is empty: copy it, with the rest of the Last year column, from last year's balance sheet.`
+    ? `${line} Last year's reserve is empty: copy it, with the rest of the “Last year (£)” column, from last year's balance sheet.`
     : line;
 }
 
