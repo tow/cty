@@ -3285,10 +3285,20 @@ function longDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+const DRAFT_STATE = "Draft — not filed.";
+
+/** The return's state alone, as the sidebar shows it on every screen (D21). The date is kept on one line. */
+function returnState(): string {
+  const filing = state.hmrcFiling;
+  if (!filing) return DRAFT_STATE;
+  const on = longDate(filing.filedOn).replace(/ /g, "\u00a0");
+  return `Filed with HMRC on ${on}${filing.source === "hmrc" ? "" : ", as recorded by the company"}.`;
+}
+
 /** The status line at the top of every document: draft, or filed and how we know. */
 function documentStatus(): string {
   const filing = state.hmrcFiling;
-  if (!filing) return "Draft — not filed.";
+  if (!filing) return DRAFT_STATE;
   if (filing.source === "hmrc") {
     const refs = filing.references ?? [];
     return `Filed with HMRC on ${longDate(filing.filedOn)}.${refs.length ? ` HMRC's reference: ${refs.join(", ")}.` : ""}`;
@@ -3878,7 +3888,12 @@ function render(): void {
   const sidebar = h("aside", { class: "sidebar" },
     h("div", { class: "brand" }, h("img", { src: logoUrl, alt: "" }), h("span", {}, "CTY")),
     nav);
-  if (noticeAccepted) sidebar.append(h("p", { class: "kept-note" }, "Your return is kept on this computer as you go."));
+  if (noticeAccepted) {
+    sidebar.append(
+      h("p", { class: "return-state" }, returnState()),
+      h("p", { class: "kept-note" }, "Your return is kept on this computer as you go."),
+    );
+  }
   if (!nativeMenu && noticeAccepted) {
     const newBtn = h("button", { class: "utility" }, "New…") as HTMLButtonElement;
     newBtn.addEventListener("click", () => void newReturn());
