@@ -1511,6 +1511,9 @@ function renderCasc(): HTMLElement {
   );
 }
 
+/** Set once the owner opens the property question; a new or opened return starts without. */
+let propertyOpened = false;
+
 /** CATO's incidental-property case: exactly two figures and explicit edges. */
 function renderPropertyIncome(): HTMLElement {
   const property = (state.property ??= { grossReceipts: 0, expenses: 0 });
@@ -1519,18 +1522,24 @@ function renderPropertyIncome(): HTMLElement {
     (v) => (property.grossReceipts = v),
   );
   const expenses = moneyInput(() => property.expenses, (v) => (property.expenses = v));
+  // Asked the moment either figure is typed.
+  const entered = () => property.grossReceipts !== 0 || property.expenses !== 0;
+  // Few companies have property income, so the card is folded under a
+  // question, as other rare questions are, until the owner opens it, a
+  // figure is there, or the validator has a finding to show beside it (D34).
+  const shown = propertyOpened || entered()
+    || validate(state).some((f) => f.field === "property" || f.field.startsWith("property."));
   const card = h(
-    "div",
-    { class: "card" },
-    h("h2", {}, "Income from UK property"),
+    "details",
+    { class: "card rare", ...(shown ? { open: "" } : {}) },
+    h("summary", {}, "Did the company have income from UK property, such as rent?"),
     h(
       "p",
       { class: "muted" },
       // The scope line in what CTY can prepare, never as a rule of tax: a
       // property loss is a valid case CTY refuses at the figure (D5).
       "For incidental rent alongside the company's UK trade. CTY can prepare the return when " +
-        "gross property income is £5,200 or less and property expenses are no more than that income. " +
-        "Leave both at zero if the company had no property income.",
+        "gross property income is £5,200 or less and property expenses are no more than that income.",
     ),
     labelled(
       "Gross property income, including rent (£)",
@@ -1543,8 +1552,7 @@ function renderPropertyIncome(): HTMLElement {
       "property.expenses",
     ),
   );
-  // Asked the moment either figure is typed.
-  const entered = () => property.grossReceipts !== 0 || property.expenses !== 0;
+  card.addEventListener("toggle", () => { propertyOpened = (card as HTMLDetailsElement).open; });
   card.append(liveRegion(() => String(entered()), () => (entered()
     ? [
         gate("CTY can't prepare the return if any of these apply to the property income:", PROPERTY_EXCLUSIONS,
@@ -3587,6 +3595,7 @@ async function newReturn(): Promise<void> {
   if (!(await confirmReplace("new"))) return;
   state = emptyInput();
   grassrootsOpened = false;
+  propertyOpened = false;
   forgetReturn();
   step = 0;
   auxView = null;
@@ -3609,6 +3618,7 @@ function adoptSavedReturn(text: string): boolean {
   if (!input) return false;
   state = input;
   grassrootsOpened = false;
+  propertyOpened = false;
   prepared = null;
   preparedInputFingerprint = null;
   // Another return's answers, ticks and copies never carry over to this one.
@@ -3687,7 +3697,7 @@ function renderHelp(): HTMLElement {
       h("p", {}, "Enter each expense category's total from the accounts. ",
         ...withGuidance("Then enter how much of them went on costs HMRC doesn't allow, such as entertaining clients, fines or a director's personal costs.", "costs"),
         " CTY does the sums."),
-      "Rent from property goes in its own section, up to £5,200 a year. Donations to charities and CASCs, and grassroots sport payments, are in the same list: they don't count as costs, but they reduce the profit taxed, though not below zero.",
+      "Rent from property goes in “Gross property income, including rent”, up to £5,200 a year. Donations to charities and CASCs, and grassroots sport payments, are in the same list: they don't count as costs, but they reduce the profit taxed, though not below zero.",
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. On Review & file, tick that it was dormant: HMRC then needs no accounts or tax computation with the return."),
 
     section("Allowances & losses",
