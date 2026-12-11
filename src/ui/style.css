@@ -198,7 +198,12 @@ details.doc iframe { width: 100%; height: 420px; border: 1px solid var(--line); 
 /* ---- Companies House walk-along ---- */
 .walk-row { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.55rem 0; border-bottom: 1px solid var(--hairline); }
 .walk-row label { flex: 1; margin: 0; font-size: 0.95rem; }
-.walk-row .walk-value { margin-top: -0.35rem; font-size: 1.3rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.walk-row .walk-value { margin-top: -0.1rem; font-size: 0.95rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.walk-line { padding: 0.55rem 0; border-bottom: 1px solid var(--hairline); font-size: 0.95rem; }
+.walk-line .walk-value { margin: 0.15rem 0 0 -0.3rem; font-weight: 600; }
+.walk-figures { display: grid; grid-template-columns: 1fr auto; column-gap: 0.7rem; }
+.walk-figures .walk-value { margin: 0; text-align: right; }
+.walk-figures .walk-note { grid-column: 1; }
 .walk-row input[type="checkbox"] { width: 1.1rem; height: 1.1rem; flex: none; margin: 0.15rem 0 0; }
 
 /* ---- keep-on-top compact mode ---- */

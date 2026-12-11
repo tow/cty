@@ -2572,12 +2572,11 @@ function renderReview(): HTMLElement {
 /**
  * Step 6 — Companies House. A walk-along co-pilot for filing the accounts
  * at WebFiling: one WebFiling screen at a time, figures in large type,
- * per-line ticks, a keep-on-top compact mode, due-date intelligence from
+ * a keep-on-top compact mode, due-date intelligence from
  * the public register, and a mark-as-filed record for the evidence bundle.
  * The user drives WebFiling with their own sign-in; nothing is automated.
  */
 let chWalkIndex = 0;
-const chTicked = new Set<string>();
 let miniMode = false;
 
 async function setMiniMode(on: boolean): Promise<void> {
@@ -2703,25 +2702,22 @@ function renderCompaniesHouse(): HTMLElement {
   const walk = h("div", { class: "card walk" },
     h("p", { class: "muted" }, `Screen ${chWalkIndex + 1} of ${groups.length}`),
     h("h2", {}, g.screen));
-  g.rows.forEach((r, ri) => {
-    const key = `${chWalkIndex}:${ri}`;
-    const tick = h("input", { type: "checkbox", id: `walk-${key}` }) as HTMLInputElement;
-    tick.checked = chTicked.has(key);
-    tick.addEventListener("change", () => {
-      if (tick.checked) chTicked.add(key); else chTicked.delete(key);
-    });
-    const row = h("div", { class: "walk-row" }, tick,
-      h("label", { for: `walk-${key}` }, r.label,
-        r.note ? h("div", { class: "muted" }, r.note) : ""));
-    if (r.pence !== undefined) {
-      const btn = h("button", { class: "copyable walk-value", title: "Click to copy" }, wholeGbp(r.pence));
+  // Every row one way, as a box sits under its label: the WebFiling line's
+  // name, then what goes in it (the value to copy), then any note in grey, as
+  // the form's notes are. A screen of figures alone keeps them in one column.
+  const figures = g.rows.every((r) => r.pence !== undefined);
+  g.rows.forEach((r) => {
+    const row = h("div", { class: figures ? "walk-line walk-figures" : "walk-line" }, h("div", {}, r.label));
+    if (r.pence !== undefined || r.copy) {
+      const btn = h("button", { class: "copyable walk-value", title: "Click to copy" }, r.copy ? r.note! : wholeGbp(r.pence!));
       btn.addEventListener("click", () => {
-        void navigator.clipboard?.writeText(copyText(r.pence!));
+        void navigator.clipboard?.writeText(r.copy ? r.note! : copyText(r.pence!));
         btn.classList.add("copied");
         setTimeout(() => btn.classList.remove("copied"), 800);
       });
-      row.append(btn);
+      row.append(h("div", {}, btn));
     }
+    if (r.note && !r.copy) row.append(h("div", { class: "muted walk-note" }, r.note));
     walk.append(row);
   });
   const nav2 = h("div", { class: "step-actions" });

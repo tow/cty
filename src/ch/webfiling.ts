@@ -29,6 +29,8 @@ export interface CopilotRow {
   pence?: Pence;
   /** Free-text guidance instead of, or alongside, a value */
   note?: string;
+  /** The note is itself the value to copy into WebFiling, shown as the figures are */
+  copy?: true;
 }
 
 export interface CopilotGroup {
@@ -71,7 +73,7 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
       screen: "Before you sign in, have ready",
       rows: [
         { label: "Companies House sign-in", note: isCic ? "the email and password for the Companies House CIC accounts service; CIC accounts cannot be filed through WebFiling" : "the email and password you use for WebFiling" },
-        { label: "Company number", note: input.company.registrationNumber },
+        { label: "Company number", note: input.company.registrationNumber, copy: true },
         { label: "Company authentication code", note: "the 6-character code posted to the registered office — the same one used for any online filing. Allow up to 10 working days if you need to request it" },
       ],
     },
@@ -88,10 +90,12 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
     {
       screen: "Accounts type and date",
       rows: [
-        { label: "Type of accounts", note: input.company.dormant ? "Dormant company accounts if the company has never traded, otherwise micro-entity accounts" : "Micro-entity accounts" },
-        { label: "Company status", note: isCic ? "Community Interest Company (CIC)" : "Ordinary company" },
-        { label: "Company type", note: legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares" },
-        { label: "Accounts made up to", note: ownerDate(input.company.periodEnd) },
+        input.company.dormant
+          ? { label: "Type of accounts", note: "Dormant company accounts if the company has never traded, otherwise micro-entity accounts" }
+          : { label: "Type of accounts", note: "Micro-entity accounts", copy: true },
+        { label: "Company status", note: isCic ? "Community Interest Company (CIC)" : "Ordinary company", copy: true },
+        { label: "Company type", note: legalForm === "guarantee" ? "Private company limited by guarantee without share capital" : "Private company limited by shares", copy: true },
+        { label: "Accounts made up to", note: ownerDate(input.company.periodEnd), copy: true },
       ],
     },
     { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current, legalForm) },
@@ -112,7 +116,7 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
     {
       screen: "Employees",
       rows: [
-        { label: "Average number of employees", note: String(input.company.averageEmployees) },
+        { label: "Average number of employees", note: String(input.company.averageEmployees), copy: true },
       ],
     },
     {
@@ -125,18 +129,18 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
               note: `The company is limited by guarantee and has no share capital. Each member's liability is limited to £${((input.company.guaranteeAmountPerMember ?? 0) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 })} if the company is wound up.`,
             }]
           : []),
-        { label: "Approved by", note: input.company.directorName },
+        { label: "Approved by", note: input.company.directorName, copy: true },
         // The same date the accounts filed with HMRC state (D32).
-        {
-          label: "Date of approval",
-          note: input.company.accountsApprovedOn
-            ? ownerDate(input.company.accountsApprovedOn)
+        input.company.accountsApprovedOn
+          ? { label: "Date of approval", note: ownerDate(input.company.accountsApprovedOn), copy: true }
+          : {
+            label: "Date of approval",
             // A dormant company is not asked for the date (D15), so there is
             // nowhere on Company details to point.
-            : input.company.dormant
+            note: input.company.dormant
               ? "the date the directors approved the accounts you are filing at Companies House"
               : "the date the directors approved the accounts, entered on Company details",
-        },
+          },
       ],
     },
   );
