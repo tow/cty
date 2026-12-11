@@ -33,7 +33,7 @@ import {
 } from "../engine/exclusions.ts";
 import { readReturnInput } from "../model/migrate.ts";
 import { compute, donationsName } from "../engine/compute.ts";
-import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, validate } from "../engine/refusals.ts";
+import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
 import {
@@ -407,7 +407,7 @@ function syncDerivedReserve(): void {
     why = "";
   }
   const display = document.getElementById("derived-reserve");
-  if (display) display.textContent = gbp(state.balanceSheet.current.profitAndLossReserve);
+  if (display) display.textContent = sheetMoney(state.balanceSheet.current.profitAndLossReserve);
   reserveWhyText = why;
   const whyLine = document.getElementById("derived-reserve-why");
   if (whyLine) whyLine.textContent = why;
@@ -430,10 +430,13 @@ function syncSheetSides(within: ParentNode = document): void {
   for (const year of ["current", "prior"] as const) {
     const column = state.balanceSheet[year];
     if (!column) continue;
-    const sides = balanceSheetSides(column, isGuarantee);
+    // The two sides as the accounts print them (D38); the gap is the exact
+    // one, since the sides must agree to the penny.
+    const printed = wholePoundBalanceSheet(column, isGuarantee);
+    const shown = { netAssets: sheetMoney(printed.netAssets), capitalAndReserves: sheetMoney(printed.equity), diff: sheetGap(balanceSheetSides(column, isGuarantee).diff) };
     for (const side of SHEET_SIDES) {
       const cell = within.querySelector(`#sheet-${year}-${side}`);
-      if (cell) cell.textContent = gbp(sides[side]);
+      if (cell) cell.textContent = shown[side];
     }
   }
 }
@@ -448,13 +451,13 @@ function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): s
   // The figure paid out is typed below the sheet, so the reason says where;
   // where there is no box for it (a club paying none, a guarantee CIC) it is left out.
   const box = !(state.company.status === "cic" && guarantee) && !(cascReturn() && paidOut === 0);
-  const parts = `profit after tax ${gbp(profitAfterTax)} from “${STEPS[2]}”` +
-    (box ? `, minus ${out} ${gbp(paidOut)}` : "");
+  const parts = `profit after tax ${sheetMoney(profitAfterTax)} from “${STEPS[2]}”` +
+    (box ? `, minus ${out} ${sheetMoney(paidOut)}` : "");
   if (state.balanceSheet.prior === undefined) {
     return `The reserve is this first period's ${parts}. To change it, change those figures.`;
   }
   const column = balanceSheetColumn(state.company, "prior");
-  const line = `The reserve is ${gbp(opening)} from the “${column}” column, plus this period's ${parts}.`;
+  const line = `The reserve is ${sheetMoney(opening)} from the “${column}” column, plus this period's ${parts}.`;
   return opening === 0
     ? `${line} That column's reserve is empty: copy it, with the rest of that column, from the balance sheet in the last accounts.`
     : line;
@@ -2207,7 +2210,7 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "row-label" }, state.company.legalForm === "guarantee"
       ? "Members’ funds / profit and loss reserve"
       : "Profit and loss reserve"),
-    h("span", { class: "derived", id: "derived-reserve" }, gbp(state.balanceSheet.current.profitAndLossReserve)),
+    h("span", { class: "derived", id: "derived-reserve" }, sheetMoney(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
     h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, reserveWhyText)),
     h("div", { class: "row-findings" }, ...(hasPrior ? [fieldErrorSlot("balanceSheet.prior.profitAndLossReserve")] : [])),

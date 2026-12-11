@@ -36,6 +36,7 @@ import {
 } from "./casc.ts";
 import { taxonomyOutsideWindow } from "./taxonomyWindows.ts";
 import { OTHER_SOFTWARE } from "./exclusions.ts";
+import { wholePoundBalanceSheet } from "./balanceSheet.ts";
 import { overInstalmentThreshold } from "./payment.ts";
 import { registerContradiction, registerLastAccountsMicro, registerLastAccountsUnread, registerPriorYear } from "./register.ts";
 
@@ -203,6 +204,16 @@ function longPeriodOrFalse(start: string, end: string): boolean {
     return false;
   }
 }
+
+/**
+ * A balance sheet figure in whole pounds, as the accounts show it; the gap
+ * between the sides in pence when it is under a pound, since the two sides
+ * must agree to the penny and "£0" would hide it.
+ */
+export const sheetMoney = (p: number) =>
+  (p < 0 ? "−" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
+export const sheetGap = (p: number) =>
+  p !== 0 && Math.abs(p) < 100 ? `${p < 0 ? "−" : ""}${Math.abs(p)}p` : sheetMoney(p);
 
 /**
  * The two sides a balance sheet column must make equal, and the gap between
@@ -1132,12 +1143,14 @@ export function validate(input: ReturnInput): Finding[] {
   // The balance sheet must balance, last year's column as much as this
   // year's: the accounts carry both. A guarantee is contingent and never
   // equity: guarantee-company net assets reconcile to reserves alone.
-  const imbalance = (col: typeof bs) => balanceSheetSides(col, isGuarantee);
+  // The two sides in whole pounds as the accounts and the Balance sheet step
+  // show them (D38); the gap is the exact one.
+  const imbalance = (col: typeof bs) => ({ ...balanceSheetSides(col, isGuarantee), printed: wholePoundBalanceSheet(col, isGuarantee) });
   const imbalanceText = (lead: string, m: ReturnType<typeof imbalance>) =>
-    `${lead}. Net assets are ${fmt(m.netAssets)}, but ` +
+    `${lead}. Net assets are ${sheetMoney(m.printed.netAssets)}, but ` +
     `${isGuarantee ? "the profit and loss reserve is" : "called-up share capital plus the profit and loss reserve is"} ` +
-    `${fmt(m.capitalAndReserves)}. ${isGuarantee ? "The reserve is" : "Capital and reserves are"} ` +
-    `${fmt(Math.abs(m.diff))} too ${m.diff > 0 ? "low" : "high"}.`;
+    `${sheetMoney(m.printed.equity)}. ${isGuarantee ? "The reserve is" : "Capital and reserves are"} ` +
+    `${sheetGap(Math.abs(m.diff))} too ${m.diff > 0 ? "low" : "high"}.`;
   const thisYear = imbalance(bs);
   if (thisYear.diff !== 0) {
     // This year's reserve starts from last year's, so an empty one is the
@@ -1147,7 +1160,7 @@ export function validate(input: ReturnInput): Finding[] {
       "balanceSheet",
       imbalanceText("The balance sheet does not balance", thisYear) +
         (emptyOpening && thisYear.diff > 0
-          ? ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0.00. If the company kept profits from earlier periods, copy the balance sheet in the last accounts into that column.`
+          ? ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy the balance sheet in the last accounts into that column.`
           : ""),
     );
   }
