@@ -1244,7 +1244,7 @@ function renderCompany(): HTMLElement {
 
 /** What the approval date is, for an owner whose accounts CTY is about to build (D32). */
 const ACCOUNTS_APPROVED_HINT =
-  "The day you, as director, sign off these accounts as final. For most owners that is the day they check them on Review & file.";
+  "The day you, as director, sign off these accounts as final.";
 
 const DORMANT_APPROVAL_HINT = "Was the company dormant for the whole period? Leave the approval date empty and go to Review & file.";
 
