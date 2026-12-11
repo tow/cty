@@ -2130,7 +2130,7 @@ function renderAvoidanceSchemes(): HTMLElement {
 }
 
 const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string][] = [
-  ["calledUpShareCapitalNotPaid", "Called-up share capital not paid (usually £0 — or £1 if you never paid for your share)"],
+  ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)"],
   ["fixedAssets", "Fixed assets"],
   ["debtors", "Debtors"],
   ["cashAtBankAndInHand", "Cash at bank and in hand"],

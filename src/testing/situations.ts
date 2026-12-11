@@ -1670,7 +1670,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "unpaid-share", owner: "I never paid for my £1 share",
     covers: [],
     base: (input) => { input.balanceSheet.current.calledUpShareCapital = 1_00; },
-    natural: { why: "The balance sheet names it.", entries: [{ step: BALANCE, label: ["Called-up share capital not paid"], pounds: 1 }] },
+    natural: { why: "The balance sheet names it.", entries: [{ step: BALANCE, label: ["Money shareholders still owe for their shares"], pounds: 1 }] },
     belongs: "Called-up share capital not paid, an asset in FRS 105 accounts.",
     must: "Box 155 £90,000.",
     expect: [profitAfter(0)], status: HOLDS,
