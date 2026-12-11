@@ -57,6 +57,7 @@ import { UPDATES_COPY, UPDATES_PAGE } from "./updates.ts";
 import { ct600Html } from "../docs/ct600Readable.ts";
 import { filingPlan } from "../docs/filingPlan.ts";
 import { accountsDueDate, taxToPayLine } from "../engine/payment.ts";
+import { reliefWindowLastDay } from "../engine/participatorLoans.ts";
 import { buildEvent, newEventId, osName, withoutKnown } from "./errorReport.ts";
 import {
   forgetReturn, installId, minutesSinceStart, noteReturnKept, noteSession, setStatisticsAvailable, setStatisticsOn,
@@ -1295,6 +1296,17 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
   ["other", "Anything else in the expenses that HMRC doesn't allow", "Such as a director's personal costs, or improvements to a building."],
 ];
 
+/**
+ * Pay unpaid nine months after the period end is allowed only when paid
+ * (CTA 2009 s1288), so the label names this company's date (D14). A return
+ * made before then counts what is unpaid when it is made, so the label says
+ * that too.
+ */
+function unpaidPayDate(): string | undefined {
+  const end = state.company.periodEnd;
+  return end ? reliefWindowLastDay(end).toISOString().slice(0, 10) : undefined;
+}
+
 /** What each donation's long-period question calls it. */
 const DONATION_SPLITS: Record<DonationKey, string> = {
   charitable: "Of the charity donations, the amount paid",
@@ -1333,7 +1345,10 @@ function renderNotAllowable(): HTMLElement {
     // straight under the donation it splits.
     const split = donation === undefined ? [] : secondPeriodSplitRow(() => d[donation], DONATION_SPLITS[donation],
       () => d[`${donation}InSecondPeriod`] ?? 0, (v) => (d[`${donation}InSecondPeriod`] = v), `donations.${donation}InSecondPeriod`);
-    return [`${label} (£)`, control, field, hint, split] as const;
+    const payBy = key === "unpaidPay" ? unpaidPayDate() : undefined;
+    return payBy
+      ? [`Pay or bonuses still unpaid on ${longDate(payBy)}, or on the day you file if that is sooner (£)`, control, field, hint, split] as const
+      : [`${label} (£)`, control, field, hint, split] as const;
   };
   // The rows are built only once the question is open, so a closed one holds nothing to tab into.
   const grassroots = h("details", { class: "rare", ...(grassrootsShown ? { open: "" } : {}) },
