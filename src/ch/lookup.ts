@@ -335,8 +335,7 @@ export function compareWithInput(
       level: "warning",
       message:
         `Companies House expects the next accounts made up to ${owner(profile.nextAccountsMadeUpTo)}, ` +
-        `but your period ends ${owner(input.periodEnd)}. They can differ, and HMRC checks it against its ` +
-        `records when you file. If you expected them to match, check the dates.`,
+        `but your period ends ${owner(input.periodEnd)}. If you expected them to match, check the dates.`,
     });
   }
 
