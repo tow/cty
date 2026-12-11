@@ -118,6 +118,26 @@ export function splitFirstPeriod(start: ISODate, end: ISODate): { ap1: DateRange
   };
 }
 
+/**
+ * The date a balance sheet's figures are at, as the accounts print it: the
+ * period end, or for the earlier column the day before the period starts.
+ * Undefined before the dates are known.
+ */
+export function balanceSheetDate(c: { periodStart: ISODate; periodEnd: ISODate }, which: "current" | "prior"): string | undefined {
+  try {
+    const at = which === "current" ? parseISO(c.periodEnd) : new Date(parseISO(c.periodStart).getTime() - DAY_MS);
+    return longDate(at.toISOString().slice(0, 10));
+  } catch {
+    return undefined;
+  }
+}
+
+/** A balance-sheet column's heading; before the dates are known, it is called by its period. */
+export function balanceSheetColumn(c: { periodStart: ISODate; periodEnd: ISODate }, which: "current" | "prior"): string {
+  const at = balanceSheetDate(c, which);
+  return at ? `At ${at} (£)` : which === "current" ? "This period (£)" : "Previous period (£)";
+}
+
 /** An ISO date as an owner writes it, e.g. "31 March 2026". */
 export function longDate(d: ISODate): string {
   return parseISO(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

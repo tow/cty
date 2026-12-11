@@ -125,8 +125,11 @@ describe("webfilingFigures", () => {
     const facts = observeFacts(buildAccounts(i, compute(i)));
     const groups = webfilingFigures(i);
     let compared = 0;
-    for (const [screen, prefix] of [["Balance sheet", ""], ["Balance sheet — last year", "prior-"]] as const) {
-      const rows = groups.find((g) => g.screen === screen)!.rows;
+    // The walk's two balance-sheet screens, this period's then the earlier one (named by their dates).
+    const sheets = groups.filter((g) => g.screen.startsWith("Balance sheet"));
+    expect(sheets).toHaveLength(2);
+    for (const [sheet, prefix] of [[sheets[0]!, ""], [sheets[1]!, "prior-"]] as const) {
+      const { screen, rows } = sheet;
       for (const [label, [concept, context]] of Object.entries(CONCEPT)) {
         const fact = facts.filter((f) => f.concept === concept && f.contextId === prefix + context);
         expect(fact, `${screen}: ${label}`).toHaveLength(1);
@@ -150,7 +153,7 @@ describe("webfilingFigures", () => {
 
   it("marks a company's first accounts as having no comparatives, whatever the period's length", () => {
     const groups = webfilingFigures(input());
-    expect(groups.some((g) => g.screen === "Balance sheet — last year")).toBe(false);
+    expect(groups.filter((g) => g.screen.startsWith("Balance sheet"))).toHaveLength(1);
     expect(row(groups, "Comparatives").note).toBe("These are the company's first accounts, so there are no earlier figures to enter.");
     expect(JSON.stringify(groups)).not.toMatch(/previous year|last year|first year/);
   });
@@ -159,7 +162,7 @@ describe("webfilingFigures", () => {
     const i = input();
     i.balanceSheet.prior = { ...i.balanceSheet.current, fixedAssets: 1_000_00 };
     const groups = webfilingFigures(i);
-    const prior = groups.find((g) => g.screen.includes("last year"))!;
+    const prior = groups.filter((g) => g.screen.startsWith("Balance sheet"))[1]!;
     expect(prior.rows.find((r) => r.label === "Fixed assets")!.pence).toBe(1_000_00);
   });
 

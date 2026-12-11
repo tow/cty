@@ -654,7 +654,7 @@ export const SITUATIONS: readonly Situation[] = [
     natural: { why: "The balance sheet asks whether this is the first year of accounts.", entries: [{ step: BALANCE, tick: "This isn't the company's first period of accounts" }] },
     belongs: "Accounts after the first carry the prior year's balance sheet (FRS 105).",
     must: "The prior column is asked for.",
-    expect: [{ step: BALANCE, shows: /Last year \(£\)/ }], status: HOLDS,
+    expect: [{ step: BALANCE, shows: /At [^(]+\(£\)[\s\S]*At [^(]+\(£\)/ }], status: HOLDS,
   },
 
   // ======== CASC ========

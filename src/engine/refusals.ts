@@ -9,6 +9,7 @@ import type { ReturnInput } from "../model/types.ts";
 import { validateEligibility } from "./eligibility.ts";
 import { compute, GRASSROOTS_DIRECT_CAP, NOT_ALLOWABLE_KEYS } from "./compute.ts";
 import {
+  balanceSheetColumn,
   daysInclusive,
   daysInYearFrom,
   longerThanEighteenMonths,
@@ -1146,7 +1147,7 @@ export function validate(input: ReturnInput): Finding[] {
       "balanceSheet",
       imbalanceText("The balance sheet does not balance", thisYear) +
         (emptyOpening && thisYear.diff > 0
-          ? " Last year's reserve is £0.00. If the company kept profits from earlier periods, copy last year's balance sheet into the Last year column."
+          ? ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0.00. If the company kept profits from earlier periods, copy the balance sheet in the last accounts into that column.`
           : ""),
     );
   }
@@ -1155,8 +1156,8 @@ export function validate(input: ReturnInput): Finding[] {
     if (lastYear.diff !== 0) {
       err(
         "balanceSheet.prior.profitAndLossReserve",
-        imbalanceText("Last year's balance sheet does not balance", lastYear) +
-          " Copy the Last year column from last year's balance sheet as filed.",
+        imbalanceText(`The “${balanceSheetColumn(input.company, "prior")}” column does not balance`, lastYear) +
+          " Copy it from the balance sheet in the last accounts, as filed.",
       );
     }
   }

@@ -12,7 +12,7 @@
 
 import type { BalanceSheetColumn, CompanyLegalForm, Pence, ReturnInput } from "../model/types.ts";
 import { wholePoundBalanceSheet } from "../engine/balanceSheet.ts";
-import { longDate } from "../engine/dates.ts";
+import { balanceSheetDate, longDate } from "../engine/dates.ts";
 
 /** A stored date as the owner reads it; anything unparseable as typed. */
 function ownerDate(iso: string): string {
@@ -68,6 +68,11 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
   // depend on it, and a shares company is never assumed.
   if (!legalForm) return [];
   const isCic = (input.company.status ?? "ordinary") === "cic";
+  // Each balance sheet is named by the date its figures are at, as the form's columns are.
+  const sheetAt = (which: "current" | "prior") => {
+    const at = balanceSheetDate(input.company, which);
+    return at ? `Balance sheet at ${at}` : which === "current" ? "Balance sheet" : "Balance sheet — previous period";
+  };
   const groups: CopilotGroup[] = [
     {
       screen: "Before you sign in, have ready",
@@ -98,14 +103,14 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
         { label: "Accounts made up to", note: ownerDate(input.company.periodEnd), copy: true },
       ],
     },
-    { screen: "Balance sheet", rows: balanceSheetRows(input.balanceSheet.current, legalForm) },
+    { screen: sheetAt("current"), rows: balanceSheetRows(input.balanceSheet.current, legalForm) },
   ];
 
-  // The column the form calls "Last year (£)". First accounts have none, and
+  // The earlier column on the form's balance sheet. First accounts have none, and
   // say so on the balance sheet itself.
   if (input.balanceSheet.prior) {
     groups.push({
-      screen: "Balance sheet — last year",
+      screen: sheetAt("prior"),
       rows: balanceSheetRows(input.balanceSheet.prior, legalForm),
     });
   } else {

@@ -48,7 +48,7 @@ import {
 } from "../ch/lookup.ts";
 import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
-import { splitFirstPeriod, yearFraction } from "../engine/dates.ts";
+import { balanceSheetColumn, splitFirstPeriod, yearFraction } from "../engine/dates.ts";
 import { FIGURES } from "../engine/statutoryFigures.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import type { Computation } from "../engine/compute.ts";
@@ -451,9 +451,10 @@ function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): s
   if (state.balanceSheet.prior === undefined) {
     return `The reserve is this first period's ${parts}. To change it, change those figures.`;
   }
-  const line = `The reserve is last year's reserve ${gbp(opening)}, plus this period's ${parts}.`;
+  const column = balanceSheetColumn(state.company, "prior");
+  const line = `The reserve is ${gbp(opening)} from the “${column}” column, plus this period's ${parts}.`;
   return opening === 0
-    ? `${line} Last year's reserve is empty: copy it, with the rest of the “Last year (£)” column, from last year's balance sheet.`
+    ? `${line} That column's reserve is empty: copy it, with the rest of that column, from the balance sheet in the last accounts.`
     : line;
 }
 
@@ -2166,8 +2167,8 @@ function renderBalanceSheet(): HTMLElement {
   const isGuarantee = state.company.legalForm === "guarantee";
   const hasPrior = state.balanceSheet.prior !== undefined;
   const grid = h("div", { class: "grid" },
-    h("span", { class: "head" }, ""), h("span", { class: "head" }, "This period (£)"),
-    h("span", { class: "head" }, hasPrior ? "Last year (£)" : ""),
+    h("span", { class: "head" }, ""), h("span", { class: "head" }, balanceSheetColumn(state.company, "current")),
+    h("span", { class: "head" }, hasPrior ? balanceSheetColumn(state.company, "prior") : ""),
   );
   // A club (D24) pays no dividends and has no unpaid shares: those two are
   // shown only while a figure is there to clear.
@@ -3705,7 +3706,7 @@ function renderHelp(): HTMLElement {
       "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
 
     section("Balance sheet",
-      "Enter the period-end figures from the accounts. The profit and loss reserve is worked out for you from last year's reserve, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, last year's column is entered alongside."),
+      "Enter the period-end figures from the accounts. The profit and loss reserve is worked out for you from the reserve at the end of the previous period, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, the previous period's column is entered alongside."),
 
     section("Review & file",
       "Every CT600 box is shown by number, with the accounts and tax computation CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
