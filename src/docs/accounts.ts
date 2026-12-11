@@ -8,7 +8,7 @@
 import type { ReturnInput } from "../model/types.ts";
 import { wholePoundBalanceSheet, type WholePoundBalanceSheet } from "../engine/balanceSheet.ts";
 import type { Computation } from "../engine/compute.ts";
-import { wholePoundIncomeStatement } from "../engine/incomeStatement.ts";
+import { expenseLines, wholePoundIncomeStatement } from "../engine/incomeStatement.ts";
 import { longDate, longRange, parseISO } from "../engine/dates.ts";
 import { el, serializeDocument, type XmlElement } from "../xml/builder.ts";
 import {
@@ -249,19 +249,10 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     );
   }
 
-  const e = input.expenses;
   // Donations are within the expense totals (D30 as amended 2026-12-08):
   // their tax treatment is the engine's business.
-  const otherCharges =
-    e.premisesCosts.total +
-    e.repairsAndMaintenance.total +
-    e.generalAdmin.total +
-    e.motorAndTravel.total +
-    e.advertising.total +
-    e.legalAndProfessional.total +
-    e.bankChargesAndInterest.total +
-    e.otherExpenses.total +
-    comp.propertyExpenses;
+  const lines = expenseLines(input.expenses);
+  const otherCharges = lines.otherCharges + comp.propertyExpenses;
 
   // Whole pounds by the rule the Companies House guide uses, so the two
   // filings show one figure on every line and each column adds up.
@@ -287,9 +278,9 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
     turnover: comp.turnover,
     interest: comp.otherIncome,
     propertyReceipts: comp.propertyReceipts,
-    costOfSales: e.costOfSales.total,
-    staffCosts: e.staffCosts.total,
-    depreciation: e.depreciationAndDisposalLosses,
+    costOfSales: lines.costOfSales,
+    staffCosts: lines.staffCosts,
+    depreciation: lines.depreciation,
     otherCharges,
     tax: comp.totalTaxPayable,
   });

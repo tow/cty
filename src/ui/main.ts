@@ -51,6 +51,8 @@ import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { balanceSheetColumn, splitFirstPeriod, yearFraction } from "../engine/dates.ts";
 import { FIGURES } from "../engine/statutoryFigures.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
+import { wholePoundBalanceSheet } from "../engine/balanceSheet.ts";
+import { wholePoundExpenses } from "../engine/incomeStatement.ts";
 import type { Computation } from "../engine/compute.ts";
 import { TIP_COPY, askAfterFiling } from "./tip.ts";
 import { UPDATES_COPY, UPDATES_PAGE } from "./updates.ts";
@@ -1431,8 +1433,9 @@ function renderIncome(): HTMLElement {
   const showTotals = (): void => {
     const rows = EXPENSE_ROWS.map(([key]) => state.expenses[key] as { total: number; disallowable: number });
     const depreciationPence = state.expenses.depreciationAndDisposalLosses;
-    totalCell.textContent = gbp(rows.reduce((sum, r) => sum + r.total, 0) + depreciationPence);
-    disallowableCell.textContent = gbp(rows.reduce((sum, r) => sum + r.disallowable, 0) + depreciationPence);
+    // The cost lines the accounts print, each rounded as they round it, added (D38).
+    totalCell.textContent = wholeGbp(wholePoundExpenses(state.expenses));
+    disallowableCell.textContent = wholeGbp(rows.reduce((sum, r) => sum + r.disallowable, 0) + depreciationPence);
   };
   showTotals();
   grid.addEventListener("input", showTotals);
@@ -2293,6 +2296,10 @@ function gbp(pence: number): string {
   return pence < 0 ? "−" + amount : amount;
 }
 
+function wholeGbp(pence: number): string {
+  return (pence < 0 ? "−" : "") + "£" + Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
+}
+
 /** A box whose value is a code reads as what the code means. */
 function compRow(label: string, pence: number, cls = ""): HTMLElement {
   return h("tr", { class: cls }, h("td", {}, label), h("td", { class: "num" }, gbp(pence)));
@@ -2679,8 +2686,6 @@ function renderCompaniesHouse(): HTMLElement {
   if (chWalkIndex >= groups.length) chWalkIndex = groups.length - 1;
   // WebFiling takes whole pounds, and webfilingFigures gives them.
   const copyText = (pence: number) => String(Math.round(pence / 100));
-  const wholeGbp = (pence: number) =>
-    (pence < 0 ? "−" : "") + "£" + Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
 
   // Header card: what this is, register intelligence, filed state, mini mode.
   const head = h("div", { class: "card" },
