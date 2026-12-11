@@ -1685,14 +1685,13 @@ function renderAllowances(): HTMLElement {
         "capitalAllowances.fixturesInSecondPeriod"),
       // Owned before, given, or brought in from a sole trade: the main pool
       // at its value then, with no AIA (CAA 2001 ss13, 14, 218, 265; D28).
-      labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began (£)",
+      labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began. Enter what they would have sold for then, or what they first cost if that was less (£)",
         broughtIn, "capitalAllowances.equipmentBroughtIn"),
       // Read only by an owner who has something brought in (D34). Past the
       // first period the figure could be last year's equipment, already in
       // the value carried forward: the check shows with the figure (D28).
       liveRegion(() => String((ca.equipmentBroughtIn ?? 0) !== 0), () => ((ca.equipmentBroughtIn ?? 0) !== 0
         ? [h("p", { class: "muted" },
-            "Its value is what it would have sold for then, or what it first cost if that was less. " +
             "Cars brought in go in the next section."),
           ...(showBroughtForward
             ? [h("p", { class: "muted" }, "Leave out equipment from earlier periods: it is in the value carried forward below.")]
