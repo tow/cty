@@ -1629,10 +1629,61 @@ describe("the expenses total", () => {
     type(firstTotal, "1000");
     type(secondTotal, "250.50");
     type(depreciation, "49.50");
-    expect(document.querySelector('[data-total="expenses"]')!.textContent).toBe("£1,300.00");
+    // The accounts' cost lines, each to the nearest pound, added: £1,000 + £251 + £50 (D38).
+    expect(document.querySelector('[data-total="expenses"]')!.textContent).toBe("£1,301");
     expect(document.querySelector('[data-total="disallowable"]')).toBeNull();
     for (const input of [firstTotal, secondTotal, depreciation]) type(input, "0");
-    expect(document.querySelector('[data-total="expenses"]')!.textContent).toBe("£0.00");
+    expect(document.querySelector('[data-total="expenses"]')!.textContent).toBe("£0");
+  });
+});
+
+/** A total the screen shows is the figure the filed documents carry (D38), with pence that round the lines one way and the exact total the other. */
+describe("the screen's totals and the filed documents", () => {
+  it("shows the accounts' cost lines added, and the balance sheet's two sides as the accounts and WebFiling carry them", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const { buildAccounts } = await import("../docs/accounts.ts");
+    const { compute } = await import("../engine/compute.ts");
+    const { webfilingFigures } = await import("../ch/webfiling.ts");
+    const { observeFacts } = await import("../testing/ixbrlQualification.ts");
+    const api = (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput } }).__ctyTest!;
+    const input = supportedReturnInput();
+    delete input.property;
+    for (const key of ["costOfSales", "staffCosts", "premisesCosts", "repairsAndMaintenance", "generalAdmin", "motorAndTravel",
+      "advertising", "legalAndProfessional", "bankChargesAndInterest", "otherExpenses"] as const) input.expenses[key].total = 0;
+    // Each line rounds up by 50p; the exact total is a whole pound less than the lines added.
+    input.expenses.costOfSales.total = 1_000_50;
+    input.expenses.staffCosts.total = 2_000_50;
+    input.expenses.generalAdmin.total = 300_00;
+    input.expenses.depreciationAndDisposalLosses = 0;
+    input.balanceSheet.prior = {
+      calledUpShareCapitalNotPaid: 0, fixedAssets: 1_000_50, debtors: 2_000_50, cashAtBankAndInHand: 0,
+      creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 2_901_00,
+    };
+    expect(api.load(JSON.stringify({ input }))).toBe(true);
+    api.showStep(4);
+    const pounds = (cell: string) => Number(document.getElementById(cell)!.textContent!.replace(/[£,]/g, "").replace("−", "-"));
+    const sides = { net: pounds("sheet-prior-netAssets"), equity: pounds("sheet-prior-capitalAndReserves"), currentNet: pounds("sheet-current-netAssets") };
+    api.showStep(2);
+    const expenses = Number(document.querySelector('[data-total="expenses"]')!.textContent!.replace(/[£,]/g, ""));
+
+    const state = api.state();
+    // The accounts the return carries and Companies House is given (prepare() builds them so).
+    const facts = observeFacts(buildAccounts(state, compute(state)));
+    const fact = (concept: string, context: string) => facts.find((f) => f.concept === concept && f.contextId === context)!.value as number;
+    // The expenses: the four cost lines the income statement prints, added.
+    expect(expenses).toBe(3_302);
+    expect(expenses).toBe(["uk-core:RawMaterialsConsumablesUsed", "uk-core:StaffCostsEmployeeBenefitsExpense",
+      "uk-core:DepreciationAmortisationImpairmentExpense", "uk-core:OtherOperatingExpensesFormat2"].reduce((sum, c) => sum + fact(c, "period"), 0));
+    // The balance sheet: net assets and capital and reserves as the accounts tag them and WebFiling takes them.
+    expect(sides.net).toBe(3_002);
+    expect(sides.net).toBe(fact("uk-core:NetAssetsLiabilities", "prior-end"));
+    expect(sides.equity).toBe(fact("uk-core:Equity", "prior-end"));
+    expect(sides.currentNet).toBe(fact("uk-core:NetAssetsLiabilities", "end"));
+    const sheets = webfilingFigures(state).filter((g) => g.screen.startsWith("Balance sheet"));
+    const walk = (sheet: number, label: string) => sheets[sheet]!.rows.find((r) => r.label === label)!.pence! / 100;
+    expect(walk(1, "Total net assets (liabilities)")).toBe(sides.net);
+    expect(walk(1, "Capital and reserves")).toBe(sides.equity);
+    expect(walk(0, "Total net assets (liabilities)")).toBe(sides.currentNet);
   });
 });
 
