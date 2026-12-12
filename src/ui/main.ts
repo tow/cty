@@ -51,7 +51,7 @@ import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { ZERO_EMISSION_CAR_FYA_LAST_DAY } from "../engine/financialYears.ts";
 import { balanceSheetColumn, splitFirstPeriod, yearFraction } from "../engine/dates.ts";
 import { FIGURES } from "../engine/statutoryFigures.ts";
-import { webfilingFigures } from "../ch/webfiling.ts";
+import { WALK_INSTRUCTIONS, webfilingFigures } from "../ch/webfiling.ts";
 import { wholePoundBalanceSheet } from "../engine/balanceSheet.ts";
 import { wholePoundExpenses } from "../engine/incomeStatement.ts";
 import type { Computation } from "../engine/compute.ts";
@@ -2839,7 +2839,8 @@ function renderCompaniesHouse(): HTMLElement {
     h("h2", {}, g.screen));
   // Every row one way, as a box sits under its label: the WebFiling line's
   // name, then what goes in it (the value to copy), then any note in grey, as
-  // the form's notes are. A screen of figures alone keeps them in one column.
+  // the form's notes are, unless it says what to do there, which is body text.
+  // A screen of figures alone keeps them in one column.
   const figures = g.rows.every((r) => r.pence !== undefined);
   g.rows.forEach((r) => {
     const row = h("div", { class: figures ? "walk-line walk-figures" : "walk-line" }, h("div", {}, r.label));
@@ -2852,7 +2853,7 @@ function renderCompaniesHouse(): HTMLElement {
       });
       row.append(h("div", {}, btn));
     }
-    if (r.note && !r.copy) row.append(h("div", { class: "muted walk-note" }, r.note));
+    if (r.note && !r.copy) row.append(h("div", { class: WALK_INSTRUCTIONS.has(r.label) ? "walk-note" : "muted walk-note" }, r.note));
     walk.append(row);
   });
   const nav2 = h("div", { class: "step-actions" });

@@ -33,6 +33,12 @@ export interface CopilotRow {
   copy?: true;
 }
 
+/** Rows whose note says what the owner does in WebFiling: body text, not grey. */
+export const WALK_INSTRUCTIONS: ReadonlySet<string> = new Set([
+  "Provisions for liabilities", "Accruals and deferred income",
+  "Annual CIC report", "Accounts service", "Asset lock", "Audit exemption",
+]);
+
 export interface CopilotGroup {
   screen: string;
   rows: CopilotRow[];
@@ -127,7 +133,7 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
     {
       screen: "Statements and approval",
       rows: [
-        { label: "Audit exemption", note: "the accounts are prepared under the micro-entity provisions and the company claims exemption from audit — WebFiling presents these statements as tick boxes" },
+        { label: "Audit exemption", note: "In WebFiling, tick the statements that these are micro-entity accounts and that the company is exempt from audit." },
         ...(input.company.legalForm === "guarantee"
           ? [{
               label: "Guarantee note",
