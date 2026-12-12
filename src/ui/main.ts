@@ -1450,7 +1450,7 @@ function renderNotAllowable(): HTMLElement {
   });
   const card = h("div", { class: "card" },
     h("h2", {}, GOTCHA_CARDS.costs),
-    h("p", { class: "muted" },
+    h("p", {},
       ...withGuidance("HMRC doesn't allow some costs in the accounts to reduce the tax.", "costs"),
       " Enter how much of the expenses above went on each. CTY does the sums."),
     // The folded question comes before the catch-all, so "Anything else" ends the list.
