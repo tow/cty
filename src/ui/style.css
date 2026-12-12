@@ -123,6 +123,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .grid .grid-total, .grid .side, .grid [id^="sheet-"] { align-self: start; }
 .row-label { font-size: 0.9rem; }
 .grid label.row-label { margin-top: 0; color: inherit; }
+.row-says { display: block; font-size: 0.9rem; margin-top: 0.15rem; max-width: 30rem; }
 .row-hint { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; max-width: 30rem; font-weight: 400; }
 /* The balance sheet's two sides and their difference, under the figures. */
 .grid .sides-start { border-top: 1px solid var(--hairline); padding-top: 0.5rem; margin-top: 0.3rem; }

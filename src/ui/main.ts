@@ -643,14 +643,18 @@ function columnRows(rows: readonly (readonly [label: string, control: HTMLElemen
   return grid;
 }
 
-/** One row of a column of figures: its label, hint and findings, then its box. */
-function columnCells(label: string, control: HTMLElement, field: string, hint?: string, cls?: string): HTMLElement[] {
+/**
+ * One row of a column of figures: its label, a body-text line that decides
+ * what goes in the box, a grey hint, its findings, then its box.
+ */
+function columnCells(label: string, control: HTMLElement, field: string, hint?: string, cls?: string, says?: string): HTMLElement[] {
   const id = `column-${field.replace(/[^A-Za-z0-9]/g, "-")}`;
   control.id = id;
   wireTouch(control, field);
   return [
     h("div", cls ? { class: cls } : {},
       h("label", { class: "row-label", for: id }, label),
+      ...(says ? [h("span", { class: "row-says" }, says)] : []),
       ...(hint ? [h("span", { class: "row-hint" }, hint)] : []),
       fieldErrorSlot(field)),
     control,
@@ -1750,13 +1754,20 @@ function renderAllowances(): HTMLElement {
       // no AIA. Entertaining-only equipment is a gotcha (D34).
       h("p", { class: "says" },
         "Leave out buildings and land, and work on them such as a car park, fencing or a road."),
-      labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       // Fixtures are special-rate expenditure inside the equipment (D6),
-      // asked only once there is equipment for them to be part of.
-      liveRegion(() => String(fixturesAsked()), () => (fixturesAsked()
-        ? [labelled("Of that, things built into a building — its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading (£)",
-            moneyInput(() => ca.fixturesInAdditions ?? 0, (v) => (ca.fixturesInAdditions = v)), "capitalAllowances.fixturesInAdditions")]
-        : [])),
+      // asked only once there is equipment for them to be part of. A part
+      // of one figure is a row set in under it, in the same column (D33,
+      // standard 15); the card's other figures stay under their labels.
+      // What counts as built in decides the box, so it is body text (D6).
+      columnRows([
+        ["Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA", undefined,
+          [liveRegion(() => String(fixturesAsked()), () => (fixturesAsked()
+            ? columnCells("Of that, things built into a building (£)",
+                moneyInput(() => ca.fixturesInAdditions ?? 0, (v) => (ca.fixturesInAdditions = v)),
+                "capitalAllowances.fixturesInAdditions", undefined, "sub-row",
+                "Its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading.")
+            : []))]],
+      ]),
       // Long-life assets join the fixtures only past s99's limit, so
       // the line is read only by an owner who spent past it.
       liveRegion(() => longLifeLine(ca.additionsQualifyingForAIA) ?? "", () => {
