@@ -2080,6 +2080,40 @@ describe("the Companies House register on screen", () => {
       expect(bodyText()).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     });
   });
+
+  it("lists every check the register raises at Review & file, worded as on its step, each with the way to its box", async () => {
+    // Registered to another name, and expecting accounts to another date.
+    await withRegister({ "07654324": companyPage("OTHERNAME TRADING LTD", "Private limited Company", "30 June 2025") }, async () => {
+      const { supportedReturnInput } = await import("../testing/return.ts");
+      const input = supportedReturnInput();
+      input.company.registrationNumber = "07654324";
+      input.eligibility!.identity!.registerNumber = "07654324";
+      expect(api().load(JSON.stringify({ input }))).toBe(true);
+      api().showStep(5);
+      await settle();
+      const checks = () => [...document.querySelectorAll<HTMLElement>(".finding.warning[data-field]")];
+      const at = (field: string) => checks().find((c) => c.dataset["field"] === field);
+      expect(at("company.name")?.querySelector("button")?.textContent).toBe("Go to Your company");
+      expect(at("company.periodEnd")?.querySelector("button")?.textContent).toBe("Go to Company details");
+      // The return's own checks are still listed beside them.
+      for (const f of validate(api().state()).filter((f) => f.severity === "warning")) {
+        expect(checks().some((c) => c.textContent!.includes(f.message)), f.message).toBe(true);
+      }
+      // The words are the ones under the period end box.
+      const periodEndCheck = at("company.periodEnd")!.firstChild!.textContent!;
+      at("company.periodEnd")!.querySelector("button")!.click();
+      expect(document.activeElement).toBe(document.querySelector('[data-field-control="company.periodEnd"]'));
+      expect(findings()).toContain(periodEndCheck);
+      api().showStep(5);
+      at("company.name")!.querySelector("button")!.click();
+      expect(document.activeElement).toBe(document.querySelector('[data-field-control="company.name"]'));
+      // A filed return lists nothing to check.
+      api().load(JSON.stringify({ input: { ...input, hmrcFiling: { filedOn: "2026-06-01", source: "owner" } } }));
+      api().showStep(5);
+      await settle();
+      expect(checks()).toHaveLength(0);
+    });
+  });
 });
 
 describe("Company details", () => {
@@ -2170,5 +2204,73 @@ describe("Help on the balance sheet", () => {
     const labels = api().balanceSheetRows().map(([, label]) => label);
     for (const label of quoted) expect(labels).toContain(label);
     for (const [, label] of api().balanceSheetRows().filter(([, , says]) => says)) expect(quoted).toContain(label);
+  });
+});
+
+/** The steps' state on the left, and the Companies House step, while the return is not filed. */
+describe("Review & file and Companies House before the return is filed", () => {
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+  const load = (input: ReturnInput, step: number) => {
+    expect(api().load(JSON.stringify({ input }))).toBe(true);
+    api().showStep(step);
+  };
+  const doneSteps = () => [...document.querySelectorAll<HTMLElement>("nav.steps button.done")].map((b) => Number(b.dataset["step"]));
+  const buttons = () => [...document.querySelectorAll("button")].map((b) => b.textContent!.trim());
+  const copyable = () => document.querySelectorAll(".walk .copyable");
+
+  it("never shows Review & file as finished until the return is filed", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    load(input, 6);
+    expect(doneSteps()).not.toContain(5);
+    expect(doneSteps()).toContain(4);
+    // Nor with an error standing at Review, nor in Help.
+    input.company.utr = "";
+    load(input, 6);
+    expect(validate(api().state()).some((f) => f.severity === "error")).toBe(true);
+    expect(doneSteps()).not.toContain(5);
+    [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Help")?.click();
+    expect(doneSteps()).not.toContain(5);
+    // Filed, it is finished.
+    load({ ...supportedReturnInput(), hmrcFiling: { filedOn: "2026-06-01", source: "owner" } }, 6);
+    expect(doneSteps()).toContain(5);
+  });
+
+  for (const column of ["current", "prior"] as const) {
+    it(`gives nothing to copy and nothing to record while the ${column} balance sheet column does not balance`, async () => {
+      const { supportedReturnInput } = await import("../testing/return.ts");
+      const input = supportedReturnInput();
+      if (column === "prior") {
+        input.balanceSheet.prior = { ...input.balanceSheet.current, calledUpShareCapital: input.balanceSheet.current.calledUpShareCapital + 5_000_00 };
+      } else {
+        input.balanceSheet.current.calledUpShareCapital += 5_000_00;
+      }
+      load(input, 6);
+      const field = column === "current" ? "balanceSheet" : "balanceSheet.prior.profitAndLossReserve";
+      const error = validate(api().state()).find((f) => f.field === field && f.severity === "error")!;
+      expect(error).toBeDefined();
+      const shown = document.querySelector<HTMLElement>(`.finding.error[data-field="${field}"]`)!;
+      expect(shown.textContent).toContain(error.message);
+      expect(copyable()).toHaveLength(0);
+      expect(buttons()).not.toContain("Mark as filed at Companies House");
+      expect(buttons().some((b) => b.startsWith("Next:"))).toBe(false);
+      shown.querySelector("button")!.click();
+      expect(document.querySelector("nav.steps button[aria-current=step]")?.getAttribute("data-step")).toBe("4");
+    });
+  }
+
+  it("keeps accounts already recorded as filed recorded while the sheet does not balance, and walks again once it does", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const input = supportedReturnInput();
+    input.balanceSheet.current.calledUpShareCapital += 5_000_00;
+    input.companiesHouse = { accountsFiledOn: "2026-06-01", method: "WebFiling" };
+    load(input, 6);
+    expect(document.querySelector(".status.accepted")).not.toBeNull();
+    expect(api().state().companiesHouse).toEqual({ accountsFiledOn: "2026-06-01", method: "WebFiling" });
+    expect(copyable()).toHaveLength(0);
+    load(supportedReturnInput(), 6);
+    expect(document.querySelector(".finding.error")).toBeNull();
+    expect(buttons().some((b) => b.startsWith("Next:"))).toBe(true);
   });
 });

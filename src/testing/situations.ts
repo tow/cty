@@ -834,9 +834,9 @@ export const SITUATIONS: readonly Situation[] = [
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true },
         { step: INCOME, label: ["Donations to charities and Community Amateur Sports Clubs (CASCs)"], pounds: 500 },
-        { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 },
+        { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["governing body recognised by a UK sports council"], pounds: 1_000 },
         { step: INCOME, label: ["Of the charity donations"], pounds: 500 },
-        { step: INCOME, label: ["Of the governing-body payments"], pounds: 1_000 },
+        { step: INCOME, label: ["Of the payments to a recognised governing body"], pounds: 1_000 },
       ],
     },
     belongs: "A donation is relieved in the period it is paid (CTA 2010 s189, s217A).",
@@ -847,7 +847,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "long-period-grassroots-direct", owner: "18-month period; paid the junior rugby club £1,500 for kit, directly, in the first year",
     covers: [],
     base: longPeriod,
-    natural: { why: "The payment is in the accounts' expenses; the list's direct grassroots line, none of it in the second period.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 1_500 }, { step: INCOME, label: ["Of the direct grassroots payments"], pounds: 0 }] },
+    natural: { why: "The payment is in the accounts' expenses; the list's direct grassroots line, none of it in the second period.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Other payments towards grassroots sport"], pounds: 1_500 }, { step: INCOME, label: ["Of the other payments towards grassroots sport"], pounds: 0 }] },
     belongs: "Relieved in the period paid (s217A): the first return.",
     must: "Two returns; box 305 £1,500 on the first.",
     expect: [{ returns: 2 }, { ...box.donations, pounds: 1_500 }], status: HOLDS,
@@ -1389,7 +1389,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-body", owner: "Paid £1,000 to the county FA's grassroots fund",
     covers: ["cato:grassroots"],
-    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list payments through a sport governing body.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_000, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list payments through a sport governing body.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 1_000, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["governing body recognised by a UK sports council"], pounds: 1_000 }] },
     belongs: "Grassroots sport relief (CTA 2010 Part 6 Chapter 2A), box 305.",
     must: "Box 305 £1,000.",
     expect: [{ ...box.donations, pounds: 1_000 }], status: HOLDS,
@@ -1397,7 +1397,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-direct-at-cap", owner: "Paid the junior rugby club £2,500 for new kit, directly",
     covers: [line("grassroots.directCap", "inside"), figure("GRASSROOTS_DIRECT_CAP", "inside")],
-    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 2_500, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 2_500 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 2_500, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Other payments towards grassroots sport"], pounds: 2_500 }] },
     belongs: "Direct grassroots payments relieved up to £2,500 a year (CTA 2010 s217A(9)).",
     must: "Box 305 £2,500.",
     expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,
@@ -1405,7 +1405,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "grassroots-direct-over-cap", owner: "Paid the junior rugby club £3,000 directly",
     covers: [line("grassroots.directCap", "outside"), figure("GRASSROOTS_DIRECT_CAP", "outside")],
-    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 3_000, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Direct grassroots sport payments"], pounds: 3_000 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list direct grassroots payments.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 3_000, add: true }, { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["Other payments towards grassroots sport"], pounds: 3_000 }] },
     belongs: "Relief capped at £2,500 (s217A(9)).",
     must: "Box 305 £2,500.",
     expect: [{ ...box.donations, pounds: 2_500 }], status: HOLDS,

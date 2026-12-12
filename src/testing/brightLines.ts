@@ -225,7 +225,7 @@ export const BRIGHT_LINES: readonly BrightLine[] = [
       // The two rows are folded to a link until one holds a figure (D30 as amended 2026-12-09).
       reveal: { "donations.grassrootsDirect": 1_000_00 },
       anchor: "donations.grassrootsDirect",
-      states: [/qualifying sport governing body/],
+      states: [/governing body recognised by a UK sports council, or to a body that governing body wholly owns/],
     },
   },
   {

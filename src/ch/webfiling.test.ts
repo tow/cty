@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { webfilingFigures } from "./webfiling.ts";
+import { WALK_INSTRUCTIONS, webfilingFigures } from "./webfiling.ts";
 import { compute } from "../engine/compute.ts";
 import { buildAccounts } from "../docs/accounts.ts";
 import { observeFacts } from "../testing/ixbrlQualification.ts";
@@ -169,10 +169,16 @@ describe("webfilingFigures", () => {
     expect(value("uk-core:TotalInventories", "end")).toBe(4322);
   });
 
-  it("tells the owner what to type where the accounts have no figure", () => {
+  it("gives £0 for the rows these accounts have no figure for, with no line repeating it", () => {
     const groups = webfilingFigures(input());
-    expect(row(groups, "Provisions for liabilities")).toEqual({ label: "Provisions for liabilities", pence: 0, note: "Enter 0. These accounts have none." });
-    expect(row(groups, "Accruals and deferred income").note).toBe("Enter 0. These are already inside the creditors figures above.");
+    expect(row(groups, "Provisions for liabilities")).toEqual({ label: "Provisions for liabilities", pence: 0 });
+    const accruals = row(groups, "Accruals and deferred income");
+    expect(accruals.pence).toBe(0);
+    // Only why the figure is £0: commentary, not an instruction.
+    expect(accruals.note).toMatch(/creditors/);
+    expect(accruals.note).not.toMatch(/\b(enter|type)\b/i);
+    expect(WALK_INSTRUCTIONS.has("Accruals and deferred income")).toBe(false);
+    expect(WALK_INSTRUCTIONS.has("Provisions for liabilities")).toBe(false);
     expect(JSON.stringify(groups)).not.toContain("not captured");
   });
 
