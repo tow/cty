@@ -76,7 +76,7 @@ export function validateEligibility(input: ReturnInput): ScopeFinding[] {
     // The one scope screen (D14): CTY names the situations it cannot prepare
     // a return for, and stores the owner's confirmation that none applies.
     if (e.confirmedNoSituations !== true) {
-      findings.push(unanswered("eligibility.confirmedNoSituations", "Tick to confirm the company is none of these."));
+      findings.push(unanswered("eligibility.confirmedNoSituations", "Tick to confirm that none of these applies to the company."));
     }
 
     // Confirmed at the point of filing (D14); CTY files original returns only.
