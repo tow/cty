@@ -171,8 +171,8 @@ describe("webfilingFigures", () => {
 
   it("tells the owner what to type where the accounts have no figure", () => {
     const groups = webfilingFigures(input());
-    expect(row(groups, "Provisions for liabilities")).toEqual({ label: "Provisions for liabilities", pence: 0, note: "enter 0: these accounts have none" });
-    expect(row(groups, "Accruals and deferred income").note).toBe("enter 0: these are already inside the creditors figures above");
+    expect(row(groups, "Provisions for liabilities")).toEqual({ label: "Provisions for liabilities", pence: 0, note: "Enter 0. These accounts have none." });
+    expect(row(groups, "Accruals and deferred income").note).toBe("Enter 0. These are already inside the creditors figures above.");
     expect(JSON.stringify(groups)).not.toContain("not captured");
   });
 
