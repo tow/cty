@@ -61,7 +61,7 @@ describe("compareWithInput", () => {
       },
     );
     expect(notes).toEqual([
-      { level: "ok", message: "Found at Companies House: LARKSPINDLE DESIGN LTD, an active private company limited by shares." },
+      { level: "ok", message: "Companies House: LARKSPINDLE DESIGN LTD, a private company limited by shares." },
     ]);
   });
 
@@ -70,12 +70,12 @@ describe("compareWithInput", () => {
       { name: "CLUB LTD", status: "Active", type: "Private company limited by guarantee without share capital" },
       { name: "Club Ltd", periodEnd: "2025-03-31" },
     );
-    expect(guarantee?.message).toBe("Found at Companies House: CLUB LTD, an active private company limited by guarantee.");
+    expect(guarantee?.message).toBe("Companies House: CLUB LTD, a private company limited by guarantee.");
     const [cic] = compareWithInput(
       { name: "GOOD CIC", status: "Active", type: "Private limited Company", subtype: "Community Interest Company (CIC)" },
       { name: "Good CIC", periodEnd: "2025-03-31" },
     );
-    expect(cic?.message).toBe("Found at Companies House: GOOD CIC, an active community interest company limited by shares.");
+    expect(cic?.message).toBe("Companies House: GOOD CIC, a community interest company limited by shares.");
   });
 
   it("accepts a matching name regardless of case and LTD/LIMITED", () => {
@@ -208,7 +208,7 @@ describe("evaluateChPage", () => {
     });
     expect(profile?.name).toBe("GOOGLE UK LIMITED");
     expect(notes).toEqual([
-      { level: "ok", message: "Found at Companies House: GOOGLE UK LIMITED, an active private company limited by shares." },
+      { level: "ok", message: "Companies House: GOOGLE UK LIMITED, a private company limited by shares." },
     ]);
   });
 });
