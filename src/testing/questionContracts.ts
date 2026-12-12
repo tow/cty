@@ -18,9 +18,10 @@ import {
   OTHER_SOFTWARE,
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
-  SITUATION_EXCLUSIONS,
+  situationExclusionsFor,
   type Exclusion,
 } from "../engine/exclusions.ts";
+import { supportedReturnInput } from "./return.ts";
 
 /**
  * The reviewed product oracle for every question on the return-input steps
@@ -257,7 +258,10 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
   confirmation("eligibility.confirmedNoSituations", 0, {
     label: "The company is none of these",
     help: [
-      ...signpost("CTY can't prepare the return for a company that:", SITUATION_EXCLUSIONS),
+      // The micro-entity line names the limits for the period's start
+      // (D35 as amended 2026-12-12): the contracted words are those for
+      // the return the copy is read on; with no start known, both sets.
+      ...signpost("CTY can't prepare the return for a company that:", situationExclusionsFor(supportedReturnInput().company.periodStart)),
       OTHER_SOFTWARE,
     ],
   }, privateCompany, ["D14"]),

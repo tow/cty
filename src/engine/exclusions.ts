@@ -8,6 +8,9 @@
  * confirmation the validator requires.
  */
 
+import { FIGURES } from "./statutoryFigures.ts";
+import { longDate } from "./dates.ts";
+
 export interface Exclusion {
   id: string;
   text: string;
@@ -28,6 +31,32 @@ export const EXCLUSION_KIND_ORDER = ["company", "accounts", "period", "other"] a
  */
 export const OTHER_SOFTWARE = "Use other Corporation Tax software or an accountant.";
 
+const MICRO_LINE = "was over two of the micro-entity limits last year: ";
+
+function poundsOf(pence: number): string {
+  return `£${(pence / 100).toLocaleString("en-GB")}`;
+}
+
+/** The three micro-entity limits in force for a period, new or old (D35). */
+function limits(usesNew: boolean): string {
+  const m = FIGURES.microEntity;
+  // The assets limit is one sum, so it comes last, its parts read as one;
+  // the balance sheet's own label follows the plain words once (D35).
+  return `${poundsOf(usesNew ? m.turnoverFrom : m.turnoverBefore)} turnover, ${m.employees} employees, ` +
+    `and ${poundsOf(usesNew ? m.balanceSheetFrom : m.balanceSheetBefore)} of fixed assets, money owed to the company (“Debtors”) and cash added together`;
+}
+
+/**
+ * The scope screen's lines for a period starting on `start`: the
+ * micro-entity line gives only the limits in force for it (D35 as amended).
+ * With no start known, both sets, as SITUATION_EXCLUSIONS has them.
+ */
+export function situationExclusionsFor(start: string | undefined): readonly Exclusion[] {
+  if (start === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(start)) return SITUATION_EXCLUSIONS;
+  const line = `${MICRO_LINE}${limits(start >= FIGURES.microEntity.changeFrom)}`;
+  return SITUATION_EXCLUSIONS.map((x) => (x.id === "overMicroLimitsLastYear" ? { ...x, text: line } : x));
+}
+
 /**
  * The company as a whole (the one scope screen), in the owner's reading
  * order. Each line completes "CTY can't prepare the return for a company
@@ -44,11 +73,12 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "frs102", kind: "accounts", text: "has fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },
   { id: "audited", kind: "accounts", text: "has audited accounts" },
   // Last year's size, for the two-year rule (s384A(3), D35). Both sets of
-  // limits: a period that began before 6 April 2025 tests every year at the
-  // old ones (SI 2024/1303 reg 3), and the period is not known on this step.
-  // The balance sheet limit is named by its figures: it is tested on the
-  // assets, not on the net assets at the foot of a balance sheet.
-  { id: "overMicroLimitsLastYear", kind: "accounts", text: "was over two of the micro-entity limits last year: £1,000,000 turnover, £500,000 fixed assets plus debtors plus cash, 10 employees (£632,000 and £316,000 if this period began before 6 April 2025)" },
+  // limits while the period's start is not known: a period that began
+  // before 6 April 2025 tests every year at the old ones (SI 2024/1303
+  // reg 3). Once it is known, microLimitsLine gives the one set. The
+  // balance sheet limit is named by its figures, in the owner's words: it
+  // is tested on the assets, not on the net assets at the foot of a balance sheet.
+  { id: "overMicroLimitsLastYear", kind: "accounts", text: `${MICRO_LINE}${limits(true)}. For a period that began before ${longDate(FIGURES.microEntity.changeFrom)}, the money limits are ${poundsOf(FIGURES.microEntity.turnoverBefore)} and ${poundsOf(FIGURES.microEntity.balanceSheetBefore)}` },
   // What happened this period
   { id: "multipleTrades", kind: "period", text: "runs two separate businesses, each with its own books, such as a café and a consultancy" },
   { id: "gains", kind: "period", text: "sold property, shares or another investment this period for more than it paid" },

@@ -29,6 +29,7 @@ import {
   PROPERTY_EXCLUSIONS,
   RETURN_CONFIRMATION,
   SITUATION_EXCLUSIONS,
+  situationExclusionsFor,
   type Exclusion,
 } from "../engine/exclusions.ts";
 import { readReturnInput } from "../model/migrate.ts";
@@ -1131,12 +1132,25 @@ function updateIdentityPanel(): void {
   if (scope) scope.replaceChildren(...scopeContent());
 }
 
+/**
+ * The period's start where it is known before the period is entered: the
+ * entered one, else the day after the register's last accounts (D14).
+ */
+function knownPeriodStart(): string | undefined {
+  const start = state.company.periodStart;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) return start;
+  const last = state.eligibility?.identity?.registerLastAccountsMadeUpTo;
+  if (last === undefined) return undefined;
+  const t = Date.parse(`${last}T00:00:00Z`);
+  return Number.isFinite(t) ? new Date(t + 86_400_000).toISOString().slice(0, 10) : undefined;
+}
+
 function scopeContent(): Node[] {
   const e = (state.eligibility ??= {});
   if (e.legalEntity !== "uk-private-company") return [];
   const nodes: Node[] = [
     h("h2", {}, "Can CTY prepare this return?"),
-    gate("CTY can't prepare the return for a company that:", SITUATION_EXCLUSIONS,
+    gate("CTY can't prepare the return for a company that:", situationExclusionsFor(knownPeriodStart()),
       checkbox("situations-none", "The company is none of these",
         () => e.confirmedNoSituations === true,
         (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
