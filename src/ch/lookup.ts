@@ -422,8 +422,7 @@ export function directorNote(officers: Officer[], typedName: string): ChNote | n
     kind: "director",
     message:
       `“${name}” doesn't match any active director on the Companies House register. ` +
-      `Active directors: ${listed}. The return and accounts must be approved by a ` +
-      `current director — check the spelling.`,
+      `Active directors: ${listed}. Correct the spelling, or enter one of them instead.`,
   };
 }
 
