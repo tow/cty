@@ -67,7 +67,7 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "group", kind: "company", text: "is a parent or subsidiary — owns more than half of another company, or is more than half owned by another company" },
   { id: "charity", kind: "company", text: "is a registered charity" },
   { id: "financialCompany", kind: "company", text: "is an investment, insurance or financial company, or manages a building for its owners or leaseholders" },
-  { id: "mutualIncome", kind: "company", text: "is a members' club, other than a CASC, whose money comes from its own members — subscriptions, bar or catering" },
+  { id: "mutualIncome", kind: "company", text: "is a members' club, other than a Community Amateur Sports Club (CASC), whose money comes from its own members — subscriptions, bar or catering" },
   { id: "nonUkResident", kind: "company", text: "has been told by HMRC or another country's tax authority that it is tax-resident outside the UK" },
   // How its accounts are prepared
   { id: "frs102", kind: "accounts", text: "has fuller accounts prepared by an accountant (FRS 102, not micro-entity accounts)" },

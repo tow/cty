@@ -1373,7 +1373,7 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
   ["finesAndPenalties", "Fines and penalties"],
   // The donations are asked here, once, by kind: each kind is relieved its
   // own way after the profits are worked out (D30 as amended 2026-12-08).
-  ["charitable", "Donations to charities and CASCs where the company got nothing back in return"],
+  ["charitable", "Donations to charities and Community Amateur Sports Clubs (CASCs) where the company got nothing back"],
   ["grassrootsBody", "Grassroots sport payments through a qualifying sport governing body"],
   ["grassrootsDirect", "Direct grassroots sport payments"],
   ["buildingOrLandFees", "Fees for buying a building or land"],
@@ -3821,7 +3821,7 @@ function renderHelp(): HTMLElement {
       h("p", {}, "Enter each expense category's total from the accounts. ",
         ...withGuidance("Then enter how much of them went on costs HMRC doesn't allow, such as entertaining clients, fines or a director's personal costs.", "costs"),
         " CTY does the sums."),
-      "Rent from property goes in “Gross property income, including rent”, up to £5,200 a year. Donations to charities and CASCs, and grassroots sport payments, are in the same list: they don't count as costs, but they reduce the profit taxed, though not below zero.",
+      "Rent from property goes in “Gross property income, including rent”, up to £5,200 a year. Donations to charities and Community Amateur Sports Clubs (CASCs), and grassroots sport payments, are in the same list. They don't count as costs, but they reduce the profit taxed, though not below zero.",
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. On Review & file, tick that it was dormant: HMRC then needs no accounts or tax computation with the return."),
 
     section("Allowances & losses",
