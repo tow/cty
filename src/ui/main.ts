@@ -2254,16 +2254,27 @@ function renderAvoidanceSchemes(): HTMLElement {
   return card;
 }
 
-const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string][] = [
+/**
+ * The balance sheet's rows: field, label, and, where owners commonly don't
+ * know which row a thing goes in, a body-text line saying so (D34).
+ */
+const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string, string?][] = [
   ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)"],
   ["fixedAssets", "Things the company keeps and uses (fixed assets)"],
   ["stocks", "Stock"],
-  ["debtors", "Money owed to the company (debtors)"],
+  ["debtors", "Money owed to the company (debtors)",
+    "Includes money a director owes the company (an overdrawn director's loan account)."],
   ["cashAtBankAndInHand", "Cash at bank and in hand"],
-  ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)"],
+  ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)",
+    "Includes the Corporation Tax the company owes at the period end, and money a director has lent the company."],
   ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)"],
   ["calledUpShareCapital", "Called-up share capital"],
 ];
+
+/** A balance sheet row named as its label reads, in quotes. */
+function bsRowNamed(key: keyof ReturnInput["balanceSheet"]["current"]): string {
+  return `“${BS_ROWS.find(([k]) => k === key)![1]}”`;
+}
 
 function renderBalanceSheet(): HTMLElement {
   const isCic = (state.company.status ?? "ordinary") === "cic";
@@ -2283,14 +2294,14 @@ function renderBalanceSheet(): HTMLElement {
     : casc && !unpaidHeld
       ? BS_ROWS.filter(([key]) => key !== "calledUpShareCapitalNotPaid")
       : BS_ROWS;
-  for (const [key, label] of rows) {
+  for (const [key, label, says] of rows) {
     const cur = moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
     wireTouch(cur, `balanceSheet.current.${key}`);
     const prior = hasPrior
       ? moneyInput(() => state.balanceSheet.prior![key] ?? 0, (v) => (state.balanceSheet.prior![key] = v))
       : h("span", {});
     if (hasPrior) wireTouch(prior, `balanceSheet.prior.${key}`);
-    grid.append(h("span", { class: "row-label" }, label), cur, prior);
+    grid.append(h("div", {}, h("span", { class: "row-label" }, label), ...(says ? [h("span", { class: "row-says" }, says)] : [])), cur, prior);
     // Each cell's own messages sit under its row.
     grid.append(h("div", { class: "row-findings" },
       fieldErrorSlot(`balanceSheet.current.${key}`),
@@ -3827,10 +3838,15 @@ function renderHelp(): HTMLElement {
     section("Allowances & losses",
       "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's tax computation. Cars have their own boxes. CTY works out the allowances and shows the working on Review & file.",
       "If the period made a loss, CTY carries it forward against future profits. You can instead use it now: against this period's other income, or against last year's profits for a repayment.",
-      "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it in the loans section. The company pays tax on it at 33.75%, refunded when the loan is repaid."),
+      "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it in the loans section. " +
+        `It also goes in ${bsRowNamed("debtors")} on Balance sheet. ` +
+        "The company pays tax on it at 33.75%, refunded when the loan is repaid."),
 
     section("Balance sheet",
-      "Enter the period-end figures from the accounts. The profit and loss reserve is worked out for you from the reserve at the end of the previous period, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, the previous period's column is entered alongside."),
+      "Enter the period-end figures from the accounts. " +
+        `The Corporation Tax the company owes at the period end, and money a director has lent the company, go in ${bsRowNamed("creditorsDueWithinOneYear")}. ` +
+        `Money a director owes the company (an overdrawn director's loan account) goes in ${bsRowNamed("debtors")}. ` +
+        "The profit and loss reserve is worked out for you from the reserve at the end of the previous period, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, the previous period's column is entered alongside."),
 
     section("Review & file",
       "Every box of the Corporation Tax return (the CT600) is shown by number, with the accounts and tax computation CTY has produced. Check them: HMRC checks that a return follows its rules, not that the figures are right. Nothing is sent until you tick the declarations and press File the return.",
@@ -4272,6 +4288,8 @@ if (import.meta.env.MODE === "test") {
     tip: (where: "about" | "afterFiling") => renderTip(TIP_COPY[where]),
     /** The way to the updates list, for the copy rules. */
     updates: () => renderUpdates(),
+    /** The balance sheet's rows: field, label and the line saying what goes in it. */
+    balanceSheetRows: () => BS_ROWS,
     /** The help, about and first-run notice, rendered for the copy rules. */
     view: (name: "help" | "about" | "notice" | "reports") =>
       name === "help" ? renderHelp() : name === "about" ? renderAbout() : name === "reports" ? (renderReportsAsk() ?? h("div", {})) : renderNotice(),
