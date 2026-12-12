@@ -1115,7 +1115,7 @@ export const SITUATIONS: readonly Situation[] = [
 
   // ======== Equipment, fixtures and buildings ========
   also(plant("laptop", "Bought a laptop for £1,200", [line("plant.integralFeature", "inside"), "plant:kept-for-use", "listC:8"], 1_200, "Plant (CAA 2001 s23 List C item 8); the AIA (s38A)."),
-    "The accounts carry it as a fixed asset, so the balance sheet's fixed assets rise too.", [{ step: BALANCE, label: ["Fixed assets"], pounds: 1_200, add: true }]),
+    "The accounts carry it as a fixed asset, so the balance sheet's fixed assets rise too.", [{ step: BALANCE, label: ["Things the company keeps and uses (fixed assets)"], pounds: 1_200, add: true }]),
   plant("machine", "Bought a lathe for the workshop, £9,000", ["listC:1", "plant:demolition"], 9_000, "Machinery (s23 List C item 1); the AIA. Demolishing old plant adds to the cost of the new (s26), the same box."),
   plant("shop-counter", "Fitted the shop with a counter and display shelving, £4,000", ["listC:4"], 4_000, "Display equipment and counters (s23 List C item 4)."),
   plant("office-furniture", "Bought desks, chairs and a fridge for the office, £3,000", ["listC:5", "listC:9"], 3_000, "Furniture, fridges (s23 List C items 5 and 9)."),
@@ -1598,7 +1598,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "overdrawn-director-loan", owner: "My director's loan account was £12,000 overdrawn at the year end",
     covers: [line("loan.participatorOrAssociate", "inside"), line("loan.owedAtPeriodEnd", "inside"), q("participatorLoans", true), q("participatorLoans.confirmedNoPart3Claim", true), q("participatorLoans.repaidBeforePeriodEnd", false), "cato:ct600a",
       refusal("long-period.ct600a", "inside"), excl("LOAN_EXCLUSIONS.part3", "inside"), fact("part3", "inside"), excl("SITUATION_EXCLUSIONS.extraPages", "inside"), fact("extraPages", "inside"), fact("otherSpecialTax", "inside")],
-    natural: { why: "The card is headed 'Loans to directors and shareholders' and names an overdrawn director's loan account; the accounts carry it in debtors.", entries: [...loan("12000"), { step: BALANCE, label: ["Debtors"], pounds: 12_000, add: true }] },
+    natural: { why: "The card is headed 'Loans to directors and shareholders' and names an overdrawn director's loan account; the accounts carry it in debtors.", entries: [...loan("12000"), { step: BALANCE, label: ["Money owed to the company (debtors)"], pounds: 12_000, add: true }] },
     belongs: "s455 CTA 2010 on a participator's loan outstanding at the period end, 33.75% for a loan made 6 April 2022–5 April 2026; CT600A.",
     must: "Box 480 £4,050 and box 95.",
     expect: [{ ...box.loansToParticipators, pounds: 4_050 }, { ...box.ct600a, text: "yes" }], status: HOLDS,
@@ -1691,7 +1691,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "director-lent-to-company", owner: "I lent the company £5,000 to get it started",
     covers: [],
     base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 5_000_00; },
-    natural: { why: "Money the company owes is a creditor.", entries: [{ step: BALANCE, label: ["Creditors due within one year"], pounds: 35_000 }] },
+    natural: { why: "Money the company owes is a creditor.", entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 35_000 }] },
     belongs: "A creditor; s455 concerns loans by the company.",
     must: "No CT600A.",
     expect: [{ ...box.ct600a, absent: true }], status: HOLDS,
@@ -1701,7 +1701,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "bank-loan-long", owner: "The company has a five-year bank loan of £20,000",
     covers: [],
-    natural: { why: "The balance sheet's creditors due after one year.", entries: [{ step: BALANCE, label: ["Creditors due after one year"], pounds: 20_000 }] },
+    natural: { why: "The balance sheet's creditors due after one year.", entries: [{ step: BALANCE, label: ["Money the company owes, due after one year (creditors)"], pounds: 20_000 }] },
     belongs: "A long-term creditor in the accounts; no tax effect.",
     must: "Box 155 £90,000.",
     expect: [profitAfter(0)], status: HOLDS,
