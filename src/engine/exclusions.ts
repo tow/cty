@@ -41,9 +41,10 @@ function poundsOf(pence: number): string {
 function limits(usesNew: boolean): string {
   const m = FIGURES.microEntity;
   // The assets limit is one sum, so it comes last, its parts read as one;
-  // the balance sheet's own label follows the plain words once (D35).
+  // a second sentence names its parts by the balance sheet's labels (D34, D35).
+  const assets = poundsOf(usesNew ? m.balanceSheetFrom : m.balanceSheetBefore);
   return `${poundsOf(usesNew ? m.turnoverFrom : m.turnoverBefore)} turnover, ${m.employees} employees, ` +
-    `and ${poundsOf(usesNew ? m.balanceSheetFrom : m.balanceSheetBefore)} of fixed assets, stock, money owed to the company (“Debtors”) and cash added together`;
+    `and ${assets} of assets. That ${assets} is “Things the company keeps and uses (fixed assets)”, “Stock”, “Money owed to the company (debtors)” and “Cash at bank and in hand” added together`;
 }
 
 /**

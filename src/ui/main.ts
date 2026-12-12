@@ -1349,7 +1349,7 @@ function microNotice(limit: "turnover" | "balanceSheet"): Node[] {
 
 const EXPENSE_ROWS: [keyof ReturnInput["expenses"], string][] = [
   ["costOfSales", "Cost of sales / raw materials"],
-  ["staffCosts", "Staff costs (wages, employer NIC, pensions, subcontractors)"],
+  ["staffCosts", "Staff costs (wages, employer's National Insurance, pensions, subcontractors)"],
   ["premisesCosts", "Premises costs (rent, rates, utilities, insurance)"],
   ["repairsAndMaintenance", "Repairs and maintenance"],
   ["generalAdmin", "General administrative expenses"],
@@ -2059,7 +2059,7 @@ function renderParticipatorLoans(): HTMLElement {
   const on = state.participatorLoans !== undefined;
   const card = h("div", { class: "card" },
     h("h2", {}, "Loans to directors and shareholders"),
-    h("p", { class: "muted" }, "Including an overdrawn director's loan account, if the director owns shares."),
+    h("p", {}, "Including an overdrawn director's loan account, if the director owns shares."),
     // Trustees and loan creditors (CTA 2010 ss448, 453, 454(2)(b)) and
     // s456's small loan to a working shareholder are gotchas (D31, D34).
     checkbox("has-participator-loans",
@@ -2256,12 +2256,12 @@ function renderAvoidanceSchemes(): HTMLElement {
 
 const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string][] = [
   ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)"],
-  ["fixedAssets", "Fixed assets"],
+  ["fixedAssets", "Things the company keeps and uses (fixed assets)"],
   ["stocks", "Stock"],
-  ["debtors", "Debtors"],
+  ["debtors", "Money owed to the company (debtors)"],
   ["cashAtBankAndInHand", "Cash at bank and in hand"],
-  ["creditorsDueWithinOneYear", "Creditors due within one year"],
-  ["creditorsDueAfterOneYear", "Creditors due after one year"],
+  ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)"],
+  ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)"],
   ["calledUpShareCapital", "Called-up share capital"],
 ];
 
@@ -3821,7 +3821,7 @@ function renderHelp(): HTMLElement {
       h("p", {}, "Enter each expense category's total from the accounts. ",
         ...withGuidance("Then enter how much of them went on costs HMRC doesn't allow, such as entertaining clients, fines or a director's personal costs.", "costs"),
         " CTY does the sums."),
-      "Rent from property goes in “Gross property income, including rent”, up to £5,200 a year. Donations to charities and Community Amateur Sports Clubs (CASCs), and grassroots sport payments, are in the same list. They don't count as costs, but they reduce the profit taxed, though not below zero.",
+      "Rent from property goes in “Gross property income, including rent”, up to £5,200 a year. Donations to charities and Community Amateur Sports Clubs (CASCs), and grassroots sport payments, go under “Costs HMRC doesn't allow against tax”. They don't count as costs, but they reduce the profit taxed, though not below zero.",
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. On Review & file, tick that it was dormant: HMRC then needs no accounts or tax computation with the return."),
 
     section("Allowances & losses",

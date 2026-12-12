@@ -142,11 +142,11 @@ export function microEntityTest(input: ReturnInput): MicroEntityTest {
   return { over, passed, turnoverLimit, fullTurnoverLimit, balanceSheetLimit, balanceSheetTotal };
 }
 
-/** The assets the balance sheet limit is tested on, as the balance sheet step labels them. */
+/** The assets the balance sheet limit is tested on, named by the balance sheet step's labels (D34). */
 function balanceSheetTotalParts(input: ReturnInput): string {
   return (input.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0) !== 0
-    ? "share capital not paid, fixed assets, stock, debtors and cash"
-    : "fixed assets, stock, debtors and cash";
+    ? "share capital not paid, “Things the company keeps and uses (fixed assets)”, “Stock”, “Money owed to the company (debtors)” and “Cash at bank and in hand”"
+    : "“Things the company keeps and uses (fixed assets)”, “Stock”, “Money owed to the company (debtors)” and “Cash at bank and in hand”";
 }
 
 /**
@@ -163,10 +163,14 @@ export function microLimitsPassed(input: ReturnInput, micro: MicroEntityTest = m
   }
   if (micro.passed.employees) has.push(`${input.company.averageEmployees} employees (limit ${MICRO_EMPLOYEE_LIMIT})`);
   if (micro.passed.balanceSheet) {
-    has.push(`${pounds(micro.balanceSheetTotal)} of ${balanceSheetTotalParts(input)} (limit ${pounds(micro.balanceSheetLimit)})`);
+    has.push(`${pounds(micro.balanceSheetTotal)} of assets (limit ${pounds(micro.balanceSheetLimit)})`);
   }
   const listed = has.length > 2 ? `${has.slice(0, -1).join(", ")} and ${has.at(-1)}` : has.join(" and ");
-  return `The company is too big for the micro-entity accounts CTY prepares. It has ${listed}.`;
+  // The assets' parts are named in a sentence of their own, by their labels.
+  const parts = micro.passed.balanceSheet
+    ? ` That ${pounds(micro.balanceSheetTotal)} is ${balanceSheetTotalParts(input)} added together.`
+    : "";
+  return `The company is too big for the micro-entity accounts CTY prepares. It has ${listed}.${parts}`;
 }
 
 /** The maximum gross property income accepted by HMRC's former CATO service: a product limit (D5), not statutory. */
@@ -1045,14 +1049,14 @@ export function validate(input: ReturnInput): Finding[] {
   for (const [suffix, col, which] of columns) {
     const cell = (field: string) => `balanceSheet.${which}.${field}`;
     if (col.cashAtBankAndInHand < 0) {
-      err(cell("cashAtBankAndInHand"), `Cash at bank cannot be negative${suffix} — an overdraft belongs in creditors due within one year.`);
+      err(cell("cashAtBankAndInHand"), `Cash at bank cannot be negative${suffix} — an overdraft belongs in “Money the company owes, due within one year (creditors)”.`);
     }
     for (const [field, label, v] of [
-      ["fixedAssets", "Fixed assets", col.fixedAssets],
+      ["fixedAssets", "Things the company keeps and uses (fixed assets)", col.fixedAssets],
       ["stocks", "Stock", col.stocks],
-      ["debtors", "Debtors", col.debtors],
-      ["creditorsDueWithinOneYear", "Creditors due within one year", col.creditorsDueWithinOneYear],
-      ["creditorsDueAfterOneYear", "Creditors due after one year", col.creditorsDueAfterOneYear],
+      ["debtors", "Money owed to the company (debtors)", col.debtors],
+      ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)", col.creditorsDueWithinOneYear],
+      ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)", col.creditorsDueAfterOneYear],
     ] as const) {
       if (v < 0) err(cell(field), `${label} cannot be negative${suffix}.`);
     }
@@ -1237,7 +1241,7 @@ export function validate(input: ReturnInput): Finding[] {
             : "";
         warn(
           "balanceSheet.current.creditorsDueWithinOneYear",
-          `Creditors due within one year (${fmt(bs.creditorsDueWithinOneYear)}) are less than ` +
+          `“Money the company owes, due within one year (creditors)” (${fmt(bs.creditorsDueWithinOneYear)}) is less than ` +
             `the tax due on these figures (${fmt(comp.totalTaxPayable)}). The tax ` +
             `owed for the period normally appears in creditors — check the balance sheet ` +
             `includes it.${s455Note}`,
@@ -1335,7 +1339,7 @@ export function validate(input: ReturnInput): Finding[] {
           warn(
             "balanceSheet.current.debtors",
             `Loans to participators outstanding at the period end (${fmt(outstanding)}) exceed ` +
-              `debtors (${fmt(bs.debtors)}). A director's loan the company is owed normally ` +
+              `“Money owed to the company (debtors)” (${fmt(bs.debtors)}). A director's loan the company is owed normally ` +
               `appears in debtors — check both figures.`,
           );
         }
