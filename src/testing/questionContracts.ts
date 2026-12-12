@@ -256,7 +256,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
 
   // ---- Step 0: the one scope screen (D14) ----
   confirmation("eligibility.confirmedNoSituations", 0, {
-    label: "The company is none of these",
+    label: "None of these apply",
     help: [
       // The micro-entity line names the limits for the period's start
       // (D35 as amended 2026-12-12): the contracted words are those for

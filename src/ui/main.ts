@@ -1198,7 +1198,7 @@ function scopeContent(): Node[] {
   const nodes: Node[] = [
     h("h2", {}, "Can CTY prepare this return?"),
     gate("CTY can't prepare the return for a company that:", situationExclusionsFor(knownPeriodStart()),
-      checkbox("situations-none", "The company is none of these",
+      checkbox("situations-none", "None of these apply",
         () => e.confirmedNoSituations === true,
         (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
         "eligibility.confirmedNoSituations"),
