@@ -1203,7 +1203,7 @@ function scopeContent(): Node[] {
         () => e.confirmedNoSituations === true,
         (v) => { if (v) e.confirmedNoSituations = true; else delete e.confirmedNoSituations; },
         "eligibility.confirmedNoSituations"),
-      h("p", { class: "muted" }, OTHER_SOFTWARE)),
+      h("p", {}, OTHER_SOFTWARE)),
     // An exempt CASC is served (D24): ticked, its CT600E replaces the tax
     // figures. Set apart, so it does not read as a second confirmation.
     h("div", { class: "separate" }, checkbox("casc", "It's a Community Amateur Sports Club (CASC) registered with HMRC",
