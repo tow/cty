@@ -48,7 +48,7 @@ function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm):
   return [
     ...(!isGuarantee ? [{ label: "Called up share capital not paid", pence: bs.calledUpShareCapitalNotPaid }] : []),
     { label: "Fixed assets", pence: bs.fixedAssets },
-    { label: "Current assets", pence: bs.currentAssets, note: "debtors plus cash at bank and in hand" },
+    { label: "Current assets", pence: bs.currentAssets, note: "stock plus debtors plus cash at bank and in hand" },
     { label: "Creditors: amounts falling due within one year", pence: bs.creditorsDueWithinOneYear },
     { label: "Net current assets (liabilities)", pence: bs.netCurrentAssets },
     { label: "Total assets less current liabilities", pence: bs.totalAssetsLessCurrentLiabilities },

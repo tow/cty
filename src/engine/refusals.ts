@@ -132,7 +132,7 @@ export function microEntityTest(input: ReturnInput): MicroEntityTest {
   }
   const turnoverLimit = Math.floor(fullTurnoverLimit * fraction);
   const bs = input.balanceSheet.current;
-  const balanceSheetTotal = (bs.calledUpShareCapitalNotPaid ?? 0) + bs.fixedAssets + bs.debtors + bs.cashAtBankAndInHand;
+  const balanceSheetTotal = (bs.calledUpShareCapitalNotPaid ?? 0) + bs.fixedAssets + bs.stocks + bs.debtors + bs.cashAtBankAndInHand;
   const passed = {
     turnover: input.income.turnover > turnoverLimit,
     balanceSheet: balanceSheetTotal > balanceSheetLimit,
@@ -145,8 +145,8 @@ export function microEntityTest(input: ReturnInput): MicroEntityTest {
 /** The assets the balance sheet limit is tested on, as the balance sheet step labels them. */
 function balanceSheetTotalParts(input: ReturnInput): string {
   return (input.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0) !== 0
-    ? "share capital not paid, fixed assets, debtors and cash"
-    : "fixed assets, debtors and cash";
+    ? "share capital not paid, fixed assets, stock, debtors and cash"
+    : "fixed assets, stock, debtors and cash";
 }
 
 /**
@@ -225,7 +225,7 @@ export function balanceSheetSides(
   col: ReturnInput["balanceSheet"]["current"],
   isGuarantee: boolean,
 ): { netAssets: number; capitalAndReserves: number; diff: number } {
-  const assets = (col.calledUpShareCapitalNotPaid ?? 0) + col.fixedAssets + col.debtors + col.cashAtBankAndInHand;
+  const assets = (col.calledUpShareCapitalNotPaid ?? 0) + col.fixedAssets + col.stocks + col.debtors + col.cashAtBankAndInHand;
   const netAssets = assets - col.creditorsDueWithinOneYear - col.creditorsDueAfterOneYear;
   const capitalAndReserves = (isGuarantee ? 0 : col.calledUpShareCapital) + col.profitAndLossReserve;
   return { netAssets, capitalAndReserves, diff: netAssets - capitalAndReserves };
@@ -1049,6 +1049,7 @@ export function validate(input: ReturnInput): Finding[] {
     }
     for (const [field, label, v] of [
       ["fixedAssets", "Fixed assets", col.fixedAssets],
+      ["stocks", "Stock", col.stocks],
       ["debtors", "Debtors", col.debtors],
       ["creditorsDueWithinOneYear", "Creditors due within one year", col.creditorsDueWithinOneYear],
       ["creditorsDueAfterOneYear", "Creditors due after one year", col.creditorsDueAfterOneYear],

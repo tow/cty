@@ -1,0 +1,107 @@
+{
+  "input": {
+    "schemaVersion": 1,
+    "eligibility": {
+      "identity": {
+        "source": "register",
+        "registerNumber": "12345678",
+        "registerType": "Private limited Company"
+      },
+      "legalEntity": "uk-private-company",
+      "confirmedNoSituations": true,
+      "returnType": "original"
+    },
+    "taxPath": {
+      "confirmedNoExclusions": true
+    },
+    "company": {
+      "status": "ordinary",
+      "legalForm": "shares",
+      "name": "Scope Test Ltd",
+      "registrationNumber": "12345678",
+      "utr": "1234567890",
+      "periodStart": "2024-04-01",
+      "periodEnd": "2025-03-31",
+      "associatedCompanies": 0,
+      "directorName": "Jane Doe",
+      "accountsApprovedOn": "2026-01-15",
+      "averageEmployees": 1,
+      "principalActivity": "Software development"
+    },
+    "income": {
+      "turnover": 10000000,
+      "otherIncome": 0
+    },
+    "expenses": {
+      "costOfSales": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "staffCosts": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "premisesCosts": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "repairsAndMaintenance": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "generalAdmin": {
+        "total": 1000000,
+        "disallowable": 0
+      },
+      "motorAndTravel": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "advertising": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "legalAndProfessional": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "bankChargesAndInterest": {
+        "total": 0,
+        "disallowable": 0
+      },
+      "depreciationAndDisposalLosses": 0,
+      "otherExpenses": {
+        "total": 0,
+        "disallowable": 0
+      }
+    },
+    "capitalAllowances": {
+      "mainPoolBroughtForward": 0,
+      "additionsQualifyingForAIA": 0,
+      "disposalProceeds": 0
+    },
+    "losses": {
+      "broughtForward": 0
+    },
+    "balanceSheet": {
+      "current": {
+        "fixedAssets": 1000000,
+        "debtors": 1000000,
+        "cashAtBankAndInHand": 8000000,
+        "creditorsDueWithinOneYear": 3000000,
+        "creditorsDueAfterOneYear": 0,
+        "calledUpShareCapital": 10000,
+        "profitAndLossReserve": 6990000
+      },
+      "prior": {
+        "fixedAssets": 200000,
+        "debtors": 300000,
+        "cashAtBankAndInHand": 4000000,
+        "creditorsDueWithinOneYear": 500000,
+        "creditorsDueAfterOneYear": 0,
+        "calledUpShareCapital": 10000,
+        "profitAndLossReserve": 3990000
+      }
+    }
+  }
+}

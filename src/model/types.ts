@@ -11,7 +11,7 @@
  * migration from the previous version (`migrate.ts`), with a save from the
  * release before it in `src/model/saves/`; no earlier version is dropped.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type Pence = number;
 export type ISODate = string;
@@ -443,6 +443,11 @@ export interface BalanceSheetColumn {
    */
   calledUpShareCapitalNotPaid?: Pence;
   fixedAssets: Pence;
+  /**
+   * Stocks: goods, materials and work in progress held for sale at the
+   * period end, at cost or less (FRS 105).
+   */
+  stocks: Pence;
   debtors: Pence;
   cashAtBankAndInHand: Pence;
   creditorsDueWithinOneYear: Pence;

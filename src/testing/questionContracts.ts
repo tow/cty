@@ -545,7 +545,7 @@ export const QUESTION_CONTRACTS: readonly QuestionContract[] = [
         write: (input) => {
           input.balanceSheet.prior ??= {
             calledUpShareCapitalNotPaid: 0,
-            fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+            fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 0,
             creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
             calledUpShareCapital: 0, profitAndLossReserve: 0,
           };

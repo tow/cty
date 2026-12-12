@@ -175,6 +175,7 @@ function emptyInput(): ReturnInput {
       current: {
         calledUpShareCapitalNotPaid: 0,
         fixedAssets: 0,
+        stocks: 0,
         debtors: 0,
         cashAtBankAndInHand: 0,
         creditorsDueWithinOneYear: 0,
@@ -930,7 +931,7 @@ function syncPriorYear(): void {
 function emptyPriorColumn(): NonNullable<ReturnInput["balanceSheet"]["prior"]> {
   return {
     calledUpShareCapitalNotPaid: 0,
-    fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+    fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 0,
     creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
     calledUpShareCapital: 0, profitAndLossReserve: 0,
   };
@@ -2256,6 +2257,7 @@ function renderAvoidanceSchemes(): HTMLElement {
 const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string][] = [
   ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)"],
   ["fixedAssets", "Fixed assets"],
+  ["stocks", "Stock"],
   ["debtors", "Debtors"],
   ["cashAtBankAndInHand", "Cash at bank and in hand"],
   ["creditorsDueWithinOneYear", "Creditors due within one year"],
@@ -2313,7 +2315,7 @@ function renderBalanceSheet(): HTMLElement {
   const sideLabels = { netAssets: "Net assets", capitalAndReserves: isGuarantee ? "Members’ funds" : "Capital and reserves", diff: "Difference" };
   // Each side says what it adds up, naming the rows shown above as labelled (D34).
   const named = (key: string): string => `“${rows.find(([k]) => k === key)![1]}”`;
-  const assets = ["calledUpShareCapitalNotPaid", "fixedAssets", "debtors", "cashAtBankAndInHand"]
+  const assets = ["calledUpShareCapitalNotPaid", "fixedAssets", "stocks", "debtors", "cashAtBankAndInHand"]
     .filter((key) => rows.some(([k]) => k === key)).map(named);
   const sideHints = {
     netAssets: `${assets.slice(0, -1).join(", ")} and ${assets.at(-1)}, minus ${named("creditorsDueWithinOneYear")} and ${named("creditorsDueAfterOneYear")}`,

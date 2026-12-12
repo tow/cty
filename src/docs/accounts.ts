@@ -73,6 +73,8 @@ export const ACCOUNTS_IXBRL_FACT_SITES = defineFactSites({
   "balance.called-up-unpaid.prior": fact("uk-core:CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset", "prior-end", "money", "conditional"),
   "balance.fixed-assets.current": fact("uk-core:FixedAssets", "end", "money"),
   "balance.fixed-assets.prior": fact("uk-core:FixedAssets", "prior-end", "money", "conditional"),
+  "balance.stocks.current": fact("uk-core:TotalInventories", "end", "money", "conditional"),
+  "balance.stocks.prior": fact("uk-core:TotalInventories", "prior-end", "money", "conditional"),
   "balance.debtors.current": fact("uk-core:Debtors", "end", "money"),
   "balance.debtors.prior": fact("uk-core:Debtors", "prior-end", "money", "conditional"),
   "balance.cash.current": fact("uk-core:CashBankOnHand", "end", "money"),
@@ -121,6 +123,7 @@ type AccountsFactSiteId = keyof typeof ACCOUNTS_IXBRL_FACT_SITES;
 type AccountsBalanceSite =
   | "balance.called-up-unpaid"
   | "balance.fixed-assets"
+  | "balance.stocks"
   | "balance.debtors"
   | "balance.cash"
   | "balance.current-assets"
@@ -261,6 +264,9 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
   const notPaidShown =
     !isGuarantee && ((bs.current.calledUpShareCapitalNotPaid ?? 0) > 0 || (bs.prior?.calledUpShareCapitalNotPaid ?? 0) > 0);
 
+  // Stocks is printed when either column holds any, like the unpaid share capital.
+  const stocksShown = bs.current.stocks > 0 || (bs.prior?.stocks ?? 0) > 0;
+
   const bsRow = (
     label: string,
     siteId: AccountsBalanceSite,
@@ -321,6 +327,7 @@ export function buildAccounts(input: ReturnInput, comp: Computation): string {
       ? [bsRow("Called up share capital not paid", "balance.called-up-unpaid", (b) => b.calledUpShareCapitalNotPaid)]
       : []),
     bsRow("Fixed assets", "balance.fixed-assets", (b) => b.fixedAssets),
+    ...(stocksShown ? [bsRow("Stocks", "balance.stocks", (b) => b.stocks)] : []),
     bsRow("Debtors", "balance.debtors", (b) => b.debtors),
     bsRow("Cash at bank and in hand", "balance.cash", (b) => b.cashAtBankAndInHand),
     bsRow("Current assets", "balance.current-assets", (b) => b.currentAssets),

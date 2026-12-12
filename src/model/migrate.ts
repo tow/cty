@@ -9,6 +9,22 @@ import { SCHEMA_VERSION, type ReturnInput } from "./types.ts";
  */
 const MIGRATIONS: Readonly<Record<number, (raw: Record<string, unknown>) => Record<string, unknown>>> = {
   // n: (raw) => ({ ...raw, schemaVersion: n + 1, ... }) — schema n to n + 1.
+  // 1 to 2: every balance-sheet column gains its stocks line; a save from before it held none.
+  1: (raw) => {
+    const sheet = raw["balanceSheet"] as Record<string, unknown> | undefined;
+    const withStocks = (col: unknown) => ({ ...(col as Record<string, unknown>), stocks: 0 });
+    return {
+      ...raw,
+      schemaVersion: 2,
+      ...(sheet ? {
+        balanceSheet: {
+          ...sheet,
+          current: withStocks(sheet["current"]),
+          ...(sheet["prior"] !== undefined ? { prior: withStocks(sheet["prior"]) } : {}),
+        },
+      } : {}),
+    };
+  },
 };
 
 export function readReturnInput(raw: unknown): ReturnInput | null {

@@ -1,11 +1,11 @@
 /** Generate a fixture submission for the mock-HMRC end-to-end test. */
 import { writeFileSync } from "node:fs";
 import { prepare } from "../src/prepare.ts";
-import type { ReturnInput } from "../src/model/types.ts";
+import { SCHEMA_VERSION, type ReturnInput } from "../src/model/types.ts";
 
 const zero = () => ({ total: 0, disallowable: 0 });
 const input: ReturnInput = {
-  schemaVersion: 1,
+  schemaVersion: SCHEMA_VERSION,
   company: {
     name: "Mock Test & Co Ltd", registrationNumber: "12345678", utr: "1234567890",
     periodStart: "2024-04-01", periodEnd: "2025-03-31",
@@ -25,7 +25,7 @@ const input: ReturnInput = {
   losses: { broughtForward: 1_000_00 },
   balanceSheet: {
     current: {
-      fixedAssets: 9_000_00, debtors: 12_000_00, cashAtBankAndInHand: 40_000_00,
+      fixedAssets: 9_000_00, stocks: 0, debtors: 12_000_00, cashAtBankAndInHand: 40_000_00,
       creditorsDueWithinOneYear: 20_000_00, creditorsDueAfterOneYear: 0,
       calledUpShareCapital: 100_00, profitAndLossReserve: 40_900_00,
     },
@@ -54,7 +54,7 @@ const longInput: ReturnInput = {
   },
   balanceSheet: {
     current: {
-      fixedAssets: 30_000_00, debtors: 40_000_00, cashAtBankAndInHand: 400_000_00,
+      fixedAssets: 30_000_00, stocks: 0, debtors: 40_000_00, cashAtBankAndInHand: 400_000_00,
       creditorsDueWithinOneYear: 50_000_00, creditorsDueAfterOneYear: 0,
       calledUpShareCapital: 100_00, profitAndLossReserve: 419_900_00,
     },

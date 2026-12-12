@@ -43,7 +43,7 @@ function limits(usesNew: boolean): string {
   // The assets limit is one sum, so it comes last, its parts read as one;
   // the balance sheet's own label follows the plain words once (D35).
   return `${poundsOf(usesNew ? m.turnoverFrom : m.turnoverBefore)} turnover, ${m.employees} employees, ` +
-    `and ${poundsOf(usesNew ? m.balanceSheetFrom : m.balanceSheetBefore)} of fixed assets, money owed to the company (“Debtors”) and cash added together`;
+    `and ${poundsOf(usesNew ? m.balanceSheetFrom : m.balanceSheetBefore)} of fixed assets, stock, money owed to the company (“Debtors”) and cash added together`;
 }
 
 /**

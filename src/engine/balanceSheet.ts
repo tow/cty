@@ -16,6 +16,7 @@ import type { BalanceSheetColumn, Pence } from "../model/types.ts";
 export interface WholePoundBalanceSheet {
   calledUpShareCapitalNotPaid: Pence;
   fixedAssets: Pence;
+  stocks: Pence;
   debtors: Pence;
   cashAtBankAndInHand: Pence;
   currentAssets: Pence;
@@ -32,14 +33,15 @@ const toPounds = (pence: Pence): Pence => Math.round(pence / 100) * 100;
 
 export function wholePoundBalanceSheet(col: BalanceSheetColumn, isGuarantee: boolean): WholePoundBalanceSheet {
   const exactNetAssets =
-    (col.calledUpShareCapitalNotPaid ?? 0) + col.fixedAssets + col.debtors + col.cashAtBankAndInHand -
+    (col.calledUpShareCapitalNotPaid ?? 0) + col.fixedAssets + col.stocks + col.debtors + col.cashAtBankAndInHand -
     col.creditorsDueWithinOneYear - col.creditorsDueAfterOneYear;
   const exactEquity = (isGuarantee ? 0 : col.calledUpShareCapital) + col.profitAndLossReserve;
   const calledUpShareCapitalNotPaid = toPounds(col.calledUpShareCapitalNotPaid ?? 0);
   const fixedAssets = toPounds(col.fixedAssets);
+  const stocks = toPounds(col.stocks);
   const debtors = toPounds(col.debtors);
   const cashAtBankAndInHand = toPounds(col.cashAtBankAndInHand);
-  const currentAssets = debtors + cashAtBankAndInHand;
+  const currentAssets = stocks + debtors + cashAtBankAndInHand;
   const creditorsDueWithinOneYear = toPounds(col.creditorsDueWithinOneYear);
   const creditorsDueAfterOneYear = toPounds(col.creditorsDueAfterOneYear);
   const netCurrentAssets = currentAssets - creditorsDueWithinOneYear;
@@ -48,6 +50,7 @@ export function wholePoundBalanceSheet(col: BalanceSheetColumn, isGuarantee: boo
   return {
     calledUpShareCapitalNotPaid,
     fixedAssets,
+    stocks,
     debtors,
     cashAtBankAndInHand,
     currentAssets,
