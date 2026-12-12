@@ -1690,14 +1690,16 @@ function renderAllowances(): HTMLElement {
     {},
     h("div", { class: "card" },
       h("h2", {}, "Equipment"),
-      h("p", { class: "muted" },
+      // What decides the box is body text above it (D28, D36), at the
+      // size of the labels and card intros around it.
+      h("p", { class: "says" },
         ...withGuidance("Computers, tools, machinery, furniture, vans, lorries and motorcycles: things the company bought to keep and use in the business.", "equipment"),
-        " ",
-        ...withGuidance("Cars, and pick-ups with a back seat, go in the next section.", "cars")),
+        // The space opens the next sentence's own text, so it is never a lone node.
+        ...withGuidance(" Cars, and pick-ups with a back seat, go in the next section.", "cars")),
       // What the AIA does not take (D28): a building, land or a structure.
       // Equipment owned before or brought in has its own figure below, with
       // no AIA. Entertaining-only equipment is a gotcha (D34).
-      h("p", { class: "muted" },
+      h("p", { class: "says" },
         "Leave out buildings and land, and work on them such as a car park, fencing or a road."),
       labelled("Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA"),
       // Fixtures are special-rate expenditure inside the equipment (D6),

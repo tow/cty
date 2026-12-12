@@ -89,6 +89,8 @@ p { margin: 0.4rem 0 0.6rem; max-width: 48rem; }
 ul { margin: 0.3rem 0 0.8rem; padding-left: 1.3rem; max-width: 48rem; }
 li { margin: 0.15rem 0; }
 .muted { color: var(--muted); font-size: 0.875rem; }
+/* Body text that decides a box, set at the size of the labels and intros beside it. */
+.says { font-size: 0.875rem; }
 .walk { margin: 1rem 0; padding: 0.6rem 0.9rem; border-left: 3px solid var(--line); }
 .walk h3 { margin-top: 0; }
 
