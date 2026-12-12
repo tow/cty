@@ -1318,13 +1318,12 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
   ["finesAndPenalties", "Fines and penalties"],
   // The donations are asked here, once, by kind: each kind is relieved its
   // own way after the profits are worked out (D30 as amended 2026-12-08).
-  ["charitable", "Donations to charities and CASCs",
-    "Only where the company got nothing back in return."],
+  ["charitable", "Donations to charities and CASCs where the company got nothing back in return"],
   ["grassrootsBody", "Grassroots sport payments through a qualifying sport governing body"],
   ["grassrootsDirect", "Direct grassroots sport payments"],
   ["buildingOrLandFees", "Fees for buying a building or land"],
   ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
-  ["carHire", "Lease or hire payments for a car over 50g/km of CO2", "Enter the whole period's payments. The CO2 is on its V5C logbook."],
+  ["carHire", "Lease or hire payments in the whole period for a car over 50g/km of CO2", "The CO2 is on its V5C logbook."],
   ["other", "Anything else in the expenses that HMRC doesn't allow", "Such as a director's personal costs, or improvements to a building."],
 ];
 
