@@ -218,10 +218,10 @@ function registeredAs(profile: CompanyProfile): string | undefined {
       ? "limited by shares"
       : undefined;
   if (!form) return undefined;
-  const kind = /community interest company/i.test(profile.subtype ?? "")
-    ? `community interest company ${form}`
-    : `private company ${form}`;
-  return profile.status === "Active" ? `an active ${kind}` : `a ${kind}`;
+  // Whether it is active is its own warning (compareWithInput).
+  return /community interest company/i.test(profile.subtype ?? "")
+    ? `a community interest company ${form}`
+    : `a private company ${form}`;
 }
 
 /** A register date as the owner reads it; the raw text if it doesn't parse. */
@@ -253,7 +253,7 @@ export function compareWithInput(
   const described = registeredAs(profile);
   const notes: ChNote[] = [{
     level: "ok",
-    message: `Found at Companies House: ${profile.name}${described ? `, ${described}` : ""}.`,
+    message: `Companies House: ${profile.name}${described ? `, ${described}` : ""}.`,
   }];
 
   if (normalizeName(profile.name) !== normalizeName(input.name) && input.name.trim() !== "") {

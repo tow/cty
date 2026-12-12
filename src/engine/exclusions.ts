@@ -74,15 +74,20 @@ export const EQUIPMENT_EXCLUSIONS: readonly Exclusion[] = [
 /** The one line left, so confirmed as a single sentence (D14), as RETURN_CONFIRMATION is. */
 export const EQUIPMENT_CONFIRMATION = "The company has not sold or scrapped an electric car it bought new";
 
-/** Inside the loans-to-participators section. */
+/**
+ * Inside the loans-to-participators section. Each line completes "CTY can't
+ * prepare the return for a company that…", as the scope screen's lines do,
+ * and ends as its own refusal ends: one no CTY serves, one a newer CTY will
+ * (D23, D26).
+ */
 export const LOAN_EXCLUSIONS: readonly Exclusion[] = [
-  { id: "part3", text: "It is claiming back tax on an earlier year's director's loan that's now been repaid" },
+  { id: "part3", text: `is claiming back tax on an earlier year's director's loan that has now been repaid. ${OTHER_SOFTWARE}` },
   // s455 is charged at 35.75% on a loan made from 6 April 2026 (FA 2026);
   // CTY charges 33.75%, and HMRC's rules accept only that until CT600
   // V1.995 (plan 1.7, D23).
-  { id: "loanFromApril2026", text: "A loan still owed at the end of the period was made on or after 6 April 2026. HMRC accepts these from 6 April 2027, and so will CTY" },
+  { id: "loanFromApril2026", text: "has a loan still owed at the end of the period that was made on or after 6 April 2026. A newer CTY will prepare its return from 6 April 2027." },
 ];
-export const LOAN_SIGNPOST = "CTY can't prepare the return if any of these apply to the loans:";
+export const LOAN_SIGNPOST = "CTY can't prepare the return for a company that:";
 
 /** At the point of filing; one item, confirmed as a single sentence. */
 export const RETURN_EXCLUSIONS: readonly Exclusion[] = [

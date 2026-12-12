@@ -1019,7 +1019,11 @@ function updateChPanel(): void {
   });
   let placed = false;
   for (const n of chNotes()) {
-    chPanel.append(h("div", { class: `finding ${n.level === "ok" ? "ok" : n.level}` }, n.message));
+    // What the register holds is the ordinary grey note under the box, worded
+    // as the stored facts' note is; only what disagrees is a finding.
+    chPanel.append(n.level === "ok"
+      ? h("p", { class: "muted" }, n.message)
+      : h("div", { class: `finding ${n.level}` }, n.message));
     if (adopt && n.kind === "name-mismatch") {
       chPanel.append(adopt);
       placed = true;
@@ -1451,7 +1455,9 @@ function renderIncome(): HTMLElement {
   showTotals();
   grid.addEventListener("input", showTotals);
   grid.addEventListener("change", showTotals);
-  grid.append(h("span", { class: "row-label grid-total" }, "Total expenses"), totalCell, ...(legacyColumn ? [disallowableCell] : []));
+  grid.append(
+    h("div", { class: "row-label grid-total" }, "Total expenses", h("span", { class: "row-hint" }, "The categories above, added")),
+    totalCell, ...(legacyColumn ? [disallowableCell] : []));
   return h(
     "div",
     {},
@@ -2214,10 +2220,9 @@ function renderBalanceSheet(): HTMLElement {
     ? moneyInput(() => state.balanceSheet.prior!.profitAndLossReserve, (v) => (state.balanceSheet.prior!.profitAndLossReserve = v))
     : h("span", {});
   if (hasPrior) wireTouch(priorReserve, "balanceSheet.prior.profitAndLossReserve");
+  const reserveLabel = isGuarantee ? "Members’ funds / profit and loss reserve" : "Profit and loss reserve";
   grid.append(
-    h("span", { class: "row-label" }, state.company.legalForm === "guarantee"
-      ? "Members’ funds / profit and loss reserve"
-      : "Profit and loss reserve"),
+    h("span", { class: "row-label" }, reserveLabel),
     h("span", { class: "derived", id: "derived-reserve" }, sheetMoney(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
     h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, reserveWhyText)),
@@ -2225,10 +2230,19 @@ function renderBalanceSheet(): HTMLElement {
   );
   // Both sides and the gap between them, for each year, as the owner types.
   const sideLabels = { netAssets: "Net assets", capitalAndReserves: isGuarantee ? "Members’ funds" : "Capital and reserves", diff: "Difference" };
+  // Each side says what it adds up, naming the rows shown above as labelled (D34).
+  const named = (key: string): string => `“${rows.find(([k]) => k === key)![1]}”`;
+  const assets = ["calledUpShareCapitalNotPaid", "fixedAssets", "debtors", "cashAtBankAndInHand"]
+    .filter((key) => rows.some(([k]) => k === key)).map(named);
+  const sideHints = {
+    netAssets: `${assets.slice(0, -1).join(", ")} and ${assets.at(-1)}, minus ${named("creditorsDueWithinOneYear")} and ${named("creditorsDueAfterOneYear")}`,
+    capitalAndReserves: isGuarantee ? `The “${reserveLabel}” row` : `${named("calledUpShareCapital")} plus “${reserveLabel}”`,
+    diff: `“${sideLabels.netAssets}” minus “${sideLabels.capitalAndReserves}”`,
+  };
   for (const side of SHEET_SIDES) {
     const cls = side === "netAssets" ? " sides-start" : "";
     grid.append(
-      h("span", { class: `row-label${cls}` }, sideLabels[side]),
+      h("div", { class: `row-label side${cls}` }, sideLabels[side], h("span", { class: "row-hint" }, sideHints[side])),
       h("span", { class: `derived${cls}`, id: `sheet-current-${side}` }, ""),
       hasPrior ? h("span", { class: `derived${cls}`, id: `sheet-prior-${side}` }, "") : h("span", {}),
     );
@@ -2746,7 +2760,8 @@ function renderCompaniesHouse(): HTMLElement {
   });
   const nav2 = h("div", { class: "step-actions" });
   if (chWalkIndex > 0) {
-    const back = h("button", { class: "secondary" }, "Back");
+    // Named for where it goes, as Next is: the step's own Back is beside it (D34).
+    const back = h("button", { class: "secondary" }, `Back: ${groups[chWalkIndex - 1]!.screen}`);
     back.addEventListener("click", () => { chWalkIndex--; render(); });
     nav2.append(back);
   }
@@ -3976,7 +3991,7 @@ function render(): void {
       content.append(RENDERERS[step]!());
     }
     if (step > 0) {
-      const back = h("button", { class: "secondary" }, "Back");
+      const back = h("button", { class: "secondary" }, `Back: ${STEPS[step - 1]}`);
       back.addEventListener("click", () => { step--; render(); });
       bar.append(back);
     }
