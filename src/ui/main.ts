@@ -3826,7 +3826,7 @@ function renderHelp(): HTMLElement {
     ),
 
     section("Your company",
-      "Type the registration number and CTY fills in the company's name, kind, nature of business and accounting period from the public Companies House page. You can change any of them.",
+      "Type the registration number and CTY fills in the company's name, kind and accounting period from the public Companies House page. It also fills in “Principal activity of the company”. You can change any of them.",
       `Then read the list of situations CTY can't prepare a return for and tick to confirm none applies. If one does, CTY can't prepare this return. ${OTHER_SOFTWARE}`),
 
     section("Company details",
