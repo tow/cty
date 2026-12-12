@@ -187,6 +187,7 @@ table.comp tr.total td { font-weight: 600; border-top: 2px solid var(--ink); }
 .finding.ok { background: var(--ok-tint); color: var(--ok); }
 .finding button { margin-left: auto; flex: none; }
 .ch-check { margin: 0.5rem 0 0.3rem; }
+.ch-check .field-finding { max-width: 30rem; }
 .status { padding: 0.6rem 0.9rem; border-radius: 6px; margin: 0.6rem 0; background: var(--window); }
 .to-pay { font-size: 1.15rem; font-weight: 600; margin: 0.4rem 0; }
 .status.accepted { background: var(--ok-tint); color: var(--ok); font-weight: 600; }

@@ -102,8 +102,11 @@ export interface FiledAccounts {
 export interface ChNote {
   level: "ok" | "warning" | "error";
   message: string;
-  /** Set on the note that the registered name differs from the one entered */
-  kind?: "name-mismatch";
+  /**
+   * Which box the note is about, where it is one: the name entered, the
+   * period's start or end, or the approving director's name.
+   */
+  kind?: "name-mismatch" | "period-start" | "period-end" | "director";
 }
 
 const MONTHS: Record<string, string> = {
@@ -262,7 +265,7 @@ export function compareWithInput(
       kind: "name-mismatch",
       message:
         `Companies House has this number registered to “${profile.name}”, but you entered ` +
-        `“${input.name}”. Check you have the right company number.`,
+        `“${input.name}”. Make sure you have the right company number.`,
     });
   }
 
@@ -310,6 +313,7 @@ export function compareWithInput(
     if (input.periodStart < profile.incorporated) {
       notes.push({
         level: "warning",
+        kind: "period-start",
         message:
           `Your period starts ${owner(input.periodStart)}, but Companies House shows the company ` +
           `was only incorporated on ${owner(profile.incorporated)}. A period cannot start before ` +
@@ -322,6 +326,7 @@ export function compareWithInput(
     ) {
       notes.push({
         level: "warning",
+        kind: "period-start",
         message:
           `Companies House shows the company was incorporated during this period ` +
           `(${owner(profile.incorporated)}), so this is its first period. There is no earlier ` +
@@ -331,11 +336,13 @@ export function compareWithInput(
   }
 
   if (profile.nextAccountsMadeUpTo && input.periodEnd && profile.nextAccountsMadeUpTo !== input.periodEnd) {
+    // Shown under the period end box, so it says what was entered there.
     notes.push({
       level: "warning",
+      kind: "period-end",
       message:
-        `Companies House expects the next accounts made up to ${owner(profile.nextAccountsMadeUpTo)}, ` +
-        `but your period ends ${owner(input.periodEnd)}. If you expected them to match, check the dates.`,
+        `Companies House expects accounts made up to ${owner(profile.nextAccountsMadeUpTo)}, ` +
+        `but you entered ${owner(input.periodEnd)}. Make sure the dates are right.`,
     });
   }
 
@@ -412,6 +419,7 @@ export function directorNote(officers: Officer[], typedName: string): ChNote | n
   const listed = activeDirectors.map((o) => officerDisplayName(o.name)).join("; ");
   return {
     level: "warning",
+    kind: "director",
     message:
       `“${name}” doesn't match any active director on the Companies House register. ` +
       `Active directors: ${listed}. The return and accounts must be approved by a ` +

@@ -313,6 +313,12 @@ function findingClass(f: Shown): string {
   return isRefusal(f) ? "refusal" : isNote(f) || isUnanswered(f) ? "note" : f.severity;
 }
 
+/** The box for a field is on screen with something in it. */
+function fieldHoldsValue(field: string): boolean {
+  const control = document.querySelector(`[data-field-control="${CSS.escape(field)}"]`);
+  return (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) && control.value.trim() !== "";
+}
+
 function isVisible(f: { severity: string; field: string; code?: string }): boolean {
   // Said the moment it is known, untouched: a long period's two returns,
   // and a refusal, which no later answer on this field will change.
@@ -320,6 +326,9 @@ function isVisible(f: { severity: string; field: string; code?: string }): boole
   // A sheet with figures in it that does not balance is a mistake whenever
   // the owner comes to it, a return opened with one included (D33).
   if (f.field === "balanceSheet" && f.severity === "error" && sheetEntered()) return true;
+  // A check on a figure that is there shows whenever the owner comes to
+  // it, a reopened return's included; an empty box's error waits for a touch.
+  if (f.severity === "warning" && fieldHoldsValue(f.field)) return true;
   // Exact-field findings show once that field is touched; aggregate findings
   // (e.g. "balanceSheet" must balance) show once anything under them is.
   // Touching a section's tick does not touch the fields it opens: each shows
@@ -526,7 +535,7 @@ function refreshFindings(): void {
   if (next) next.disabled = step === 0 && registerRefusedEntity();
   // Keep the Companies House panel current: refetch on a changed number,
   // re-evaluate the comparison when the name or period fields change.
-  if (chPanel?.isConnected) {
+  if (chPanel?.isConnected || chBoxSlotsShown()) {
     if (chCheck?.crn !== crnNormalized()) scheduleChCheck();
     else updateChPanel();
   }
@@ -997,6 +1006,7 @@ function chNotes(): ChNote[] {
 /** Refill the panel in place from current state; safe during typing. */
 function updateChPanel(): void {
   updateChIntel();
+  updateChBoxSlots();
   if (!chPanel || !chPanel.isConnected) return;
   chPanel.replaceChildren();
   if (!chCheck) return;
@@ -1019,12 +1029,17 @@ function updateChPanel(): void {
     updateChPanel();
   });
   let placed = false;
-  for (const n of chNotes()) {
+  // A note about a box on Company details shows under that box instead.
+  for (const n of chNotes().filter((n) => !isBoxNote(n))) {
     // What the register holds is the ordinary grey note under the box, worded
     // as the stored facts' note is; only what disagrees is a finding.
+    // What disagrees with the register is a check at the figure, drawn as
+    // every check under a box is, on this step and on Company details.
     chPanel.append(n.level === "ok"
       ? h("p", { class: "muted" }, n.message)
-      : h("div", { class: `finding ${n.level}` }, n.message));
+      : n.level === "warning" && profile
+        ? chCheckNote(n)
+        : h("div", { class: `finding ${n.level}` }, n.message));
     if (adopt && n.kind === "name-mismatch") {
       chPanel.append(adopt);
       placed = true;
@@ -1032,6 +1047,34 @@ function updateChPanel(): void {
   }
   if (adopt && !placed) chPanel.append(adopt);
 }
+
+/** The register's notes about a box on Company details, by the box they are about. */
+type ChBoxKind = "period-start" | "period-end" | "director";
+const isBoxNote = (n: ChNote): boolean => n.kind === "period-start" || n.kind === "period-end" || n.kind === "director";
+const chBoxSlots = new Map<ChBoxKind, HTMLElement>();
+
+/** Where the register's checks on one box show: straight under it, as its own checks do. */
+function chBoxSlot(kind: ChBoxKind): HTMLElement {
+  const slot = h("div", { class: "field-findings", "aria-live": "polite" });
+  chBoxSlots.set(kind, slot);
+  fillChBoxSlot(kind, slot);
+  return slot;
+}
+
+/** A register check, drawn and worded as the validator's checks under a box are. */
+function chCheckNote(n: ChNote): HTMLElement {
+  return h("div", { class: "field-finding warning" }, `Check: ${n.message}`);
+}
+
+function fillChBoxSlot(kind: ChBoxKind, slot: HTMLElement): void {
+  slot.replaceChildren(...chNotes().filter((n) => n.kind === kind && n.level !== "ok").map(chCheckNote));
+}
+
+function updateChBoxSlots(): void {
+  for (const [kind, slot] of chBoxSlots) if (slot.isConnected) fillChBoxSlot(kind, slot);
+}
+
+const chBoxSlotsShown = (): boolean => [...chBoxSlots.values()].some((slot) => slot.isConnected);
 
 function chBlock(): HTMLElement {
   chPanel = h("div", { class: "ch-check", "aria-live": "polite" });
@@ -1206,6 +1249,10 @@ function renderCompany(): HTMLElement {
     (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
     "number",
   ));
+  // The register's checks on this step's boxes need the lookup; a return
+  // opened here has made none yet, so it is made when the step opens.
+  const crn = crnNormalized();
+  if (crnWellFormed(crn) && chCheck?.crn !== crn) scheduleChCheck(50);
   return h(
     "div",
     { class: "card" },
@@ -1224,7 +1271,9 @@ function renderCompany(): HTMLElement {
       : []),
     labelled("Unique Taxpayer Reference, or UTR (10 digits)", textInput(() => c.utr, (v) => (c.utr = v)), "company.utr"),
     labelled("Accounting period start", textInput(() => c.periodStart, (v) => { c.periodStart = v; syncPriorYear(); }, "date"), "company.periodStart"),
+    chBoxSlot("period-start"),
     labelled("Accounting period end", textInput(() => c.periodEnd, (v) => (c.periodEnd = v), "date"), "company.periodEnd"),
+    chBoxSlot("period-end"),
     fieldErrorSlot("company.period"),
     labelled("Other companies controlled by the same people — for example another company you or your fellow shareholders own (0 if none)", associated, "company.associatedCompanies"),
     // A company with no trade or business in the period is not associated
@@ -1242,6 +1291,7 @@ function renderCompany(): HTMLElement {
     // director to approve, and nothing that carries a date or an activity.
     labelled(dormant ? "Director approving the return" : "Director approving the accounts and return",
       textInput(() => c.directorName, (v) => (c.directorName = v)), "company.directorName"),
+    chBoxSlot("director"),
     ...(dormant ? [] : [
       // Printed in the accounts and typed into Companies House (D32).
       // Said only where the register lists the company as dormant (D15).
