@@ -230,7 +230,7 @@ async function walk(situation: Situation): Promise<string[]> {
 
 function check(
   outcome: Outcome,
-  seen: { stopped: string[]; errors: { message: string; code?: string }[]; warnings: { message: string }[]; prepared: Awaited<ReturnType<typeof prepare>> | undefined; violations: string[] },
+  seen: { stopped: string[]; errors: { message: string; code?: string }[]; warnings: { message: string; field?: string }[]; prepared: Awaited<ReturnType<typeof prepare>> | undefined; violations: string[] },
 ): void {
   const { violations } = seen;
   if ("signposted" in outcome) {
@@ -248,6 +248,11 @@ function check(
   if ("noWarning" in outcome) {
     const hit = seen.warnings.find((f) => outcome.noWarning.test(f.message));
     if (hit) violations.push(`warned: ${hit.message}`);
+    return;
+  }
+  if ("noWarningOn" in outcome) {
+    const hit = seen.warnings.find((f) => f.field === outcome.noWarningOn);
+    if (hit) violations.push(`warned on ${outcome.noWarningOn}: ${hit.message}`);
     return;
   }
   if ("refused" in outcome) {

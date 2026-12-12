@@ -68,12 +68,17 @@ export type Outcome =
   | { refusedCode: string }
   /** The validator refuses with a message matching this. */
   | { refused: RegExp }
-  /** The accounts carry this figure, in whole pounds, for this concept at the period end or last year's end. */
-  | { accountsFact: string; context: "end" | "prior-end"; pounds: number }
+  /**
+   * The accounts carry this figure, in whole pounds, for this concept at the
+   * period end, last year's end, or the period end within one year (creditors).
+   */
+  | { accountsFact: string; context: "end" | "prior-end" | "end-within"; pounds: number }
   /** The validator warns with a message matching this. */
   | { warns: RegExp }
   /** No warning matches this. */
-  | { noWarning: RegExp };
+  | { noWarning: RegExp }
+  /** No warning sits on this field (a path such as `balanceSheet.current.debtors`). */
+  | { noWarningOn: string };
 
 export type Status =
   | { holds: true }
@@ -1691,10 +1696,31 @@ export const SITUATIONS: readonly Situation[] = [
     id: "director-lent-to-company", owner: "I lent the company £5,000 to get it started",
     covers: [],
     base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 5_000_00; },
-    natural: { why: "Money the company owes is a creditor.", entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 35_000 }] },
+    natural: {
+      why: "The line under the creditors-within-one-year row names money a director has lent the company, so the owner adds it to the £30,000 there.",
+      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 35_000 }],
+    },
     belongs: "A creditor; s455 concerns loans by the company.",
-    must: "No CT600A.",
-    expect: [{ ...box.ct600a, absent: true }], status: HOLDS,
+    must: "Creditors within one year £35,000 in the accounts; no CT600A.",
+    expect: [{ accountsFact: "uk-core:Creditors", context: "end-within", pounds: 35_000 }, { ...box.ct600a, absent: true }], status: HOLDS,
+  },
+  {
+    id: "ct-owed-at-year-end", owner: "At the year end the company still owed this year's Corporation Tax",
+    covers: [],
+    // The base year's box 440 (£20,100), unpaid at the period end and held as cash.
+    base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 20_100_00; },
+    natural: {
+      why: "The line under the creditors-within-one-year row names the Corporation Tax the company owes at the period end, so the owner adds it to the £30,000 there.",
+      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 30_000 + 20_100 }],
+    },
+    belongs: "Corporation Tax owed is a creditor due within one year (FRS 105 balance sheet format).",
+    must: "Box 440 £20,100; creditors within one year £50,100 in the accounts; no warning on that row.",
+    expect: [
+      { ...box.netTax, pounds: 20_100 },
+      { accountsFact: "uk-core:Creditors", context: "end-within", pounds: 30_000 + 20_100 },
+      { noWarningOn: "balanceSheet.current.creditorsDueWithinOneYear" },
+    ],
+    status: HOLDS,
   },
 
   // ======== Balance sheet and other ========

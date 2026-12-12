@@ -2120,3 +2120,55 @@ describe("Company details", () => {
     expect(shownAt("company.accountsApprovedOn")).toEqual([]);
   });
 });
+
+/** The Balance sheet step says, under a row's label, what commonly goes in that row (D33, D34). */
+describe("balance sheet rows that say what goes in them", () => {
+  type Row = [string, string, string?];
+  type Api = { load: (t: string) => boolean; showStep: (i: number) => void; balanceSheetRows: () => Row[] };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+
+  for (const legalForm of ["shares", "guarantee"] as const) {
+    it(`gives the debtors and creditors-within-one-year rows a body-text line in their label cell, for a ${legalForm} company`, async () => {
+      const { supportedReturnInput } = await import("../testing/return.ts");
+      for (const withPrior of [false, true]) {
+        const input = supportedReturnInput("ordinary", legalForm);
+        if (withPrior) input.balanceSheet.prior = { ...input.balanceSheet.current, profitAndLossReserve: 0 };
+        else delete input.balanceSheet.prior;
+        expect(api().load(JSON.stringify({ input }))).toBe(true);
+        api().showStep(4);
+        const saying = api().balanceSheetRows().filter(([, , says]) => says).map(([key]) => key);
+        expect(saying.sort()).toEqual(["creditorsDueWithinOneYear", "debtors"]);
+        for (const [key, , says] of api().balanceSheetRows()) {
+          const box = document.querySelector(`[data-field-control="balanceSheet.current.${key}"]`);
+          if (!box) continue; // a row this company isn't shown
+          // The row's label cell is the grid cell just before its current-year box.
+          const cell = box.previousElementSibling!;
+          const lines = cell.querySelectorAll(".row-says");
+          expect(lines.length, key).toBe(says ? 1 : 0);
+          for (const line of lines) {
+            expect(line.textContent).toBe(says);
+            expect(line.matches(".row-hint, .muted"), key).toBe(false);
+          }
+        }
+        for (const key of saying) expect(document.querySelector(`[data-field-control="balanceSheet.current.${key}"]`), key).not.toBeNull();
+      }
+    });
+  }
+});
+
+/** Help's Balance sheet paragraph names the rows that say what goes in them, by their labels. */
+describe("Help on the balance sheet", () => {
+  type Row = [string, string, string?];
+  type Api = { view: (name: "help") => HTMLElement; balanceSheetRows: () => Row[] };
+  const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
+
+  it("quotes the label of each row that carries a line, and quotes only balance sheet labels", () => {
+    const section = [...api().view("help").querySelectorAll("section")]
+      .find((s) => s.querySelector("h2")?.textContent === "Balance sheet")!;
+    const text = section.textContent!;
+    const quoted = [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
+    const labels = api().balanceSheetRows().map(([, label]) => label);
+    for (const label of quoted) expect(labels).toContain(label);
+    for (const [, label] of api().balanceSheetRows().filter(([, , says]) => says)) expect(quoted).toContain(label);
+  });
+});
