@@ -3842,7 +3842,7 @@ function renderHelp(): HTMLElement {
     section("Allowances & losses",
       "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's tax computation. Cars have their own boxes. CTY works out the allowances and shows the working on Review & file.",
       "If the period made a loss, CTY carries it forward against future profits. You can instead use it now: against this period's other income, or against last year's profits for a repayment.",
-      "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it in the loans section. " +
+      "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it under “Loans to directors and shareholders”. " +
         `It also goes in ${bsRowNamed("debtors")} on Balance sheet. ` +
         "The company pays tax on it at 33.75%, refunded when the loan is repaid."),
 
