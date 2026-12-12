@@ -3880,7 +3880,7 @@ function renderHelp(): HTMLElement {
       `Nothing is wrong with your figures: the return needs rules or pages CTY doesn't cover. ${OTHER_SOFTWARE}`),
 
     section("Problems and questions",
-      "To report a problem with CTY, open an issue at github.com/tow/cty. For tax questions, see GOV.UK or ask an accountant."),
+      "To report a problem with CTY, write it up at github.com/tow/cty/issues (you need a free GitHub account). For tax questions, see GOV.UK or ask an accountant."),
   );
 }
 
