@@ -155,20 +155,20 @@ describe("inline validation", () => {
     choose("community interest company (CIC)?", "no");
     expect(asked("eligibility.confirmedNoSituations")).not.toBeNull();
     expect(document.querySelectorAll("select").length).toBe(2); // only the two identity facts are asked
-    tick("The company is none of these", true);
+    tick("None of these apply", true);
     expect(shownAt("eligibility.confirmedNoSituations")).toEqual([]);
   });
 
   it("refuses to proceed while the scope confirmation is unticked, and never asks which situation applies", () => {
-    tick("The company is none of these", false);
+    tick("None of these apply", false);
     expect(showing("eligibility.confirmedNoSituations", "error")).toBe(true);
     expect(document.querySelectorAll('input[id^="situation-"]').length).toBe(0);
-    tick("The company is none of these", true);
+    tick("None of these apply", true);
     expect(shownAt("eligibility.confirmedNoSituations")).toEqual([]);
   });
 
   it("shows a step's errors when Next is pressed, staying for that press and moving on at the next", () => {
-    tick("The company is none of these", false);
+    tick("None of these apply", false);
     (globalThis as { __ctyTest?: { untouch: () => void } }).__ctyTest!.untouch();
     const unticked = () => showing("eligibility.confirmedNoSituations", "error");
     const title = () => document.querySelector("header.pane-head h1")!.textContent;
@@ -180,7 +180,7 @@ describe("inline validation", () => {
     expect(title()).toBe("Company details");
     goToStep("Your company");
     expect(unticked()).toBe(true); // still shown on coming back
-    tick("The company is none of these", true);
+    tick("None of these apply", true);
   });
 
   it("confirms the first return at the review step and builds no documents until then", () => {
