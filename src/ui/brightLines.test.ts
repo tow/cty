@@ -31,7 +31,7 @@ beforeAll(async () => {
 function emptyReturn(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -66,6 +66,7 @@ function emptyReturn(): ReturnInput {
     balanceSheet: {
       current: {
         fixedAssets: 0,
+        stocks: 0,
         debtors: 0,
         cashAtBankAndInHand: 0,
         creditorsDueWithinOneYear: 0,

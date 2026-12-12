@@ -26,7 +26,7 @@ const ATTACHMENTS = {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     company: {
       status: "ordinary",
       legalForm: "shares",
@@ -63,6 +63,7 @@ function sampleInput(): ReturnInput {
     balanceSheet: {
       current: {
         fixedAssets: 9_000_00,
+        stocks: 0,
         debtors: 12_000_00,
         cashAtBankAndInHand: 40_000_00,
         creditorsDueWithinOneYear: 20_000_00,

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { compute } from "./compute.ts";
 import { fySlices, daysInclusive, longerThanTwelveMonths } from "./dates.ts";
 import { utrCheckDigitValid, validate } from "./refusals.ts";
+import { wholePoundBalanceSheet } from "./balanceSheet.ts";
+import { buildIRenvelope } from "../docs/ct600.ts";
+import { serializeDocument } from "../xml/builder.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
 
@@ -9,7 +12,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function baseInput(overrides: Partial<ReturnInput["company"]> = {}): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -47,6 +50,7 @@ function baseInput(overrides: Partial<ReturnInput["company"]> = {}): ReturnInput
     balanceSheet: {
       current: {
         fixedAssets: 0,
+        stocks: 0,
         debtors: 0,
         cashAtBankAndInHand: 0,
         creditorsDueWithinOneYear: 0,
@@ -383,3 +387,36 @@ describe("whole-pound reliefs against two rounded incomes", () => {
     expect(c.corporationTaxDue).toBe(0);
   });
 });
+
+describe("stock on the balance sheet", () => {
+  it("is rounded as its own line, and current assets add up from the rounded lines (D38)", () => {
+    const col = {
+      ...baseInput().balanceSheet.current,
+      stocks: 1_234_56, debtors: 2_000_50, cashAtBankAndInHand: 0,
+      calledUpShareCapital: 100_00, profitAndLossReserve: 1_234_56 + 2_000_50 - 100_00,
+    };
+    const bs = wholePoundBalanceSheet(col, false);
+    expect(bs.stocks).toBe(1_235_00);
+    expect(bs.debtors).toBe(2_001_00);
+    expect(bs.currentAssets).toBe(3_236_00);
+    expect(bs.netAssets).toBe(3_236_00);
+    // It balances to the penny, so capital and reserves is the rounded net assets.
+    expect(bs.equity).toBe(bs.netAssets);
+  });
+
+  it("never reaches the return: the CT600 is the same with or without it", () => {
+    const without = baseInput();
+    without.income.turnover = 50_000_00;
+    without.balanceSheet.current = {
+      ...without.balanceSheet.current,
+      cashAtBankAndInHand: 40_000_00, creditorsDueWithinOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 39_900_00,
+    };
+    const withStock = structuredClone(without);
+    withStock.balanceSheet.current.stocks = 5_000_00;
+    withStock.balanceSheet.current.cashAtBankAndInHand -= 5_000_00;
+    expect(validate(withStock).filter((f) => f.field.startsWith("balanceSheet") && f.severity === "error")).toEqual([]);
+    const xml = (i: ReturnInput) => serializeDocument(buildIRenvelope(i, compute(i), {}, "x".repeat(28)));
+    expect(xml(withStock)).toBe(xml(without));
+  });
+});
+

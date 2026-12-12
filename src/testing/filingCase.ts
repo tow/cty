@@ -273,7 +273,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     : undefined;
 
   const input: ReturnInput = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -369,6 +369,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     balanceSheet: {
       current: {
         fixedAssets: 10_000_00,
+        stocks: 0,
         debtors: 10_000_00,
         cashAtBankAndInHand: 100_000_00,
         creditorsDueWithinOneYear: 0,

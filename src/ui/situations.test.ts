@@ -4,6 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
 import { prepare } from "../prepare.ts";
 import { validate } from "../engine/refusals.ts";
+import { compute } from "../engine/compute.ts";
+import { buildAccounts } from "../docs/accounts.ts";
+import { observeFacts } from "../testing/ixbrlQualification.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { SITUATIONS, STEP_NAMES, type Entry, type Outcome, type Situation, type StepName } from "../testing/situations.ts";
 
@@ -112,7 +115,10 @@ function enter(entry: Entry, violations: string[]): void {
     return;
   }
   const label = findLabel(entry.label);
-  const control = label && controlOf(label);
+  const current = label && controlOf(label);
+  // Last year's box sits beside this year's in the row.
+  const beside = current?.nextElementSibling;
+  const control = "prior" in entry && entry.prior ? (beside instanceof HTMLInputElement ? beside : null) : current;
   if (!control) return void violations.push(`no box labelled ${entry.label.map((l) => `"${l}"`).join(" or ")} on ${entry.step}`);
   if ("pounds" in entry && entry.add) {
     const held = Number((control as HTMLInputElement).value.replace(/[£,]/g, "")) || 0;
@@ -157,21 +163,22 @@ function confirmAsTheOwner(situation: Situation): string[] {
   return stopped;
 }
 
-/** The owner's balance sheet balances: cash is whatever makes it so. */
+/** The owner's balance sheet balances, last year's column too: cash is whatever makes each column so. */
 function balanceTheBalanceSheet(): void {
   show("Balance sheet");
-  const b = api.state().balanceSheet.current;
-  const otherAssets = b.fixedAssets + b.debtors + (b.calledUpShareCapitalNotPaid ?? 0);
-  const cash = b.creditorsDueWithinOneYear + b.creditorsDueAfterOneYear + b.calledUpShareCapital + b.profitAndLossReserve - otherAssets;
-  const cashInput = document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.current.cashAtBankAndInHand"]')
-    ?? controlOf(findLabel(["Cash at bank and in hand"])!) as HTMLInputElement;
-  if (cash >= 0) {
-    setValue(cashInput, (cash / 100).toFixed(2));
-  } else {
-    // More assets than capital and reserves: the rest is owed.
-    setValue(cashInput, "0");
-    const creditors = controlOf(findLabel(["Creditors due within one year"])!) as HTMLInputElement;
-    setValue(creditors, ((b.creditorsDueWithinOneYear - cash - b.cashAtBankAndInHand) / 100).toFixed(2));
+  for (const year of ["current", "prior"] as const) {
+    const b = api.state().balanceSheet[year];
+    if (!b) continue;
+    const otherAssets = b.fixedAssets + b.stocks + b.debtors + (b.calledUpShareCapitalNotPaid ?? 0);
+    const cash = b.creditorsDueWithinOneYear + b.creditorsDueAfterOneYear + b.calledUpShareCapital + b.profitAndLossReserve - otherAssets;
+    const cell = (field: string) => document.querySelector<HTMLInputElement>(`[data-field-control="balanceSheet.${year}.${field}"]`)!;
+    if (cash >= 0) {
+      setValue(cell("cashAtBankAndInHand"), (cash / 100).toFixed(2));
+    } else {
+      // More assets than capital and reserves: the rest is owed.
+      setValue(cell("cashAtBankAndInHand"), "0");
+      setValue(cell("creditorsDueWithinOneYear"), ((b.creditorsDueWithinOneYear - cash) / 100).toFixed(2));
+    }
   }
 }
 
@@ -208,7 +215,7 @@ async function walk(situation: Situation): Promise<string[]> {
 
   const state = api.state();
   const errors = validate(state).filter((f) => f.severity === "error");
-  const wantsReturn = situation.expect.some((o) => "box" in o || "returns" in o);
+  const wantsReturn = situation.expect.some((o) => "box" in o || "returns" in o || "accountsFact" in o);
   let prepared: Awaited<ReturnType<typeof prepare>> | undefined;
   if (wantsReturn) {
     if (stopped.length > 0) violations.push(...stopped.map((line) => `refused by the signposted line "${line}"`));
@@ -253,6 +260,14 @@ function check(
     return;
   }
   if (!seen.prepared) return; // already reported as refused
+  if ("accountsFact" in outcome) {
+    const state = api.state();
+    const found = observeFacts(buildAccounts(state, compute(state)))
+      .filter((f) => f.concept === outcome.accountsFact && f.contextId === outcome.context);
+    const shown = found.map((f) => f.value).join(", ") || "absent";
+    if (found.length !== 1 || found[0]!.value !== outcome.pounds) violations.push(`${outcome.accountsFact} at ${outcome.context} is ${shown}, expected ${outcome.pounds}`);
+    return;
+  }
   if ("returns" in outcome) {
     if (seen.prepared.parts.length !== outcome.returns) violations.push(`${seen.prepared.parts.length} returns, expected ${outcome.returns}`);
     return;

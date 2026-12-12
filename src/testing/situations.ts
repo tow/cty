@@ -34,7 +34,11 @@ export type Entry =
    * most closely, so later entries are fallbacks for a form without the
    * earlier one.
    */
-  | { step: StepName; label: readonly string[]; pounds: number; /** Added to what the box already holds, as an owner adds a cost to the year's total for its row. */ add?: true }
+  | {
+    step: StepName; label: readonly string[]; pounds: number;
+    /** Added to what the box already holds, as an owner adds a cost to the year's total for its row. */ add?: true;
+    /** Typed into the row's last-year column on the Balance sheet step, beside this year's box. */ prior?: true;
+  }
   /** A date or other text typed into a labelled field. */
   | { step: StepName; label: readonly string[]; text: string }
   /** A tick box ticked, or with `untick` cleared. */
@@ -64,6 +68,8 @@ export type Outcome =
   | { refusedCode: string }
   /** The validator refuses with a message matching this. */
   | { refused: RegExp }
+  /** The accounts carry this figure, in whole pounds, for this concept at the period end or last year's end. */
+  | { accountsFact: string; context: "end" | "prior-end"; pounds: number }
   /** The validator warns with a message matching this. */
   | { warns: RegExp }
   /** No warning matches this. */
@@ -118,7 +124,7 @@ const HOLDS: Status = { holds: true };
 function hadPreviousYear(input: ReturnInput): void {
   const capital = input.balanceSheet.current.calledUpShareCapital;
   input.balanceSheet.prior = {
-    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: capital,
+    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: capital,
     creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: capital, profitAndLossReserve: 0,
   };
 }
@@ -632,7 +638,7 @@ export const SITUATIONS: readonly Situation[] = [
     base: (input) => {
       input.income.turnover = 0;
       input.expenses.generalAdmin.total = 0;
-      input.balanceSheet.current = { fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 100_00, creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
+      input.balanceSheet.current = { fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 100_00, creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
     },
     natural: { why: "With every figure zero, the review step asks.", entries: [{ step: REVIEW, tick: "The company was dormant" }] },
     belongs: "A dormant company files the CT600 alone, 'Company dormant' standing for accounts and computations (D15).",
@@ -915,12 +921,46 @@ export const SITUATIONS: readonly Situation[] = [
     base: (input) => {
       input.income.turnover = 0;
       input.expenses.generalAdmin.total = 0;
-      input.balanceSheet.current = { fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 100_00, creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
+      input.balanceSheet.current = { fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 100_00, creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
     },
     natural: { why: "Interest has its own line; the dormant tick says no income of any kind, so the owner leaves it.", entries: [{ step: INCOME, label: ["interest received", "Other income"], pounds: 20 }] },
     belongs: "Not dormant for Corporation Tax while it receives income (GOV.UK 'Dormant for Corporation Tax'): a return with the interest as a non-trading loan relationship credit.",
     must: "Box 170 £20; no dormant reason.",
     expect: [{ ...box.interest, pounds: 20 }, { ...box.noAccountsReason, absent: true }], status: HOLDS,
+  },
+
+  // ======== Stock ========
+  {
+    id: "stock-at-year-end", owner: "We run a shop, and at the year end £8,400 of goods were still on the shelves unsold",
+    covers: ["field:balanceSheet.current.stocks"],
+    natural: { why: "The balance sheet has a Stock row.", entries: [{ step: BALANCE, label: ["Stock"], pounds: 8_400 }] },
+    belongs: "Stock held at the period end is a current asset on the balance sheet, at cost or less (FRS 105); the accounts tag it inside current assets. Its cost of goods not yet sold is already out of the year's cost of sales, so the profit is unchanged.",
+    must: "The accounts carry £8,400 of stocks at the period end; box 155 £90,000.",
+    expect: [{ accountsFact: "uk-core:TotalInventories", context: "end", pounds: 8_400 }, profitAfter(0)], status: HOLDS,
+  },
+  {
+    id: "stock-last-year", owner: "Our second year: last year's accounts showed £3,150 of stock",
+    covers: ["field:balanceSheet.prior.stocks"],
+    base: hadPreviousYear,
+    natural: { why: "Last year's column of the balance sheet's Stock row.", entries: [{ step: BALANCE, label: ["Stock"], pounds: 3_150, prior: true }] },
+    belongs: "Last year's figures are the comparatives the accounts print beside this year's (SI 2008/409 Sch 1 para 7).",
+    must: "The accounts carry £3,150 of stocks at last year's end.",
+    expect: [{ accountsFact: "uk-core:TotalInventories", context: "prior-end", pounds: 3_150 }], status: HOLDS,
+  },
+  {
+    id: "stock-over-micro-balance-sheet", owner: "Our first year: £1.2 million of sales through the warehouse, and £450,000 of goods in it at the year end",
+    covers: [line("micro.sizeLimits", "outside")],
+    base: (input) => {
+      input.company.periodStart = "2025-05-01";
+      input.company.periodEnd = "2026-04-30";
+      // Goods bought and sold: a thin margin, so the reserve is small and stock is what fills the balance sheet.
+      input.expenses.costOfSales.total = 1_180_000_00;
+      input.balanceSheet.current.debtors = 60_000_00;
+    },
+    natural: { why: "Turnover on the income step; the balance sheet's Stock row.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 1_200_000 }, { step: BALANCE, label: ["Stock"], pounds: 450_000 }] },
+    belongs: "Not micro: a first year is tested on this year alone (s384A(1)), and it is over two limits: turnover over £1,000,000, and a balance sheet total over £500,000 only because stock is an asset that counts in it (s382(5)).",
+    must: "Refused by name as too big for micro-entity accounts.",
+    expect: [{ refusedCode: "scope.accounts.micro-size-limits" }], status: HOLDS,
   },
 
   // ======== Shares and directors ========

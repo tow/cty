@@ -220,7 +220,7 @@ const pounds = (n: number) => Math.round(n * 100);
 function company(periodStart: string, periodEnd: string, associatedCompanies = 0): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -254,6 +254,7 @@ function company(periodStart: string, periodEnd: string, associatedCompanies = 0
     balanceSheet: {
       current: {
         fixedAssets: 0,
+        stocks: 0,
         debtors: 0,
         cashAtBankAndInHand: 0,
         creditorsDueWithinOneYear: 0,

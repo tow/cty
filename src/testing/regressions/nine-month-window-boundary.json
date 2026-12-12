@@ -10,7 +10,7 @@
     "schematron"
   ],
   "input": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "eligibility": {
       "identity": {
         "source": "register",
@@ -96,6 +96,7 @@
     "balanceSheet": {
       "current": {
         "fixedAssets": 1000000,
+        "stocks": 0,
         "debtors": 1000000,
         "cashAtBankAndInHand": 8000000,
         "creditorsDueWithinOneYear": 3000000,

@@ -25,7 +25,7 @@ import {
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -62,6 +62,7 @@ function sampleInput(): ReturnInput {
     balanceSheet: {
       current: {
         fixedAssets: 9_000_00,
+        stocks: 0,
         debtors: 12_000_00,
         cashAtBankAndInHand: 40_000_00,
         creditorsDueWithinOneYear: 20_000_00,
@@ -114,6 +115,29 @@ describe("iXBRL documents", () => {
       expect(html).toContain("For the period ending 31 March 2025 the company was entitled");
       expect(html).not.toMatch(/year ended|year ending/);
     }
+  });
+
+  it("tags stock as uk-core:TotalInventories inside current assets, in both columns once either holds any", () => {
+    const withStock = sampleInput();
+    withStock.balanceSheet.prior = { ...withStock.balanceSheet.current };
+    withStock.balanceSheet.current.stocks = 1_234_56;
+    withStock.balanceSheet.current.cashAtBankAndInHand -= 1_234_56;
+    const facts = observeFacts(buildAccounts(withStock, compute(withStock)));
+    const value = (concept: string, context: string) => {
+      const found = facts.filter((f) => f.concept === concept && f.contextId === context);
+      expect(found, `${concept} at ${context}`).toHaveLength(1);
+      return found[0]!.value as number;
+    };
+    expect(value("uk-core:TotalInventories", "end")).toBe(1235);
+    expect(value("uk-core:TotalInventories", "prior-end")).toBe(0);
+    for (const context of ["end", "prior-end"]) {
+      expect(value("uk-core:CurrentAssets", context))
+        .toBe(value("uk-core:TotalInventories", context) + value("uk-core:Debtors", context) + value("uk-core:CashBankOnHand", context));
+    }
+    // Neither column holds any: no fact and no line.
+    const html = buildAccounts(input, comp);
+    expect(observeFacts(html).filter((f) => f.concept === "uk-core:TotalInventories")).toEqual([]);
+    expect(html).not.toContain(">Stocks<");
   });
 
   it("accounts omit prior-year contexts for a first year", () => {

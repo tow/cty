@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { validate } from "./refusals.ts";
+import { balanceSheetSides, microEntityTest, validate } from "./refusals.ts";
 import { OTHER_SOFTWARE } from "./exclusions.ts";
 import { LAST_SUPPORTED_PERIOD_END } from "./financialYears.ts";
 import { overInstalmentThreshold } from "./payment.ts";
@@ -12,7 +12,7 @@ import { registerLastAccountsMicro, registerPriorYear } from "./register.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -32,7 +32,7 @@ function base(): ReturnInput {
     losses: { broughtForward: 0 },
     balanceSheet: {
       current: {
-        fixedAssets: 10_000_00, debtors: 10_000_00, cashAtBankAndInHand: 80_000_00,
+        fixedAssets: 10_000_00, stocks: 0, debtors: 10_000_00, cashAtBankAndInHand: 80_000_00,
         creditorsDueWithinOneYear: 30_000_00, creditorsDueAfterOneYear: 0,
         calledUpShareCapital: 100_00, profitAndLossReserve: 69_900_00,
       },
@@ -162,7 +162,7 @@ describe("identity facts against the register they were read from (D14)", () => 
 
 describe("the prior-year column against the register (D14)", () => {
   const PRIOR = {
-    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 0,
     creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 0, profitAndLossReserve: 0,
   };
   const refused = (i: ReturnInput) =>
@@ -291,6 +291,16 @@ describe("input plausibility checks", () => {
     expect(es.some((f) => f.field === "balanceSheet.current.debtors")).toBe(true);
   });
 
+  it("rejects negative stock under its own row, in either column", () => {
+    const i = base();
+    i.balanceSheet.prior = { ...i.balanceSheet.current };
+    i.balanceSheet.current.stocks = -1_00;
+    i.balanceSheet.prior.stocks = -1_00;
+    const fields = errors(i).map((f) => f.field);
+    expect(fields).toContain("balanceSheet.current.stocks");
+    expect(fields).toContain("balanceSheet.prior.stocks");
+  });
+
   it("warns on zero share capital", () => {
     const i = base();
     i.balanceSheet.current.calledUpShareCapital = 0;
@@ -376,6 +386,18 @@ describe("derived-reserve era checks", () => {
     expect(errors(i).filter((f) => f.field === "balanceSheet")).toEqual([]);
   });
 
+  it("counts stock as an asset in the balance equation", () => {
+    const i = base();
+    // Swap cash for stock, pence and all: the sides still agree.
+    i.balanceSheet.current.stocks = 12_345_67;
+    i.balanceSheet.current.cashAtBankAndInHand = 80_000_00 - 12_345_67;
+    expect(balanceSheetSides(i.balanceSheet.current, false).diff).toBe(0);
+    expect(errors(i).filter((f) => f.field === "balanceSheet")).toEqual([]);
+    // Stock with nothing to balance it is a gap of exactly that much.
+    i.balanceSheet.current.cashAtBankAndInHand = 80_000_00;
+    expect(balanceSheetSides(i.balanceSheet.current, false).diff).toBe(12_345_67);
+  });
+
   it("checks last year's column balances too, under last year's reserve", () => {
     const i = base();
     i.balanceSheet.prior = { ...i.balanceSheet.current, profitAndLossReserve: 40_000_00 };
@@ -396,7 +418,7 @@ describe("derived-reserve era checks", () => {
   it("points at an empty opening reserve when this year's sheet is short", () => {
     const i = base();
     i.balanceSheet.prior = {
-      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 0,
       creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 0, profitAndLossReserve: 0,
     };
     i.balanceSheet.current.cashAtBankAndInHand += 5_000_00;
@@ -666,7 +688,7 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
   const previousYear = (input: ReturnInput) => {
     const capital = input.balanceSheet.current.calledUpShareCapital;
     input.balanceSheet.prior = {
-      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: capital,
+      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: capital,
       creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: capital, profitAndLossReserve: 0,
     };
   };
@@ -682,6 +704,23 @@ describe("micro-entity limits and quarterly instalments, as the owner reads them
     identity.registerLastAccountsMadeUpTo = madeUpTo;
     identity.registerLastAccountsType = type;
   };
+
+  it("counts stock in the balance sheet total, so stock alone can pass the balance-sheet limit (s382(5))", () => {
+    const input = supportedReturnInput();
+    input.company.averageEmployees = 11;
+    const before = microEntityTest(input);
+    expect(before.passed.balanceSheet).toBe(false);
+    expect(at(input)).toEqual([]);
+    // Stock bought on credit: the other assets are unchanged.
+    input.balanceSheet.current.stocks = 300_000_00;
+    input.balanceSheet.current.creditorsDueWithinOneYear += 300_000_00;
+    const after = microEntityTest(input);
+    expect(after.balanceSheetTotal).toBe(before.balanceSheetTotal + 300_000_00);
+    expect(after.balanceSheetTotal).toBeGreaterThan(after.balanceSheetLimit);
+    expect(after.passed).toEqual({ turnover: false, balanceSheet: true, employees: true });
+    expect(at(input).map((f) => f.code)).toEqual(["scope.accounts.micro-size-limits"]);
+    expect(at(input)[0]!.message).toContain("£400,000");
+  });
 
   it("serves a company over the limits only when the register shows micro-entity accounts for last year, and asks nothing", () => {
     const input = overTwo();

@@ -9,7 +9,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function baseInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -43,6 +43,7 @@ function baseInput(): ReturnInput {
     balanceSheet: {
       current: {
         fixedAssets: 0,
+        stocks: 0,
         debtors: 0,
         cashAtBankAndInHand: 0,
         creditorsDueWithinOneYear: 0,
@@ -200,6 +201,7 @@ describe("s455 in the whole computation", () => {
     input.participatorLoans = { loans: [{ name: "Jane Doe", amount: 10_000_00 }], repayments: [] };
     input.balanceSheet.current = {
       fixedAssets: 0,
+      stocks: 0,
       debtors: 10_000_00, // the loan the director owes the company
       cashAtBankAndInHand: 90_100_00, // includes the £100 of share capital
       creditorsDueWithinOneYear: 26_125_00, // corporation tax plus s455

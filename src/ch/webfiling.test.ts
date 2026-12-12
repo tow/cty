@@ -8,7 +8,7 @@ import type { ReturnInput } from "../model/types.ts";
 function input(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     company: {
       status: "ordinary",
       legalForm: "shares",
@@ -27,7 +27,7 @@ function input(): ReturnInput {
     losses: { broughtForward: 0 },
     balanceSheet: {
       current: {
-        fixedAssets: 9_000_00, debtors: 12_000_00, cashAtBankAndInHand: 40_000_00,
+        fixedAssets: 9_000_00, stocks: 0, debtors: 12_000_00, cashAtBankAndInHand: 40_000_00,
         creditorsDueWithinOneYear: 20_000_00, creditorsDueAfterOneYear: 5_000_00,
         calledUpShareCapital: 100_00, profitAndLossReserve: 35_900_00,
       },
@@ -63,7 +63,7 @@ describe("webfilingFigures", () => {
     const i = input();
     // Pence on every line, as a reserve with profit after tax has; it balances to the penny.
     Object.assign(i.balanceSheet.current, {
-      fixedAssets: 9_000_50, debtors: 12_000_50, cashAtBankAndInHand: 40_000_49,
+      fixedAssets: 9_000_50, stocks: 0, debtors: 12_000_50, cashAtBankAndInHand: 40_000_49,
       creditorsDueWithinOneYear: 20_000_50, creditorsDueAfterOneYear: 5_000_50,
       calledUpShareCapital: 100_00, profitAndLossReserve: 35_900_49,
     });
@@ -112,13 +112,13 @@ describe("webfilingFigures", () => {
     // Pence that round each line one way and each exact subtotal the other.
     Object.assign(i.balanceSheet.current, {
       calledUpShareCapitalNotPaid: 10_40,
-      fixedAssets: 9_000_50, debtors: 12_000_40, cashAtBankAndInHand: 40_000_40,
+      fixedAssets: 9_000_50, stocks: 0, debtors: 12_000_40, cashAtBankAndInHand: 40_000_40,
       creditorsDueWithinOneYear: 20_000_60, creditorsDueAfterOneYear: 5_000_50,
       calledUpShareCapital: 100_00, profitAndLossReserve: 35_910_60,
     });
     i.balanceSheet.prior = {
       calledUpShareCapitalNotPaid: 10_40,
-      fixedAssets: 1_000_50, debtors: 2_000_40, cashAtBankAndInHand: 3_000_40,
+      fixedAssets: 1_000_50, stocks: 0, debtors: 2_000_40, cashAtBankAndInHand: 3_000_40,
       creditorsDueWithinOneYear: 9_000_60, creditorsDueAfterOneYear: 0,
       calledUpShareCapital: 100_00, profitAndLossReserve: -3_088_90,
     };
@@ -142,6 +142,31 @@ describe("webfilingFigures", () => {
     const value = (concept: string, context: string) => facts.find((f) => f.concept === concept && f.contextId === context)!.value as number;
     expect(value("uk-core:CurrentAssets", "end")).toBe(value("uk-core:Debtors", "end") + value("uk-core:CashBankOnHand", "end"));
     expect(value("uk-core:NetAssetsLiabilities", "prior-end")).toBeLessThan(0);
+  });
+
+  it("gives the accounts' current assets, stock included, as the one Current assets box on each sheet", () => {
+    const i = input();
+    i.company.accountsApprovedOn = "2025-06-20";
+    // Stock with pence in both columns, each column balancing to the penny.
+    Object.assign(i.balanceSheet.current, { stocks: 4_321_55, cashAtBankAndInHand: 40_000_00 - 4_321_55 });
+    i.balanceSheet.prior = {
+      fixedAssets: 0, stocks: 1_000_50, debtors: 2_000_50, cashAtBankAndInHand: 0,
+      creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
+      calledUpShareCapital: 100_00, profitAndLossReserve: 2_901_00,
+    };
+    const facts = observeFacts(buildAccounts(i, compute(i)));
+    const value = (concept: string, context: string) => facts.find((f) => f.concept === concept && f.contextId === context)!.value as number;
+    const sheets = webfilingFigures(i).filter((g) => g.screen.startsWith("Balance sheet"));
+    expect(sheets).toHaveLength(2);
+    for (const [sheet, context] of [[sheets[0]!, "end"], [sheets[1]!, "prior-end"]] as const) {
+      const currentAssets = sheet.rows.find((r) => r.label === "Current assets")!.pence;
+      expect(currentAssets).toBe(value("uk-core:CurrentAssets", context) * 100);
+      expect(value("uk-core:CurrentAssets", context))
+        .toBe(value("uk-core:TotalInventories", context) + value("uk-core:Debtors", context) + value("uk-core:CashBankOnHand", context));
+    }
+    // Each line rounded on its own: 1001 + 2001, not the exact £3,001.
+    expect(value("uk-core:CurrentAssets", "prior-end")).toBe(3002);
+    expect(value("uk-core:TotalInventories", "end")).toBe(4322);
   });
 
   it("tells the owner what to type where the accounts have no figure", () => {

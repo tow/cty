@@ -760,7 +760,7 @@ describe("the register's word on the prior-year column and the company", () => {
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
   const toggle = () => document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.prior"]');
   const PRIOR = {
-    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+    calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 0,
     creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 0, profitAndLossReserve: 0,
   };
 
@@ -941,7 +941,7 @@ describe("allowances and losses, priced by who reads them", () => {
   const previousYear = (input: ReturnInput) => {
     const capital = input.balanceSheet.current.calledUpShareCapital;
     input.balanceSheet.prior = {
-      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: capital,
+      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: capital,
       creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: capital, profitAndLossReserve: 0,
     };
   };
@@ -1656,11 +1656,13 @@ describe("the screen's totals and the filed documents", () => {
     input.expenses.generalAdmin.total = 300_00;
     input.expenses.depreciationAndDisposalLosses = 0;
     input.balanceSheet.prior = {
-      calledUpShareCapitalNotPaid: 0, fixedAssets: 1_000_50, debtors: 2_000_50, cashAtBankAndInHand: 0,
+      calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 1_000_50, debtors: 2_000_50, cashAtBankAndInHand: 0,
       creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 2_901_00,
     };
     expect(api.load(JSON.stringify({ input }))).toBe(true);
     api.showStep(4);
+    // The stock is typed in its own row, in both columns.
+    for (const year of ["current", "prior"]) expect(document.querySelector(`[data-field-control="balanceSheet.${year}.stocks"]`)).not.toBeNull();
     const pounds = (cell: string) => Number(document.getElementById(cell)!.textContent!.replace(/[£,]/g, "").replace("−", "-"));
     const sides = { net: pounds("sheet-prior-netAssets"), equity: pounds("sheet-prior-capitalAndReserves"), currentNet: pounds("sheet-current-netAssets") };
     api.showStep(2);
@@ -1684,6 +1686,53 @@ describe("the screen's totals and the filed documents", () => {
     expect(walk(1, "Total net assets (liabilities)")).toBe(sides.net);
     expect(walk(1, "Capital and reserves")).toBe(sides.equity);
     expect(walk(0, "Total net assets (liabilities)")).toBe(sides.currentNet);
+    // Stock is a current asset: WebFiling's one Current assets box is the accounts' current assets, from the rounded lines.
+    expect(walk(1, "Current assets")).toBe(fact("uk-core:CurrentAssets", "prior-end"));
+    expect(walk(1, "Current assets")).toBe(1_001 + 2_001);
+    expect(fact("uk-core:TotalInventories", "prior-end")).toBe(1_001);
+  });
+
+  it("shows the accounts' net assets and WebFiling's current assets for stock typed with pence", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const { buildAccounts } = await import("../docs/accounts.ts");
+    const { compute } = await import("../engine/compute.ts");
+    const { webfilingFigures } = await import("../ch/webfiling.ts");
+    const { observeFacts } = await import("../testing/ixbrlQualification.ts");
+    const api = (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void; state: () => ReturnInput } }).__ctyTest!;
+    expect(api.load(JSON.stringify({ input: supportedReturnInput() }))).toBe(true);
+    api.showStep(4);
+    // Stock taken out of cash, pence and all: the sheet still balances.
+    const box = (field: string) => document.querySelector<HTMLInputElement>(`[data-field-control="balanceSheet.current.${field}"]`)!;
+    const cashBefore = api.state().balanceSheet.current.cashAtBankAndInHand;
+    type(box("stocks"), "4321.55");
+    type(box("cashAtBankAndInHand"), ((cashBefore - 4_321_55) / 100).toFixed(2));
+    const pounds = (cell: string) => Number(document.getElementById(cell)!.textContent!.replace(/[£,]/g, "").replace("−", "-"));
+    const state = api.state();
+    expect(state.balanceSheet.current.stocks).toBe(4_321_55);
+    const facts = observeFacts(buildAccounts(state, compute(state)));
+    const fact = (concept: string) => facts.find((f) => f.concept === concept && f.contextId === "end")!.value as number;
+    expect(fact("uk-core:TotalInventories")).toBe(4_322);
+    expect(pounds("sheet-current-netAssets")).toBe(fact("uk-core:NetAssetsLiabilities"));
+    expect(pounds("sheet-current-capitalAndReserves")).toBe(fact("uk-core:Equity"));
+    const sheet = webfilingFigures(state).find((g) => g.screen.startsWith("Balance sheet"))!;
+    expect(sheet.rows.find((r) => r.label === "Current assets")!.pence! / 100).toBe(fact("uk-core:CurrentAssets"));
+    expect(fact("uk-core:CurrentAssets")).toBe(fact("uk-core:TotalInventories") + fact("uk-core:Debtors") + fact("uk-core:CashBankOnHand"));
+  });
+
+  it("shows a negative stock under its own row and at Review", async () => {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    const api = (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void } }).__ctyTest!;
+    expect(api.load(JSON.stringify({ input: supportedReturnInput() }))).toBe(true);
+    api.showStep(4);
+    const stock = document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.current.stocks"]')!;
+    type(stock, "-10");
+    stock.dispatchEvent(new Event("blur"));
+    const [negative] = fired("balanceSheet.current.stocks", "error");
+    expect(negative).toBeDefined();
+    expect(showing("balanceSheet.current.stocks", "error")).toBe(true);
+    api.showStep(5);
+    const atReview = document.querySelector('.finding.error[data-field="balanceSheet.current.stocks"]')!;
+    expect(atReview.textContent).toContain(negative!.message);
   });
 });
 
@@ -1956,7 +2005,7 @@ describe("the Companies House register on screen", () => {
       input.balanceSheet.current.creditorsDueAfterOneYear += 600_000_00;
       const capital = input.balanceSheet.current.calledUpShareCapital;
       input.balanceSheet.prior = {
-        calledUpShareCapitalNotPaid: 0, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: capital,
+        calledUpShareCapitalNotPaid: 0, fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: capital,
         creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: capital, profitAndLossReserve: 0,
       };
       expect(api().load(JSON.stringify({ input }))).toBe(true);

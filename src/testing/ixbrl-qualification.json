@@ -13,7 +13,7 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "eligibility": {
           "identity": {
             "source": "register",
@@ -142,8 +142,9 @@
           "current": {
             "calledUpShareCapitalNotPaid": 100,
             "fixedAssets": 7919702,
+            "stocks": 123456,
             "debtors": 6854000,
-            "cashAtBankAndInHand": 454025,
+            "cashAtBankAndInHand": 330569,
             "creditorsDueWithinOneYear": 7664348,
             "creditorsDueAfterOneYear": 4779188,
             "calledUpShareCapital": 100,
@@ -152,9 +153,10 @@
           "prior": {
             "calledUpShareCapitalNotPaid": 100,
             "fixedAssets": 0,
+            "stocks": 9876,
             "debtors": 0,
             "cashAtBankAndInHand": 100,
-            "creditorsDueWithinOneYear": 0,
+            "creditorsDueWithinOneYear": 9876,
             "creditorsDueAfterOneYear": 0,
             "calledUpShareCapital": 100,
             "profitAndLossReserve": 100
@@ -168,7 +170,7 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "eligibility": {
           "identity": {
             "source": "register",
@@ -281,6 +283,7 @@
           "current": {
             "calledUpShareCapitalNotPaid": 0,
             "fixedAssets": 8498265,
+            "stocks": 0,
             "debtors": 300,
             "cashAtBankAndInHand": 5583100,
             "creditorsDueWithinOneYear": 2,
@@ -297,7 +300,7 @@
       "calledUpCapitalNotPaid": "present",
       "topology": "long",
       "input": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "eligibility": {
           "identity": {
             "source": "register",
@@ -398,6 +401,7 @@
           "current": {
             "calledUpShareCapitalNotPaid": 100,
             "fixedAssets": 19999700,
+            "stocks": 0,
             "debtors": 1000,
             "cashAtBankAndInHand": 14969537,
             "creditorsDueWithinOneYear": 10085900,
@@ -414,7 +418,7 @@
       "calledUpCapitalNotPaid": "absent",
       "topology": "ordinary",
       "input": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "eligibility": {
           "identity": {
             "source": "register",
@@ -518,6 +522,7 @@
           "current": {
             "calledUpShareCapitalNotPaid": 0,
             "fixedAssets": 12374500,
+            "stocks": 0,
             "debtors": 1937900,
             "cashAtBankAndInHand": 8122000,
             "creditorsDueWithinOneYear": 11999996,
@@ -528,6 +533,7 @@
           "prior": {
             "calledUpShareCapitalNotPaid": 0,
             "fixedAssets": 0,
+            "stocks": 0,
             "debtors": 0,
             "cashAtBankAndInHand": 467000,
             "creditorsDueWithinOneYear": 0,

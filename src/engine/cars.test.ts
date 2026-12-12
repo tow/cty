@@ -20,7 +20,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function base(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -58,6 +58,7 @@ function base(): ReturnInput {
     balanceSheet: {
       current: {
         fixedAssets: 10_000_00,
+        stocks: 0,
         debtors: 10_000_00,
         cashAtBankAndInHand: 80_000_00,
         creditorsDueWithinOneYear: 30_000_00,

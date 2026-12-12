@@ -69,6 +69,7 @@ export function supportedReturnInput(
     balanceSheet: {
       current: {
         fixedAssets: 10_000_00,
+        stocks: 0,
         debtors: 10_000_00,
         cashAtBankAndInHand: 80_000_00,
         creditorsDueWithinOneYear: 30_000_00,

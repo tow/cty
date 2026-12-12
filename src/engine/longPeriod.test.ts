@@ -9,7 +9,7 @@ import { answeredSupportedScope } from "../testing/eligibility.ts";
 function longInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
       status: "ordinary",
@@ -46,7 +46,7 @@ function longInput(): ReturnInput {
     losses: { broughtForward: 2_000_00 },
     balanceSheet: {
       current: {
-        fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 0,
+        fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 0,
         creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0,
         calledUpShareCapital: 0, profitAndLossReserve: 0,
       },
