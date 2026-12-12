@@ -2513,9 +2513,12 @@ function renderReview(): HTMLElement {
     const listed = errors.filter((f) => !askedHere(f));
     // What waits on the dormant box says for itself what to do.
     if (listed.length > 0 && listed.every(waitsOnDormant)) return container;
-    container.append(h("p", { class: "muted", "data-review": "continue" }, listed.length === 0
+    // Errors stop filing, not the steps: say what they block, counted as listed.
+    const toFix = listed.filter((f) => !isUnanswered(f) && !waitsOnDormant(f)).length;
+    container.append(h("p", { ...(toFix > 0 ? {} : { class: "muted" }), "data-review": "continue" }, listed.length === 0
       ? "Tick the box above to continue."
-      : !listed.every((f) => isUnanswered(f) || waitsOnDormant(f)) ? "Fix the errors above to continue."
+      : toFix === 1 ? "Fix the error above to file the return."
+      : toFix > 1 ? "Fix the errors above to file the return."
       : listed.length === 1 ? "Answer the question above to continue."
       : "Answer the questions above to continue."));
     return container;
