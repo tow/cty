@@ -1548,7 +1548,7 @@ function renderIncome(): HTMLElement {
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
-      h("p", { class: "muted" }, "For each category, give the total from your accounts."),
+      h("p", {}, "For each category, give the total from your accounts."),
       grid),
     ...(casc ? [renderCasc()] : [renderNotAllowable()]),
   );
