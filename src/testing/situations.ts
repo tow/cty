@@ -448,7 +448,7 @@ export const SITUATIONS: readonly Situation[] = [
   scopeLine("owns-subsidiary", "The company owns 60% of another company", [excl("SITUATION_EXCLUSIONS.group", "outside"), fact("group", "outside"), "cato:no-group", q("eligibility.confirmedNoSituations", false)], /parent or subsidiary/, "A group company: outside CTY."),
   scopeLine("registered-charity", "We're a registered charity", [excl("SITUATION_EXCLUSIONS.charity", "outside"), fact("charity", "outside")], /registered charity/, "A charity's return claims exemptions on CT600E: outside CTY."),
   scopeLine("flat-management", "The company manages our block of flats for the leaseholders", [excl("SITUATION_EXCLUSIONS.financialCompany", "outside"), fact("financialCompany", "outside"), "cato:excluded-types"], /manages a building for its owners/, "A management company: CATO excluded it, and CTY refuses it by name."),
-  scopeLine("members-club", "We're a members' social club living on subscriptions and the bar", [excl("SITUATION_EXCLUSIONS.mutualIncome", "outside"), fact("mutualIncome", "outside")], /members' club, other than a CASC/, "Mutual trading: outside CTY."),
+  scopeLine("members-club", "We're a members' social club living on subscriptions and the bar", [excl("SITUATION_EXCLUSIONS.mutualIncome", "outside"), fact("mutualIncome", "outside")], /members' club, other than a Community Amateur Sports Club \(CASC\)/, "Mutual trading: outside CTY."),
   scopeLine("non-resident", "HMRC told us the company is tax-resident in Ireland", [excl("SITUATION_EXCLUSIONS.nonUkResident", "outside"), fact("nonUkResident", "outside")], /tax-resident outside the UK/, "A non-UK-resident company: outside CTY."),
   scopeLine("frs102-accounts", "Our accountant prepares full FRS 102 accounts", [excl("SITUATION_EXCLUSIONS.frs102", "outside"), fact("frs102", "outside")], /fuller accounts/, "CTY prepares FRS 105 micro-entity accounts only."),
   scopeLine("audited", "Our accounts are audited", [excl("SITUATION_EXCLUSIONS.audited", "outside"), fact("audited", "outside")], /audited accounts/, "Audited accounts: outside CTY."),
@@ -828,7 +828,7 @@ export const SITUATIONS: readonly Situation[] = [
       why: "The donations are in the accounts' expenses; the costs HMRC doesn't allow list each kind, then how much of each was paid in the second period.",
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 1_500, add: true },
-        { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
+        { step: INCOME, label: ["Donations to charities and Community Amateur Sports Clubs (CASCs)"], pounds: 500 },
         { step: INCOME, press: "Did the company pay towards grassroots sport?" }, { step: INCOME, label: ["through a qualifying sport governing body"], pounds: 1_000 },
         { step: INCOME, label: ["Of the charity donations"], pounds: 500 },
         { step: INCOME, label: ["Of the governing-body payments"], pounds: 1_000 },
@@ -1366,7 +1366,7 @@ export const SITUATIONS: readonly Situation[] = [
       why: "The expense grid asks for the total from the accounts, so the £500 is in Other expenses; the costs HMRC doesn't allow list donations to charities.",
       entries: [
         { step: INCOME, label: ["Other expenses"], pounds: 500, add: true },
-        { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 500 },
+        { step: INCOME, label: ["Donations to charities and Community Amateur Sports Clubs (CASCs)"], pounds: 500 },
       ],
     },
     belongs: "A qualifying charitable donation, deducted from total profits (CTA 2010 Part 6, s189), box 305; never a trading expense.",
@@ -1376,7 +1376,7 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "donation-sports-club", owner: "Gave £300 to the local amateur football club, a registered CASC, and got nothing back",
     covers: [],
-    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list CASCs.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 300, add: true }, { step: INCOME, label: ["Donations to charities and CASCs"], pounds: 300 }] },
+    natural: { why: "The payment is in the accounts' expenses; the costs HMRC doesn't allow list CASCs.", entries: [{ step: INCOME, label: ["Other expenses"], pounds: 300, add: true }, { step: INCOME, label: ["Donations to charities and Community Amateur Sports Clubs (CASCs)"], pounds: 300 }] },
     belongs: "A qualifying donation to a CASC (CTA 2010 Part 6), box 305.",
     must: "Box 305 £300.",
     expect: [{ ...box.donations, pounds: 300 }], status: HOLDS,
