@@ -192,7 +192,7 @@ const loan = (amount: string): Entry[] => [
   { step: ALLOWANCES, tick: "owed the company money at the end of the period" },
   { step: ALLOWANCES, press: "Add a loan" },
   { step: ALLOWANCES, row: "Name", index: 0, value: "Jane Doe" },
-  { step: ALLOWANCES, row: "Amount owed", index: 0, value: amount },
+  { step: ALLOWANCES, row: "Amount they still owed", index: 0, value: amount },
 ];
 const repayment = (amount: string, date: string, what = "repaid"): Entry[] => [
   { step: ALLOWANCES, press: "Add a repayment" },
@@ -1045,7 +1045,7 @@ export const SITUATIONS: readonly Situation[] = [
     covers: ["expense:vehicle-hire", "plant:not-leased", line("carHire.co2", "inside"), figure("CAR_HIRE_DISALLOWED_FRACTION", "inside")],
     natural: {
       why: "A lease is a running cost: the Motor and travel row, then the car figure on the costs-that-can't-be-claimed card (D30).",
-      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["Lease or hire payments for a car over 50g/km"], pounds: 4_000 }],
+      entries: [{ step: INCOME, label: ["Motor and travel"], pounds: 4_000, add: true }, { step: INCOME, label: ["Lease or hire payments"], pounds: 4_000 }],
     },
     belongs: "15% of the hire of a car over 50g/km is disallowed (s56 CTA 2009; HMRC BIM47714).",
     must: "CTY adds back £600, with no arithmetic from the owner: box 155 £86,600.",
