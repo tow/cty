@@ -1379,7 +1379,7 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
   ["buildingOrLandFees", "Fees for buying a building or land"],
   ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
   ["carHire", "Lease or hire payments in the whole period for a car over 50g/km of CO2", "The CO2 is on its V5C logbook."],
-  ["other", "Anything else in the expenses that HMRC doesn't allow", "Such as a director's personal costs, or improvements to a building."],
+  ["other", "Anything else in the expenses that HMRC doesn't allow, such as a director's personal costs or improvements to a building"],
 ];
 
 /**
