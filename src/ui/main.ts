@@ -2798,12 +2798,12 @@ function renderCompaniesHouse(): HTMLElement {
   // Header card: what this is, register intelligence, filed state, mini mode.
   const head = h("div", { class: "card" },
     h("h2", {}, "File your accounts at Companies House"),
-    h("p", { class: "muted" },
+    h("p", { class: "says" },
       isCic
-        ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service. Your figures are laid out below to copy from, in whole pounds."
+        ? "WebFiling does not accept CIC accounts. A CIC files its accounts and form CIC34 together through the Companies House CIC accounts service."
         : isDormant(state)
-          ? "A dormant company still files accounts at Companies House. In WebFiling choose dormant company accounts if the company has never traded, otherwise micro-entity accounts. Your figures are laid out below to copy from, in whole pounds, as WebFiling takes them."
-          : "Your accounts also need filing at Companies House. Sign in to WebFiling as usual and choose micro-entity accounts. This page walks the WebFiling screens in order with your figures ready to copy. Figures are in whole pounds, as WebFiling takes them."),
+          ? "A dormant company still files accounts at Companies House. In WebFiling choose dormant company accounts if the company has never traded, otherwise micro-entity accounts."
+          : "Your accounts also need filing at Companies House. Sign in to WebFiling and choose micro-entity accounts."),
     chIntel());
   const mini = h("button", { class: "secondary" },
     miniMode ? "Restore full window" : "Keep on top beside your browser");
