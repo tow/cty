@@ -1976,6 +1976,9 @@ function renderRepayment(): HTMLElement | string {
 }
 
 /** The period end as the owner writes it, or a description while it isn't a date yet. */
+/** The loans card's box for money lent before this period, as labelled. */
+const EARLIER_LOANS = "Loans from earlier periods still outstanding at the end of this one";
+
 function periodEndText(): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(state.company.periodEnd) ? longDate(state.company.periodEnd) : "the period end date";
 }
@@ -2035,10 +2038,10 @@ function renderParticipatorLoans(): HTMLElement {
       ? [h("p", { class: "muted" }, "Leave out of the rows below a loan repaid, released or written off in full before the period ended.")]
       : []),
     h("h2", {}, "Loans outstanding at the end of the period"),
-    h("p", { class: "muted" },
-      "One row per person, for money lent during this period. Enter what they still owed the company on " +
-        `${periodEndText()} — for a loan account, the total drawn out less what was paid back in. ` +
-        "Money lent in an earlier period goes in the box after the rows, not in them."),
+    // What decides which loans go in the rows is body text above them.
+    h("p", {},
+      "One row per person, for money lent during this period. " +
+        `Money lent in an earlier period goes in “${EARLIER_LOANS}”.`),
   );
 
   pl.loans.forEach((loan, i) => {
@@ -2048,9 +2051,11 @@ function renderParticipatorLoans(): HTMLElement {
     for (const c of [nameInput, amountInput]) wireTouch(c, row);
     const remove = h("button", { class: "secondary" }, "Remove");
     remove.addEventListener("click", () => { pl.loans.splice(i, 1); render(); });
-    card.append(h("div", { class: "walk-row" },
+    // The date is this company's period end (D14); the figure is read off
+    // the loan account, never worked out by the owner.
+    card.append(h("div", { class: "walk-row boxes-aligned" },
       h("label", {}, "Name", nameInput),
-      h("label", {}, "Amount owed (£)", amountInput),
+      h("label", {}, `Amount they still owed the company on ${periodEndText()}, as shown in their loan account (£)`, amountInput),
       remove), fieldErrorSlot(row));
   });
   const addLoan = h("button", { class: "secondary" }, "Add a loan");
@@ -2058,7 +2063,7 @@ function renderParticipatorLoans(): HTMLElement {
   card.append(addLoan);
 
   card.append(
-    labelled("Loans from earlier periods still outstanding at the end of this one (£)",
+    labelled(`${EARLIER_LOANS} (£)`,
       moneyInput(() => pl.outstandingFromEarlierPeriods ?? 0, (v) => (pl.outstandingFromEarlierPeriods = v)),
       "participatorLoans.earlier"),
     h("h2", {}, "Repaid since the period ended"),
