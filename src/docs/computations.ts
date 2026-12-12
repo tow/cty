@@ -568,19 +568,19 @@ export function buildComputations(input: ReturnInput, comp: Computation): string
             : "",
           (input.donations?.grassrootsBody ?? 0) > 0
             ? line(
-                "Grassroots sport payments through a qualifying sport governing body",
+                "Paid to a sport's governing body recognised by a UK sports council, or to a body that governing body wholly owns",
                 emit("donations.governing-body", input.donations!.grassrootsBody),
               )
             : "",
           comp.grassrootsDirectAllowed > 0
             ? line(
-                "Direct grassroots sport payments (within the £2,500 limit)",
+                "Other payments towards grassroots sport (within the £2,500 limit)",
                 emit("donations.direct-allowed", comp.grassrootsDirectAllowed),
               )
             : "",
           (input.donations?.grassrootsDirect ?? 0) > comp.grassrootsDirectAllowed
             ? line(
-                "Direct grassroots sport payments over the limit (no relief)",
+                "Other payments towards grassroots sport over the limit (no relief)",
                 emit("donations.direct-excess", input.donations!.grassrootsDirect - comp.grassrootsDirectAllowed),
               )
             : "",

@@ -1294,11 +1294,10 @@ export function validate(input: ReturnInput): Finding[] {
       if (don && don.grassrootsDirect > comp.grassrootsDirectAllowed) {
         warn(
           "donations",
-          `Relief on direct grassroots sport payments is capped at ` +
+          `Relief on “Other payments towards grassroots sport” is capped at ` +
             `${fmt(comp.grassrootsDirectAllowed)} for this ` +
             `period — ${fmt(don.grassrootsDirect - comp.grassrootsDirectAllowed)} of the amount ` +
-            `entered gets no relief. Payments made through a qualifying sport governing body ` +
-            `are not capped.`,
+            `entered gets no relief.`,
         );
       }
       if (comp.qualifyingDonationsEligible > comp.qualifyingDonationsUsed) {

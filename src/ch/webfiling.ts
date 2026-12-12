@@ -35,7 +35,6 @@ export interface CopilotRow {
 
 /** Rows whose note says what the owner does in WebFiling: body text, not grey. */
 export const WALK_INSTRUCTIONS: ReadonlySet<string> = new Set([
-  "Provisions for liabilities", "Accruals and deferred income",
   "Annual CIC report", "Accounts service", "Asset lock", "Audit exemption",
 ]);
 
@@ -59,8 +58,8 @@ function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm):
     { label: "Net current assets (liabilities)", pence: bs.netCurrentAssets },
     { label: "Total assets less current liabilities", pence: bs.totalAssetsLessCurrentLiabilities },
     { label: "Creditors: amounts falling due after more than one year", pence: bs.creditorsDueAfterOneYear },
-    { label: "Provisions for liabilities", pence: 0, note: "Enter 0. These accounts have none." },
-    { label: "Accruals and deferred income", pence: 0, note: "Enter 0. These are already inside the creditors figures above." },
+    { label: "Provisions for liabilities", pence: 0 },
+    { label: "Accruals and deferred income", pence: 0, note: "Already inside the creditors figures above." },
     { label: "Total net assets (liabilities)", pence: bs.netAssets },
     isGuarantee
       ? { label: "Members' funds", pence: bs.equity, note: "reserves alone; the member guarantee is contingent and is not balance-sheet equity" }

@@ -474,6 +474,19 @@ function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): s
     : line;
 }
 
+/** Where the validator says a balance sheet column does not balance: this period's, and the earlier one. */
+const SHEET_IMBALANCE_FIELDS: ReadonlySet<string> = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
+
+/**
+ * Whether a step shows as finished: one the owner has moved past with
+ * nothing wrong on it. "Review & file" is finished only once the return is
+ * filed; moving past it to Companies House or Help files nothing.
+ */
+function stepDone(idx: number, stepsWithErrors: ReadonlySet<number>): boolean {
+  if (idx === STEPS.indexOf("Review & file")) return state.hmrcFiling !== undefined;
+  return idx < step && !stepsWithErrors.has(idx);
+}
+
 /**
  * What the validator finds in the return now. A filed return's figures are
  * kept as filed, so nothing found in them now is said on any step.
@@ -490,7 +503,7 @@ function refreshFindings(): void {
   trackFindings(findings);
   // The sheet is checked once the owner has left it: mid-entry, with half
   // the figures in, it cannot balance yet and saying so is noise.
-  const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
+  const BALANCE_KEYS = SHEET_IMBALANCE_FIELDS;
   const inSheet = (document.activeElement?.getAttribute("data-field-control") ?? "").startsWith("balanceSheet.");
   // The difference figure is marked as the error is: held back the same.
   for (const [year, key] of [["current", "balanceSheet"], ["prior", "balanceSheet.prior.profitAndLossReserve"]] as const) {
@@ -530,7 +543,7 @@ function refreshFindings(): void {
   document.querySelectorAll("nav.steps button[data-step]").forEach((b) => {
     const idx = Number((b as HTMLElement).dataset["step"]);
     b.classList.toggle("has-error", stepErrors.has(idx) && idx !== step);
-    b.classList.toggle("done", idx < step && !anyErrors.has(idx));
+    b.classList.toggle("done", stepDone(idx, anyErrors));
   });
   const next = document.querySelector<HTMLButtonElement>("button[data-next]");
   if (next) next.disabled = step === 0 && registerRefusedEntity();
@@ -1012,6 +1025,7 @@ function chNotes(): ChNote[] {
 function updateChPanel(): void {
   updateChIntel();
   updateChBoxSlots();
+  if (reviewChecksSlot?.isConnected) reviewChecksSlot.replaceChildren(...registerChecks());
   if (!chPanel || !chPanel.isConnected) return;
   chPanel.replaceChildren();
   if (!chCheck) return;
@@ -1080,6 +1094,41 @@ function updateChBoxSlots(): void {
 }
 
 const chBoxSlotsShown = (): boolean => [...chBoxSlots.values()].some((slot) => slot.isConnected);
+
+/** The box each register check is about; one about the company as a whole goes to its number. */
+const REGISTER_CHECK_FIELD: Record<NonNullable<ChNote["kind"]>, string> = {
+  "name-mismatch": "company.name",
+  "period-start": "company.periodStart",
+  "period-end": "company.periodEnd",
+  director: "company.directorName",
+};
+
+/**
+ * Where what disagrees with the register is listed at Review & file, with
+ * the return's own checks: every check still standing, each with the way
+ * back to its box. A filed return, or one refused for what the register
+ * says the company is, lists none.
+ */
+let reviewChecksSlot: HTMLElement | null = null;
+
+function registerChecks(): HTMLElement[] {
+  if (state.hmrcFiling || !chCheck?.profile || chCheck.crn !== crnNormalized() || registerRefusedEntity()) return [];
+  return chNotes().filter((n) => n.level === "warning").map((n) => {
+    const field = n.kind ? REGISTER_CHECK_FIELD[n.kind] : "company.registrationNumber";
+    const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(field)]}`);
+    go.addEventListener("click", () => goToFinding(field));
+    return h("div", { class: "finding warning", "data-field": field }, `Check: ${n.message}`, go);
+  });
+}
+
+function reviewRegisterChecks(): HTMLElement {
+  reviewChecksSlot = h("div", { "aria-live": "polite" });
+  reviewChecksSlot.replaceChildren(...registerChecks());
+  // The lookup is not kept between sessions: made again when the step opens.
+  const crn = crnNormalized();
+  if (crnWellFormed(crn) && chCheck?.crn !== crn) scheduleChCheck(50);
+  return reviewChecksSlot;
+}
 
 function chBlock(): HTMLElement {
   chPanel = h("div", { class: "ch-check", "aria-live": "polite" });
@@ -1374,8 +1423,8 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
   // The donations are asked here, once, by kind: each kind is relieved its
   // own way after the profits are worked out (D30 as amended 2026-12-08).
   ["charitable", "Donations to charities and Community Amateur Sports Clubs (CASCs) where the company got nothing back"],
-  ["grassrootsBody", "Grassroots sport payments through a qualifying sport governing body"],
-  ["grassrootsDirect", "Direct grassroots sport payments"],
+  ["grassrootsBody", "Paid to a sport's governing body recognised by a UK sports council, or to a body that governing body wholly owns"],
+  ["grassrootsDirect", "Other payments towards grassroots sport"],
   ["buildingOrLandFees", "Fees for buying a building or land"],
   ["unpaidPay", "Pay or bonuses still unpaid nine months after the period end"],
   ["carHire", "Lease or hire payments in the whole period for a car over 50g/km of CO2", "The CO2 is on its V5C logbook."],
@@ -1396,8 +1445,8 @@ function unpaidPayDate(): string | undefined {
 /** What each donation's long-period question calls it. */
 const DONATION_SPLITS: Record<DonationKey, string> = {
   charitable: "Of the charity donations, the amount paid",
-  grassrootsBody: "Of the governing-body payments, the amount paid",
-  grassrootsDirect: "Of the direct grassroots payments, the amount paid",
+  grassrootsBody: "Of the payments to a recognised governing body or a body it wholly owns, the amount paid",
+  grassrootsDirect: "Of the other payments towards grassroots sport, the amount paid",
 };
 
 /** The folded question that holds the two grassroots sport rows. */
@@ -1622,12 +1671,16 @@ function renderPropertyIncome(): HTMLElement {
     "details",
     { class: "card rare", ...(shown ? { open: "" } : {}) },
     h("summary", {}, "Did the company have income from UK property, such as rent?"),
+    // Which rent this card is for decides whether the owner answers it: body
+    // text, in the owner's words, as are the figures' limits after it (D5).
+    h("p", {}, "For a small amount of rent on top of the company's main UK business."),
     h(
       "p",
-      { class: "muted" },
+      {},
       // The scope line in what CTY can prepare, never as a rule of tax: a
-      // property loss is a valid case CTY refuses at the figure (D5).
-      "For incidental rent alongside the company's UK trade. CTY can prepare the return when " +
+      // property loss is a valid case CTY refuses at the figure (D5). It
+      // decides whether the owner's rent belongs here: body text.
+      "CTY can prepare the return when " +
         "gross property income is £5,200 or less and property expenses are no more than that income.",
     ),
     labelled(
@@ -2508,6 +2561,7 @@ function renderReview(): HTMLElement {
     }
     container.append(item);
   }
+  container.append(reviewRegisterChecks());
   if (errors.length > 0) {
     // Questions waiting on other steps are answered, not fixed.
     const listed = errors.filter((f) => !askedHere(f));
@@ -2773,6 +2827,18 @@ function updateChIntel(): void {
   }
 }
 
+/** The owner's record that the accounts are filed at Companies House, with the way to take it back. */
+function companiesHouseRecord(): HTMLElement[] {
+  const filed = state.companiesHouse!;
+  const undo = h("button", { class: "secondary" }, "Undo");
+  undo.addEventListener("click", () => { delete state.companiesHouse; render(); });
+  return [
+    h("div", { class: "status accepted" },
+      `Recorded as filed at Companies House on ${longDate(filed.accountsFiledOn)} (${filed.method}). This is saved with your return.`),
+    undo,
+  ];
+}
+
 function renderCompaniesHouse(): HTMLElement {
   const container = h("div", {});
   const isCic = (state.company.status ?? "ordinary") === "cic";
@@ -2793,6 +2859,27 @@ function renderCompaniesHouse(): HTMLElement {
         : ofAccounts
           ? `CTY can't prepare this company's accounts, so there is nothing here to file at Companies House. ${OTHER_SOFTWARE}`
           : `CTY can't prepare this company's return, so it has no accounts for you to file at Companies House. ${OTHER_SOFTWARE}`)));
+    return container;
+  }
+  // A balance sheet that does not balance, in either column, has no
+  // accounts to copy: its figures contradict each other, and a filing at
+  // Companies House is not taken back (principle 3). The error shows here as
+  // on Balance sheet; a filing already recorded stays recorded.
+  const imbalance = standing.filter((f) => f.severity === "error" && SHEET_IMBALANCE_FIELDS.has(f.field));
+  if (imbalance.length > 0) {
+    const card = h("div", { class: "card" }, h("h2", {}, "Your accounts at Companies House"));
+    if (state.companiesHouse) card.append(...companiesHouseRecord());
+    for (const f of imbalance) {
+      const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(f.field)]}`);
+      go.addEventListener("click", () => goToFinding(f.field));
+      card.append(h("div", { class: "finding error", "data-field": f.field }, findingText(f), go));
+    }
+    // Filed already: the figures come back to compare with what was filed, not to copy.
+    const errorsAbove = imbalance.length === 1 ? "the error above is" : "the errors above are";
+    card.append(h("p", { "data-ch": "imbalance" }, state.companiesHouse
+      ? `Once ${errorsAbove} fixed, the figures show here again. Compare them with the accounts you filed at Companies House.`
+      : `Once ${errorsAbove} fixed, the figures to copy into Companies House show here.`));
+    container.append(card);
     return container;
   }
   const groups = webfilingFigures(state);
@@ -2823,13 +2910,7 @@ function renderCompaniesHouse(): HTMLElement {
     miniMode ? "Restore full window" : "Keep on top beside your browser");
   mini.addEventListener("click", () => void setMiniMode(!miniMode));
   head.append(mini);
-  if (state.companiesHouse) {
-    head.append(h("div", { class: "status accepted" },
-      `Recorded as filed at Companies House on ${longDate(state.companiesHouse.accountsFiledOn)} (${state.companiesHouse.method}). This is saved with your return.`));
-    const undo = h("button", { class: "secondary" }, "Undo");
-    undo.addEventListener("click", () => { delete state.companiesHouse; render(); });
-    head.append(undo);
-  }
+  if (state.companiesHouse) head.append(...companiesHouseRecord());
   container.append(head);
 
   // Walk-along card: one WebFiling screen at a time.
