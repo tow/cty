@@ -620,7 +620,7 @@ function guidanceLink(page: GuidancePage): HTMLElement {
  * guidance it summarises (D36).
  */
 function withGuidance(sentence: string, page: GuidancePage): (Node | string)[] {
-  return [`${sentence.replace(/\.$/, "")} (`, guidanceLink(page), ")."];
+  return [`${sentence.replace(/\.$/, "")} `, h("span", { class: "guided" }, "(", guidanceLink(page), ").")];
 }
 
 /** The text of a card's link to its entries in Help: where it goes. */

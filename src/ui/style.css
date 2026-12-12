@@ -155,6 +155,10 @@ button.secondary {
 button.secondary:hover:not(:disabled) { border-color: var(--muted); }
 /* A link out of the form (D34): Help's tax gotchas for this card. */
 button.link { border: none; background: none; padding: 0; font: inherit; font-size: 0.85rem; color: var(--accent); cursor: pointer; text-decoration: underline; }
+/* A link inside a sentence (D36): the sentence's size, its brackets kept with it. */
+.guided { white-space: nowrap; }
+.guided > span { white-space: normal; }
+button.link.guidance { font-size: inherit; }
 /* A card's last line, on its own: its less common cases in Help (D34). */
 .card-links { margin-top: 1rem; }
 /* A signposted list and the tick that answers it: one group, apart from what follows. */
