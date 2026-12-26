@@ -1282,13 +1282,12 @@ export function validate(input: ReturnInput): Finding[] {
         (emptyOpening && thisYear.diff > 0
           ? ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy the balance sheet in the last accounts into that column.`
           : "") +
-        // Out by the tax CTY added: it is in the figures twice, or part of
-        // it was paid by the period end, which CTY can't prepare accounts for.
+        // Out by the tax CTY added: it is in the figures twice, or it was
+        // paid by the period end, which CTY can't prepare accounts for.
         (separated && tax > 0 && thisYear.diff === -tax
           ? ` That is exactly this period's Corporation Tax, which CTY adds. ` +
-            (otherCreditors >= tax
-              ? `Check it is not also in “${OTHER_CREDITORS}”.`
-              : `Check it is not also in another row. If the company paid any of it by the end of the period, CTY can't prepare the accounts. ${OTHER_SOFTWARE}`)
+            `Check it is not also in ${otherCreditors >= tax ? `“${OTHER_CREDITORS}”` : "another row"}. ` +
+            `If the company paid any of it by the end of the period, CTY can't prepare the accounts. ${OTHER_SOFTWARE}`
           : ""),
     );
   }

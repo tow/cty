@@ -459,12 +459,13 @@ let splitNotice: { typed: number; other: number; tax: number } | null = null;
  * balances, creditors that cover the tax); otherwise the figure stays as
  * typed and the sheet shows what does not fit. Done on opening a return and
  * on changing screen, never while a figure is being typed, and never to a
- * return HMRC has or may have.
+ * return HMRC has or may have: one sent, for which HMRC then lists no reply,
+ * is kept as sent until the owner sends it again or says it was not filed.
  */
 function separateTypedCreditors(): void {
   const sheet = state.balanceSheet;
   if (sheet.otherCreditorsDueWithinOneYear !== undefined) return;
-  if (state.hmrcFiling || awaiting() || recovering || submitting) return;
+  if (state.hmrcFiling || awaiting() || recoveredFrom || recovering || submitting) return;
   const result = periodTax(state);
   if (!result.known) return;
   // The reserve is brought up to date first: the sheet is judged as the owner would see it.
@@ -477,20 +478,29 @@ function separateTypedCreditors(): void {
   syncDerivedFigures();
 }
 
-/** At the top of whichever screen is open when an earlier version's creditors figure is separated. */
+/**
+ * At the top of whichever screen is open when an earlier version's creditors
+ * figure is separated. The figures are said only while they are still the
+ * return's own; what CTY can't do is said until dismissed.
+ */
 function renderSplitNotice(): HTMLElement | null {
   if (!splitNotice || state.hmrcFiling) return null;
   const { typed, other, tax } = splitNotice;
+  const figures = () => {
+    const now = periodTax(state);
+    if (!now.known || now.tax !== tax || state.balanceSheet.otherCreditorsDueWithinOneYear !== other) return "";
+    return other === typed
+      ? `The ${exactGbp(typed)} you entered in “${CREDITORS_WITHIN_ONE_YEAR}” is now in “${OTHER_CREDITORS}”. ` +
+        `With ${exactGbp(tax)} of tax, the total is ${exactGbp(typed + tax)}. Check the ${exactGbp(typed)} doesn't include the tax.`
+      : `The ${exactGbp(typed)} you entered in “${CREDITORS_WITHIN_ONE_YEAR}” is now ${exactGbp(other)} in “${OTHER_CREDITORS}” ` +
+        `and ${exactGbp(tax)} of tax. The total is the same.`;
+  };
   const done = h("button", { class: "secondary" }, "Done");
   done.addEventListener("click", () => { splitNotice = null; render(); });
   return h("div", { class: "card split-notice" },
     h("p", {}, "CTY now adds this period's Corporation Tax to the balance sheet for you."),
-    h("p", {}, other === typed
-      ? `The ${exactGbp(typed)} you entered in “${CREDITORS_WITHIN_ONE_YEAR}” is now in “${OTHER_CREDITORS}”. ` +
-        `With ${exactGbp(tax)} of tax, the total is ${exactGbp(typed + tax)}. Check the ${exactGbp(typed)} doesn't include the tax.`
-      : `The ${exactGbp(typed)} you entered in “${CREDITORS_WITHIN_ONE_YEAR}” is now ${exactGbp(other)} in “${OTHER_CREDITORS}” ` +
-        `and ${exactGbp(tax)} of tax. The total is the same.`),
-    h("p", {}, `If the company paid any of this tax by ${longDate(state.company.periodEnd)}, CTY can't prepare its accounts. ${OTHER_SOFTWARE}`),
+    liveRegion(figures, () => (figures() ? [h("p", {}, figures())] : [])),
+    h("p", {}, `If the company paid any of this tax by ${periodEndText()}, CTY can't prepare its accounts. ${OTHER_SOFTWARE}`),
     h("div", { class: "step-actions" }, done));
 }
 
@@ -1041,9 +1051,13 @@ function goToFinding(field: string): void {
     where.tabIndex = -1;
     where.focus({ preventScroll: true });
   }
-  const flash = where.closest("label, .confirm, .field-findings") ?? where;
-  flash.classList.add("flash");
-  setTimeout(() => flash.classList.remove("flash"), 1600);
+  flash(where.closest("label, .confirm, .field-findings") ?? where);
+}
+
+/** A brief highlight, so the eye lands where the page has just moved to. */
+function flash(where: Element): void {
+  where.classList.add("flash");
+  setTimeout(() => where.classList.remove("flash"), 1600);
 }
 
 /** The button beside a finding that takes the owner to where it is fixed. */
@@ -1947,7 +1961,18 @@ function renderPeriodTax(): HTMLElement {
 /** Where an owner whose tax can't be worked out yet is sent: the step that lists what to put right. */
 function taxUnknownLine(): HTMLElement {
   const go = h("button", { class: "secondary" }, `Go to ${STEPS[3]}`);
-  go.addEventListener("click", () => { step = 3; auxView = null; render(); });
+  go.addEventListener("click", () => {
+    step = 3;
+    auxView = null;
+    render();
+    // It is the last thing on a long step, and may be about another one.
+    const blocked = document.querySelector<HTMLElement>(".tax-blocked");
+    if (!blocked) return;
+    blocked.tabIndex = -1;
+    blocked.scrollIntoView({ block: "start" });
+    blocked.focus({ preventScroll: true });
+    flash(blocked);
+  });
   return h("div", { class: "finding note tax-unknown" }, `CTY can't work out this period's Corporation Tax yet. “${STEPS[3]}” says what to put right.`, go);
 }
 
@@ -2130,16 +2155,20 @@ function renderRepayment(): HTMLElement | string {
       repaymentDisclosureOpen = !v;
     },
     "repayment");
+  // Tax paid by the period end is not owed at it, as CTY's accounts say. A
+  // dormant company sends no accounts.
+  const paidEarly = state.company.dormant ? [] : [h("p", {},
+    `If the company paid any of this period's tax by ${periodEndText()}, CTY can't prepare its accounts. ${OTHER_SOFTWARE} Tax paid after that date is fine.`)];
   let card: HTMLElement;
   if (carryBack || rep) {
     card = h("div", { class: "card" },
       h("h2", {}, carryBack ? "Where HMRC should pay the repayment" : "Where HMRC should pay any repayment"),
-      ...(carryBack ? [h("p", { class: "muted" }, "Carrying the loss back means HMRC repays tax it charged for last year.")] : []),
+      ...(carryBack ? [h("p", { class: "muted" }, "Carrying the loss back means HMRC repays tax it charged for last year.")] : paidEarly),
       box);
   } else {
     card = h("details", { class: "card rare", ...(repaymentDisclosureOpen ? { open: "" } : {}) },
       h("summary", {}, "Has the company paid HMRC more Corporation Tax than this return shows?"),
-      box);
+      ...paidEarly, box);
     card.addEventListener("toggle", () => { repaymentDisclosureOpen = (card as HTMLDetailsElement).open; });
   }
   if (rep) {
@@ -3210,6 +3239,8 @@ function renderSubmission(): HTMLElement {
       return;
     }
     submitting = true;
+    // Sending it again settles that the last one was not filed.
+    recoveredFrom = null;
     outcomes = [];
     render();
     if (!testInLive) void trackSubmitted(state, submittedFacts(prepared));
@@ -3809,6 +3840,7 @@ function renderRecordFiled(): HTMLElement {
   record.addEventListener("click", () => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return;
     state.hmrcFiling = { filedOn: date.value, source: "owner" };
+    recoveredFrom = null;
     render();
   });
   return h("details", { class: "card record-filed" },
@@ -3914,6 +3946,8 @@ function adoptSavedReturn(text: string): boolean {
   // Another return's answers, ticks and copies never carry over to this one.
   outcomes = [];
   sentSubmissions = undefined;
+  replyCheck = null;
+  recoveredFrom = null;
   confirmedAccuracy = false;
   confirmedNoLiability = false;
   lastExport = null;
