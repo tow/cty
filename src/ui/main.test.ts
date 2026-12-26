@@ -1358,6 +1358,96 @@ describe("allowances and losses, priced by who reads them", () => {
   });
 });
 
+describe("HMRC error 1046", () => {
+  const api = () => (globalThis as { __ctyTest?: { load: (t: string) => boolean; showStep: (i: number) => void } }).__ctyTest!;
+  const button = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === text)!;
+  const auth = { number: "1046", text: "Authentication failure" };
+  const other = { number: "10460", text: "See also 1046" };
+  const link = () => document.querySelector<HTMLButtonElement>(".error-item button.link");
+
+  function checkAfterPreviewLoads() {
+    const scroll = vi.spyOn(link()!.closest(".error-item")!, "scrollIntoView");
+    document.querySelector("iframe.ct600")!.dispatchEvent(new Event("load"));
+    expect(scroll).toHaveBeenCalled();
+  }
+
+  async function review() {
+    const { supportedReturnInput } = await import("../testing/return.ts");
+    api().load(JSON.stringify({ input: supportedReturnInput() }));
+    api().showStep(5);
+    await vi.waitFor(() => expect(button("File the return")).toBeDefined());
+    for (const id of ["confirm-accuracy", "confirm-liability"]) document.getElementById(id)!.click();
+    type(labelInput("Gateway user ID"), "test-sender");
+    type(labelInput("Gateway password"), "test-password");
+  }
+
+  it.each(["gateway-error", "rejected"])("opens Help from a new %s and returns to the refusal", async (state) => {
+    const invoke = vi.fn(async (cmd: string, args: unknown) => {
+      if (cmd === "submit_return") return { state, errors: state === "rejected" ? [other, auth, auth] : [auth] };
+      if (cmd === "open_guidance_page") throw new Error("No browser");
+    });
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+    try {
+      await review();
+      const kept = localStorage.getItem("cty-return");
+      button("File the return").click();
+      await vi.waitFor(() => expect(document.querySelector(".error-item")).not.toBeNull());
+      const items = [...document.querySelectorAll(".error-item")];
+      expect(document.querySelectorAll(".error-item button.link")).toHaveLength(1);
+      const item = items[state === "rejected" ? 1 : 0]!;
+      expect(item.contains(link())).toBe(true);
+      checkAfterPreviewLoads();
+      expect(item.textContent).toContain(`[${auth.number}] ${auth.text}`);
+      link()!.click();
+      const entry = document.querySelector(".help .arrived")!;
+      expect(entry.querySelector("h2")!.textContent).toContain(auth.number);
+      expect(entry.querySelectorAll("button")).toHaveLength(1);
+      expect(entry.contains(document.activeElement)).toBe(true);
+      expect(invoke.mock.calls.filter(([cmd]) => cmd === "open_guidance_page")).toEqual([]);
+      entry.querySelector("button")!.click();
+      await vi.waitFor(() => expect(document.querySelector(".help code")?.textContent)
+        .toBe("https://www.gov.uk/guidance/sign-in-to-your-hmrc-business-tax-account"));
+      expect(invoke.mock.calls.filter(([cmd]) => cmd === "open_guidance_page"))
+        .toStrictEqual([["open_guidance_page", { page: "businessTaxAccount" }, undefined]]);
+      button("Back to the form").click();
+      expect(document.activeElement).toBe(link());
+      checkAfterPreviewLoads();
+      expect(link()!.closest(".error-item")!.textContent).toBe(item.textContent);
+      expect(localStorage.getItem("cty-return")).toBe(kept);
+      expect(localStorage.getItem("cty-awaiting-hmrc")).toBeNull();
+      expect(labelInput("Gateway user ID").value).toBe("test-sender");
+      expect(labelInput("Gateway password").value).toBe("");
+      expect(document.querySelectorAll('[data-non-return="declaration"]:checked')).toHaveLength(2);
+      expect(button("File the return").disabled).toBe(false);
+      expect(invoke.mock.calls.filter(([cmd]) => cmd === "submit_return")).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("leaves other numbers and a recovered 1046 alone", async () => {
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async (cmd: string) => {
+      if (cmd === "submit_return") return { state: "gateway-error", errors: [other] };
+      if (cmd === "recover_submissions") return [{ outcome: { state: "rejected", errors: [auth] } }];
+    } });
+    try {
+      await review();
+      button("File the return").click();
+      await vi.waitFor(() => expect(document.querySelector(".error-item")?.textContent).toContain(other.text));
+      expect(link()).toBeNull();
+      localStorage.setItem("cty-awaiting-hmrc", JSON.stringify({ sentAt: "2026-12-04T14:00:00Z", testInLive: false }));
+      api().showStep(5);
+      expect(button("File the return").disabled).toBe(true);
+      button("Get HMRC's reply").click();
+      await vi.waitFor(() => expect(document.querySelector(".error-item")?.textContent).toContain(auth.text));
+      expect(link()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      localStorage.removeItem("cty-awaiting-hmrc");
+    }
+  });
+});
+
 describe("a reply HMRC owes", () => {
   const api = () => (globalThis as { __ctyTest?: { showStep: (i: number) => void } }).__ctyTest!;
   it("is offered on every screen only while a sent return's answer is outstanding", () => {

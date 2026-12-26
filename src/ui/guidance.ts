@@ -7,6 +7,10 @@
  * fetched and checked, and recorded in D36.
  */
 export const GUIDANCE = {
+  businessTaxAccount: {
+    link: "Sign in to your HMRC business tax account",
+    url: "https://www.gov.uk/guidance/sign-in-to-your-hmrc-business-tax-account",
+  },
   costs: {
     link: "HMRC's guidance on what can be claimed",
     url: "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim37000",
