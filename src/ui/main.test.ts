@@ -1425,6 +1425,66 @@ describe("HMRC error 1046", () => {
     }
   });
 
+  it.each(["failure", "success"])("keeps the retry form intact after a late browser %s", async (result) => {
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve, reject) => {
+      finish = result === "failure" ? () => reject(new Error("No browser")) : resolve;
+    });
+    let first = true;
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async (cmd: string) => {
+      if (cmd === "submit_return") return { state: "gateway-error", errors: [auth] };
+      if (cmd === "open_guidance_page") {
+        if (first) { first = false; throw new Error("No browser"); }
+        return pending;
+      }
+    } });
+    try {
+      await review();
+      button("File the return").click();
+      await vi.waitFor(() => expect(link()).not.toBeNull());
+      link()!.click();
+      const open = () => document.querySelector<HTMLButtonElement>('[data-guidance="businessTaxAccount"]')!.click();
+      open();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(document.querySelector("#hmrc-1046 code")).not.toBeNull();
+      open();
+      button("Back to the form").click();
+      const pass = labelInput("Gateway password");
+      expect(pass.value).toBe("");
+      type(pass, "fresh-test-password");
+      finish();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(labelInput("Gateway password").value).toBe("fresh-test-password");
+      expect(labelInput("Gateway password")).toBe(pass);
+      expect(localStorage.getItem("cty-return")).not.toContain("test-password");
+      link()!.click();
+      expect(Boolean(document.querySelector("#hmrc-1046 code"))).toBe(result === "failure");
+      button("Back to the form").click();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([" 1046 ", "01046", "\t+0001046\r\n"])("recognises XML integer %j on a new filing", async (number) => {
+    const unrelated = ["-1046", "10460", "1046.0", "1046e0", "1 046", "1046x"].map((n) => ({ ...other, number: n }));
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async (cmd: string) => {
+      if (cmd === "submit_return") return { state: "rejected", errors: [...unrelated, { ...auth, number }, auth] };
+    } });
+    try {
+      await review();
+      button("File the return").click();
+      await vi.waitFor(() => expect(link()).not.toBeNull());
+      const items = document.querySelectorAll(".error-item");
+      expect(document.querySelectorAll(".error-item button.link")).toHaveLength(1);
+      const item = items[unrelated.length]!;
+      expect(item.contains(link())).toBe(true);
+      expect(item.textContent).toContain(`[${number}] ${auth.text}`);
+      expect(item.querySelector(".muted")?.textContent).toBe(items[unrelated.length + 1]!.querySelector(".muted")!.textContent);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("leaves other numbers and a recovered 1046 alone", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async (cmd: string) => {
       if (cmd === "submit_return") return { state: "gateway-error", errors: [other] };

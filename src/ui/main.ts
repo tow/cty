@@ -36,7 +36,7 @@ import { readReturnInput } from "../model/migrate.ts";
 import { compute, donationsName } from "../engine/compute.ts";
 import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
-import { explainError } from "../govtalk/rejections.ts";
+import { explainError, type GovTalkErrorLike } from "../govtalk/rejections.ts";
 import {
   compareWithInput,
   directorNote,
@@ -606,9 +606,14 @@ let guidanceUnopened: GuidancePage | null = null;
 function guidanceLink(page: GuidancePage): HTMLElement {
   const link = h("button", { class: "link guidance", "data-guidance": page }, GUIDANCE[page].link);
   link.addEventListener("click", () => {
+    const update = (failed: GuidancePage | null) => {
+      guidanceUnopened = failed;
+      // The owner may already be typing on the filing screen. Leave that form intact.
+      if (document.querySelector(`button[data-guidance="${page}"]`)) render();
+    };
     invoke("open_guidance_page", { page }).then(
-      () => { if (guidanceUnopened === page) { guidanceUnopened = null; render(); } },
-      () => { guidanceUnopened = page; render(); });
+      () => { if (guidanceUnopened === page) update(null); },
+      () => update(page));
   });
   return guidanceUnopened === page
     ? h("span", {}, link, " ", h("span", { class: "muted" }, "Your browser did not open. The page is:"), " ", h("code", {}, GUIDANCE[page].url))
@@ -3369,10 +3374,14 @@ function showAccessError(): void {
 
 function renderOutcome(outcome: any, direct = false): HTMLElement {
   const div = h("div", {});
-  // Link once beside the first 1046 on a new submission, never on a recovered reply.
+  // GovTalk Number is an XML integer. Keep the original text on screen.
+  const explain = (err: GovTalkErrorLike) => {
+    const access = direct && /^[ \t\r\n]*\+?0*1046[ \t\r\n]*$/.test(err.number ?? "");
+    return { ...explainError(access ? { ...err, number: "1046" } : err), access };
+  };
   let linked = false;
-  const appendError = (item: HTMLElement, number: string) => {
-    if (direct && number === "1046" && !linked) {
+  const appendError = (item: HTMLElement, access: boolean) => {
+    if (access && !linked) {
       item.append(helpLink("hmrc-1046", "Check Corporation Tax access in Help"));
       linked = true;
     }
@@ -3386,7 +3395,7 @@ function renderOutcome(outcome: any, direct = false): HTMLElement {
   } else if (outcome.state === "rejected") {
     div.append(h("div", { class: "status rejected" }, "HMRC rejected the return. Nothing was filed. The errors:"));
     for (const err of outcome.errors ?? []) {
-      const ex = explainError(err);
+      const ex = explain(err);
       const shownText = err.text || ex.ruleText || "(no message)";
       const item = h("div", { class: "error-item" },
         h("div", {}, `${err.number ? `[${err.number}] ` : ""}${shownText}`));
@@ -3404,7 +3413,7 @@ function renderOutcome(outcome: any, direct = false): HTMLElement {
         go.addEventListener("click", () => { step = target; prepared = null; outcomes = []; render(); });
         item.append(go);
       }
-      appendError(item, err.number);
+      appendError(item, ex.access);
     }
     div.append(h("p", { class: "muted" }, "Fix it and file again. A rejected return is not filed, so filing again is safe."));
   } else {
@@ -3413,9 +3422,9 @@ function renderOutcome(outcome: any, direct = false): HTMLElement {
     let explained = false;
     for (const err of outcome.errors ?? []) {
       const item = h("div", { class: "error-item" }, `${err.number ? `[${err.number}] ` : ""}${err.text}`);
-      const ex = explainError(err);
+      const ex = explain(err);
       if (ex.guidance) { item.append(h("div", { class: "muted" }, ex.guidance)); explained = true; }
-      appendError(item, err.number);
+      appendError(item, ex.access);
     }
     const connection = (outcome.errors ?? []).every((e: { kind?: string }) => e.kind === "connection");
     if (!explained && !connection) div.append(h("p", { class: "muted" },
