@@ -175,9 +175,14 @@ function balanceTheBalanceSheet(): void {
     if (cash >= 0) {
       setValue(cell("cashAtBankAndInHand"), (cash / 100).toFixed(2));
     } else {
-      // More assets than capital and reserves: the rest is owed.
+      // More assets than capital and reserves: the rest is owed, besides the tax CTY adds this year.
       setValue(cell("cashAtBankAndInHand"), "0");
-      setValue(cell("creditorsDueWithinOneYear"), ((b.creditorsDueWithinOneYear - cash) / 100).toFixed(2));
+      if (year === "current") {
+        const other = document.querySelector<HTMLInputElement>('[data-field-control="balanceSheet.otherCreditorsDueWithinOneYear"]')!;
+        setValue(other, ((api.state().balanceSheet.otherCreditorsDueWithinOneYear! - cash) / 100).toFixed(2));
+      } else {
+        setValue(cell("creditorsDueWithinOneYear"), ((b.creditorsDueWithinOneYear - cash) / 100).toFixed(2));
+      }
     }
   }
 }

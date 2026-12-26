@@ -450,6 +450,10 @@ export interface BalanceSheetColumn {
   stocks: Pence;
   debtors: Pence;
   cashAtBankAndInHand: Pence;
+  /**
+   * Everything due within one year, this period's Corporation Tax included.
+   * This year's is worked out once `otherCreditorsDueWithinOneYear` is there.
+   */
   creditorsDueWithinOneYear: Pence;
   creditorsDueAfterOneYear: Pence;
   /** Zero for a company limited by guarantee, which has no share capital. */
@@ -461,6 +465,13 @@ export interface BalanceSheetInput {
   current: BalanceSheetColumn;
   /** Absent for a first accounting period. */
   prior?: BalanceSheetColumn;
+  /**
+   * What the company owes within one year besides this period's Corporation
+   * Tax: the figure the owner types. CTY adds the tax and keeps the total in
+   * `current.creditorsDueWithinOneYear`, which everything else reads. Absent
+   * from a save whose owner typed the total, until the form separates it.
+   */
+  otherCreditorsDueWithinOneYear?: Pence;
   /**
    * Does the company hold UK residential property? Asked, not derived —
    * FRS 105 carries property at cost, so nothing here reveals an ATED

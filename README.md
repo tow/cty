@@ -91,14 +91,17 @@ before.
    and CTY prepares both.
 3. **Income & expenses.** Each expense category's total from the accounts,
    then how much of it went on costs that can't be claimed against tax,
-   donations among them. Rent has its own section.
+   donations among them. Rent has its own section. The step ends with the
+   profit before tax.
 4. **Allowances & losses.** Equipment bought and sold, cars, losses, and any
-   money a director or shareholder owed the company.
-5. **Balance sheet.** The year-end figures. The profit and loss reserve is
-   worked out for you.
+   money a director or shareholder owed the company. The step ends with the
+   Corporation Tax to pay, when it is due and the working behind it.
+5. **Balance sheet.** The year-end figures. Leave out this period's
+   Corporation Tax: CTY adds it to what the company owes, and works out the
+   profit and loss reserve.
 6. **Review & file.** Every CT600 box by number, the accounts and the
-   computation CTY has produced, and the working behind the tax. Check
-   every figure, then file.
+   computation CTY has produced, and the working behind the tax again.
+   Check every figure, then file.
 7. **Companies House.** The accounts also need filing there. CTY lays your
    figures out in WebFiling's order to copy from, with your usual sign-in.
    A community interest company files through the CIC service instead, with
@@ -119,8 +122,8 @@ which CTY can open again.
   period agrees with the accounts date Companies House expects, and the
   approving director is on the officers list.
 - **The accounts**: that the balance sheet balances (the message shows both
-  sides and the difference), that the tax computed appears within creditors,
-  that dividends do not exceed distributable profits, that depreciation
+  sides and the difference, and says when that difference is exactly this
+  period's tax), that dividends do not exceed distributable profits, that depreciation
   implies fixed assets, and that negative cash is entered as an overdraft.
 - **The tax**: the UTR check digit, the micro-entity size limits, periods
   that have not ended or run over 18 months, and costs that can't be claimed

@@ -24,6 +24,7 @@ export const GOTCHA_CARDS = {
   equipment: "Equipment",
   cars: "Cars",
   loans: "Loans to directors and shareholders",
+  balanceSheet: "Balance sheet",
 } as const;
 
 export type GotchaCard = keyof typeof GOTCHA_CARDS;
@@ -96,6 +97,16 @@ export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
     {
       title: "Has the company lent £15,000 or less to someone who works for it?",
       text: "If they work full-time for it and own 5% or less of it, leave the loan out: HMRC charges no tax on it.",
+    },
+  ],
+  balanceSheet: [
+    {
+      // An unpaid liability only is owed (FRS 105 Section 24); no box for the payment until owners show they need one.
+      title: "Has the company already paid some of this period's Corporation Tax?",
+      text: "CTY shows all of this period's tax as owed at the end of the period. " +
+        "If the company had paid any of it by then, CTY can't prepare its accounts. " +
+        "Use other Corporation Tax software or an accountant. " +
+        "A payment made after the period ended changes nothing here.",
     },
   ],
 };

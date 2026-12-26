@@ -76,6 +76,7 @@ await caption(""); await next();
 // ---- 3. Company details
 await caption("Most details are already filled in: period, director, activity.");
 await type("company.utr", "1111111111");
+await page.locator('[data-field-control="company.accountsApprovedOn"]').fill("2026-05-01");
 await wait(1400); await next();
 
 // ---- 4. Income & expenses
@@ -84,22 +85,22 @@ await type("income.turnover", "84000");
 await type("expenses.costOfSales", "6500");
 await type("expenses.staffCosts", "24000");
 await type("expenses.premisesCosts", "3600");
-await caption("Split out anything not allowed for tax, such as client entertaining.");
 await type("expenses.generalAdmin", "2400");
-await type("expenses.generalAdmin", "300", 1);
-await caption("Copy the totals from your bookkeeping.");
 await type("expenses.motorAndTravel", "1200");
 await type("expenses.advertising", "900");
 await type("expenses.legalAndProfessional", "1500");
 await type("expenses.bankChargesAndInterest", "180");
 await type("expenses.depreciationAndDisposalLosses", "800");
+await caption("Then say how much went on costs HMRC doesn't allow, such as client entertaining.");
+await type("expenses.notAllowable.entertaining", "300");
 await caption(""); await next();
 
 // ---- 5. Allowances
 await caption("Equipment and cars: CTY works out the capital allowances.");
 await type("capitalAllowances.additionsQualifyingForAIA", "2400");
 await type("capitalAllowances.mainPoolBroughtForward", "1800");
-await click(page.locator('[data-field-control="taxPath.confirmedNoExclusions"]'));
+await page.locator(".to-pay").scrollIntoViewIfNeeded();
+await caption("The tax to pay, when it is due, and how it is worked out.", 3200);
 await caption(""); await next();
 
 // ---- 6. Balance sheet
@@ -108,11 +109,12 @@ const b = (k, v) => type(`balanceSheet.${k}`, v);
 await b("current.fixedAssets", "3600"); await b("prior.fixedAssets", "2000");
 await b("current.debtors", "6500"); await b("prior.debtors", "4000");
 await b("current.cashAtBankAndInHand", "32273.76"); await b("prior.cashAtBankAndInHand", "19000");
-await b("current.creditorsDueWithinOneYear", "9200"); await b("prior.creditorsDueWithinOneYear", "6900");
+// CTY adds the £7,846.24 of tax: £9,200 in all.
+await b("otherCreditorsDueWithinOneYear", "1353.76"); await b("prior.creditorsDueWithinOneYear", "6900");
 await b("current.calledUpShareCapital", "100"); await b("prior.calledUpShareCapital", "100");
 await b("prior.profitAndLossReserve", "18000");
 await type("dividendsPaid", "20000");
-await caption("The year's reserve is calculated, and CTY checks the sheet balances.", 2600);
+await caption("CTY adds the tax, works out the reserve and checks the sheet balances.", 2600);
 await caption(""); await next();
 
 // ---- 7. Review

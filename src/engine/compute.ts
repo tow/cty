@@ -353,6 +353,13 @@ function hybridRate(
   return Math.ceil(weighted / periodDays) / 10_000;
 }
 
+/** The accounts' profit before tax: every income less every expense. It needs no period, so the form shows it from the first figure. */
+export function profitBeforeTax(input: ReturnInput): Pence {
+  const { turnover, otherIncome } = input.income;
+  const { grossReceipts = 0, expenses = 0 } = input.property ?? {};
+  return turnover + otherIncome + grossReceipts - sumExpenses(input.expenses).total - expenses;
+}
+
 /**
  * `donationsInExpenses` is how much of the expense totals is donations, when
  * that differs from the donations relieved: a long period's part holds its
@@ -378,7 +385,7 @@ export function compute(input: ReturnInput, donationsInExpenses?: Pence): Comput
   const totalExpenses = categoryExpenses + propertyExpenses;
   const turnover = input.income.turnover;
   const otherIncome = input.income.otherIncome;
-  const profitPerAccountsBeforeTax = turnover + otherIncome + propertyReceipts - totalExpenses;
+  const profitPerAccountsBeforeTax = profitBeforeTax(input);
 
   // --- Adjust to trading result ---
   const depreciationAddedBack = input.expenses.depreciationAndDisposalLosses;

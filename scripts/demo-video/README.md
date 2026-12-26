@@ -18,7 +18,8 @@ ffmpeg -ss 0.35 -i raw/*.webm -c:v libx264 -crf 16 -preset slow \
 
 The `-ss 0.35` trims the blank frames before the title card. To hand the video over, copy it to a new name and `mv` it into place: copying over a file a player has open freezes that player on one frame. When a screen's
 fields or buttons change, update the steps in `record.mjs`; the balance sheet's
-cash figure is the one that makes it balance (the reserve is calculated).
+cash figure is the one that makes it balance (the
+Corporation Tax and the reserve are calculated).
 
 The published copy is on YouTube (https://youtu.be/CKsS761bCyU), embedded on
 datamediate.com/cty by that ID; the video file is not committed to either

@@ -276,6 +276,10 @@ describe("inline validation", () => {
   });
 
   it("checks the balance sheet balances once the owner leaves it, not while typing", async () => {
+    // It can't be said to balance or not until the tax in it is known, and the tax needs the period.
+    const company = formState().company;
+    const { periodStart, periodEnd } = company;
+    Object.assign(company, { periodStart: "2024-04-01", periodEnd: "2025-03-31" });
     goToStep("Balance sheet");
     const cash = fieldInput("balanceSheet.current.cashAtBankAndInHand");
     cash.focus();
@@ -287,6 +291,7 @@ describe("inline validation", () => {
     expect(showing("balanceSheet", "error")).toBe(true);
     type(cash, "0");
     cash.dispatchEvent(new Event("change", { bubbles: true }));
+    Object.assign(company, { periodStart, periodEnd });
     goToStep("Company details");
   });
 
@@ -597,6 +602,10 @@ describe("every finding has a home", () => {
     const inputs: unknown[] = [];
     for (const context of questionContexts()) {
       inputs.push(context.input, negate(context.input), garble(context.input as never));
+      // A return whose creditors besides the tax are typed (balanceSheet.otherCreditorsDueWithinOneYear).
+      const separated = structuredClone(context.input);
+      separated.balanceSheet.otherCreditorsDueWithinOneYear = -1;
+      inputs.push(separated);
       for (const contract of QUESTION_CONTRACTS) {
         for (const answer of contract.answers) {
           const input = structuredClone(context.input);
@@ -955,7 +964,8 @@ describe("allowances and losses, priced by who reads them", () => {
     input.company.periodEnd = "2026-06-30";
     input.company.accountsApprovedOn = "2026-07-15";
     input.income.turnover = 2_000_000_00;
-    // The balance sheet no longer balances: an error that used to hide the refusal.
+    // The balance sheet does not balance: an error that used to hide the refusal.
+    input.balanceSheet.current.cashAtBankAndInHand += 100;
     load(input, 5);
     const instalments = finding("scope.tax.quarterly-instalments")!;
     // The company's own period and the limit, as figures.
@@ -2128,7 +2138,7 @@ describe("balance sheet rows that say what goes in them", () => {
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
 
   for (const legalForm of ["shares", "guarantee"] as const) {
-    it(`gives the debtors and creditors-within-one-year rows a body-text line in their label cell, for a ${legalForm} company`, async () => {
+    it(`gives the debtors and other-creditors rows a body-text line in their label cell, for a ${legalForm} company`, async () => {
       const { supportedReturnInput } = await import("../testing/return.ts");
       for (const withPrior of [false, true]) {
         const input = supportedReturnInput("ordinary", legalForm);
@@ -2137,9 +2147,10 @@ describe("balance sheet rows that say what goes in them", () => {
         expect(api().load(JSON.stringify({ input }))).toBe(true);
         api().showStep(4);
         const saying = api().balanceSheetRows().filter(([, , says]) => says).map(([key]) => key);
-        expect(saying.sort()).toEqual(["creditorsDueWithinOneYear", "debtors"]);
+        expect(saying.sort()).toEqual(["debtors", "otherCreditorsDueWithinOneYear"]);
+        const field = (key: string) => (key === "otherCreditorsDueWithinOneYear" ? `balanceSheet.${key}` : `balanceSheet.current.${key}`);
         for (const [key, , says] of api().balanceSheetRows()) {
-          const box = document.querySelector(`[data-field-control="balanceSheet.current.${key}"]`);
+          const box = document.querySelector(`[data-field-control="${field(key)}"]`);
           if (!box) continue; // a row this company isn't shown
           // The row's label cell is the grid cell just before its current-year box.
           const cell = box.previousElementSibling!;
@@ -2150,7 +2161,7 @@ describe("balance sheet rows that say what goes in them", () => {
             expect(line.matches(".row-hint, .muted"), key).toBe(false);
           }
         }
-        for (const key of saying) expect(document.querySelector(`[data-field-control="balanceSheet.current.${key}"]`), key).not.toBeNull();
+        for (const key of saying) expect(document.querySelector(`[data-field-control="${field(key)}"]`), key).not.toBeNull();
       }
     });
   }

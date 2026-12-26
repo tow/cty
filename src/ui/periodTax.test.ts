@@ -1,0 +1,529 @@
+// @vitest-environment happy-dom
+import { readdirSync, readFileSync } from "node:fs";
+import { invoke } from "@tauri-apps/api/core";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReturnInput } from "../model/types.ts";
+import { webfilingFigures } from "../ch/webfiling.ts";
+import { balanceSheetSides, validate } from "../engine/refusals.ts";
+import { compute } from "../engine/compute.ts";
+import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
+import { prepare } from "../prepare.ts";
+import { approvedAfter, supportedReturnInput } from "../testing/return.ts";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(() => Promise.reject(new Error("no Tauri"))) }));
+
+/*
+ * This period's Corporation Tax is shown before the balance sheet and placed
+ * in creditors by CTY; the owner types only what else the company owes. A
+ * figure from an earlier CTY, which asked for one total, is separated
+ * without changing the accounts, or kept as typed.
+ */
+
+const OTHER = "balanceSheet.otherCreditorsDueWithinOneYear";
+const TOTAL = "balanceSheet.current.creditorsDueWithinOneYear";
+const AWAITING = "cty-awaiting-hmrc";
+const [INCOME, ALLOWANCES, SHEET, REVIEW, HOUSE] = [2, 3, 4, 5, 6];
+
+interface Api {
+  load: (text: string) => boolean;
+  save: () => string;
+  state: () => ReturnInput;
+  showStep: (i: number) => void;
+  /** As on a fresh start: no field yet left. */
+  untouch: () => void;
+}
+let api: Api;
+
+beforeAll(async () => {
+  document.body.innerHTML = '<div id="app"></div>';
+  localStorage.setItem("cty-notice-accepted", "1");
+  await import("./main.ts");
+  api = (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
+});
+beforeEach(() => { localStorage.removeItem(AWAITING); });
+
+const load = (input: ReturnInput, step = SHEET): void => {
+  expect(api.load(JSON.stringify({ input }))).toBe(true);
+  api.showStep(step);
+};
+const box = (key: string) => document.querySelector<HTMLInputElement>(`[data-field-control="${key}"]`);
+function type(key: string, value: string): void {
+  const el = box(key)!;
+  el.value = value;
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+const text = (id: string): string | undefined => document.getElementById(id)?.textContent ?? undefined;
+const press = (label: string): void => [...document.querySelectorAll("button")].find((b) => b.textContent === label)!.click();
+const pence = (shown: string): number => Math.round(Number(shown.replace(/[£,]/g, "").replace("−", "-")) * 100);
+const sheet = () => api.state().balanceSheet;
+const taxOf = (input: ReturnInput) => (isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input)).totalTaxPayable;
+const gap = (input: ReturnInput) => balanceSheetSides(input.balanceSheet.current, input.company.legalForm === "guarantee").diff;
+const holds = (): void => expect(sheet().current.creditorsDueWithinOneYear).toBe(sheet().otherCreditorsDueWithinOneYear! + taxOf(api.state()));
+const notice = () => document.querySelector(".split-notice");
+/** The tax as Review or the end of Allowances & losses shows it: the amount, its date and the working. */
+const taxShown = () => [...document.querySelectorAll(".to-pay, table.comp")].map((e) => e.textContent);
+
+/** An older return: one typed creditors figure, the tax in it, and a sheet that balances. */
+function older(change: (input: ReturnInput) => void = () => {}, other = 30_000_00): ReturnInput {
+  const input = supportedReturnInput();
+  change(input);
+  input.company.accountsApprovedOn = approvedAfter(input.company.periodEnd);
+  const comp = isLongPeriod(input) ? computeLongPeriod(input).combined : compute(input);
+  const col = input.balanceSheet.current;
+  col.creditorsDueWithinOneYear = other + comp.totalTaxPayable;
+  col.profitAndLossReserve = (input.balanceSheet.prior?.profitAndLossReserve ?? 0) + comp.profitAfterTax - (input.dividendsPaid ?? 0);
+  col.cashAtBankAndInHand += -gap(input);
+  if (col.cashAtBankAndInHand < 0) {
+    // More owed than owned: the rest is owed for longer.
+    col.creditorsDueAfterOneYear -= col.cashAtBankAndInHand;
+    col.cashAtBankAndInHand = 0;
+  }
+  expect(gap(input)).toBe(0);
+  return input;
+}
+
+/** Drafts typed into 0.9.0's own screens and kept by it, before CTY added the tax. */
+const DRAFTS = "src/model/saves/0.9.0-drafts";
+const draft = (name: string): ReturnInput => JSON.parse(readFileSync(`${DRAFTS}/${name}.json`, "utf8")).input;
+
+const loan = (repaid: number) => (input: ReturnInput) => {
+  input.participatorLoans = { loans: [{ name: "Jane Doe", amount: 20_000_00 }], confirmedNoPart3Claim: true,
+    repayments: repaid ? [{ name: "Jane Doe", amount: repaid, date: "2025-06-01" }] : [] };
+  input.balanceSheet.current.debtors = 20_000_00;
+};
+const nothing = (input: ReturnInput): void => { input.income.turnover = 0; input.expenses.generalAdmin.total = 0; };
+const KINDS: Record<string, () => ReturnInput> = {
+  ordinary: () => older(),
+  "with pence": () => older((i) => { i.income.turnover = 100_000_57; i.expenses.generalAdmin.total = 11_111_11; }, 300_33),
+  loss: () => older((i) => { i.expenses.generalAdmin.total = 130_000_00; }),
+  "loss carried back": () => older((i) => {
+    i.expenses.generalAdmin.total = 130_000_00;
+    i.losses.carryBack = { priorPeriodStart: "2023-04-01", priorPeriodEnd: "2024-03-31", priorTaxableProfits: 40_000_00 };
+  }),
+  "long first period": () => older((i) => { i.company.periodStart = "2024-01-01"; }),
+  "director's loan": () => older(loan(0)),
+  "loan part repaid": () => older(loan(8_000_00)),
+  dormant: () => older((i) => { nothing(i); i.company.dormant = true; i.company.averageEmployees = 0; }),
+  "exempt club": () => older((i) => {
+    i.company.casc = true;
+    i.casc = { income: { trading: 100_000_00, investment: 0, property: 0, giftAid: 0, otherSources: 0 },
+      expenditure: { trading: 0, property: 0, generalAdmin: 10_000_00, other: 0 },
+      assets: { tangibleDisposals: 0, tangibleAddedOrHeld: 0 }, confirmedAllExempt: true };
+  }),
+  "limited by guarantee": () => older((i) => Object.assign(i, supportedReturnInput("ordinary", "guarantee"))),
+  "with last year": () => older((i) => { i.balanceSheet.prior = { ...i.balanceSheet.current }; i.dividendsPaid = 5_000_00; }),
+};
+const OPTIONS = { mode: "live", vendorId: "0000", productName: "CTY", productVersion: "0", now: new Date("2026-01-20T12:00:00Z") } as const;
+/** Everything sent, without the moment it was sent. */
+const sent = async (input: ReturnInput) => {
+  const p = await prepare(input, OPTIONS as unknown as Parameters<typeof prepare>[1]);
+  return p.parts.map((part) => part.submissionXml.replace(/<(GatewayTimestamp|Timestamp|TransactionID)>[^<]*/g, "<$1>"));
+};
+
+describe("the tax at the end of Allowances & losses", () => {
+  it.each(Object.keys(KINDS))("is what Review & file shows: %s", (kind) => {
+    load(KINDS[kind]!(), REVIEW);
+    const atReview = taxShown();
+    expect(atReview.length).toBeGreaterThan(0);
+    api.showStep(ALLOWANCES);
+    // A club's card already says why nothing is taxed.
+    expect(taxShown()).toEqual(atReview);
+    expect(document.querySelector(".tax-blocked")).toBeNull();
+    // It comes last: no question follows it.
+    const pay = document.querySelector(".to-pay")!;
+    for (const control of document.querySelectorAll(".content [data-field-control]")) {
+      expect(control.compareDocumentPosition(pay) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("follows the figures as they are typed", () => {
+    load(older(), ALLOWANCES);
+    const before = taxShown();
+    type("capitalAllowances.additionsQualifyingForAIA", "10000");
+    expect(taxShown()).not.toEqual(before);
+    expect(taxShown().join()).toContain((taxOf(api.state()) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 }));
+  });
+
+  it("shows no tax while an error stops it, and says what to fix, with a way there", () => {
+    load(older((i) => { i.expenses.notAllowable = { entertaining: 5_000_00 } as never; }), ALLOWANCES);
+    api.state().expenses.generalAdmin.total = 1_000_00;
+    api.showStep(ALLOWANCES);
+    expect(taxShown()).toEqual([]);
+    const items = [...document.querySelectorAll<HTMLElement>(".tax-blocked [data-field]")];
+    const errors = validate(api.state()).filter((f) => f.field.startsWith("expenses"));
+    expect(errors.length).toBeGreaterThan(0);
+    for (const e of errors) expect(items.find((el) => el.dataset["field"] === e.field)?.textContent).toContain(e.message);
+    // What the tax does not rest on is not listed: the sheet no longer balancing, say.
+    expect(items.every((el) => !el.dataset["field"]!.startsWith("balanceSheet"))).toBe(true);
+    items[0]!.querySelector("button")!.click();
+    expect(document.querySelector("h1")!.textContent).toBe("Income & expenses");
+  });
+
+  it("shows no tax before the period is entered, and says where to enter it", () => {
+    const input = older();
+    input.company.periodStart = "";
+    load(input, ALLOWANCES);
+    expect(taxShown()).toEqual([]);
+    expect(document.querySelector('.tax-blocked [data-field="company.periodStart"] button')!.textContent).toBe("Go to Company details");
+  });
+
+  it("shows no tax for a return CTY refuses, only where the refusal is", () => {
+    load(older((i) => { i.income.turnover = 2_000_000_00; i.company.averageEmployees = 11; }), ALLOWANCES);
+    expect(validate(api.state()).some((f) => f.code === "scope.accounts.micro-size-limits")).toBe(true);
+    expect(taxShown()).toEqual([]);
+    expect(document.querySelector(".tax-blocked")).toBeNull();
+    expect(document.querySelectorAll(".finding.refusal")).toHaveLength(1);
+    api.showStep(SHEET);
+    expect(text("period-tax")).toBeFalsy();
+  });
+});
+
+describe("creditors due within one year", () => {
+  /** A new return, its period and figures in, the balance sheet still empty. */
+  function fresh(): void {
+    load(older());
+    const s = sheet();
+    s.otherCreditorsDueWithinOneYear = 0;
+    Object.assign(s.current, { fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 0, creditorsDueWithinOneYear: 0, calledUpShareCapital: 0 });
+    api.untouch();
+    api.showStep(INCOME);
+    api.showStep(SHEET);
+  }
+
+  it("asks for what else the company owes, and adds the tax itself", () => {
+    fresh();
+    expect(box(TOTAL)).toBeNull();
+    expect(pence(text("period-tax")!)).toBe(20_100_00);
+    type(OTHER, "30000");
+    expect(sheet().current.creditorsDueWithinOneYear).toBe(50_100_00);
+    expect(pence(text("creditors-total")!)).toBe(50_100_00);
+    // WebFiling and the accounts are given the same total.
+    const walk = webfilingFigures(api.state()).flatMap((g) => g.rows).find((r) => r.label.includes("within one year"))!;
+    expect(walk.pence).toBe(50_100_00);
+    // A sheet the owner has not started is not yet a mistake.
+    fresh();
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.querySelector('#ff-balanceSheet .error')).toBeNull();
+  });
+
+  it("follows the tax when an earlier figure changes", () => {
+    load(older(), INCOME);
+    type("income.turnover", "101000");
+    holds();
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(30_000_00);
+    api.showStep(SHEET);
+    type("balanceSheet.current.cashAtBankAndInHand", String((sheet().current.cashAtBankAndInHand + 1_000_00) / 100));
+    expect(gap(api.state())).toBe(0);
+  });
+
+  it("keeps last year's one figure as copied from last year's accounts", () => {
+    load(KINDS["with last year"]!());
+    expect(box("balanceSheet.prior.creditorsDueWithinOneYear")).not.toBeNull();
+    type("balanceSheet.prior.creditorsDueWithinOneYear", "1234");
+    expect(sheet().prior!.creditorsDueWithinOneYear).toBe(1_234_00);
+    holds();
+  });
+
+  it("refuses a negative figure beside its box", () => {
+    load(older());
+    type(OTHER, "-5");
+    box(OTHER)!.dispatchEvent(new Event("blur"));
+    const found = validate(api.state()).filter((f) => f.field === OTHER || f.field === TOTAL);
+    expect(found.map((f) => [f.field, f.severity])).toEqual([[OTHER, "error"]]);
+    expect(document.getElementById("ff-balanceSheet-otherCreditorsDueWithinOneYear")!.textContent).toContain(found[0]!.message);
+  });
+
+  it("says when the sheet is out by exactly the tax, and not when it is out by anything else", () => {
+    load(older());
+    const said = () => validate(api.state()).find((f) => f.field === "balanceSheet")!.message;
+    type(OTHER, "30001");
+    const plain = said();
+    // The owner's own books had the tax in creditors: typed again, it is counted twice.
+    type(OTHER, "50100");
+    expect(gap(api.state())).toBe(-20_100_00);
+    const twice = said();
+    expect(twice.split(". ").length).toBeGreaterThan(plain.split(". ").length);
+    // Too small to hold the tax: something else is wrong, so something else is said.
+    load(older((i) => { i.balanceSheet.current.calledUpShareCapital = 100_00; }, 5_000_00 - 20_100_00));
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(5_000_00);
+    expect(gap(api.state())).toBe(-20_100_00);
+    expect(said()).not.toBe(twice);
+    expect(said().split(". ").length).toBeGreaterThan(plain.split(". ").length);
+    // Nothing is owed, so there is nothing to say.
+    load(KINDS["loss"]!());
+    type(OTHER, "30001");
+    expect(said().split(". ").length).toBe(plain.split(". ").length);
+  });
+
+  it("no longer warns that creditors are less than the tax once CTY adds it", () => {
+    load(older(undefined, 0));
+    expect(validate(api.state()).filter((f) => f.severity === "warning" && f.field === TOTAL)).toEqual([]);
+  });
+
+  it("blanks what rests on the tax while it can't be worked out, says where to go, and brings it back", () => {
+    load(KINDS["with last year"]!());
+    const ids = ["period-tax", "creditors-total", "derived-reserve", "sheet-current-netAssets", "sheet-current-capitalAndReserves", "sheet-current-diff"];
+    const before = ids.map(text);
+    expect(before.every(Boolean)).toBe(true);
+    const saved = structuredClone(sheet());
+    api.state().expenses.generalAdmin.disallowable = 99_000_00;
+    api.showStep(SHEET);
+    expect(ids.map(text).filter(Boolean)).toEqual([]);
+    expect(text("derived-reserve-why")).toBe("");
+    // Last year's column doesn't rest on it.
+    expect(text("sheet-prior-diff")).toBeTruthy();
+    // Nothing is said about a balance that isn't known.
+    expect(validate(api.state()).filter((f) => f.field === "balanceSheet")).toEqual([]);
+    expect(document.querySelectorAll(".tax-unknown")).toHaveLength(1);
+    // The figures to copy to Companies House wait too.
+    api.showStep(HOUSE);
+    expect(document.querySelector(".walk-value")).toBeNull();
+    api.showStep(SHEET);
+    press("Go to Allowances & losses");
+    expect(document.querySelector(".tax-blocked")).not.toBeNull();
+    api.state().expenses.generalAdmin.disallowable = 0;
+    api.showStep(SHEET);
+    expect(ids.map(text)).toEqual(before);
+    expect(sheet()).toEqual(saved);
+    expect(document.querySelector(".tax-unknown")).toBeNull();
+  });
+});
+
+describe("a draft from a CTY that asked for one creditors figure", () => {
+  const TYPED: Record<string, { other: number; total: number; gap: number; noticed: boolean }> = {
+    // Balanced with the tax in the figure: separated, and nothing else moves.
+    "tax-included": { other: 30_000_00, total: 50_100_00, gap: 0, noticed: true },
+    pence: { other: 30_000_33, total: 50_100_33, gap: 0, noticed: true },
+    // Out by exactly the tax: the figure is kept, and the sheet balances.
+    "tax-left-out": { other: 30_000_00, total: 50_100_00, gap: 0, noticed: true },
+    // Anything else: the figure is kept, and the gap is shown.
+    "creditors-below-tax": { other: 5_000_00, total: 25_100_00, gap: -20_100_00, noticed: true },
+    "half-filled": { other: 50_100_00, total: 70_200_00, gap: -47_200_00, noticed: true },
+  };
+
+  it("covers every draft kept from 0.9.0", () => {
+    expect(readdirSync(DRAFTS).map((f) => f.replace(".json", "")).sort()).toEqual([...Object.keys(TYPED), "filed-below-tax"].sort());
+  });
+
+  it.each(Object.entries(TYPED))("%s", (name, expected) => {
+    const input = draft(name);
+    expect(api.load(JSON.stringify({ input }))).toBe(true);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(expected.other);
+    expect(sheet().current.creditorsDueWithinOneYear).toBe(expected.total);
+    expect(gap(api.state())).toBe(expected.gap);
+    expect(notice() !== null).toBe(expected.noticed);
+    // Nothing else the owner typed has moved.
+    const { creditorsDueWithinOneYear: _a, ...now } = sheet().current;
+    const { creditorsDueWithinOneYear: _b, ...then } = input.balanceSheet.current;
+    expect(now).toEqual({ ...then, stocks: 0 });
+    // Opened again, it is as it was left, and nothing is said twice.
+    const kept = api.save();
+    expect(api.load(kept)).toBe(true);
+    expect(api.save()).toBe(kept);
+    expect(notice()).toBeNull();
+  });
+
+  it.each(Object.keys(KINDS))("sends HMRC exactly what it did: %s", async (kind) => {
+    const input = KINDS[kind]!();
+    expect(validate(input).filter((f) => f.severity === "error")).toEqual([]);
+    const before = await sent(input);
+    load(input);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(input.balanceSheet.current.creditorsDueWithinOneYear - taxOf(input));
+    holds();
+    expect(api.state().balanceSheet.current).toEqual({ calledUpShareCapitalNotPaid: undefined, ...input.balanceSheet.current });
+    for (const step of [INCOME, ALLOWANCES, SHEET, REVIEW, HOUSE]) api.showStep(step);
+    expect(await sent(api.state())).toEqual(before);
+    expect(webfilingFigures(api.state())).toEqual(webfilingFigures(input));
+  }, 30_000);
+
+  it("gives the old figure, the two new ones and what CTY can't do, until dismissed", () => {
+    load(older(undefined, 30_000_33), INCOME);
+    const said = notice()!.textContent!;
+    for (const figure of ["£50,100.33", "£30,000.33", "£20,100"]) expect(said).toContain(figure);
+    expect(said).toContain("31 March 2025");
+    api.showStep(ALLOWANCES);
+    expect(notice()).not.toBeNull();
+    notice()!.querySelector("button")!.click();
+    expect(notice()).toBeNull();
+    api.showStep(SHEET);
+    expect(notice()).toBeNull();
+    // No tax, nothing to say.
+    load(KINDS["loss"]!());
+    expect(notice()).toBeNull();
+  });
+
+  it.each([["expenses.generalAdmin", "10000", (i: ReturnInput) => { i.expenses.generalAdmin.total = 1_00; i.expenses.notAllowable = { entertaining: 50_00 } as never; }],
+    ["income.turnover", "100000", (i: ReturnInput) => { i.income.turnover = -1; }],
+  ] as const)("is not separated while a mistake in %s is being typed out", (field, value, spoil) => {
+    const input = older();
+    if (field === "expenses.generalAdmin") {
+      input.expenses.notAllowable = { entertaining: 50_00 } as never;
+      const comp = compute(input);
+      input.balanceSheet.current.creditorsDueWithinOneYear = 30_000_00 + comp.totalTaxPayable;
+      input.balanceSheet.current.cashAtBankAndInHand = 80_000_00 + comp.totalTaxPayable - 0;
+      input.balanceSheet.current.profitAndLossReserve = comp.profitAfterTax;
+      input.balanceSheet.current.cashAtBankAndInHand -= gap(input);
+    }
+    const total = input.balanceSheet.current.creditorsDueWithinOneYear;
+    spoil(input);
+    load(input, INCOME);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBeUndefined();
+    for (let n = 0; n <= value.length; n++) {
+      type(field, value.slice(0, n));
+      expect(sheet().otherCreditorsDueWithinOneYear).toBeUndefined();
+      expect(sheet().current.creditorsDueWithinOneYear).toBe(total);
+    }
+    // Something else redraws the same screen: still not separated.
+    api.showStep(INCOME);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBeUndefined();
+    api.showStep(SHEET);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(30_000_00);
+    expect(sheet().current.creditorsDueWithinOneYear).toBe(total);
+    expect(gap(api.state())).toBe(0);
+  });
+
+  it("keeps its one figure while the tax can't be worked out, and is separated once it can", () => {
+    const input = older();
+    const total = input.balanceSheet.current.creditorsDueWithinOneYear;
+    input.company.periodStart = "";
+    load(input);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBeUndefined();
+    expect(box(TOTAL)!.value).toBe("50,100");
+    expect(box(OTHER)).toBeNull();
+    expect(text("derived-reserve")).toBe("");
+    expect(document.querySelectorAll(".tax-unknown")).toHaveLength(1);
+    api.showStep(1);
+    type("company.periodStart", "2024-04-01");
+    api.showStep(SHEET);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(total - 20_100_00);
+    expect(box(OTHER)!.value).toBe("30,000");
+  });
+
+  it("still warns that a figure not yet separated is less than the tax", () => {
+    const input = older(undefined, 5_000_00 - 20_100_00);
+    expect(input.balanceSheet.current.creditorsDueWithinOneYear).toBe(5_000_00);
+    expect(validate(input).some((f) => f.severity === "warning" && f.field === TOTAL)).toBe(true);
+  });
+});
+
+describe("a return that has gone to HMRC", () => {
+  /** Creditors less than the tax, balanced: what adding the tax would unbalance. */
+  const short = () => older(undefined, 5_000_00 - 20_100_00);
+  const figures = () => JSON.stringify(sheet());
+  const ACCEPTED = { state: "accepted", correlation_id: "ABC", response_xml: "<r/>" };
+  const REJECTED = { state: "rejected", errors: [{ number: "1", text: "no", kind: "business" }] };
+
+  it("is never recalculated once filed, and still says how the reserve was reached", () => {
+    const filed = draft("filed-below-tax");
+    load(filed);
+    const before = figures();
+    expect(sheet().otherCreditorsDueWithinOneYear).toBeUndefined();
+    for (const step of [0, 1, INCOME, ALLOWANCES, SHEET, REVIEW, HOUSE, SHEET]) api.showStep(step);
+    expect(figures()).toBe(before);
+    expect(box(TOTAL)!.value).toBe("5,000");
+    expect(text("derived-reserve-why")).toBeTruthy();
+    expect(notice()).toBeNull();
+    // A reserve CTY would now work out differently is kept, and not explained by sums it doesn't match.
+    filed.balanceSheet.current.profitAndLossReserve = 12_345_00;
+    load(filed);
+    api.showStep(REVIEW);
+    api.showStep(SHEET);
+    expect(sheet().current.profitAndLossReserve).toBe(12_345_00);
+    expect(text("derived-reserve")).toBe("£12,345");
+    expect(text("derived-reserve-why")).toBe("");
+  });
+
+  it("shows a separated return's three figures as filed", () => {
+    const input = older();
+    input.balanceSheet.otherCreditorsDueWithinOneYear = 29_000_00;
+    input.hmrcFiling = { filedOn: "2026-02-01", source: "owner" };
+    load(input);
+    expect(box(OTHER)!.value).toBe("29,000");
+    expect(pence(text("period-tax")!)).toBe(21_100_00);
+    expect(pence(text("creditors-total")!)).toBe(50_100_00);
+  });
+
+  it("is separated on the next screen when it turns out not to have been filed", () => {
+    const input = short();
+    input.hmrcFiling = { filedOn: "2026-02-01", source: "owner" };
+    load(input, REVIEW);
+    press("This return was not filed");
+    expect(api.state().hmrcFiling).toBeUndefined();
+    api.showStep(SHEET);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(5_000_00);
+    holds();
+  });
+
+  /** Open a return HMRC hasn't answered, then fetch the answer, redrawing other screens meanwhile. */
+  async function reply(input: ReturnInput, outcome: unknown, meanwhile: () => void = () => {}): Promise<string> {
+    localStorage.setItem(AWAITING, JSON.stringify({ sentAt: "2026-02-01T10:00:00Z", testInLive: false, submissions: ["<sent/>"] }));
+    load(input, SHEET);
+    for (const step of [INCOME, SHEET, REVIEW, HOUSE, SHEET]) api.showStep(step);
+    const waiting = figures();
+    meanwhile();
+    vi.mocked(invoke).mockImplementation(((command: string) =>
+      command === "recover_submissions" ? Promise.resolve([{ correlation_id: "ABC", timestamp: "2026-02-01T10:05:00", outcome }]) : Promise.reject(new Error("no Tauri"))) as never);
+    press("Get HMRC's reply");
+    // The screen is changed at every turn while the answer is recorded.
+    for (let n = 0; n < 400; n++) {
+      if (document.querySelector("h1")!.textContent === "Review & file" && localStorage.getItem(AWAITING) === null && document.querySelector(".status.accepted, .status.rejected")) break;
+      if (n % 2) api.showStep(n % 4 === 1 ? SHEET : INCOME);
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    vi.mocked(invoke).mockImplementation(() => Promise.reject(new Error("no Tauri")));
+    return waiting;
+  }
+
+  it("keeps the figures sent while HMRC's acceptance is awaited and recorded", async () => {
+    const waiting = await reply(short(), ACCEPTED);
+    expect(JSON.parse(waiting).otherCreditorsDueWithinOneYear).toBeUndefined();
+    expect(JSON.parse(waiting).current.creditorsDueWithinOneYear).toBe(5_000_00);
+    expect(api.state().hmrcFiling?.references).toEqual(["ABC"]);
+    expect(api.state().hmrcFiling?.files?.["submission.xml"]).toBe("<sent/>");
+    expect(figures()).toBe(waiting);
+    for (const step of [INCOME, SHEET, REVIEW, HOUSE]) api.showStep(step);
+    expect(figures()).toBe(waiting);
+  }, 30_000);
+
+  it("keeps a separated return's figures through an acceptance too", async () => {
+    load(older());
+    const separated = structuredClone(api.state());
+    const waiting = await reply(separated, ACCEPTED);
+    expect(api.state().hmrcFiling).toBeDefined();
+    expect(figures()).toBe(waiting);
+    expect(JSON.parse(waiting).otherCreditorsDueWithinOneYear).toBe(30_000_00);
+  }, 30_000);
+
+  it("is separated after a rejection, once the owner moves on to fix it", async () => {
+    await reply(short(), REJECTED);
+    expect(api.state().hmrcFiling).toBeUndefined();
+    api.showStep(SHEET);
+    expect(sheet().otherCreditorsDueWithinOneYear).toBe(5_000_00);
+    expect(gap(api.state())).toBe(-20_100_00);
+    expect(notice()).not.toBeNull();
+  }, 30_000);
+});
+
+describe("the profit before tax", () => {
+  it("ends the expenses, and starts the reserve's explanation, which adds up", () => {
+    load(older((i) => { i.income.turnover = 100_000_57; i.expenses.generalAdmin.total = 11_111_11; i.dividendsPaid = 1_000_25; }, 300_33), INCOME);
+    const profit = text("profit-before-tax")!;
+    expect(pence(profit)).toBe(compute(api.state()).profitPerAccountsBeforeTax);
+    api.showStep(SHEET);
+    const why = text("derived-reserve-why")!;
+    expect(why).toContain(profit);
+    const [before, tax, paid] = why.match(/−?£[\d,.]*\d/g)!.map(pence) as [number, number, number];
+    expect(before - tax - paid).toBe(sheet().current.profitAndLossReserve);
+    expect(tax).toBe(taxOf(api.state()));
+  });
+
+  it("follows the figures typed, income and expenses alike, without a period", () => {
+    const input = older();
+    input.company.periodStart = "";
+    load(input, INCOME);
+    type("income.turnover", "50000");
+    expect(pence(text("profit-before-tax")!)).toBe(40_000_00);
+    type("expenses.depreciationAndDisposalLosses", "50000.50");
+    expect(pence(text("profit-before-tax")!)).toBe(-10_000_50);
+  });
+});

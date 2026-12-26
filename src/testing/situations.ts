@@ -553,8 +553,8 @@ export const SITUATIONS: readonly Situation[] = [
   {
     id: "profits-under-instalment-line", owner: "We made about £1.4 million profit on £1.5 million of sales; it's just the two of us",
     covers: [refusal("tax.quarterly-instalments", "inside"), figure("quarterly instalments (refusals.ts)", "inside"), fact("quarterlyInstalments", "inside")],
-    // The profit was paid out, so the balance sheet stays small (micro: only turnover is over).
-    base: (input) => { input.company.periodStart = "2025-07-01"; input.company.periodEnd = "2026-06-30"; input.dividendsPaid = 1_000_000_00; },
+    // The profit was paid out but for the tax still owed on it, so the balance sheet stays small (micro: only turnover is over).
+    base: (input) => { input.company.periodStart = "2025-07-01"; input.company.periodEnd = "2026-06-30"; input.dividendsPaid = 1_100_000_00; },
     natural: { why: "Turnover is turnover.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 1_500_000 }] },
     belongs: "Under £1.5m of profits a company never pays by quarterly instalments (SI 1998/3175 reg 3(1)); micro, as only turnover is over a limit.",
     must: "Served: one CT600.",
@@ -1697,12 +1697,12 @@ export const SITUATIONS: readonly Situation[] = [
     covers: [],
     base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 5_000_00; },
     natural: {
-      why: "The line under the creditors-within-one-year row names money a director has lent the company, so the owner adds it to the £30,000 there.",
-      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 35_000 }],
+      why: "The line under the row for other money due within one year names money a director has lent the company, so the owner adds it to the £30,000 there.",
+      entries: [{ step: BALANCE, label: ["Other money the company owes, due within one year"], pounds: 35_000 }],
     },
     belongs: "A creditor; s455 concerns loans by the company.",
-    must: "Creditors within one year £35,000 in the accounts; no CT600A.",
-    expect: [{ accountsFact: "uk-core:Creditors", context: "end-within", pounds: 35_000 }, { ...box.ct600a, absent: true }], status: HOLDS,
+    must: "Creditors within one year £55,100 in the accounts, the £20,100 of tax CTY adds included; no CT600A.",
+    expect: [{ accountsFact: "uk-core:Creditors", context: "end-within", pounds: 35_000 + 20_100 }, { ...box.ct600a, absent: true }], status: HOLDS,
   },
   {
     id: "ct-owed-at-year-end", owner: "At the year end the company still owed this year's Corporation Tax",
@@ -1710,12 +1710,14 @@ export const SITUATIONS: readonly Situation[] = [
     // The base year's box 440 (£20,100), unpaid at the period end and held as cash.
     base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 20_100_00; },
     natural: {
-      why: "The line under the creditors-within-one-year row names the Corporation Tax the company owes at the period end, so the owner adds it to the £30,000 there.",
-      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 30_000 + 20_100 }],
+      why: "Allowances & losses has just shown the tax. The Balance sheet step has it on a row of its own and asks only for the £30,000 of other money owed, so the owner never types the tax.",
+      entries: [{ step: BALANCE, label: ["Other money the company owes, due within one year"], pounds: 30_000 }],
     },
     belongs: "Corporation Tax owed is a creditor due within one year (FRS 105 balance sheet format).",
-    must: "Box 440 £20,100; creditors within one year £50,100 in the accounts; no warning on that row.",
+    must: "The tax shown before the balance sheet; box 440 £20,100; creditors within one year £50,100 in the accounts; no warning on that row.",
     expect: [
+      { step: ALLOWANCES, shows: /£20,100\.00/ },
+      { step: BALANCE, shows: /This period's Corporation Tax[\s\S]*£20,100/ },
       { ...box.netTax, pounds: 20_100 },
       { accountsFact: "uk-core:Creditors", context: "end-within", pounds: 30_000 + 20_100 },
       { noWarningOn: "balanceSheet.current.creditorsDueWithinOneYear" },

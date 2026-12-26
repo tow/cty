@@ -235,6 +235,56 @@ export function balanceSheetSides(
   return { netAssets, capitalAndReserves, diff: netAssets - capitalAndReserves };
 }
 
+/** The balance sheet's creditors rows, named one way wherever they are named. */
+export const CREDITORS_WITHIN_ONE_YEAR = "Money the company owes, due within one year (creditors)";
+export const OTHER_CREDITORS = "Other money the company owes, due within one year";
+
+/**
+ * A refusal: a valid company or return outside what CTY prepares. It is not
+ * a mistake to fix and not a question still to answer.
+ */
+export function isRefusal(f: { severity: string; code?: string }): boolean {
+  const code = f.code ?? "";
+  return f.severity === "error" && code.startsWith("scope.") && !code.startsWith("scope.unanswered.");
+}
+
+/** The figures, dates and answers the period's profit and tax are worked out from. */
+const PROFIT_FIELDS = ["income", "expenses", "donations", "property", "capitalAllowances", "losses", "participatorLoans",
+  "casc", "company.periodStart", "company.periodEnd", "company.associatedCompanies", "company.dormant", "company.casc"];
+
+/** The errors that leave the period's profit, and so its tax, unknown. */
+const profitErrors = (findings: readonly Finding[]): Finding[] =>
+  findings.filter((f) => f.severity === "error" && PROFIT_FIELDS.some((p) => f.field === p || f.field.startsWith(`${p}.`) || f.field.startsWith(`${p}[`)));
+
+/** The computation of the whole period, and its two returns' when it is a long one. */
+function computePeriod(input: ReturnInput) {
+  const long = isLongPeriod(input) ? computeLongPeriod(input) : undefined;
+  return { long, comp: long ? long.combined : compute(input) };
+}
+
+/**
+ * This period's Corporation Tax, once it can be worked out: the one test the
+ * form shows it by, places it in creditors by, and separates it from an
+ * earlier CTY's creditors by. A return CTY refuses has none; otherwise
+ * `toFix` is what stands in its way.
+ */
+export type PeriodTax =
+  | { known: true; tax: number; profitAfterTax: number }
+  | { known: false; refused: boolean; toFix: Finding[] };
+
+export function periodTax(input: ReturnInput): PeriodTax {
+  const findings = validate(input);
+  if (findings.some(isRefusal)) return { known: false, refused: true, toFix: [] };
+  const toFix = profitErrors(findings);
+  if (toFix.length > 0) return { known: false, refused: false, toFix };
+  try {
+    const { comp } = computePeriod(input);
+    return { known: true, tax: comp.totalTaxPayable, profitAfterTax: comp.profitAfterTax };
+  } catch {
+    return { known: false, refused: false, toFix: [] };
+  }
+}
+
 /** A long period's loans, refused at the tick: the card shows no loan rows there, so the tick is the whole answer. */
 const LONG_PERIOD_LOANS_REFUSAL =
   "A period longer than 12 months is filed as two returns, and loans to directors or " +
@@ -1046,16 +1096,24 @@ export function validate(input: ReturnInput): Finding[] {
   // Each finding is filed against its own cell, so it appears under that cell.
   const columns: [string, typeof bs, "current" | "prior"][] = [["", bs, "current"]];
   if (input.balanceSheet.prior) columns.push([" (last year)", input.balanceSheet.prior, "prior"]);
+  // This year's creditors as the owner types them: the total too, or all but the tax CTY adds.
+  const otherCreditors = input.balanceSheet.otherCreditorsDueWithinOneYear;
+  const separated = otherCreditors !== undefined;
+  if (separated && otherCreditors < 0) {
+    err("balanceSheet.otherCreditorsDueWithinOneYear", `“${OTHER_CREDITORS}” cannot be negative.`);
+  }
   for (const [suffix, col, which] of columns) {
     const cell = (field: string) => `balanceSheet.${which}.${field}`;
+    const typedTotal = which === "prior" || !separated;
     if (col.cashAtBankAndInHand < 0) {
-      err(cell("cashAtBankAndInHand"), `Cash at bank cannot be negative${suffix} — an overdraft belongs in “Money the company owes, due within one year (creditors)”.`);
+      err(cell("cashAtBankAndInHand"), `Cash at bank cannot be negative${suffix} — an overdraft belongs in “${typedTotal ? CREDITORS_WITHIN_ONE_YEAR : OTHER_CREDITORS}”.`);
     }
     for (const [field, label, v] of [
       ["fixedAssets", "Things the company keeps and uses (fixed assets)", col.fixedAssets],
       ["stocks", "Stock", col.stocks],
       ["debtors", "Money owed to the company (debtors)", col.debtors],
-      ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)", col.creditorsDueWithinOneYear],
+      // The total of a figure refused above is not refused again.
+      ["creditorsDueWithinOneYear", CREDITORS_WITHIN_ONE_YEAR, typedTotal ? col.creditorsDueWithinOneYear : 0],
       ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)", col.creditorsDueAfterOneYear],
     ] as const) {
       if (v < 0) err(cell(field), `${label} cannot be negative${suffix}.`);
@@ -1156,19 +1214,6 @@ export function validate(input: ReturnInput): Finding[] {
     `${isGuarantee ? "the profit and loss reserve is" : "called-up share capital plus the profit and loss reserve is"} ` +
     `${sheetMoney(m.printed.equity)}. ${isGuarantee ? "The reserve is" : "Capital and reserves are"} ` +
     `${sheetGap(Math.abs(m.diff))} too ${m.diff > 0 ? "low" : "high"}.`;
-  const thisYear = imbalance(bs);
-  if (thisYear.diff !== 0) {
-    // This year's reserve starts from last year's, so an empty one is the
-    // likeliest cause when the owner has the prior column but left it blank.
-    const emptyOpening = input.balanceSheet.prior !== undefined && input.balanceSheet.prior.profitAndLossReserve === 0;
-    err(
-      "balanceSheet",
-      imbalanceText("The balance sheet does not balance", thisYear) +
-        (emptyOpening && thisYear.diff > 0
-          ? ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy the balance sheet in the last accounts into that column.`
-          : ""),
-    );
-  }
   if (input.balanceSheet.prior) {
     const lastYear = imbalance(input.balanceSheet.prior);
     if (lastYear.diff !== 0) {
@@ -1186,16 +1231,12 @@ export function validate(input: ReturnInput): Finding[] {
   // owner over the line is not sent to fix a return CTY will not prepare.
   // An error in a figure or date the profit is worked out from leaves it
   // unknown, and an entity refused already needs no second refusal.
-  const PROFIT_FIELDS = ["income", "expenses", "donations", "property", "capitalAllowances", "losses", "participatorLoans",
-    "casc", "company.periodStart", "company.periodEnd", "company.associatedCompanies", "company.dormant", "company.casc"];
-  const profitKnown = !entityRefused
-    && !findings.some((f) => f.severity === "error" && PROFIT_FIELDS.some((p) => f.field === p || f.field.startsWith(`${p}.`) || f.field.startsWith(`${p}[`)));
-  let computed: { long: ReturnType<typeof computeLongPeriod> | undefined; comp: ReturnType<typeof compute> } | undefined;
+  const profitKnown = !entityRefused && profitErrors(findings).length === 0;
+  let computed: ReturnType<typeof computePeriod> | undefined;
   if (profitKnown) {
     try {
-      const long = isLongPeriod(input) ? computeLongPeriod(input) : undefined;
-      const comp = long ? long.combined : compute(input);
-      computed = { long, comp };
+      computed = computePeriod(input);
+      const { long, comp } = computed;
       const periods = long
         ? long.parts.map((part) => ({ start: part.input.company.periodStart, end: part.input.company.periodEnd, c: part.computation }))
         : [{ start: c.periodStart, end: c.periodEnd, c: comp }];
@@ -1226,13 +1267,40 @@ export function validate(input: ReturnInput): Finding[] {
     }
   }
 
+  // This year's sheet carries the tax, in the reserve and in creditors, so
+  // whether it balances is known only once the tax is. Until then the error
+  // above that leaves the tax unknown stands in the way.
+  const thisYear = imbalance(bs);
+  if (computed && thisYear.diff !== 0) {
+    // This year's reserve starts from last year's, so an empty one is the
+    // likeliest cause when the owner has the prior column but left it blank.
+    const emptyOpening = input.balanceSheet.prior !== undefined && input.balanceSheet.prior.profitAndLossReserve === 0;
+    const tax = computed.comp.totalTaxPayable;
+    err(
+      "balanceSheet",
+      imbalanceText("The balance sheet does not balance", thisYear) +
+        (emptyOpening && thisYear.diff > 0
+          ? ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy the balance sheet in the last accounts into that column.`
+          : "") +
+        // Out by the tax CTY added: it is in the figures twice, or part of
+        // it was paid by the period end, which CTY can't prepare accounts for.
+        (separated && tax > 0 && thisYear.diff === -tax
+          ? ` That is exactly this period's Corporation Tax, which CTY adds. ` +
+            (otherCreditors >= tax
+              ? `Check it is not also in “${OTHER_CREDITORS}”.`
+              : `Check it is not also in another row. If the company paid any of it by the end of the period, CTY can't prepare the accounts. ${OTHER_SOFTWARE}`)
+          : ""),
+    );
+  }
+
   // Cross-checks against the computed tax, only once the input is otherwise
   // sound (computing on broken input would produce noise, not insight) and
   // the return is one CTY prepares: a refused return gets no figure checks.
   if (computed && findings.every((f) => f.severity !== "error")) {
     try {
       const comp = computed.comp;
-      if (comp.totalTaxPayable > 0 && bs.creditorsDueWithinOneYear < comp.totalTaxPayable) {
+      // Only a total the owner typed can leave the tax out: CTY adds it to the rest.
+      if (!separated && comp.totalTaxPayable > 0 && bs.creditorsDueWithinOneYear < comp.totalTaxPayable) {
         const s455Note =
           comp.s455TaxPayable > 0
             ? ` That includes ${fmt(comp.s455TaxPayable)} on the loan to a participator, which ` +
@@ -1241,7 +1309,7 @@ export function validate(input: ReturnInput): Finding[] {
             : "";
         warn(
           "balanceSheet.current.creditorsDueWithinOneYear",
-          `“Money the company owes, due within one year (creditors)” (${fmt(bs.creditorsDueWithinOneYear)}) is less than ` +
+          `“${CREDITORS_WITHIN_ONE_YEAR}” (${fmt(bs.creditorsDueWithinOneYear)}) is less than ` +
             `the tax due on these figures (${fmt(comp.totalTaxPayable)}). The tax ` +
             `owed for the period normally appears in creditors — check the balance sheet ` +
             `includes it.${s455Note}`,
@@ -1352,8 +1420,6 @@ export function validate(input: ReturnInput): Finding[] {
   // While a refusal stands, nothing is asked about filing the return (D14):
   // the first-return confirmation and the repayment details are off screen
   // and not read.
-  const isRefusal = ({ severity, code }: Finding) =>
-    severity === "error" && (code ?? "").startsWith("scope.") && !(code ?? "").startsWith("scope.unanswered.");
   if (findings.some(isRefusal)) {
     return findings.filter((f) => isRefusal(f) || (f.field !== "eligibility.returnType" && f.field !== "repayment" && !f.field.startsWith("repayment.")));
   }
