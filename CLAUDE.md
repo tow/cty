@@ -57,6 +57,11 @@ in the factory's `decisions.md`.
   in the same commit, citing the decision.
 - Unexplained drift in a committed certificate or report is a failure, not
   a new baseline.
+- The evidence CTY is judged by (statutory figures, HMRC's examples and
+  schemas, released saves) is locked: `.github/evidence-lock.json`. A pull
+  request that changes it waits for the maintainer's `evidence-approved`
+  label. Never add that label yourself. Say what changed and on what
+  authority, and lock any new evidence of the same kind.
 - Money is integer pence; dates are ISO strings; `ReturnInput` JSON is the
   save format. From 0.9.0 an update never strands a kept return: a format
   change bumps `schemaVersion` and adds a migration step in
