@@ -769,6 +769,29 @@ describe("a return that has gone to HMRC", () => {
     expect(mayBeFiled()).toHaveLength(0);
   }, 30_000);
 
+  it("keeps them when a rejected return is sent again, the connection is lost and the reply is recorded with Help opened", async () => {
+    localStorage.setItem(AWAITING, JSON.stringify({ sentAt: "2026-02-01T10:00:00Z", testInLive: false, submissions: ["<sent/>"] }));
+    load(short(), REVIEW);
+    vi.mocked(invoke).mockImplementation(((command: string) => command === "recover_submissions"
+      ? Promise.resolve([{ correlation_id: "ABC", timestamp: "2026-02-01T10:05:00", outcome: REJECTED }]) : Promise.reject(new Error("no Tauri"))) as never);
+    press("Get HMRC's reply");
+    await vi.waitFor(() => expect(document.querySelector(".status.rejected")).not.toBeNull());
+    noTauri();
+    const waiting = figures();
+    expect(sheet().otherCreditorsDueWithinOneYear).toBeUndefined();
+    await readyToSign();
+    vi.useFakeTimers({ toFake: ["setTimeout"], shouldAdvanceTime: true });
+    try {
+      expect(await acceptedMeanwhile(async () => {
+        await send((command) => (command === "recover_submissions"
+          ? Promise.resolve([{ correlation_id: "ABC", timestamp: "2026-02-01T10:05:00", outcome: ACCEPTED }])
+          : Promise.reject(new Error("connection lost"))));
+        await vi.advanceTimersByTimeAsync(10_500);
+      }, () => { press("Help"); press("Back to the form"); })).toBe(1);
+    } finally { vi.useRealTimers(); }
+    expect(figures()).toBe(waiting);
+  }, 30_000);
+
   it("is separated after a rejection, once the owner moves on to fix it", async () => {
     await reply(short(), REJECTED);
     expect(api.state().hmrcFiling).toBeUndefined();
