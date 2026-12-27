@@ -1,5 +1,6 @@
-import { SCHEMA_VERSION, type CompanyLegalForm, type CompanyStatus, type ReturnInput } from "../model/types.ts";
+import type { CompanyLegalForm, CompanyStatus, ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope, SUPPORTED_CIC_DETAILS } from "./eligibility.ts";
+import { keptInput } from "./keptInput.ts";
 
 /**
  * The accounts' approval date a test return carries (D32): the day after
@@ -27,8 +28,8 @@ export function supportedReturnInput(
   legalForm: CompanyLegalForm = "shares",
 ): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
-  const input: ReturnInput = {
-    schemaVersion: SCHEMA_VERSION,
+  const input: ReturnInput = keptInput({
+    schemaVersion: 2,
     ...answeredSupportedScope(legalForm, status),
     company: {
       status,
@@ -78,6 +79,6 @@ export function supportedReturnInput(
         profitAndLossReserve: legalForm === "shares" ? 69_900_00 : 70_000_00,
       },
     },
-  };
+  });
   return input;
 }
