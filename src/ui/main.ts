@@ -449,6 +449,12 @@ function syncDerivedFigures(): void {
   syncSheetSides();
 }
 
+/** Unless this period's tax is worked out as £0, some of it may have been paid before the period ended. */
+function mayHaveTax(): boolean {
+  const result = periodTax(state);
+  return !result.known || result.tax > 0;
+}
+
 /** What CTY did with a creditors figure typed in an earlier version, until dismissed. */
 let splitNotice: { typed: number; other: number; tax: number } | null = null;
 
@@ -460,7 +466,8 @@ let splitNotice: { typed: number; other: number; tax: number } | null = null;
  * typed and the sheet shows what does not fit. Done on opening a return and
  * on changing screen, never while a figure is being typed, and never to a
  * return HMRC has or may have: one sent, for which HMRC then lists no reply,
- * is kept as sent until the owner sends it again or says it was not filed.
+ * is kept as sent until HMRC accepts or rejects it sent again, or the owner
+ * says whether it was filed.
  */
 function separateTypedCreditors(): void {
   const sheet = state.balanceSheet;
@@ -481,7 +488,8 @@ function separateTypedCreditors(): void {
 /**
  * At the top of whichever screen is open when an earlier version's creditors
  * figure is separated. The figures are said only while they are still the
- * return's own; what CTY can't do is said until dismissed.
+ * return's own; what CTY can't do is said until dismissed, unless the tax
+ * comes to nothing.
  */
 function renderSplitNotice(): HTMLElement | null {
   if (!splitNotice || state.hmrcFiling) return null;
@@ -500,7 +508,8 @@ function renderSplitNotice(): HTMLElement | null {
   return h("div", { class: "card split-notice" },
     h("p", {}, "CTY now adds this period's Corporation Tax to the balance sheet for you."),
     liveRegion(figures, () => (figures() ? [h("p", {}, figures())] : [])),
-    h("p", {}, `If the company paid any of this tax by ${periodEndText()}, CTY can't prepare its accounts. ${OTHER_SOFTWARE}`),
+    liveRegion(() => String(mayHaveTax()), () => (mayHaveTax()
+      ? [h("p", {}, `If the company paid any of this tax by ${periodEndText()}, CTY can't prepare its accounts. ${OTHER_SOFTWARE}`)] : [])),
     h("div", { class: "step-actions" }, done));
 }
 
@@ -2155,9 +2164,9 @@ function renderRepayment(): HTMLElement | string {
       repaymentDisclosureOpen = !v;
     },
     "repayment");
-  // Tax paid by the period end is not owed at it, as CTY's accounts say. A
-  // dormant company sends no accounts.
-  const paidEarly = state.company.dormant ? [] : [h("p", {},
+  // Tax paid by the period end is not owed at it, as CTY's accounts say. With
+  // no tax none is said to be owed, and a dormant company sends no accounts.
+  const paidEarly = state.company.dormant || !mayHaveTax() ? [] : [h("p", {},
     `If the company paid any of this period's tax by ${periodEndText()}, CTY can't prepare its accounts. ${OTHER_SOFTWARE} Tax paid after that date is fine.`)];
   let card: HTMLElement;
   if (carryBack || rep) {
@@ -3075,7 +3084,7 @@ let senderId = "";
 let recovering = false;
 /** The last "Get HMRC's reply": still pending, or it failed. */
 let replyCheck: "answered" | "pending" | "none" | { error: string } | null = null;
-/** The outstanding note a reply was fetched for, kept on screen when HMRC had nothing to give. */
+/** The outstanding note a reply was fetched for, kept on screen when HMRC had nothing to give, until it is known whether the return was filed. */
 let recoveredFrom: Awaiting | null = null;
 /** The exact submissions sent, when the documents on screen were rebuilt after a reopen. */
 let sentSubmissions: string[] | undefined;
@@ -3125,6 +3134,7 @@ async function fetchReply(sent: Awaiting, password: string, final = true): Promi
   outcomes = [...settled, ...replies].map((outcome, i) => ({ label: parts.length > 1 ? parts[i]!.label : "", outcome }));
   if (!sent.testInLive) replies.forEach((r) => trackOutcome(r));
   confirmedAccuracy = confirmedNoLiability = true;
+  recoveredFrom = null;
   recordAcceptance();
   return "answered";
 }
@@ -3159,7 +3169,7 @@ function renderAwaitingReply(): HTMLElement | null {
     render();
     try {
       replyCheck = await fetchReply(sent, pass.value);
-      if (replyCheck === "answered") { replyCheck = null; recoveredFrom = null; step = 5; auxView = null; }
+      if (replyCheck === "answered") { replyCheck = null; step = 5; auxView = null; }
       else if (replyCheck === "none") recoveredFrom = sent;
     } catch (e) {
       replyCheck = { error: String(e) };
@@ -3239,8 +3249,6 @@ function renderSubmission(): HTMLElement {
       return;
     }
     submitting = true;
-    // Sending it again settles that the last one was not filed.
-    recoveredFrom = null;
     outcomes = [];
     render();
     if (!testInLive) void trackSubmitted(state, submittedFacts(prepared));
@@ -3286,6 +3294,9 @@ function renderSubmission(): HTMLElement {
         // filing the second regardless would only compound it.
         if (out.state !== "accepted") break;
       }
+      // Only HMRC accepting or rejecting the whole return settles whether the
+      // last one was filed. A failed connection or sign-in does not.
+      if (outcomes.at(-1)!.outcome.state !== "gateway-error") recoveredFrom = null;
     } finally {
       pass.value = "";
       submitting = false;

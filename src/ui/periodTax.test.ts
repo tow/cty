@@ -501,6 +501,12 @@ describe("a draft from a CTY that asked for one creditors figure", () => {
       expect(money()).toEqual([]);
       expect(notice()!.textContent).toContain(OTHER_SOFTWARE);
     }
+    // No tax, none of it paid early.
+    type("income.turnover", "0");
+    expect(periodTax(api.state())).toMatchObject({ known: true, tax: 0 });
+    expect(notice()!.textContent).not.toContain(OTHER_SOFTWARE);
+    api.showStep(SHEET);
+    expect(notice()!.textContent).not.toContain(OTHER_SOFTWARE);
     notice()!.querySelector("button")!.click();
     expect(notice()).toBeNull();
   });
@@ -615,9 +621,9 @@ describe("a return that has gone to HMRC", () => {
     command === "recover_submissions" ? Promise.resolve([]) : Promise.reject(new Error("no Tauri"))) as never);
   const noTauri = () => vi.mocked(invoke).mockImplementation(() => Promise.reject(new Error("no Tauri")));
   /** HMRC lists nothing for a return that was sent: it may have been filed, or never have arrived. */
-  async function noReply(): Promise<string> {
+  async function noReply(input = short()): Promise<string> {
     localStorage.setItem(AWAITING, JSON.stringify({ sentAt: "2026-02-01T10:00:00Z", testInLive: false, submissions: ["<sent/>"] }));
-    load(short(), REVIEW);
+    load(input, REVIEW);
     const waiting = figures();
     nothingWaiting();
     press("Get HMRC's reply");
@@ -631,6 +637,9 @@ describe("a return that has gone to HMRC", () => {
     expect(JSON.parse(waiting).otherCreditorsDueWithinOneYear).toBeUndefined();
     return waiting;
   }
+  /** The card that says the last return may have been filed, on whichever screen is open. */
+  const mayBeFiled = () => [...document.querySelectorAll(".card")].filter((c) => c.textContent!.includes("unanswered return"));
+  const readyToSign = () => vi.waitFor(() => expect(document.getElementById("confirm-accuracy")).not.toBeNull(), 5_000);
   const documentsBuilt = () => vi.waitFor(() => expect(document.querySelector(".record-filed")).not.toBeNull(), 5_000);
 
   it("keeps the figures sent while HMRC lists no reply, and can be recorded as filed with them", async () => {
@@ -655,20 +664,54 @@ describe("a return that has gone to HMRC", () => {
 
   /** Sign and send from Review, HMRC answering as given. */
   async function send(answer: (command: string) => Promise<unknown>): Promise<void> {
-    await documentsBuilt();
-    for (const id of ["confirm-accuracy", "confirm-liability"]) document.getElementById(id)!.click();
+    await readyToSign();
+    for (const id of ["confirm-accuracy", "confirm-liability"]) {
+      const declared = document.getElementById(id) as HTMLInputElement;
+      if (!declared.checked) declared.click();
+    }
     vi.mocked(invoke).mockImplementation(((command: string) => answer(command)) as never);
-    press("File the return");
+    press([...document.querySelectorAll("button")].some((b) => b.textContent === "File both returns") ? "File both returns" : "File the return");
   }
+  /** HMRC's answers to each return sent, in turn. */
+  const answers = (...given: (() => Promise<unknown>)[]) => (command: string) =>
+    command === "submit_return" ? given.shift()!() : Promise.reject(new Error("no Tauri"));
+  const offline = () => Promise.reject("could not reach HMRC: dns error");
+  const wrongPassword = () => Promise.resolve({ state: "gateway-error", errors: [{ number: "1046", kind: "fatal", text: "Authentication Failure" }] });
+  const rejected = () => Promise.resolve(REJECTED);
+  const notSent = () => vi.waitFor(() => expect(document.querySelector(".status.gateway-error")).not.toBeNull());
 
-  it("sent again and rejected, is separated once the owner moves on", async () => {
-    await noReply();
-    await send((command) => (command === "submit_return" ? Promise.resolve(REJECTED) : Promise.reject(new Error("no Tauri"))));
-    await vi.waitFor(() => expect(document.querySelector(".status.rejected")).not.toBeNull());
+  it.each([["the connection fails", offline], ["the sign-in is refused", wrongPassword]])(
+    "still may have been filed when %s on sending it again, until HMRC rejects it", async (_, failure) => {
+      const waiting = await noReply();
+      expect(mayBeFiled()).toHaveLength(1);
+      await send(answers(failure));
+      await notSent();
+      expect(localStorage.getItem(AWAITING)).toBeNull();
+      for (const step of [REVIEW, SHEET, INCOME, HOUSE, REVIEW]) {
+        api.showStep(step);
+        expect(mayBeFiled()).toHaveLength(1);
+        expect(figures()).toBe(waiting);
+      }
+      await send(answers(rejected));
+      await vi.waitFor(() => expect(document.querySelector(".status.rejected")).not.toBeNull());
+      noTauri();
+      expect(mayBeFiled()).toHaveLength(0);
+      api.showStep(SHEET);
+      expect(sheet().otherCreditorsDueWithinOneYear).toBe(5_000_00);
+      holds();
+    }, 30_000);
+
+  it("still may have been filed when only the first of two returns is answered", async () => {
+    const long = older((i) => { i.company.periodStart = "2024-01-01"; }, -10_000_00);
+    const waiting = await noReply(long);
+    await send(answers(() => Promise.resolve(ACCEPTED), offline));
+    await notSent();
     noTauri();
-    api.showStep(SHEET);
-    expect(sheet().otherCreditorsDueWithinOneYear).toBe(5_000_00);
-    holds();
+    for (const step of [REVIEW, SHEET]) {
+      api.showStep(step);
+      expect(mayBeFiled()).toHaveLength(1);
+      expect(figures()).toBe(waiting);
+    }
   }, 30_000);
 
   /**
@@ -723,6 +766,7 @@ describe("a return that has gone to HMRC", () => {
       vi.useRealTimers();
     }
     expect(figures()).toBe(waiting);
+    expect(mayBeFiled()).toHaveLength(0);
   }, 30_000);
 
   it("is separated after a rejection, once the owner moves on to fix it", async () => {
@@ -769,6 +813,17 @@ describe("tax paid by the end of the period", () => {
     expect(boxes).toBe(1);
     // Still there once a repayment is claimed.
     box("repayment")!.click();
+    expect(limit()).toHaveLength(1);
+    // A loss: no tax to have paid early, and CTY can prepare the accounts.
+    const loss = KINDS["loss"]!();
+    expect(taxOf(loss)).toBe(0);
+    load(loss, REVIEW);
+    expect(card().textContent).not.toContain(OTHER_SOFTWARE);
+    box("repayment")!.click();
+    expect(card().textContent).not.toContain(OTHER_SOFTWARE);
+    // Not while the tax can't be worked out: there may be some.
+    loss.income.turnover = -1;
+    load(loss, REVIEW);
     expect(limit()).toHaveLength(1);
     // A dormant company sends no accounts.
     load(KINDS["dormant"]!(), REVIEW);
