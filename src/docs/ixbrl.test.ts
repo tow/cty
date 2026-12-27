@@ -21,10 +21,11 @@ import {
   type IxbrlQualificationCase,
   type IxbrlQualificationDocument,
 } from "../testing/ixbrlQualification.ts";
+import { keptInput } from "../testing/keptInput.ts";
 
 function sampleInput(): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
-  return {
+  return keptInput({
     schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
@@ -71,7 +72,7 @@ function sampleInput(): ReturnInput {
         profitAndLossReserve: 40_900_00,
       },
     },
-  };
+  });
 }
 
 describe("iXBRL documents", () => {
@@ -270,7 +271,7 @@ describe("iXBRL documents", () => {
   });
 });
 
-const cases = qualification.cases as IxbrlQualificationCase[];
+const cases = qualification.cases.map((c) => ({ ...c, input: keptInput(c.input) })) as IxbrlQualificationCase[];
 
 describe("iXBRL qualification corpus", () => {
   const documents = buildQualificationDocuments(cases);

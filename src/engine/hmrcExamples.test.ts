@@ -9,6 +9,7 @@ import { paymentDueDate } from "./payment.ts";
 import { CASC_TRADING_LIMIT, proratedCascLimit } from "./casc.ts";
 import type { ReturnInput } from "../model/types.ts";
 import { answeredSupportedScope } from "../testing/eligibility.ts";
+import { keptInput } from "../testing/keptInput.ts";
 
 /**
  * HMRC's own worked examples, as an oracle for the law (testing.md, rung 3).
@@ -219,7 +220,7 @@ const pounds = (n: number) => Math.round(n * 100);
 
 function company(periodStart: string, periodEnd: string, associatedCompanies = 0): ReturnInput {
   const zero = { total: 0, disallowable: 0 };
-  return {
+  return keptInput({
     schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
@@ -263,7 +264,7 @@ function company(periodStart: string, periodEnd: string, associatedCompanies = 0
         profitAndLossReserve: 0,
       },
     },
-  };
+  });
 }
 
 /** A company whose trading profit before allowances is `profit` pounds. */

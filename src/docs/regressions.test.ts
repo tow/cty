@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { prepare } from "../prepare.ts";
 import { compute } from "../engine/compute.ts";
 import { lxmlAvailable, oraclePython } from "../testing/oracles.ts";
+import { keptInput } from "../testing/keptInput.ts";
 import type { ReturnInput } from "../model/types.ts";
 
 /**
@@ -31,7 +32,8 @@ const DIR = new URL("../testing/regressions/", import.meta.url);
 const regressions: Regression[] = readdirSync(DIR)
   .filter((f) => f.endsWith(".json"))
   .sort()
-  .map((f) => JSON.parse(readFileSync(new URL(f, DIR), "utf8")));
+  .map((f) => JSON.parse(readFileSync(new URL(f, DIR), "utf8")) as Regression)
+  .map((r) => ({ ...r, input: keptInput(r.input) }));
 
 const PYTHON = oraclePython("IRMARK_ORACLE");
 const oracleAvailable = lxmlAvailable(PYTHON);

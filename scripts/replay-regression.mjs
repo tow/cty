@@ -6,12 +6,13 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare } from "../src/prepare.ts";
+import { keptInput } from "../src/testing/keptInput.ts";
 import { oraclePython } from "../src/testing/oracles.ts";
 
 const file = process.argv[2];
 if (!file) throw new Error("usage: npm run regression -- <case.json>");
 const record = JSON.parse(readFileSync(file, "utf8"));
-const input = record.input ?? record;
+const input = keptInput(record.input ?? record);
 const python = oraclePython("IRMARK_ORACLE");
 
 const prepared = await prepare(input, { mode: "test-in-live", vendorId: "0000", productName: "CTY", productVersion: "0.0.1" });

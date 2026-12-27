@@ -51,7 +51,7 @@
     },
     {
       "why": "The example companies the tests above start from",
-      "paths": ["src/testing/eligibility.ts", "src/testing/filingCase.ts", "src/testing/return.ts"]
+      "paths": ["src/testing/eligibility.ts", "src/testing/filingCase.ts", "src/testing/keptInput.ts", "src/testing/return.ts"]
     },
     {
       "why": "What decides which tests run, and this lock",
