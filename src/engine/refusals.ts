@@ -1189,10 +1189,13 @@ export function validate(input: ReturnInput): Finding[] {
           : "It must leave out this period's Corporation Tax, even an estimated or rounded figure: CTY adds it."),
         `If the company paid any of this tax before the period ended, CTY can't prepare this return. ${OTHER_SOFTWARE}`,
       );
-    } else if (taxAdded > 0) {
+    } else if (diff > 0 && !cascReturn) {
       // The tax in the expenses, and then in what is owed to match, would
-      // balance the sheet and file too little tax.
-      checks.push("Take any Corporation Tax out of the expenses. Don't add this period's tax to what the company owes: CTY has already added it.");
+      // balance the sheet and file too little tax. Left among the costs HMRC
+      // doesn't allow, it would be taxed. Another period's tax can be there
+      // when this one has none. A club claiming exemption pays none.
+      checks.push("Take any Corporation Tax out of the expenses, and out of “Costs HMRC doesn't allow against tax”." +
+        (taxAdded > 0 ? " Don't add this period's tax to what the company owes: CTY has already added it." : ""));
     }
     if (emptyOpening && diff > 0) {
       checks.push(`The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy that column from the balance sheet in the last accounts.`);

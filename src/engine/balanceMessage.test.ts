@@ -11,6 +11,7 @@ import { validate } from "./refusals.ts";
  */
 
 const TAX = 20_100_00;
+const NOT_ALLOWED = "“Costs HMRC doesn't allow against tax”";
 const CREDITORS = "“Money the company owes, due within one year (creditors)”";
 
 /** A return whose owner typed `typed`, with CTY's tax added, and cash moved by `cash`. */
@@ -56,6 +57,7 @@ function expectTaxOutOfExpenses(message: string, lines = 3): void {
   expect(lead).toContain("is more than");
   expect(tax).toContain("Corporation Tax");
   expect(tax).toContain("expenses");
+  expect(tax).toContain(NOT_ALLOWED);
   expect(tax).toContain("the company owes");
   expect(rest.join()).not.toContain("Corporation Tax");
   expect(rest.at(-1)).toContain("income");
@@ -148,6 +150,8 @@ describe("a balance sheet that is out", () => {
       creditorsDueWithinOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
     expectTaxOutOfExpenses(outBy(empty), 4);
     expect(outBy(empty).split("\n")[2]).toContain("31 March 2024");
+    empty.balanceSheet.current.cashAtBankAndInHand -= 10_000_00;
+    expect(outBy(empty)).not.toContain("31 March 2024");
   });
 
   it("lower: a side typed too high is among the last things to check, share capital only where there is any", () => {
@@ -175,7 +179,17 @@ describe("a balance sheet that is out", () => {
     loss.balanceSheet.otherCreditorsWithinOneYear = loss.balanceSheet.current.creditorsDueWithinOneYear;
     loss.balanceSheet.current.cashAtBankAndInHand -= 5_000_00;
     expect(outBy(loss)).not.toContain("Corporation Tax");
+    // Too high, another period's tax may be in the expenses, but CTY has added none.
     loss.balanceSheet.current.cashAtBankAndInHand += 10_000_00;
+    const [, tax, last, ...rest] = outBy(loss).split("\n");
+    expect(tax).toContain("Corporation Tax");
+    expect(tax).toContain("expenses");
+    expect(tax).toContain(NOT_ALLOWED);
+    expect(tax).not.toMatch(/CTY|the company owes/);
+    expect(last).toContain("the company owes");
+    expect(rest).toEqual([]);
+    // A club claiming exemption pays none.
+    loss.company.casc = true;
     expect(outBy(loss)).not.toContain("Corporation Tax");
   });
 
