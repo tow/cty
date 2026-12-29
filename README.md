@@ -92,7 +92,7 @@ before.
    A period longer than 12 months is said here: HMRC needs two returns,
    and CTY prepares both.
 3. **Income & expenses.** Each expense category's total from the accounts,
-   then how much of it went on costs that can't be claimed against tax,
+   leaving out Corporation Tax, then how much of it went on costs that can't be claimed against tax,
    donations among them. Rent has its own section.
 4. **Allowances & losses.** Equipment bought and sold, cars, losses, and any
    money a director or shareholder owed the company. The step ends with the

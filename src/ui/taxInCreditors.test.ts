@@ -15,7 +15,7 @@ import { supportedReturnInput } from "../testing/return.ts";
 
 const TAX = 20_100_00;
 const CREDITORS = "balanceSheet.current.creditorsDueWithinOneYear";
-const [ALLOWANCES, SHEET, REVIEW, COMPANIES_HOUSE] = [3, 4, 5, 6];
+const [INCOME, ALLOWANCES, SHEET, REVIEW, COMPANIES_HOUSE] = [2, 3, 4, 5, 6];
 const AWAITING = "cty-awaiting-hmrc";
 
 /** HMRC's answers to recover_submissions; everything else the Rust core does is silent. */
@@ -415,6 +415,23 @@ const LAST_YEAR = "balanceSheet.prior.profitAndLossReserve";
 const LAST_YEAR_OUT = { fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 9_600_00,
   creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 10_000_00 };
 
+describe("the expenses", () => {
+  /** The line above the boxes: body text, since the figures depend on it. */
+  const line = () => {
+    const card = document.querySelector('[data-field-control="expenses.otherExpenses"]')!.closest(".card")!;
+    return [...card.querySelectorAll("p:not(.muted)")].map((p) => p.textContent).join(" ");
+  };
+  it("are to leave Corporation Tax out, said where they are typed, except to a club that pays none", () => {
+    open(newDraft(), INCOME);
+    expect(line()).toContain("Corporation Tax");
+    const club = newDraft();
+    club.company.casc = true;
+    open(club, INCOME);
+    expect(line()).not.toBe("");
+    expect(line()).not.toContain("Corporation Tax");
+  });
+});
+
 describe("last year's column out of balance", () => {
   it("is said under that column when Next is pressed, not hidden by the box Next goes to", async () => {
     const input = newDraft();
@@ -434,9 +451,9 @@ describe("last year's column out of balance", () => {
   });
 });
 
-describe("following the error on a sheet whose net assets are too low", () => {
+describe("following the error on a sheet that is out", () => {
   /** The message on screen, line by line, the same on every step that gives it. */
-  function told(): string[] {
+  function told(count = 4): string[] {
     const lines = () => {
       const found = [...document.querySelectorAll(".field-finding.error, .finding.error")].filter((e) => e.textContent!.includes("out by"));
       expect(found).toHaveLength(1);
@@ -449,7 +466,7 @@ describe("following the error on a sheet whose net assets are too low", () => {
       expect(lines(), `step ${step}`).toEqual(here);
     }
     api().showStep(SHEET);
-    expect(here).toHaveLength(4);
+    expect(here).toHaveLength(count);
     return here;
   }
   const paidEarly = (paid: number, others = 9_900_00): ReturnInput => {
@@ -466,6 +483,25 @@ describe("following the error on a sheet whose net assets are too low", () => {
       expect(creditors).toContain("“Money the company owes, due within one year (creditors)”");
       // Their creditors have no such tax in them, so the next line is theirs.
       expect(early).toContain(OTHER_SOFTWARE);
+    }
+  });
+
+  it("tax in the expenses, in full or as an estimate, once out of them leaves the right tax", () => {
+    for (const [charged, gap, tax] of [[TAX, "£20,100", "£14,773.50"], [5_000_00, "£5,000", "£18,775.00"]] as const) {
+      const input = newDraft();
+      input.expenses.otherExpenses.total = charged;
+      open(input, SHEET);
+      const [lead, first] = told(3);
+      expect(lead).toContain(gap);
+      expect(first).toContain("expenses");
+      // Too little tax, until the first check is done.
+      api().showStep(ALLOWANCES);
+      expect(lastRows()).toEqual([tax]);
+      api().showStep(INCOME);
+      type("expenses.otherExpenses", "0");
+      expect(errors()).toEqual([]);
+      api().showStep(REVIEW);
+      expect(lastRows()).toEqual(["£20,100.00"]);
     }
   });
 

@@ -1604,7 +1604,8 @@ function renderIncome(): HTMLElement {
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
-      h("p", {}, "For each category, give the total from your accounts."),
+      // Bookkeeping often has the tax as an expense. A club claiming exemption pays none.
+      h("p", {}, `For each category, give the total from your accounts.${casc ? "" : " Leave out Corporation Tax."}`),
       grid),
     ...(casc ? [renderCasc()] : [renderNotAllowable()]),
   );
@@ -3958,7 +3959,7 @@ function renderHelp(): HTMLElement {
       "Check the accounting period. The UTR is on any Corporation Tax letter from HMRC. The director named here signs off the accounts and the return."),
 
     section("Income & expenses",
-      h("p", {}, "Enter each expense category's total from the accounts. ",
+      h("p", {}, "Enter each expense category's total from the accounts, leaving out Corporation Tax: it isn't a cost. ",
         ...withGuidance("Then enter how much of them went on costs HMRC doesn't allow, such as entertaining clients, fines or a director's personal costs.", "costs"),
         " CTY does the sums."),
       "Rent from property goes in “Gross property income, including rent”, up to £5,200 a year. Donations to charities and Community Amateur Sports Clubs (CASCs), and grassroots sport payments, go under “Costs HMRC doesn't allow against tax”. They don't count as costs, but they reduce the profit taxed, though not below zero.",
