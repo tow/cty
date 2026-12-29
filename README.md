@@ -105,7 +105,7 @@ before.
    every figure, then file.
 7. **Companies House.** The accounts also need filing there. CTY lays your
    figures out in WebFiling's order to copy from, once the balance sheet
-   balances, with your usual sign-in.
+   balances, last year's column included, with your usual sign-in.
    A community interest company files through the CIC service instead, with
    form CIC34, which CTY does not prepare.
 
@@ -124,8 +124,9 @@ which CTY can open again.
   period agrees with the accounts date Companies House expects, and the
   approving director is on the officers list.
 - **The accounts**: that the balance sheet balances (the message gives the
-  difference, which side is lower and what to check), that dividends do not exceed distributable profits, that depreciation
-  implies fixed assets, and that negative cash is entered as an overdraft.
+  difference and what to check, in order), that dividends do not exceed
+  distributable profits, that depreciation implies fixed assets, and that
+  negative cash is entered as an overdraft.
 - **The tax**: the UTR check digit, the micro-entity size limits, periods
   that have not ended or run over 18 months, and costs that can't be claimed
   that come to more than the expenses.

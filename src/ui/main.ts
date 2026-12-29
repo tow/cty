@@ -311,6 +311,18 @@ function findingText(f: Shown): string {
   return `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`;
 }
 
+/**
+ * A finding as it is drawn: a sentence, or, when its message has several
+ * things to try, what is wrong and then those in order. The words are the
+ * message's own wherever it shows.
+ */
+function findingBody(f: Shown): (Node | string)[] {
+  const [lead, ...steps] = findingText(f).split("\n");
+  if (steps.length === 0) return [lead!];
+  // The line ends stay in the text, for a screen reader reading it as one.
+  return [h("div", {}, `${lead!}\n`, h("ol", {}, ...steps.flatMap((s, i) => (i === 0 ? [h("li", {}, s)] : ["\n", h("li", {}, s)]))))];
+}
+
 function findingClass(f: Shown): string {
   return isRefusal(f) ? "refusal" : isNote(f) || isUnanswered(f) ? "note" : f.severity;
 }
@@ -543,7 +555,7 @@ function refreshFindings(): void {
     const own = findings.filter((f) => f.field === key && !(BALANCE_KEYS.has(key) && inSheet));
     slot.replaceChildren(
       ...own.map((f) =>
-        h("div", { class: `field-finding ${findingClass(f)}` }, findingText(f)),
+        h("div", { class: `field-finding ${findingClass(f)}` }, ...findingBody(f)),
       ),
     );
     // Mark the control invalid and point screen readers at its finding.
@@ -995,7 +1007,9 @@ function goToFinding(field: string): void {
     render();
   }
   markTouched(field);
-  const control = document.querySelector(`[data-field-control="${CSS.escape(FINDING_CONTROL[field] ?? field)}"]`) as HTMLElement | null;
+  // A box in the sheet would hide that a column does not balance.
+  const control = BALANCE_KEYS.has(field) ? null
+    : document.querySelector(`[data-field-control="${CSS.escape(FINDING_CONTROL[field] ?? field)}"]`) as HTMLElement | null;
   const slot = document.getElementById(slotId(field));
   const where = control ?? slot ?? (field.includes(".") ? document.getElementById(slotId(field.split(".")[0]!)) : null);
   if (!where) return;
@@ -2670,7 +2684,7 @@ function renderReview(): HTMLElement {
     const waits = waitsOnDormant(f);
     const item = waits
       ? h("div", { class: "finding note", "data-field": f.field }, `${NOT_DORMANT_OWES} ${ACCOUNTS_ONLY[f.field]!}.`)
-      : h("div", { class: `finding ${findingClass(f)}`, "data-field": f.field }, findingText(f));
+      : h("div", { class: `finding ${findingClass(f)}`, "data-field": f.field }, ...findingBody(f));
     const target = stepOfField(f.field);
     if (target <= 5) {
       const go = h("button", { class: "secondary" }, target < 5 ? `Go to ${STEPS[target]}` : "Show me");
@@ -2928,15 +2942,18 @@ function renderCompaniesHouse(): HTMLElement {
   }
   container.append(head);
 
-  // Figures from a sheet that does not balance are not ones to file. A
-  // return already filed has no standing findings, and keeps its figures.
-  const out = standing.find((f) => f.field === "balanceSheet" && f.severity === "error");
-  if (out) {
-    const go = h("button", { class: "secondary" }, `Go to ${STEPS[4]}`);
-    go.addEventListener("click", () => goToFinding(out.field));
+  // Figures from a sheet that does not balance, in either column, are not
+  // ones to file. A return already filed has no standing findings, and keeps
+  // its figures.
+  const out = standing.filter((f) => BALANCE_KEYS.has(f.field) && f.severity === "error");
+  if (out.length > 0) {
     container.append(h("div", { class: "card", "data-held": "" },
       h("p", {}, "You can copy the figures once the balance sheet balances."),
-      h("div", { class: `finding ${findingClass(out)}` }, findingText(out), go)));
+      ...out.map((f) => {
+        const go = h("button", { class: "secondary" }, `Go to ${STEPS[4]}`);
+        go.addEventListener("click", () => goToFinding(f.field));
+        return h("div", { class: `finding ${findingClass(f)}` }, ...findingBody(f), go);
+      })));
     return container;
   }
 
