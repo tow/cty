@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import type { ReturnInput } from "../model/types.ts";
+import { supportedReturnInput } from "../testing/return.ts";
+import { validate } from "./refusals.ts";
+
+/*
+ * What an owner is told when the balance sheet is out. The return used here
+ * owes £20,100 of Corporation Tax on £9,900 of other short-term debts. Each
+ * message is checked by the figures and names in it, never by its sentences.
+ */
+
+const TAX = 20_100_00;
+const CREDITORS = "“Money the company owes, due within one year (creditors)”";
+
+/** A return whose owner typed `typed`, with CTY's tax added, and cash moved by `cash`. */
+function sheet(typed: number, cash = 0, form: "shares" | "guarantee" = "shares"): ReturnInput {
+  const input = supportedReturnInput("ordinary", form);
+  input.balanceSheet.otherCreditorsWithinOneYear = typed;
+  input.balanceSheet.current.creditorsDueWithinOneYear = typed + TAX;
+  input.balanceSheet.current.cashAtBankAndInHand += cash;
+  return input;
+}
+const errorsOn = (input: ReturnInput, field: string) =>
+  validate(input).filter((f) => f.severity === "error" && f.field === field).map((f) => f.message);
+const outBy = (input: ReturnInput) => {
+  const found = errorsOn(input, "balanceSheet");
+  expect(found).toHaveLength(1);
+  return found[0]!;
+};
+const amounts = (message: string) => message.match(/£[\d,.]*\d|\b\d+p\b/g) ?? [];
+
+describe("a balance sheet that is out", () => {
+  it("passes once the owner's own figure leaves the tax out", () => {
+    expect(errorsOn(sheet(9_900_00), "balanceSheet")).toEqual([]);
+  });
+
+  it("gives the gap alone, once, and which side is lower", () => {
+    const low = outBy(sheet(9_900_00, -5_000_00));
+    const high = outBy(sheet(9_900_00, 5_000_00));
+    expect(amounts(low)).toEqual(["£5,000"]);
+    expect(amounts(high)).toEqual(["£5,000"]);
+    expect(low).toContain("“Net assets” is less than “Capital and reserves”");
+    expect(high).toContain("“Net assets” is more than “Capital and reserves”");
+    expect(outBy(sheet(9_900_00, 50))).toContain("50p");
+  });
+
+  it("names a guarantee company's own side, and no share capital", () => {
+    const input = sheet(9_900_00, 5_000_00, "guarantee");
+    const said = outBy(input);
+    expect(said).toContain("“Members’ funds”");
+    expect(said).not.toContain("share");
+  });
+
+  it("out by exactly the tax: names the figure typed and the figure it would become", () => {
+    const said = outBy(sheet(30_000_00));
+    expect(said).toContain(CREDITORS);
+    expect(amounts(said)).toEqual(["£20,100", "£30,000", "£9,900"]);
+    // Only if it was included: the owner may never have put the tax in.
+    expect(said).toMatch(/\bIf the £30,000\b/);
+    expect(said).toMatch(/\bIf not\b/);
+  });
+
+  it("gives the changed figure to the penny, so that typing it balances the sheet", () => {
+    const input = sheet(30_000_00);
+    input.income.turnover += 123_45;
+    const tax = 20_132_59;
+    // Turnover up £123.45 and tax up £32.59, in a draft whose £30,000 took the tax in.
+    input.balanceSheet.current.profitAndLossReserve += 123_45 - (tax - TAX);
+    input.balanceSheet.current.cashAtBankAndInHand += 123_45 - (tax - TAX);
+    input.balanceSheet.current.creditorsDueWithinOneYear = 30_000_00 + tax;
+    const before = errorsOn(input, "balanceSheet");
+    const change = amounts(before[0]!).at(-1)!;
+    const pence = Math.round(Number(change.replace(/[£,]/g, "")) * 100);
+    expect(pence).toBe(30_000_00 - tax);
+    input.balanceSheet.otherCreditorsWithinOneYear = pence;
+    input.balanceSheet.current.creditorsDueWithinOneYear = pence + tax;
+    expect(errorsOn(input, "balanceSheet")).toEqual([]);
+  });
+
+  it("a figure too small to include the tax is not said to", () => {
+    // £5,000 typed, and the sheet is out by the tax for some other reason.
+    const said = outBy(sheet(5_000_00, -TAX - 4_900_00));
+    expect(amounts(said)).toEqual(["£20,100"]);
+    expect(said).not.toContain(CREDITORS);
+    expect(amounts(outBy(sheet(TAX, -9_900_00)))).toEqual(["£20,100", "£20,100", "£0"]);
+  });
+
+  it("out by the tax the other way: never invites the owner to add it a second time", () => {
+    const said = outBy(sheet(9_900_00, TAX));
+    expect(amounts(said)).toEqual(["£20,100"]);
+    expect(said).toContain("Corporation Tax");
+    expect(said).not.toContain(CREDITORS);
+    expect(said).toContain("“Net assets” is more than");
+    expect(outBy(sheet(9_900_00, 5_000_00))).not.toContain("Corporation Tax");
+  });
+
+  it("says nothing of CTY's tax where CTY added none", () => {
+    const old = supportedReturnInput();
+    old.balanceSheet.current.creditorsDueWithinOneYear += TAX;
+    expect(outBy(old)).not.toContain("Corporation Tax");
+  });
+
+  it("last year's column gives its gap and side the same way", () => {
+    const input = sheet(9_900_00);
+    input.balanceSheet.prior = {
+      fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 50_00,
+      creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0,
+    };
+    const [said] = errorsOn(input, "balanceSheet.prior.profitAndLossReserve");
+    expect(amounts(said!)).toEqual(["£50"]);
+    expect(said).toContain("“Net assets” is less than");
+  });
+});
+
+describe("the owner's own creditors figure", () => {
+  const FIELD = "balanceSheet.current.creditorsDueWithinOneYear";
+  it("is refused when negative, though the tax makes the total positive", () => {
+    const input = sheet(-5_000_00, -14_900_00);
+    expect(input.balanceSheet.current.creditorsDueWithinOneYear).toBeGreaterThan(0);
+    expect(errorsOn(input, FIELD)).toHaveLength(1);
+    // Negative both ways is still one mistake.
+    expect(errorsOn(sheet(-50_000_00), FIELD)).toHaveLength(1);
+    expect(errorsOn(sheet(0), FIELD)).toEqual([]);
+  });
+});
