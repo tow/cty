@@ -505,6 +505,45 @@ describe("following the error on a sheet that is out", () => {
     }
   });
 
+  it("tax in the expenses and in the costs HMRC doesn't allow, once out of both leaves the right tax", () => {
+    const input = newDraft();
+    input.expenses.otherExpenses.total = TAX;
+    input.expenses.notAllowable = { other: TAX };
+    open(input, SHEET);
+    const [, first] = told(3);
+    api().showStep(INCOME);
+    // Both places it names are on this step, under those names.
+    const [card] = first!.match(/(?<=“)[^”]+(?=”)/)!;
+    expect([...document.querySelectorAll("h2")].map((e) => e.textContent)).toContain(card);
+    type("expenses.otherExpenses", "0");
+    type("expenses.notAllowable.other", "0");
+    expect(errors()).toEqual([]);
+    api().showStep(REVIEW);
+    expect(lastRows()).toEqual(["£20,100.00"]);
+  });
+
+  it("last year's tax paid in the year and entered as an expense, once out of them leaves this year's tax", () => {
+    const input = newDraft();
+    input.income.turnover = 15_000_00;
+    expect(input.expenses.generalAdmin.total).toBe(10_000_00);
+    input.expenses.otherExpenses.total = 8_000_00;
+    input.balanceSheet.prior = { fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 28_100_00,
+      creditorsDueWithinOneYear: 8_000_00, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 20_000_00 };
+    // £28,100 less the £8,000 paid, plus the £5,000 profit; nothing else owed.
+    Object.assign(input.balanceSheet.current, { fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 25_100_00 });
+    input.balanceSheet.otherCreditorsWithinOneYear = 0;
+    open(input, SHEET);
+    expect(taxRow()).toBe("£0");
+    const [lead, first] = told(3);
+    expect(lead).toContain("£8,000");
+    expect(first).toContain("expenses");
+    api().showStep(INCOME);
+    type("expenses.otherExpenses", "0");
+    expect(errors()).toEqual([]);
+    api().showStep(REVIEW);
+    expect(lastRows()).toEqual(["£950.00"]);
+  });
+
   it("an estimate of the tax, once out of the creditors box, leaves the right tax", () => {
     const input = newDraft();
     input.balanceSheet.otherCreditorsWithinOneYear = 29_900_00;
