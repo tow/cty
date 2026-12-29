@@ -1175,31 +1175,33 @@ export function validate(input: ReturnInput): Finding[] {
     const emptyOpening = input.balanceSheet.prior !== undefined && input.balanceSheet.prior.profitAndLossReserve === 0;
     let lead = outBy("The balance sheet", diff);
     const checks: string[] = [];
-    if (diff < 0 && typed !== undefined && taxAdded > 0) {
+    if (taxAdded > 0 && diff < 0 && typed !== undefined) {
       // The tax may be in the owner's own figure as well, to the penny or as
       // an estimate; or some was paid early, which CTY can't prepare. Both come
       // before a missing cost: the tax entered as one would balance the sheet
-      // and file too little tax.
+      // and file too little tax. Paid in part, with the rest in the owner's
+      // figure, the gap is the tax again, so that figure must hold all of it.
       const exact = diff === -taxAdded && typed >= taxAdded;
       if (exact) lead = `The balance sheet is out by ${sheetGap(taxAdded)}, exactly this period's Corporation Tax.`;
       checks.push(
         "Check “Money the company owes, due within one year (creditors)”. " + (exact
-          ? `If the ${sheetExact(typed)} you entered includes this tax, change it to ${sheetExact(typed - taxAdded)}: CTY adds the tax itself.`
-          : "It must leave out this period's Corporation Tax, even an estimated or rounded figure: CTY adds the tax itself."),
+          ? `If the ${sheetExact(typed)} you entered includes all of this tax, change it to ${sheetExact(typed - taxAdded)}: CTY adds the tax.`
+          : "It must leave out this period's Corporation Tax, even an estimated or rounded figure: CTY adds it."),
         `If the company paid any of this tax before the period ended, CTY can't prepare this return. ${OTHER_SOFTWARE}`,
-        `Otherwise, look for something the company owns${paysOut ? `, a cost or a ${payment}` : " or a cost"} that isn't entered. Corporation Tax isn't a cost.`,
       );
-    } else if (diff < 0) {
-      checks.push(`Check that everything the company owns is entered in full, and that no cost${paysOut ? ` or ${payment}` : ""} is left out.`);
-    } else {
-      if (taxAdded > 0 && diff === taxAdded) {
-        checks.push("Don't add this period's Corporation Tax again. It is the same amount, but CTY has already added it.");
-      }
-      if (emptyOpening) {
-        checks.push(`The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy that column from the balance sheet in the last accounts.`);
-      }
-      checks.push(`${emptyOpening ? "Otherwise, check" : "Check"} that everything the company owes is entered in full, and that no ${isGuarantee ? "" : "share capital or "}income is left out.`);
+    } else if (taxAdded > 0) {
+      // The tax in the expenses, and then in what is owed to match, would
+      // balance the sheet and file too little tax.
+      checks.push("Take any Corporation Tax out of the expenses. Don't add this period's tax to what the company owes: CTY has already added it.");
     }
+    if (emptyOpening && diff > 0) {
+      checks.push(`The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy that column from the balance sheet in the last accounts.`);
+    }
+    const look = checks.length > 0 ? "Otherwise, look" : "Look";
+    checks.push(diff < 0
+      ? `${look} for something the company owns${paysOut ? `, a cost or a ${payment}` : " or a cost"} that isn't entered.${taxAdded > 0 ? " Corporation Tax isn't a cost." : ""}` +
+        ` Check too that ${isGuarantee ? "" : "share capital and "}money owed after one year ${isGuarantee ? "isn't" : "aren't"} too high.`
+      : `${look} for something ${taxAdded > 0 ? "else " : ""}the company owes${isGuarantee ? " or" : ", share capital or"} income that isn't entered.`);
     // One thing to do follows on; more are a line each.
     err("balanceSheet", [lead, ...checks].join(checks.length > 1 ? "\n" : " "));
   }

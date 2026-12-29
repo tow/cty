@@ -45,6 +45,21 @@ function expectSafeOrder(message: string): void {
   expect(message.slice(0, message.indexOf(other!))).not.toMatch(/\bcost\b/);
   expect(message).not.toMatch(/debtors|owed to the company/);
 }
+/**
+ * What an owner with net assets too high is told, in order: Corporation Tax
+ * is not to be in the expenses, nor added to what is owed; then an empty
+ * reserve last year, when there is one; then anything else missing.
+ */
+function expectTaxOutOfExpenses(message: string, lines = 3): void {
+  const [lead, tax, ...rest] = message.split("\n");
+  expect(rest).toHaveLength(lines - 2);
+  expect(lead).toContain("is more than");
+  expect(tax).toContain("Corporation Tax");
+  expect(tax).toContain("expenses");
+  expect(tax).toContain("the company owes");
+  expect(rest.join()).not.toContain("Corporation Tax");
+  expect(rest.at(-1)).toContain("income");
+}
 const amounts = (message: string) => message.match(/£[\d,.]*\d|\b\d+p\b/g) ?? [];
 
 describe("a balance sheet that is out", () => {
@@ -121,12 +136,34 @@ describe("a balance sheet that is out", () => {
   });
 
   it("out by the tax the other way: never invites the owner to add it a second time", () => {
-    const said = outBy(sheet(9_900_00, TAX));
-    expect(amounts(said)).toEqual(["£20,100"]);
-    expect(said).toContain("Corporation Tax");
-    expect(said).not.toContain(CREDITORS);
-    expect(said).toContain("“Net assets” is more than");
-    expect(outBy(sheet(9_900_00, 5_000_00))).not.toContain("Corporation Tax");
+    for (const gap of [1, 5_000_00, TAX - 1, TAX, TAX + 1]) {
+      const said = outBy(sheet(9_900_00, gap));
+      expect(amounts(said), String(gap)).toHaveLength(1);
+      expect(said).not.toContain(CREDITORS);
+      expectTaxOutOfExpenses(said);
+      expectTaxOutOfExpenses(outBy(sheet(9_900_00, gap, "guarantee")));
+    }
+    const empty = sheet(9_900_00, 5_000_00);
+    empty.balanceSheet.prior = { ...empty.balanceSheet.current, fixedAssets: 0, debtors: 0, cashAtBankAndInHand: 100_00,
+      creditorsDueWithinOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 0 };
+    expectTaxOutOfExpenses(outBy(empty), 4);
+    expect(outBy(empty).split("\n")[2]).toContain("31 March 2024");
+  });
+
+  it("lower: a side typed too high is among the last things to check, share capital only where there is any", () => {
+    for (const [form, share] of [["shares", true], ["guarantee", false]] as const) {
+      const last = outBy(sheet(9_900_00, -5_000_00, form)).split("\n").at(-1)!;
+      expect(last).toContain("after one year");
+      expect(last.includes("share capital"), form).toBe(share);
+    }
+  });
+
+  it("out by exactly the tax: the figure to change to is for the whole tax, not an unpaid part", () => {
+    // £5,000 paid early, and the unpaid £15,100 in with £9,900 of other debts.
+    const said = outBy(sheet(25_000_00, -5_000_00));
+    expect(amounts(said)).toEqual(["£20,100", "£25,000", "£4,900"]);
+    expect(said.split("\n")[1]).toMatch(/\bincludes all\b/);
+    expectSafeOrder(said);
   });
 
   it("says nothing of CTY's tax where CTY added none", () => {
@@ -137,6 +174,8 @@ describe("a balance sheet that is out", () => {
     const loss = supportedReturnInput();
     loss.balanceSheet.otherCreditorsWithinOneYear = loss.balanceSheet.current.creditorsDueWithinOneYear;
     loss.balanceSheet.current.cashAtBankAndInHand -= 5_000_00;
+    expect(outBy(loss)).not.toContain("Corporation Tax");
+    loss.balanceSheet.current.cashAtBankAndInHand += 10_000_00;
     expect(outBy(loss)).not.toContain("Corporation Tax");
   });
 
