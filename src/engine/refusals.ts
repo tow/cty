@@ -1158,13 +1158,10 @@ export function validate(input: ReturnInput): Finding[] {
   // The balance sheet must balance, last year's column as much as this
   // year's: the accounts carry both. A guarantee is contingent and never
   // equity: guarantee-company net assets reconcile to reserves alone.
-  // The message gives the gap and which side is lower, then what to do. Both
-  // sides are on the Balance sheet step, so they are not repeated.
+  // The message gives the gap, then what to do. Both sides are on the Balance
+  // sheet step, so they are not repeated.
   const paysOut = !(isGuarantee && isCic) && !(cascReturn && dividends === 0);
-  const ownsMore = "that everything the company owns is entered in full, and that no cost" +
-    `${paysOut ? ` or ${isGuarantee ? "distribution" : "dividend"}` : ""} is left out.`;
-  const owesMore = "that everything the company owes is entered in full, and that no " +
-    `${isGuarantee ? "" : "share capital or "}income is left out.`;
+  const payment = isGuarantee ? "distribution" : "dividend";
   const outBy = (sheet: string, diff: number) =>
     `${sheet} is out by ${sheetGap(Math.abs(diff))}: “Net assets” is ${diff < 0 ? "less" : "more"} than ` +
     `“${isGuarantee ? "Members’ funds" : "Capital and reserves"}”.`;
@@ -1176,25 +1173,35 @@ export function validate(input: ReturnInput): Finding[] {
     // This year's reserve starts from last year's, so an empty one is the
     // likeliest cause when the owner has the prior column but left it blank.
     const emptyOpening = input.balanceSheet.prior !== undefined && input.balanceSheet.prior.profitAndLossReserve === 0;
-    let message: string;
-    if (typed !== undefined && taxAdded > 0 && diff === -taxAdded && typed >= taxAdded) {
-      // The owner's figure may include the tax as well, as one typed before
-      // CTY added it does. It may not: the same gap can have another cause.
-      message = `The balance sheet is out by ${sheetGap(taxAdded)}, exactly this period's Corporation Tax, so that tax may be counted twice. ` +
-        `If the ${sheetExact(typed)} you entered in “Money the company owes, due within one year (creditors)” includes it, ` +
-        `change it to ${sheetExact(typed - taxAdded)}: CTY adds the tax itself. If not, check the other figures.`;
+    let lead = outBy("The balance sheet", diff);
+    const checks: string[] = [];
+    if (diff < 0 && typed !== undefined && taxAdded > 0) {
+      // The tax may be in the owner's own figure as well, to the penny or as
+      // an estimate; or some was paid early, which CTY can't prepare. Both come
+      // before a missing cost: the tax entered as one would balance the sheet
+      // and file too little tax.
+      const exact = diff === -taxAdded && typed >= taxAdded;
+      if (exact) lead = `The balance sheet is out by ${sheetGap(taxAdded)}, exactly this period's Corporation Tax.`;
+      checks.push(
+        "Check “Money the company owes, due within one year (creditors)”. " + (exact
+          ? `If the ${sheetExact(typed)} you entered includes this tax, change it to ${sheetExact(typed - taxAdded)}: CTY adds the tax itself.`
+          : "It must leave out this period's Corporation Tax, even an estimated or rounded figure: CTY adds the tax itself."),
+        `If the company paid any of this tax before the period ended, CTY can't prepare this return. ${OTHER_SOFTWARE}`,
+        `Otherwise, look for something the company owns${paysOut ? `, a cost or a ${payment}` : " or a cost"} that isn't entered. Corporation Tax isn't a cost.`,
+      );
+    } else if (diff < 0) {
+      checks.push(`Check that everything the company owns is entered in full, and that no cost${paysOut ? ` or ${payment}` : ""} is left out.`);
     } else {
-      message = outBy("The balance sheet", diff);
       if (taxAdded > 0 && diff === taxAdded) {
-        message += " CTY has already added this period's Corporation Tax, which is the same amount, so don't add it again.";
+        checks.push("Don't add this period's Corporation Tax again. It is the same amount, but CTY has already added it.");
       }
-      if (emptyOpening && diff > 0) {
-        message += ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy that column from the balance sheet in the last accounts. If not, check ${owesMore}`;
-      } else {
-        message += ` Check ${diff < 0 ? ownsMore : owesMore}`;
+      if (emptyOpening) {
+        checks.push(`The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy that column from the balance sheet in the last accounts.`);
       }
+      checks.push(`${emptyOpening ? "Otherwise, check" : "Check"} that everything the company owes is entered in full, and that no ${isGuarantee ? "" : "share capital or "}income is left out.`);
     }
-    err("balanceSheet", message);
+    // One thing to do follows on; more are a line each.
+    err("balanceSheet", [lead, ...checks].join(checks.length > 1 ? "\n" : " "));
   }
   if (input.balanceSheet.prior) {
     const lastYear = balanceSheetSides(input.balanceSheet.prior, isGuarantee).diff;

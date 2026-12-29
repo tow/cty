@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
 import { supportedReturnInput } from "../testing/return.ts";
+import { OTHER_SOFTWARE } from "./exclusions.ts";
 import { validate } from "./refusals.ts";
 
 /*
@@ -27,6 +28,23 @@ const outBy = (input: ReturnInput) => {
   expect(found).toHaveLength(1);
   return found[0]!;
 };
+/**
+ * What an owner with net assets too low is told, in order: the creditors box,
+ * then that tax paid early is outside CTY, then any other cause. The tax is
+ * never to be entered as a cost, and debtors are never suggested.
+ */
+function expectSafeOrder(message: string): void {
+  const [lead, creditors, early, other, ...rest] = message.split("\n");
+  expect(rest).toEqual([]);
+  expect(lead).toContain("out by");
+  expect(creditors).toContain(CREDITORS);
+  expect(lead! + creditors!).toContain("Corporation Tax");
+  expect(early).toContain(OTHER_SOFTWARE);
+  expect(other).toContain("the company owns");
+  expect(other).toContain("Corporation Tax");
+  expect(message.slice(0, message.indexOf(other!))).not.toMatch(/\bcost\b/);
+  expect(message).not.toMatch(/debtors|owed to the company/);
+}
 const amounts = (message: string) => message.match(/£[\d,.]*\d|\b\d+p\b/g) ?? [];
 
 describe("a balance sheet that is out", () => {
@@ -57,7 +75,7 @@ describe("a balance sheet that is out", () => {
     expect(amounts(said)).toEqual(["£20,100", "£30,000", "£9,900"]);
     // Only if it was included: the owner may never have put the tax in.
     expect(said).toMatch(/\bIf the £30,000\b/);
-    expect(said).toMatch(/\bIf not\b/);
+    expectSafeOrder(said);
   });
 
   it("gives the changed figure to the penny, so that typing it balances the sheet", () => {
@@ -77,11 +95,28 @@ describe("a balance sheet that is out", () => {
     expect(errorsOn(input, "balanceSheet")).toEqual([]);
   });
 
+  it("lower by any gap: the creditors box first, then tax paid early, then what else is missing", () => {
+    for (const gap of [1, 50, 5_000_00, 20_000_00, TAX - 1, TAX, TAX + 1, 60_000_00]) {
+      const said = outBy(sheet(9_900_00, -gap));
+      expect(amounts(said), String(gap)).toHaveLength(1);
+      expectSafeOrder(said);
+      expectSafeOrder(outBy(sheet(9_900_00, -gap, "guarantee")));
+    }
+  });
+
+  it("gives a figure to change to only when the gap is the tax to the penny", () => {
+    for (const off of [-50, -1, 1, 50]) {
+      const said = outBy(sheet(30_000_00, off));
+      expect(amounts(said), String(off)).toHaveLength(1);
+      expectSafeOrder(said);
+    }
+  });
+
   it("a figure too small to include the tax is not said to", () => {
     // £5,000 typed, and the sheet is out by the tax for some other reason.
     const said = outBy(sheet(5_000_00, -TAX - 4_900_00));
     expect(amounts(said)).toEqual(["£20,100"]);
-    expect(said).not.toContain(CREDITORS);
+    expectSafeOrder(said);
     expect(amounts(outBy(sheet(TAX, -9_900_00)))).toEqual(["£20,100", "£20,100", "£0"]);
   });
 
@@ -98,6 +133,11 @@ describe("a balance sheet that is out", () => {
     const old = supportedReturnInput();
     old.balanceSheet.current.creditorsDueWithinOneYear += TAX;
     expect(outBy(old)).not.toContain("Corporation Tax");
+    // Nor where the tax is nothing.
+    const loss = supportedReturnInput();
+    loss.balanceSheet.otherCreditorsWithinOneYear = loss.balanceSheet.current.creditorsDueWithinOneYear;
+    loss.balanceSheet.current.cashAtBankAndInHand -= 5_000_00;
+    expect(outBy(loss)).not.toContain("Corporation Tax");
   });
 
   it("last year's column gives its gap and side the same way", () => {

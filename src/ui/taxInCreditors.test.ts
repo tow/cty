@@ -20,8 +20,10 @@ const AWAITING = "cty-awaiting-hmrc";
 
 /** HMRC's answers to recover_submissions; everything else the Rust core does is silent. */
 let hmrcHolds: unknown[] = [];
+/** HMRC's answer to a return sent now. */
+const sent = vi.fn((): Promise<unknown> => Promise.resolve(null));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (command: string) => Promise.resolve(command === "recover_submissions" ? hmrcHolds : null),
+  invoke: (command: string) => command === "submit_return" ? sent() : Promise.resolve(command === "recover_submissions" ? hmrcHolds : null),
 }));
 const dialogAsks = vi.fn((..._args: unknown[]) => Promise.resolve(false));
 vi.mock("@tauri-apps/plugin-dialog", () => ({
@@ -96,6 +98,7 @@ beforeEach(async () => {
   localStorage.setItem("cty-notice-accepted", "1");
   hmrcHolds = [];
   dialogAsks.mockClear();
+  sent.mockClear();
   await start();
 });
 
@@ -135,6 +138,18 @@ describe("this period's tax in creditors", () => {
       expect(total(), `step ${step}`).toBe(30_000_00 + TAX);
       expect(document.querySelector("[data-documents]"), `step ${step}`).toBeNull();
     }
+  });
+
+  it("is in the total as a draft opens on the step already shown", () => {
+    const old = JSON.stringify(supportedReturnInput());
+    open(newDraft(), SHEET);
+    api().load(old);
+    expect(taxRow()).toBe("£20,100");
+    open(newDraft(), COMPANIES_HOUSE);
+    expect(document.querySelector(".walk")).not.toBeNull();
+    api().load(old);
+    expect(document.querySelector(".walk")).toBeNull();
+    expect(document.querySelector("[data-held]")).not.toBeNull();
   });
 
   it("is never added twice, on reopening, export, or opening the export", async () => {
@@ -267,6 +282,25 @@ describe("an old draft HMRC has not answered", () => {
     expect(total()).toBe(30_000_00 + TAX);
   });
 
+  it("stays as sent while it is sent again after a rejection, so the acceptance is kept", async () => {
+    waiting();
+    await start(supportedReturnInput(), REVIEW);
+    hmrcHolds = answer("rejected");
+    press("Get HMRC's reply");
+    await vi.waitFor(() => expect(document.querySelector(".status.rejected")).not.toBeNull());
+    await settled();
+    sent.mockResolvedValueOnce({ state: "accepted", correlation_id: "DEF456", response_xml: "<ok/>", errors: [] });
+    const file = [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => /^File the return$|^Run Test in Live$/.test(b.textContent!))!;
+    expect(file.disabled).toBe(false);
+    file.click();
+    // Being sent, with nothing awaited or answered yet to hold it.
+    expect(sheet().otherCreditorsWithinOneYear).toBeUndefined();
+    expect(total()).toBe(30_000_00);
+    await vi.waitFor(() => expect(api().state().hmrcFiling?.references).toEqual(["DEF456"]));
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(total()).toBe(30_000_00);
+  });
+
   it("a draft CTY already adds the tax to is still kept up to date", async () => {
     waiting();
     await start(newDraft(), ALLOWANCES);
@@ -376,6 +410,11 @@ describe("how the tax is worked out", () => {
   });
 });
 
+const LAST_YEAR = "balanceSheet.prior.profitAndLossReserve";
+/** Last year's column, £500 out. */
+const LAST_YEAR_OUT = { fixedAssets: 0, stocks: 0, debtors: 0, cashAtBankAndInHand: 9_600_00,
+  creditorsDueWithinOneYear: 0, creditorsDueAfterOneYear: 0, calledUpShareCapital: 100_00, profitAndLossReserve: 10_000_00 };
+
 describe("last year's column out of balance", () => {
   it("is said under that column when Next is pressed, not hidden by the box Next goes to", async () => {
     const input = newDraft();
@@ -392,6 +431,68 @@ describe("last year's column out of balance", () => {
     expect(errors()).toHaveLength(1);
     expect(errors()[0]).toContain("£500");
     expect(document.getElementById("sheet-prior-diff")!.classList.contains("error")).toBe(true);
+  });
+});
+
+describe("following the error on a sheet whose net assets are too low", () => {
+  /** The message on screen, line by line, the same on every step that gives it. */
+  function told(): string[] {
+    const lines = () => {
+      const found = [...document.querySelectorAll(".field-finding.error, .finding.error")].filter((e) => e.textContent!.includes("out by"));
+      expect(found).toHaveLength(1);
+      return [found[0]!.querySelector("ol")!.previousSibling!.textContent, ...[...found[0]!.querySelectorAll("li")].map((li) => li.textContent!)] as string[];
+    };
+    api().showStep(SHEET);
+    const here = lines();
+    for (const step of [REVIEW, COMPANIES_HOUSE]) {
+      api().showStep(step);
+      expect(lines(), `step ${step}`).toEqual(here);
+    }
+    api().showStep(SHEET);
+    expect(here).toHaveLength(4);
+    return here;
+  }
+  const paidEarly = (paid: number, others = 9_900_00): ReturnInput => {
+    const input = newDraft();
+    input.balanceSheet.otherCreditorsWithinOneYear = others;
+    input.balanceSheet.current.cashAtBankAndInHand += others - 9_900_00 - paid;
+    return input;
+  };
+
+  it("tax paid early, in part or in full, with small or large creditors, ends at CTY can't prepare it", () => {
+    for (const [paid, others] of [[5_000_00, 9_900_00], [TAX, 9_900_00], [TAX, 40_000_00]] as const) {
+      open(paidEarly(paid, others), SHEET);
+      const [, creditors, early] = told();
+      expect(creditors).toContain("“Money the company owes, due within one year (creditors)”");
+      // Their creditors have no such tax in them, so the next line is theirs.
+      expect(early).toContain(OTHER_SOFTWARE);
+    }
+  });
+
+  it("an estimate of the tax, once out of the creditors box, leaves the right tax", () => {
+    const input = newDraft();
+    input.balanceSheet.otherCreditorsWithinOneYear = 29_900_00;
+    open(input, SHEET);
+    expect(told().join().match(/£[\d,]+/g)).toEqual(["£20,000"]);
+    type(CREDITORS, "9900");
+    expect(errors()).toEqual([]);
+    api().showStep(REVIEW);
+    expect(lastRows()).toEqual(["£20,100.00"]);
+  });
+
+  it("tax rounded to the pound, once out of the creditors box, leaves the right tax", () => {
+    const input = newDraft();
+    input.income.turnover += 123_45;
+    // Profit up £123.45, tax up £32.59: the cash is what a true sheet holds.
+    input.balanceSheet.current.cashAtBankAndInHand += 123_45;
+    input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00 + 20_133_00;
+    open(input, SHEET);
+    expect(taxRow()).toBe("£20,133");
+    expect(told().join().match(/£[\d,]+/g)).toEqual(["£20,133"]);
+    type(CREDITORS, "9900");
+    expect(errors()).toEqual([]);
+    api().showStep(REVIEW);
+    expect(lastRows()).toEqual(["£20,132.59"]);
   });
 });
 
@@ -430,6 +531,51 @@ describe("the Companies House figures", () => {
     api().showStep(COMPANIES_HOUSE);
     expect(walkToEnd()).toBeGreaterThan(0);
     expect(markable()).toBe(true);
+  });
+
+  it("are held back while last year's column does not balance, saying that column's own message", () => {
+    const input = newDraft();
+    input.balanceSheet.prior = LAST_YEAR_OUT;
+    input.balanceSheet.current.cashAtBankAndInHand += 10_000_00;
+    open(input, COMPANIES_HOUSE);
+    expect(walkToEnd()).toBe(0);
+    expect(errors().map((f) => f.field)).toEqual([LAST_YEAR]);
+    const held = document.querySelector("[data-held]")!;
+    expect(held.textContent).toContain(errors(LAST_YEAR)[0]!.message);
+    held.querySelector("button")!.click();
+    // The way there lands on the message, not in a box that hides it.
+    expect(document.getElementById("sheet-prior-diff")!.classList.contains("error")).toBe(true);
+    expect(document.activeElement!.textContent).toContain(errors(LAST_YEAR)[0]!.message);
+    type("balanceSheet.prior.cashAtBankAndInHand", "10100");
+    api().showStep(COMPANIES_HOUSE);
+    expect(walkToEnd()).toBeGreaterThan(0);
+  });
+
+  it("say why when both columns are out, each in its own words", () => {
+    const input = newDraft();
+    input.balanceSheet.prior = LAST_YEAR_OUT;
+    open(input, COMPANIES_HOUSE);
+    expect(errors()).toHaveLength(2);
+    for (const f of errors()) expect(document.querySelector("[data-held]")!.textContent).toContain(f.message);
+  });
+
+  it("say the creditors figure has this period's tax in it, only where CTY added some", () => {
+    const LINE = "Creditors: amounts falling due within one year";
+    const notes = (input: ReturnInput) => webfilingFigures(input).flatMap((g) => g.rows).filter((r) => r.label === LINE).map((r) => r.note);
+    const input = newDraft();
+    input.balanceSheet.prior = { ...LAST_YEAR_OUT, cashAtBankAndInHand: 10_100_00 };
+    input.balanceSheet.current.cashAtBankAndInHand += 10_000_00;
+    open(input, COMPANIES_HOUSE);
+    // This year's alone: last year's is as the owner copied it.
+    const [here, before] = notes(api().state());
+    expect(here).toContain("Corporation Tax");
+    expect(here).not.toMatch(/£|\d/);
+    expect(before).toBeUndefined();
+    const loss = newDraft();
+    loss.income.turnover = 5_000_00;
+    open(loss, SHEET);
+    expect(notes(api().state())).toEqual([undefined]);
+    expect(notes(supportedReturnInput())).toEqual([undefined]);
   });
 
   it("stay for a filed return", () => {

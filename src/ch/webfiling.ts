@@ -48,14 +48,14 @@ export interface CopilotGroup {
  * WebFiling's boxes take whole pounds: the same figures, rounded by the same
  * rule, as the accounts print (engine/balanceSheet.ts).
  */
-function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm): CopilotRow[] {
+function balanceSheetRows(col: BalanceSheetColumn, legalForm: CompanyLegalForm, taxAdded = false): CopilotRow[] {
   const isGuarantee = legalForm === "guarantee";
   const bs = wholePoundBalanceSheet(col, isGuarantee);
   return [
     ...(!isGuarantee ? [{ label: "Called up share capital not paid", pence: bs.calledUpShareCapitalNotPaid }] : []),
     { label: "Fixed assets", pence: bs.fixedAssets },
     { label: "Current assets", pence: bs.currentAssets, note: "stock plus debtors plus cash at bank and in hand" },
-    { label: "Creditors: amounts falling due within one year", pence: bs.creditorsDueWithinOneYear },
+    { label: "Creditors: amounts falling due within one year", pence: bs.creditorsDueWithinOneYear, ...(taxAdded ? { note: "includes this period's Corporation Tax" } : {}) },
     { label: "Net current assets (liabilities)", pence: bs.netCurrentAssets },
     { label: "Total assets less current liabilities", pence: bs.totalAssetsLessCurrentLiabilities },
     { label: "Creditors: amounts falling due after more than one year", pence: bs.creditorsDueAfterOneYear },
@@ -79,6 +79,7 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
     const at = balanceSheetDate(input.company, which);
     return at ? `Balance sheet at ${at}` : which === "current" ? "Balance sheet" : "Balance sheet — previous period";
   };
+  const { current, otherCreditorsWithinOneYear } = input.balanceSheet;
   const groups: CopilotGroup[] = [
     {
       screen: "Before you sign in, have ready",
@@ -109,7 +110,9 @@ export function webfilingFigures(input: ReturnInput): CopilotGroup[] {
         { label: "Accounts made up to", note: ownerDate(input.company.periodEnd), copy: true },
       ],
     },
-    { screen: sheetAt("current"), rows: balanceSheetRows(input.balanceSheet.current, legalForm) },
+    // The tax CTY added is in no box the owner typed, so the figure says so.
+    { screen: sheetAt("current"), rows: balanceSheetRows(input.balanceSheet.current, legalForm,
+      current.creditorsDueWithinOneYear > (otherCreditorsWithinOneYear ?? current.creditorsDueWithinOneYear)) },
   ];
 
   // The earlier column on the form's balance sheet. First accounts have none, and
