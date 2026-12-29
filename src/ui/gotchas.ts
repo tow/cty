@@ -6,6 +6,7 @@
  * the case as the owner would recognise it, then says what to do and which
  * box it changes.
  */
+import { OTHER_SOFTWARE } from "../engine/exclusions.ts";
 import type { GuidancePage } from "./guidance.ts";
 
 export interface Gotcha {
@@ -24,6 +25,7 @@ export const GOTCHA_CARDS = {
   equipment: "Equipment",
   cars: "Cars",
   loans: "Loans to directors and shareholders",
+  balanceSheet: "Balance sheet",
 } as const;
 
 export type GotchaCard = keyof typeof GOTCHA_CARDS;
@@ -96,6 +98,16 @@ export const GOTCHAS: Record<GotchaCard, readonly Gotcha[]> = {
     {
       title: "Has the company lent £15,000 or less to someone who works for it?",
       text: "If they work full-time for it and own 5% or less of it, leave the loan out: HMRC charges no tax on it.",
+    },
+  ],
+  balanceSheet: [
+    {
+      title: "Did the company pay any of this period's Corporation Tax before the period ended?",
+      text: "CTY can't prepare this return: it counts all of this period's tax as still owed at the period end. " + OTHER_SOFTWARE,
+    },
+    {
+      title: "Did the company still owe Corporation Tax for an earlier period?",
+      text: "Include it in “Money the company owes, due within one year (creditors)”. CTY adds only this period's tax.",
     },
   ],
 };

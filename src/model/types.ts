@@ -459,6 +459,13 @@ export interface BalanceSheetColumn {
 
 export interface BalanceSheetInput {
   current: BalanceSheetColumn;
+  /**
+   * What the owner typed as owed within a year, without this period's
+   * Corporation Tax. CTY keeps `current.creditorsDueWithinOneYear` as this
+   * plus the tax. Absent from a return last kept before CTY added the tax:
+   * the total there is the figure the owner typed.
+   */
+  otherCreditorsWithinOneYear?: Pence;
   /** Absent for a first accounting period. */
   prior?: BalanceSheetColumn;
   /**

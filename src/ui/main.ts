@@ -34,7 +34,7 @@ import {
 } from "../engine/exclusions.ts";
 import { readReturnInput } from "../model/migrate.ts";
 import { compute, donationsName } from "../engine/compute.ts";
-import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, validate } from "../engine/refusals.ts";
+import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, stopsTax, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError } from "../govtalk/rejections.ts";
 import {
@@ -183,6 +183,7 @@ function emptyInput(): ReturnInput {
         calledUpShareCapital: 0,
         profitAndLossReserve: 0,
       },
+      otherCreditorsWithinOneYear: 0,
     },
   };
 }
@@ -394,31 +395,70 @@ function revealStepErrors(): boolean {
   refreshFindings();
   const first = fresh[0];
   if (!first) return false;
-  const control = document.querySelector(`[data-field-control="${CSS.escape(first.field)}"]`) as HTMLElement | null;
+  // A column that does not balance is told so only while the focus is outside
+  // the sheet, so the focus is not put in one of its boxes.
+  const control = BALANCE_KEYS.has(first.field) ? null
+    : document.querySelector(`[data-field-control="${CSS.escape(first.field)}"]`) as HTMLElement | null;
   (control ?? errorSlots.get(first.field)!).scrollIntoView({ block: "center" });
   control?.focus({ preventScroll: true });
   return true;
 }
 
+/** What the owner says the company owes within a year. The rest of this year's creditors is the tax CTY added. */
+function typedCreditors(): number {
+  return state.balanceSheet.otherCreditorsWithinOneYear ?? state.balanceSheet.current.creditorsDueWithinOneYear;
+}
+function setTypedCreditors(v: number): void {
+  const sheet = state.balanceSheet;
+  // By the difference, so the total follows even while the tax can't be worked out.
+  sheet.current.creditorsDueWithinOneYear += v - typedCreditors();
+  if (sheet.otherCreditorsWithinOneYear !== undefined) sheet.otherCreditorsWithinOneYear = v;
+}
+const taxInCreditors = (): number => state.balanceSheet.current.creditorsDueWithinOneYear - typedCreditors();
+
 /**
- * The closing P&L reserve is derived, never typed: opening reserve +
- * profit after tax − owner distributions. Kept in sync on every input event.
+ * A draft from before CTY added the tax, already sent to HMRC: its figures
+ * stay as sent until the answer has been read, or an acceptance could not be
+ * matched to the return it accepts. A draft with a typed figure of its own
+ * never needs this.
+ */
+function sentBeforeTaxAdded(): boolean {
+  return state.balanceSheet.otherCreditorsWithinOneYear === undefined
+    && (submitting || recovering || outcomes.length > 0 || awaiting() !== null);
+}
+
+/**
+ * The figures of this year's sheet that CTY works out, never typed: the
+ * closing P&L reserve (opening reserve + profit after tax − owner
+ * distributions) and the creditors total (what the owner typed + this
+ * period's tax). Brought up to date before every screen is drawn and on
+ * every input event. A filed return keeps the figures it was filed with.
  */
 let reserveWhyText = "";
-function syncDerivedReserve(): void {
+function syncDerivedFigures(): void {
   let why = reserveWhyText;
+  const sheet = state.balanceSheet;
+  // A figure typed before CTY added the tax stays as the owner typed it.
+  if (!state.hmrcFiling && !sentBeforeTaxAdded()) sheet.otherCreditorsWithinOneYear ??= sheet.current.creditorsDueWithinOneYear;
   try {
-    const pat = (stateIsLong() ? computeLongPeriod(state).combined : compute(state)).profitAfterTax;
-    const opening = state.balanceSheet.prior?.profitAndLossReserve ?? 0;
+    const comp = stateIsLong() ? computeLongPeriod(state).combined : compute(state);
+    const opening = sheet.prior?.profitAndLossReserve ?? 0;
     const paidOut = state.dividendsPaid ?? 0;
-    state.balanceSheet.current.profitAndLossReserve = opening + pat - paidOut;
-    why = reserveWhy(opening, pat, paidOut);
+    if (!state.hmrcFiling) {
+      sheet.current.profitAndLossReserve = opening + comp.profitAfterTax - paidOut;
+      if (sheet.otherCreditorsWithinOneYear !== undefined) {
+        sheet.current.creditorsDueWithinOneYear = sheet.otherCreditorsWithinOneYear + comp.totalTaxPayable;
+      }
+    }
+    why = reserveWhy(opening, comp.profitAfterTax, paidOut);
   } catch {
-    /* dates not valid yet; the reserve keeps its last value */
+    /* dates not valid yet; the reserve and the tax keep their last values */
     why = "";
   }
   const display = document.getElementById("derived-reserve");
   if (display) display.textContent = sheetMoney(state.balanceSheet.current.profitAndLossReserve);
+  const taxCell = document.getElementById("derived-tax");
+  if (taxCell) taxCell.textContent = sheetMoney(taxInCreditors());
   reserveWhyText = why;
   const whyLine = document.getElementById("derived-reserve-why");
   if (whyLine) whyLine.textContent = why;
@@ -432,9 +472,9 @@ function syncDerivedReserve(): void {
  */
 const SHEET_SIDES = ["netAssets", "capitalAndReserves", "diff"] as const;
 
-/** The owner has typed a figure into this year's sheet (the reserve is worked out, never typed). */
+/** The owner has typed a figure into this year's sheet (the reserve and the tax are worked out, never typed). */
 function sheetEntered(): boolean {
-  return Object.entries(state.balanceSheet.current).some(([key, v]) => key !== "profitAndLossReserve" && typeof v === "number" && v !== 0);
+  return Object.entries({ ...state.balanceSheet.current, creditorsDueWithinOneYear: typedCreditors() }).some(([key, v]) => key !== "profitAndLossReserve" && typeof v === "number" && v !== 0);
 }
 function syncSheetSides(within: ParentNode = document): void {
   const isGuarantee = state.company.legalForm === "guarantee";
@@ -482,15 +522,17 @@ function standingFindings(): ReturnType<typeof validate> {
   return state.hmrcFiling ? [] : validate(state);
 }
 
+/** Where each year's column is told it does not balance. */
+const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
+
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
 function refreshFindings(): void {
-  syncDerivedReserve();
+  syncDerivedFigures();
   refreshLiveRegions();
   const findings = standingFindings().filter(isVisible);
   trackFindings(findings);
   // The sheet is checked once the owner has left it: mid-entry, with half
   // the figures in, it cannot balance yet and saying so is noise.
-  const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
   const inSheet = (document.activeElement?.getAttribute("data-field-control") ?? "").startsWith("balanceSheet.");
   // The difference figure is marked as the error is: held back the same.
   for (const [year, key] of [["current", "balanceSheet"], ["prior", "balanceSheet.prior.profitAndLossReserve"]] as const) {
@@ -1831,6 +1873,7 @@ function renderAllowances(): HTMLElement {
     liveRegion(lossSays, () => { const losses = renderLosses(); return losses === "" ? [] : [losses]; }),
     renderParticipatorLoans(),
     renderAvoidanceSchemes(),
+    liveRegion(() => taxWorkingHere().map((e) => e.textContent).join(), taxWorkingHere),
   );
 }
 
@@ -2266,10 +2309,16 @@ const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string, string?][]
     "Includes money a director owes the company (an overdrawn director's loan account)."],
   ["cashAtBankAndInHand", "Cash at bank and in hand"],
   ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)",
-    "Includes the Corporation Tax the company owes at the period end, and money a director has lent the company."],
+    "Includes money a director has lent the company. Leave out this period's Corporation Tax: CTY adds it."],
   ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)"],
   ["calledUpShareCapital", "Called-up share capital"],
 ];
+
+/** The row CTY fills in, under what the owner says is owed within a year. */
+const TAX_ROW = "This period's Corporation Tax";
+/** The same creditors row's line for a return filed, or sent, before CTY added the tax. */
+const CREDITORS_WITH_TAX = "Includes the Corporation Tax the company owes at the period end, and money a director has lent the company.";
+const CREDITORS_NO_TAX = "Includes money a director has lent the company.";
 
 /** A balance sheet row named as its label reads, in quotes. */
 function bsRowNamed(key: keyof ReturnInput["balanceSheet"]["current"]): string {
@@ -2294,8 +2343,15 @@ function renderBalanceSheet(): HTMLElement {
     : casc && !unpaidHeld
       ? BS_ROWS.filter(([key]) => key !== "calledUpShareCapitalNotPaid")
       : BS_ROWS;
-  for (const [key, label, says] of rows) {
-    const cur = moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
+  // An exempt club has no tax to add; a return filed before CTY added it holds the total alone.
+  const taxAdded = state.balanceSheet.otherCreditorsWithinOneYear !== undefined;
+  const taxRow = taxAdded && !casc;
+  for (const [key, label, rowSays] of rows) {
+    const owedSoon = key === "creditorsDueWithinOneYear";
+    const says = !owedSoon || taxRow ? rowSays : casc ? CREDITORS_NO_TAX : CREDITORS_WITH_TAX;
+    const cur = owedSoon
+      ? moneyInput(typedCreditors, setTypedCreditors)
+      : moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
     wireTouch(cur, `balanceSheet.current.${key}`);
     const prior = hasPrior
       ? moneyInput(() => state.balanceSheet.prior![key] ?? 0, (v) => (state.balanceSheet.prior![key] = v))
@@ -2306,10 +2362,18 @@ function renderBalanceSheet(): HTMLElement {
     grid.append(h("div", { class: "row-findings" },
       fieldErrorSlot(`balanceSheet.current.${key}`),
       ...(hasPrior ? [fieldErrorSlot(`balanceSheet.prior.${key}`)] : [])));
+    if (owedSoon && taxRow) {
+      // Where the figure comes from, while that step has something to show.
+      const hint = taxWorkingHere().length === 0 ? [] : [h("span", { class: "row-hint" }, taxStops().length > 0
+        ? `This may change. “${STEPS[3]}” says what to put right first.`
+        : `The total at the end of “${STEPS[3]}”`)];
+      grid.append(
+        h("div", {}, h("span", { class: "row-label" }, TAX_ROW), ...hint),
+        h("span", { class: "derived", id: "derived-tax" }, sheetMoney(taxInCreditors())), h("span", {}));
+    }
   }
   // The closing reserve is derived (opening + profit after tax − distributions),
   // shown, never typed; a prior-year reserve is typed from last year's accounts.
-  syncDerivedReserve();
   const priorReserve = hasPrior
     ? moneyInput(() => state.balanceSheet.prior!.profitAndLossReserve, (v) => (state.balanceSheet.prior!.profitAndLossReserve = v))
     : h("span", {});
@@ -2329,7 +2393,7 @@ function renderBalanceSheet(): HTMLElement {
   const assets = ["calledUpShareCapitalNotPaid", "fixedAssets", "stocks", "debtors", "cashAtBankAndInHand"]
     .filter((key) => rows.some(([k]) => k === key)).map(named);
   const sideHints = {
-    netAssets: `${assets.slice(0, -1).join(", ")} and ${assets.at(-1)}, minus ${named("creditorsDueWithinOneYear")} and ${named("creditorsDueAfterOneYear")}`,
+    netAssets: `${assets.slice(0, -1).join(", ")} and ${assets.at(-1)}, minus ${named("creditorsDueWithinOneYear")}${taxRow ? `, “${TAX_ROW}”` : ""} and ${named("creditorsDueAfterOneYear")}`,
     capitalAndReserves: isGuarantee ? `The “${reserveLabel}” row` : `${named("calledUpShareCapital")} plus “${reserveLabel}”`,
     diff: `“${sideLabels.netAssets}” minus “${sideLabels.capitalAndReserves}”`,
   };
@@ -2396,7 +2460,8 @@ function renderBalanceSheet(): HTMLElement {
     "balanceSheet.ownsResidentialProperty",
   );
   const sheet = h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
-    grid, liveRegion(microSays, () => microNotice("balanceSheet")), h("div", {}, toggle));
+    grid, liveRegion(microSays, () => microNotice("balanceSheet")), h("div", {}, toggle),
+    ...(taxRow ? [lessCommonCases("balanceSheet")] : []));
   syncSheetSides(sheet);
   // Figures under their labels and a tick, so a card of their own: the
   // sheet's card keeps to its column (D33). A club with no dividend to
@@ -2422,6 +2487,112 @@ function wholeGbp(pence: number): string {
 /** A box whose value is a code reads as what the code means. */
 function compRow(label: string, pence: number, cls = ""): HTMLElement {
   return h("tr", { class: cls }, h("td", {}, label), h("td", { class: "num" }, gbp(pence)));
+}
+
+const TAX_WORKING = "How the tax is worked out";
+
+/** One return's working, from its profit to its tax. */
+function compTable(comp: Computation): HTMLElement {
+  const rows: HTMLElement[] = [
+    compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
+    compRow("Add back: depreciation and costs HMRC doesn't allow", comp.totalAddBacks),
+    compRow("Less: non-trading income (bank and other interest received)", -comp.nonTradeIncomeDeducted),
+    compRow("Less: allowances for equipment and cars", -comp.totalCapitalAllowances),
+  ];
+  if (comp.tradingLossArising > 0) {
+    rows.push(compRow("Trading loss for the period", -comp.tradingLossArising));
+  } else {
+    rows.push(compRow("Trading profit", comp.tradingProfit));
+  }
+  if (comp.lossesUsed > 0) rows.push(compRow("Losses brought forward used", -comp.lossesUsed));
+  rows.push(compRow("Non-trading income (bank and other interest received)", comp.otherIncome));
+  if (comp.propertyReceipts > 0) {
+    rows.push(compRow("UK property-business profit", comp.propertyBusinessProfit));
+  }
+  if (comp.lossSetAgainstSamePeriod > 0) {
+    rows.push(compRow("This period's loss set against other income", -comp.lossSetAgainstSamePeriod));
+  }
+  if (comp.qualifyingDonationsUsed > 0) {
+    rows.push(compRow(`Less: ${donationsName(state.donations)}`, -comp.qualifyingDonationsUsed));
+  }
+  rows.push(
+    compRow("Profits chargeable to corporation tax", comp.taxableTotalProfits, "total"),
+    ...comp.fyParts.map((p) =>
+      compRow(`Tax at ${(p.rateApplied * 100).toFixed(0)}% on ${gbp(p.profits)} (financial year ${p.fy})`, p.taxBeforeMarginalRelief),
+    ),
+    compRow("Marginal relief", -comp.totalMarginalRelief),
+    compRow("Corporation tax due", comp.corporationTaxDue, comp.s455TaxPayable > 0 ? "" : "total"),
+  );
+  if (comp.participatorLoans) {
+    const pl = comp.participatorLoans;
+    rows.push(
+      compRow(`Tax on loans to directors and shareholders at ${(0.3375 * 100).toFixed(2)}%`, pl.taxChargeable),
+    );
+    if (pl.reliefDue > 0) {
+      rows.push(compRow("Less: relief for loans repaid within nine months", -pl.reliefDue));
+    }
+    rows.push(compRow("Total tax payable", comp.totalTaxPayable, "total"));
+  }
+  if (comp.lossCarriedBack > 0) {
+    rows.push(compRow("Loss carried back to last year", comp.lossCarriedBack));
+    if (comp.carryBackRepaymentEstimate !== undefined) {
+      rows.push(
+        compRow("Estimated repayment for that period", comp.carryBackRepaymentEstimate),
+      );
+    }
+  }
+  if (comp.lossesCarriedForward > 0) {
+    rows.push(compRow("Losses carried forward to the next period", comp.lossesCarriedForward));
+  }
+  return h("table", { class: "comp" }, ...rows);
+}
+
+/** How the tax is worked out: one card, on Allowances & losses, where the last figure it needs is given, and on Review. */
+function renderTaxWorking(): HTMLElement {
+  const card = h("div", { class: "card", "data-working": "shown" }, h("h2", {}, TAX_WORKING));
+  if (cascReturn()) {
+    // An exempt club (D24): nothing is taxed, so there is no trading computation to show.
+    card.append(h("p", {}, "All of the club's income is exempt. No Corporation Tax to pay."));
+  } else if (stateIsLong()) {
+    const lp = computeLongPeriod(state);
+    card.append(h("p", { class: "muted" },
+      "This long period is two Corporation Tax accounting periods — one return each, one set of accounts."));
+    for (const part of lp.parts) {
+      card.append(h("h2", {}, part.label), compTable(part.computation));
+    }
+    card.append(
+      h("h2", {}, "Whole period"),
+      h("table", { class: "comp" },
+        compRow("Total corporation tax due", lp.totalCorporationTaxDue, "total")),
+    );
+  } else {
+    card.append(compTable(compute(state)));
+  }
+  return card;
+}
+
+/** What stops the tax being worked out, once there are figures to tax. */
+function taxStops(): ReturnType<typeof validate> {
+  return noFiguresEntered(state) ? [] : standingFindings().filter(stopsTax);
+}
+
+/**
+ * The working at the end of the step that settles the tax, or what to put
+ * right first. Nothing before any figure is entered, or for a return CTY
+ * will not prepare.
+ */
+function taxWorkingHere(): HTMLElement[] {
+  if (noFiguresEntered(state) || refusedEntity() !== undefined || standingFindings().some(isRefusal)) return [];
+  const stops = taxStops();
+  if (stops.length === 0) return [renderTaxWorking()];
+  return [h("div", { class: "card", "data-working": "stopped" }, h("h2", {}, TAX_WORKING),
+    h("p", {}, `CTY can work out the tax once ${stops.length === 1 ? "this is" : "these are"} ${stops.every(isUnanswered) ? "answered" : "put right"}.`),
+    ...stops.map((f) => {
+      const target = stepOfField(f.field);
+      const go = h("button", { class: "secondary" }, target === step ? "Show me" : `Go to ${STEPS[target]}`);
+      go.addEventListener("click", () => goToFinding(f.field));
+      return h("div", { class: `finding ${findingClass(f)}`, "data-field": f.field }, findingText(f), go);
+    }))];
 }
 
 const NOT_DORMANT_OWES = "If the company was not dormant, its accounts go with the return. On Company details, enter";
@@ -2524,84 +2695,9 @@ function renderReview(): HTMLElement {
     return container;
   }
 
-  const compTable = (comp: Computation) => {
-    const rows: HTMLElement[] = [
-      compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
-      compRow("Add back: depreciation and costs HMRC doesn't allow", comp.totalAddBacks),
-      compRow("Less: non-trading income (bank and other interest received)", -comp.nonTradeIncomeDeducted),
-      compRow("Less: allowances for equipment and cars", -comp.totalCapitalAllowances),
-    ];
-    if (comp.tradingLossArising > 0) {
-      rows.push(compRow("Trading loss for the period", -comp.tradingLossArising));
-    } else {
-      rows.push(compRow("Trading profit", comp.tradingProfit));
-    }
-    if (comp.lossesUsed > 0) rows.push(compRow("Losses brought forward used", -comp.lossesUsed));
-    rows.push(compRow("Non-trading income (bank and other interest received)", comp.otherIncome));
-    if (comp.propertyReceipts > 0) {
-      rows.push(compRow("UK property-business profit", comp.propertyBusinessProfit));
-    }
-    if (comp.lossSetAgainstSamePeriod > 0) {
-      rows.push(compRow("This period's loss set against other income", -comp.lossSetAgainstSamePeriod));
-    }
-    if (comp.qualifyingDonationsUsed > 0) {
-      rows.push(compRow(`Less: ${donationsName(state.donations)}`, -comp.qualifyingDonationsUsed));
-    }
-    rows.push(
-      compRow("Profits chargeable to corporation tax", comp.taxableTotalProfits, "total"),
-      ...comp.fyParts.map((p) =>
-        compRow(`Tax at ${(p.rateApplied * 100).toFixed(0)}% on ${gbp(p.profits)} (financial year ${p.fy})`, p.taxBeforeMarginalRelief),
-      ),
-      compRow("Marginal relief", -comp.totalMarginalRelief),
-      compRow("Corporation tax due", comp.corporationTaxDue, comp.s455TaxPayable > 0 ? "" : "total"),
-    );
-    if (comp.participatorLoans) {
-      const pl = comp.participatorLoans;
-      rows.push(
-        compRow(`Tax on loans to directors and shareholders at ${(0.3375 * 100).toFixed(2)}%`, pl.taxChargeable),
-      );
-      if (pl.reliefDue > 0) {
-        rows.push(compRow("Less: relief for loans repaid within nine months", -pl.reliefDue));
-      }
-      rows.push(compRow("Total tax payable", comp.totalTaxPayable, "total"));
-    }
-    if (comp.lossCarriedBack > 0) {
-      rows.push(compRow("Loss carried back to last year", comp.lossCarriedBack));
-      if (comp.carryBackRepaymentEstimate !== undefined) {
-        rows.push(
-          compRow("Estimated repayment for that period", comp.carryBackRepaymentEstimate),
-        );
-      }
-    }
-    if (comp.lossesCarriedForward > 0) {
-      rows.push(compRow("Losses carried forward to the next period", comp.lossesCarriedForward));
-    }
-    return h("table", { class: "comp" }, ...rows);
-  };
-
   container.append(state.hmrcFiling ? renderFiled() : renderTaxToPay());
 
-  if (cascReturn()) {
-    // An exempt club (D24): nothing is taxed, so there is no trading computation to show.
-    container.append(h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"),
-      h("p", {}, "All of the club's income is exempt. No Corporation Tax to pay.")));
-  } else if (stateIsLong()) {
-    const lp = computeLongPeriod(state);
-    const card = h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"),
-      h("p", { class: "muted" },
-        "This long period is two Corporation Tax accounting periods — one return each, one set of accounts."));
-    for (const part of lp.parts) {
-      card.append(h("h2", {}, part.label), compTable(part.computation));
-    }
-    card.append(
-      h("h2", {}, "Whole period"),
-      h("table", { class: "comp" },
-        compRow("Total corporation tax due", lp.totalCorporationTaxDue, "total")),
-    );
-    container.append(card);
-  } else {
-    container.append(h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"), compTable(compute(state))));
-  }
+  container.append(renderTaxWorking());
 
   // The documents are built on arrival, and rebuilt when a figure has
   // changed since; a filed return keeps the documents HMRC received.
@@ -2831,6 +2927,18 @@ function renderCompaniesHouse(): HTMLElement {
     head.append(undo);
   }
   container.append(head);
+
+  // Figures from a sheet that does not balance are not ones to file. A
+  // return already filed has no standing findings, and keeps its figures.
+  const out = standing.find((f) => f.field === "balanceSheet" && f.severity === "error");
+  if (out) {
+    const go = h("button", { class: "secondary" }, `Go to ${STEPS[4]}`);
+    go.addEventListener("click", () => goToFinding(out.field));
+    container.append(h("div", { class: "card", "data-held": "" },
+      h("p", {}, "You can copy the figures once the balance sheet balances."),
+      h("div", { class: `finding ${findingClass(out)}` }, findingText(out), go)));
+    return container;
+  }
 
   // Walk-along card: one WebFiling screen at a time.
   const g = groups[chWalkIndex]!;
@@ -3840,7 +3948,7 @@ function renderHelp(): HTMLElement {
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. On Review & file, tick that it was dormant: HMRC then needs no accounts or tax computation with the return."),
 
     section("Allowances & losses",
-      "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's tax computation. Cars have their own boxes. CTY works out the allowances and shows the working on Review & file.",
+      "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's tax computation. Cars have their own boxes. CTY works out the allowances, and the step ends with the Corporation Tax for the period and how it is worked out. Review & file shows the same.",
       "If the period made a loss, CTY carries it forward against future profits. You can instead use it now: against this period's other income, or against last year's profits for a repayment.",
       "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it under “Loans to directors and shareholders”. " +
         `It also goes in ${bsRowNamed("debtors")} on Balance sheet. ` +
@@ -3848,7 +3956,8 @@ function renderHelp(): HTMLElement {
 
     section("Balance sheet",
       "Enter the period-end figures from the accounts. " +
-        `The Corporation Tax the company owes at the period end, and money a director has lent the company, go in ${bsRowNamed("creditorsDueWithinOneYear")}. ` +
+        `Money a director has lent the company goes in ${bsRowNamed("creditorsDueWithinOneYear")}, with any Corporation Tax still owed for earlier periods. ` +
+        "Leave out this period's Corporation Tax: CTY adds it. " +
         `Money a director owes the company (an overdrawn director's loan account) goes in ${bsRowNamed("debtors")}. ` +
         "The profit and loss reserve is worked out for you from the reserve at the end of the previous period, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, the previous period's column is entered alongside."),
 
@@ -3983,6 +4092,7 @@ function submittedFacts(p: PreparedReturn): { kind: "trading" | "dormant" | "clu
 }
 
 function render(): void {
+  syncDerivedFigures();
   trackView();
   // Compact keep-on-top mode belongs to the Companies House step only.
   if (miniMode && step !== 6) {

@@ -1213,7 +1213,7 @@ describe("allowances and losses, priced by who reads them", () => {
     const input = supportedReturnInput();
     input.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
     let form = "";
-    for (const step of [2, 3]) { load(input, step); form += bodyText(); }
+    for (const step of [2, 3, 4]) { load(input, step); form += bodyText(); }
     const { quotedNames, unknownBoxNames } = await import("../testing/copyRules.ts");
     const texts = Object.values(GOTCHAS).flat().map((g) => g.text);
     expect(texts.flatMap(quotedNames).length).toBeGreaterThan(8);
@@ -1402,6 +1402,8 @@ describe("a filed return (D21)", () => {
   const freshReturn = async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const input = supportedReturnInput();
+    // The owner typed £9,900; the £30,000 there is that and the £20,100 of tax CTY adds.
+    input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
     api().load(JSON.stringify({ input }));
     api().showStep(5);
     await vi.waitFor(() => expect(buttons()).toContain("File the return"), { timeout: 20000 });

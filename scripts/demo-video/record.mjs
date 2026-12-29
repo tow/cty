@@ -108,11 +108,11 @@ const b = (k, v) => type(`balanceSheet.${k}`, v);
 await b("current.fixedAssets", "3600"); await b("prior.fixedAssets", "2000");
 await b("current.debtors", "6500"); await b("prior.debtors", "4000");
 await b("current.cashAtBankAndInHand", "32273.76"); await b("prior.cashAtBankAndInHand", "19000");
-await b("current.creditorsDueWithinOneYear", "9200"); await b("prior.creditorsDueWithinOneYear", "6900");
+await b("current.creditorsDueWithinOneYear", "1353.76"); await b("prior.creditorsDueWithinOneYear", "6900");
 await b("current.calledUpShareCapital", "100"); await b("prior.calledUpShareCapital", "100");
 await b("prior.profitAndLossReserve", "18000");
 await type("dividendsPaid", "20000");
-await caption("The year's reserve is calculated, and CTY checks the sheet balances.", 2600);
+await caption("CTY adds this year's Corporation Tax and works out the reserve, and checks the sheet balances.", 2600);
 await caption(""); await next();
 
 // ---- 7. Review

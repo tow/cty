@@ -218,6 +218,14 @@ export const sheetMoney = (p: number) =>
   (p < 0 ? "−" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
 export const sheetGap = (p: number) =>
   p !== 0 && Math.abs(p) < 100 ? `${p < 0 ? "−" : ""}${Math.abs(p)}p` : sheetMoney(p);
+/** A figure as the owner types it: with its pence, when it has any, since the sheet must agree to the penny. */
+const sheetExact = (p: number) => (p % 100 === 0 ? sheetMoney(p) : fmt(p));
+
+const TAX_FIELDS = ["income", "expenses", "donations", "property", "capitalAllowances", "losses", "participatorLoans",
+  "casc", "company.periodStart", "company.periodEnd", "company.associatedCompanies", "company.dormant", "company.casc"];
+/** An error in a figure, date or answer the profit and the tax are worked out from: until it is put right, neither is known. */
+export const stopsTax = (f: Finding): boolean =>
+  f.severity === "error" && TAX_FIELDS.some((p) => f.field === p || f.field.startsWith(`${p}.`) || f.field.startsWith(`${p}[`));
 
 /**
  * The two sides a balance sheet column must make equal, and the gap between
@@ -1048,6 +1056,8 @@ export function validate(input: ReturnInput): Finding[] {
   if (input.balanceSheet.prior) columns.push([" (last year)", input.balanceSheet.prior, "prior"]);
   for (const [suffix, col, which] of columns) {
     const cell = (field: string) => `balanceSheet.${which}.${field}`;
+    // This period's tax never makes up for a negative figure of the owner's own.
+    const typed = which === "current" ? input.balanceSheet.otherCreditorsWithinOneYear ?? 0 : 0;
     if (col.cashAtBankAndInHand < 0) {
       err(cell("cashAtBankAndInHand"), `Cash at bank cannot be negative${suffix} — an overdraft belongs in “Money the company owes, due within one year (creditors)”.`);
     }
@@ -1055,7 +1065,7 @@ export function validate(input: ReturnInput): Finding[] {
       ["fixedAssets", "Things the company keeps and uses (fixed assets)", col.fixedAssets],
       ["stocks", "Stock", col.stocks],
       ["debtors", "Money owed to the company (debtors)", col.debtors],
-      ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)", col.creditorsDueWithinOneYear],
+      ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)", Math.min(typed, col.creditorsDueWithinOneYear)],
       ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)", col.creditorsDueAfterOneYear],
     ] as const) {
       if (v < 0) err(cell(field), `${label} cannot be negative${suffix}.`);
@@ -1148,34 +1158,51 @@ export function validate(input: ReturnInput): Finding[] {
   // The balance sheet must balance, last year's column as much as this
   // year's: the accounts carry both. A guarantee is contingent and never
   // equity: guarantee-company net assets reconcile to reserves alone.
-  // The two sides in whole pounds as the accounts and the Balance sheet step
-  // show them (D38); the gap is the exact one.
-  const imbalance = (col: typeof bs) => ({ ...balanceSheetSides(col, isGuarantee), printed: wholePoundBalanceSheet(col, isGuarantee) });
-  const imbalanceText = (lead: string, m: ReturnType<typeof imbalance>) =>
-    `${lead}. Net assets are ${sheetMoney(m.printed.netAssets)}, but ` +
-    `${isGuarantee ? "the profit and loss reserve is" : "called-up share capital plus the profit and loss reserve is"} ` +
-    `${sheetMoney(m.printed.equity)}. ${isGuarantee ? "The reserve is" : "Capital and reserves are"} ` +
-    `${sheetGap(Math.abs(m.diff))} too ${m.diff > 0 ? "low" : "high"}.`;
-  const thisYear = imbalance(bs);
-  if (thisYear.diff !== 0) {
+  // The message gives the gap and which side is lower, then what to do. Both
+  // sides are on the Balance sheet step, so they are not repeated.
+  const paysOut = !(isGuarantee && isCic) && !(cascReturn && dividends === 0);
+  const ownsMore = "that everything the company owns is entered in full, and that no cost" +
+    `${paysOut ? ` or ${isGuarantee ? "distribution" : "dividend"}` : ""} is left out.`;
+  const owesMore = "that everything the company owes is entered in full, and that no " +
+    `${isGuarantee ? "" : "share capital or "}income is left out.`;
+  const outBy = (sheet: string, diff: number) =>
+    `${sheet} is out by ${sheetGap(Math.abs(diff))}: “Net assets” is ${diff < 0 ? "less" : "more"} than ` +
+    `“${isGuarantee ? "Members’ funds" : "Capital and reserves"}”.`;
+  const { diff } = balanceSheetSides(bs, isGuarantee);
+  if (diff !== 0) {
+    // The tax CTY has added to the owner's own creditors figure, when it has.
+    const typed = input.balanceSheet.otherCreditorsWithinOneYear;
+    const taxAdded = typed === undefined ? 0 : bs.creditorsDueWithinOneYear - typed;
     // This year's reserve starts from last year's, so an empty one is the
     // likeliest cause when the owner has the prior column but left it blank.
     const emptyOpening = input.balanceSheet.prior !== undefined && input.balanceSheet.prior.profitAndLossReserve === 0;
-    err(
-      "balanceSheet",
-      imbalanceText("The balance sheet does not balance", thisYear) +
-        (emptyOpening && thisYear.diff > 0
-          ? ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy the balance sheet in the last accounts into that column.`
-          : ""),
-    );
+    let message: string;
+    if (typed !== undefined && taxAdded > 0 && diff === -taxAdded && typed >= taxAdded) {
+      // The owner's figure may include the tax as well, as one typed before
+      // CTY added it does. It may not: the same gap can have another cause.
+      message = `The balance sheet is out by ${sheetGap(taxAdded)}, exactly this period's Corporation Tax, so that tax may be counted twice. ` +
+        `If the ${sheetExact(typed)} you entered in “Money the company owes, due within one year (creditors)” includes it, ` +
+        `change it to ${sheetExact(typed - taxAdded)}: CTY adds the tax itself. If not, check the other figures.`;
+    } else {
+      message = outBy("The balance sheet", diff);
+      if (taxAdded > 0 && diff === taxAdded) {
+        message += " CTY has already added this period's Corporation Tax, which is the same amount, so don't add it again.";
+      }
+      if (emptyOpening && diff > 0) {
+        message += ` The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy that column from the balance sheet in the last accounts. If not, check ${owesMore}`;
+      } else {
+        message += ` Check ${diff < 0 ? ownsMore : owesMore}`;
+      }
+    }
+    err("balanceSheet", message);
   }
   if (input.balanceSheet.prior) {
-    const lastYear = imbalance(input.balanceSheet.prior);
-    if (lastYear.diff !== 0) {
+    const lastYear = balanceSheetSides(input.balanceSheet.prior, isGuarantee).diff;
+    if (lastYear !== 0) {
       err(
         "balanceSheet.prior.profitAndLossReserve",
-        imbalanceText(`The “${balanceSheetColumn(input.company, "prior")}” column does not balance`, lastYear) +
-          " Copy it from the balance sheet in the last accounts, as filed.",
+        `${outBy(`The “${balanceSheetColumn(input.company, "prior")}” column`, lastYear)} ` +
+          "Copy it from the balance sheet in the last accounts, as filed.",
       );
     }
   }
@@ -1186,10 +1213,7 @@ export function validate(input: ReturnInput): Finding[] {
   // owner over the line is not sent to fix a return CTY will not prepare.
   // An error in a figure or date the profit is worked out from leaves it
   // unknown, and an entity refused already needs no second refusal.
-  const PROFIT_FIELDS = ["income", "expenses", "donations", "property", "capitalAllowances", "losses", "participatorLoans",
-    "casc", "company.periodStart", "company.periodEnd", "company.associatedCompanies", "company.dormant", "company.casc"];
-  const profitKnown = !entityRefused
-    && !findings.some((f) => f.severity === "error" && PROFIT_FIELDS.some((p) => f.field === p || f.field.startsWith(`${p}.`) || f.field.startsWith(`${p}[`)));
+  const profitKnown = !entityRefused && !findings.some(stopsTax);
   let computed: { long: ReturnType<typeof computeLongPeriod> | undefined; comp: ReturnType<typeof compute> } | undefined;
   if (profitKnown) {
     try {

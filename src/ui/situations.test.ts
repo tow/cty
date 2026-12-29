@@ -175,9 +175,10 @@ function balanceTheBalanceSheet(): void {
     if (cash >= 0) {
       setValue(cell("cashAtBankAndInHand"), (cash / 100).toFixed(2));
     } else {
-      // More assets than capital and reserves: the rest is owed.
+      // More assets than capital and reserves: the rest is owed, on top of the tax CTY adds to this year's.
+      const typed = (year === "current" ? api.state().balanceSheet.otherCreditorsWithinOneYear : undefined) ?? b.creditorsDueWithinOneYear;
       setValue(cell("cashAtBankAndInHand"), "0");
-      setValue(cell("creditorsDueWithinOneYear"), ((b.creditorsDueWithinOneYear - cash) / 100).toFixed(2));
+      setValue(cell("creditorsDueWithinOneYear"), ((typed - cash) / 100).toFixed(2));
     }
   }
 }
@@ -194,6 +195,8 @@ function ct600Value(xml: string, path: string): string | undefined {
 
 function startingYear(situation: Situation): ReturnInput {
   const input = supportedReturnInput();
+  // The year's £30,000 of creditors is £9,900 the owner typed and £20,100 of tax CTY adds.
+  input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
   delete input.taxPath;
   delete input.eligibility!.confirmedNoSituations;
   situation.base?.(input);
