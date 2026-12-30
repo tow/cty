@@ -29,22 +29,27 @@ const outBy = (input: ReturnInput) => {
   expect(found).toHaveLength(1);
   return found[0]!;
 };
+/** Tax paid early is outside CTY, and the opening list has already had the owner confirm there was none. */
+function expectNoEarlyPayment(message: string): void {
+  expect(message).not.toContain(OTHER_SOFTWARE);
+  expect(message).not.toMatch(/\b(paid|pay|payment|early)\b|can't prepare|period ended/i);
+}
 /**
  * What an owner with net assets too low is told, in order: the creditors box,
- * then that tax paid early is outside CTY, then any other cause. The tax is
- * never to be entered as a cost, and debtors are never suggested.
+ * then any other cause. The tax is never to be entered as a cost, and debtors
+ * are never suggested.
  */
 function expectSafeOrder(message: string): void {
-  const [lead, creditors, early, other, ...rest] = message.split("\n");
+  const [lead, creditors, other, ...rest] = message.split("\n");
   expect(rest).toEqual([]);
   expect(lead).toContain("out by");
   expect(creditors).toContain(CREDITORS);
   expect(lead! + creditors!).toContain("Corporation Tax");
-  expect(early).toContain(OTHER_SOFTWARE);
   expect(other).toContain("the company owns");
   expect(other).toContain("Corporation Tax");
   expect(message.slice(0, message.indexOf(other!))).not.toMatch(/\bcost\b/);
   expect(message).not.toMatch(/debtors|owed to the company/);
+  expectNoEarlyPayment(message);
 }
 /**
  * What an owner with net assets too high is told, in order: Corporation Tax
@@ -112,7 +117,7 @@ describe("a balance sheet that is out", () => {
     expect(errorsOn(input, "balanceSheet")).toEqual([]);
   });
 
-  it("lower by any gap: the creditors box first, then tax paid early, then what else is missing", () => {
+  it("lower by any gap: the creditors box first, then what else is missing", () => {
     for (const gap of [1, 50, 5_000_00, 20_000_00, TAX - 1, TAX, TAX + 1, 60_000_00]) {
       const said = outBy(sheet(9_900_00, -gap));
       expect(amounts(said), String(gap)).toHaveLength(1);
@@ -142,6 +147,7 @@ describe("a balance sheet that is out", () => {
       const said = outBy(sheet(9_900_00, gap));
       expect(amounts(said), String(gap)).toHaveLength(1);
       expect(said).not.toContain(CREDITORS);
+      expectNoEarlyPayment(said);
       expectTaxOutOfExpenses(said);
       expectTaxOutOfExpenses(outBy(sheet(9_900_00, gap, "guarantee")));
     }
@@ -160,14 +166,6 @@ describe("a balance sheet that is out", () => {
       expect(last).toContain("after one year");
       expect(last.includes("share capital"), form).toBe(share);
     }
-  });
-
-  it("out by exactly the tax: the figure to change to is for the whole tax, not an unpaid part", () => {
-    // £5,000 paid early, and the unpaid £15,100 in with £9,900 of other debts.
-    const said = outBy(sheet(25_000_00, -5_000_00));
-    expect(amounts(said)).toEqual(["£20,100", "£25,000", "£4,900"]);
-    expect(said.split("\n")[1]).toMatch(/\bincludes all\b/);
-    expectSafeOrder(said);
   });
 
   it("says nothing of CTY's tax where CTY added none", () => {

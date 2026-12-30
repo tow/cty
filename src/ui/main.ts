@@ -32,6 +32,7 @@ import {
   situationExclusionsFor,
   type Exclusion,
 } from "../engine/exclusions.ts";
+import { SHEET_NAMES } from "../engine/sheetNames.ts";
 import { readReturnInput } from "../model/migrate.ts";
 import { compute, donationsName } from "../engine/compute.ts";
 import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, stopsTax, validate } from "../engine/refusals.ts";
@@ -446,9 +447,9 @@ function sentBeforeTaxAdded(): boolean {
  * period's tax). Brought up to date before every screen is drawn and on
  * every input event. A filed return keeps the figures it was filed with.
  */
-let reserveWhyText = "";
+let reserveWhyLines: string[] = [];
 function syncDerivedFigures(): void {
-  let why = reserveWhyText;
+  let why = reserveWhyLines;
   const sheet = state.balanceSheet;
   // A figure typed before CTY added the tax stays as the owner typed it.
   if (!state.hmrcFiling && !sentBeforeTaxAdded()) sheet.otherCreditorsWithinOneYear ??= sheet.current.creditorsDueWithinOneYear;
@@ -465,15 +466,15 @@ function syncDerivedFigures(): void {
     why = reserveWhy(opening, comp.profitAfterTax, paidOut);
   } catch {
     /* dates not valid yet; the reserve and the tax keep their last values */
-    why = "";
+    why = [];
   }
   const display = document.getElementById("derived-reserve");
   if (display) display.textContent = sheetMoney(state.balanceSheet.current.profitAndLossReserve);
   const taxCell = document.getElementById("derived-tax");
   if (taxCell) taxCell.textContent = sheetMoney(taxInCreditors());
-  reserveWhyText = why;
+  reserveWhyLines = why;
   const whyLine = document.getElementById("derived-reserve-why");
-  if (whyLine) whyLine.textContent = why;
+  if (whyLine) whyLine.replaceChildren(...noteLines(why));
   syncSheetSides();
 }
 
@@ -508,23 +509,37 @@ function syncSheetSides(within: ParentNode = document): void {
  * How the reserve was reached, so an owner whose sheet won't balance can see
  * which figure to change: the reserve itself can't be typed.
  */
-function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): string {
+function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): string[] {
   const guarantee = state.company.legalForm === "guarantee";
   const out = guarantee ? "distributions" : "dividends";
-  // The figure paid out is typed below the sheet, so the reason says where;
+  // The figure paid out is typed below the sheet, so the note says where;
   // where there is no box for it (a club paying none, a guarantee CIC) it is left out.
   const box = !(state.company.status === "cic" && guarantee) && !(cascReturn() && paidOut === 0);
-  const parts = `profit after tax ${sheetMoney(profitAfterTax)} from “${STEPS[2]}”` +
-    (box ? `, minus ${out} ${sheetMoney(paidOut)}` : "");
-  if (state.balanceSheet.prior === undefined) {
-    return `The reserve is this first period's ${parts}. To change it, change those figures.`;
-  }
-  const column = balanceSheetColumn(state.company, "prior");
-  const line = `The reserve is ${sheetMoney(opening)} from the “${column}” column, plus this period's ${parts}.`;
-  return opening === 0
-    ? `${line} That column's reserve is empty: copy it, with the rest of that column, from the balance sheet in the last accounts.`
-    : line;
+  const hasPrior = state.balanceSheet.prior !== undefined;
+  // A loss is subtracted. Last year's reserve is added as its box shows it, minus sign and all.
+  const loss = profitAfterTax < 0;
+  const result = loss ? "loss" : "profit";
+  const change = `this period's ${result} after tax ${sheetMoney(Math.abs(profitAfterTax))}`;
+  const add = [...(hasPrior ? [`last year's reserve ${sheetMoney(opening)}`] : []), ...(loss ? [] : [change])];
+  const subtract = [...(loss ? [change] : []), ...(box ? [`${out} ${sheetMoney(paidOut)}`] : [])];
+  return [
+    ...addSubtract(add, subtract),
+    `The ${result} comes from “${STEPS[2]}”${box ? `, the ${out} from the box below` : ""}.`,
+    ...(hasPrior && opening === 0
+      ? [`The “${balanceSheetColumn(state.company, "prior")}” column's reserve is empty: copy it, with the rest of that column, from the balance sheet in the last accounts.`]
+      : []),
+  ];
 }
+
+/** What feeds a figure CTY works out, as a line of what is added and one of what is taken off. */
+function addSubtract(add: readonly string[], subtract: readonly string[]): string[] {
+  return [
+    ...(add.length > 0 ? [`Add: ${add.join(", ")}`] : []),
+    ...(subtract.length > 0 ? [`Subtract: ${subtract.join(", ")}`] : []),
+  ];
+}
+/** A note of several short lines, each on its own. */
+const noteLines = (lines: readonly string[]): HTMLElement[] => lines.map((line) => h("span", { class: "note-line" }, line));
 
 /**
  * What the validator finds in the return now. A filed return's figures are
@@ -2155,7 +2170,7 @@ function renderParticipatorLoans(): HTMLElement {
     // Box A5 is a yes or no with nothing more to enter; what the owner does
     // next is leave those loans out of the rows.
     ...(pl.repaidBeforePeriodEnd
-      ? [h("p", { class: "muted" }, "Leave out of the rows below a loan repaid, released or written off in full before the period ended.")]
+      ? [h("p", { class: "muted" }, "Exclude loans repaid, released or written off in full before the period ended.")]
       : []),
     h("h2", {}, "Loans outstanding at the end of the period"),
     // What decides which loans go in the rows is body text above them.
@@ -2313,27 +2328,29 @@ function renderAvoidanceSchemes(): HTMLElement {
 }
 
 /**
- * The balance sheet's rows: field, label, and, where owners commonly don't
- * know which row a thing goes in, a body-text line saying so (D34).
+ * The balance sheet's rows: field, label, the short name for a note listing
+ * several rows, and, where owners commonly don't know which row a thing goes
+ * in, a body-text line saying so (D34).
  */
-const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string, string?][] = [
-  ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)"],
-  ["fixedAssets", "Things the company keeps and uses (fixed assets)"],
-  ["stocks", "Stock"],
-  ["debtors", "Money owed to the company (debtors)",
-    "Includes money a director owes the company (an overdrawn director's loan account)."],
-  ["cashAtBankAndInHand", "Cash at bank and in hand"],
-  ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)",
-    "Includes money a director has lent the company. Leave out this period's Corporation Tax: CTY adds it."],
-  ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)"],
-  ["calledUpShareCapital", "Called-up share capital"],
+const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string, string, string?][] = [
+  ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)", SHEET_NAMES.calledUpShareCapitalNotPaid],
+  ["fixedAssets", "Things the company keeps and uses (fixed assets)", SHEET_NAMES.fixedAssets],
+  ["stocks", "Stock", SHEET_NAMES.stocks],
+  ["debtors", "Money owed to the company (debtors)", SHEET_NAMES.debtors,
+    "Include money a director owes the company (an overdrawn director's loan account)."],
+  ["cashAtBankAndInHand", "Cash at bank and in hand", SHEET_NAMES.cashAtBankAndInHand],
+  ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)", SHEET_NAMES.creditorsDueWithinOneYear,
+    "Include money a director has lent the company. Exclude this period's Corporation Tax."],
+  ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)", SHEET_NAMES.creditorsDueAfterOneYear],
+  ["calledUpShareCapital", "Called-up share capital", SHEET_NAMES.calledUpShareCapital],
 ];
 
 /** The row CTY fills in, under what the owner says is owed within a year. */
 const TAX_ROW = "This period's Corporation Tax";
 /** The same creditors row's line for a return filed, or sent, before CTY added the tax. */
-const CREDITORS_WITH_TAX = "Includes the Corporation Tax the company owes at the period end, and money a director has lent the company.";
-const CREDITORS_NO_TAX = "Includes money a director has lent the company.";
+const CREDITORS_WITH_TAX = "Include the Corporation Tax the company owes at the period end, and money a director has lent the company.";
+/** And where there is no tax to exclude: an exempt club, or a filed return with the tax on its own row. */
+const CREDITORS_NO_TAX = "Include money a director has lent the company.";
 
 /** A balance sheet row named as its label reads, in quotes. */
 function bsRowNamed(key: keyof ReturnInput["balanceSheet"]["current"]): string {
@@ -2361,9 +2378,12 @@ function renderBalanceSheet(): HTMLElement {
   // An exempt club has no tax to add; a return filed before CTY added it holds the total alone.
   const taxAdded = state.balanceSheet.otherCreditorsWithinOneYear !== undefined;
   const taxRow = taxAdded && !casc;
-  for (const [key, label, rowSays] of rows) {
+  // A filed return's boxes can't be typed in, so its lines say what is in them.
+  const filed = state.hmrcFiling !== undefined;
+  for (const [key, label, , rowSays] of rows) {
     const owedSoon = key === "creditorsDueWithinOneYear";
-    const says = !owedSoon || taxRow ? rowSays : casc ? CREDITORS_NO_TAX : CREDITORS_WITH_TAX;
+    const line = !owedSoon || (taxRow && !filed) ? rowSays : casc || taxRow ? CREDITORS_NO_TAX : CREDITORS_WITH_TAX;
+    const says = filed ? line?.replace(/^Include /, "Includes ") : line;
     const cur = owedSoon
       ? moneyInput(typedCreditors, setTypedCreditors)
       : moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
@@ -2398,24 +2418,26 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "row-label" }, reserveLabel),
     h("span", { class: "derived", id: "derived-reserve" }, sheetMoney(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
-    h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, reserveWhyText)),
+    h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, ...noteLines(reserveWhyLines))),
     h("div", { class: "row-findings" }, ...(hasPrior ? [fieldErrorSlot("balanceSheet.prior.profitAndLossReserve")] : [])),
   );
   // Both sides and the gap between them, for each year, as the owner types.
   const sideLabels = { netAssets: "Net assets", capitalAndReserves: isGuarantee ? "Members’ funds" : "Capital and reserves", diff: "Difference" };
-  // Each side says what it adds up, naming the rows shown above as labelled (D34).
-  const named = (key: string): string => `“${rows.find(([k]) => k === key)![1]}”`;
-  const assets = ["calledUpShareCapitalNotPaid", "fixedAssets", "stocks", "debtors", "cashAtBankAndInHand"]
-    .filter((key) => rows.some(([k]) => k === key)).map(named);
-  const sideHints = {
-    netAssets: `${assets.slice(0, -1).join(", ")} and ${assets.at(-1)}, minus ${named("creditorsDueWithinOneYear")}${taxRow ? `, “${TAX_ROW}”` : ""} and ${named("creditorsDueAfterOneYear")}`,
-    capitalAndReserves: isGuarantee ? `The “${reserveLabel}” row` : `${named("calledUpShareCapital")} plus “${reserveLabel}”`,
-    diff: `“${sideLabels.netAssets}” minus “${sideLabels.capitalAndReserves}”`,
+  // Each side lists the rows shown above that feed it, by short name (D34's
+  // full labels made these three unreadable: Toby, 30 December 2026).
+  const named = (...keys: (typeof rows)[number][0][]): string[] => [...new Set(rows.filter(([k]) => keys.includes(k)).map(([, , short]) => short))];
+  const reserveName = SHEET_NAMES.profitAndLossReserve;
+  const sideNotes = {
+    netAssets: addSubtract(
+      named("calledUpShareCapitalNotPaid", "fixedAssets", "stocks", "debtors", "cashAtBankAndInHand"),
+      [...named("creditorsDueWithinOneYear", "creditorsDueAfterOneYear"), ...(taxRow ? [TAX_ROW.replace("This", "this")] : [])]),
+    capitalAndReserves: isGuarantee ? [`The ${reserveName}`] : addSubtract([...named("calledUpShareCapital"), reserveName], []),
+    diff: [`Net assets minus ${isGuarantee ? "members’ funds" : "capital and reserves"}. £0 when the sheet balances.`],
   };
   for (const side of SHEET_SIDES) {
     const cls = side === "netAssets" ? " sides-start" : "";
     grid.append(
-      h("div", { class: `row-label side${cls}` }, sideLabels[side], h("span", { class: "row-hint" }, sideHints[side])),
+      h("div", { class: `row-label side${cls}` }, sideLabels[side], h("span", { class: "row-hint" }, ...noteLines(sideNotes[side]))),
       h("span", { class: `derived${cls}`, id: `sheet-current-${side}` }, ""),
       hasPrior ? h("span", { class: `derived${cls}`, id: `sheet-prior-${side}` }, "") : h("span", {}),
     );

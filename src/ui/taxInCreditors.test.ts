@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
-import { OTHER_SOFTWARE } from "../engine/exclusions.ts";
+import { OTHER_SOFTWARE, SITUATION_EXCLUSIONS } from "../engine/exclusions.ts";
 import { validate } from "../engine/refusals.ts";
 import { webfilingFigures } from "../ch/webfiling.ts";
 import { supportedReturnInput } from "../testing/return.ts";
@@ -453,7 +453,7 @@ describe("last year's column out of balance", () => {
 
 describe("following the error on a sheet that is out", () => {
   /** The message on screen, line by line, the same on every step that gives it. */
-  function told(count = 4): string[] {
+  function told(count = 3): string[] {
     const lines = () => {
       const found = [...document.querySelectorAll(".field-finding.error, .finding.error")].filter((e) => e.textContent!.includes("out by"));
       expect(found).toHaveLength(1);
@@ -469,20 +469,20 @@ describe("following the error on a sheet that is out", () => {
     expect(here).toHaveLength(count);
     return here;
   }
-  const paidEarly = (paid: number, others = 9_900_00): ReturnInput => {
+  const lowerBy = (gap: number, others: number): ReturnInput => {
     const input = newDraft();
     input.balanceSheet.otherCreditorsWithinOneYear = others;
-    input.balanceSheet.current.cashAtBankAndInHand += others - 9_900_00 - paid;
+    input.balanceSheet.current.cashAtBankAndInHand += others - 9_900_00 - gap;
     return input;
   };
 
-  it("tax paid early, in part or in full, with small or large creditors, ends at CTY can't prepare it", () => {
-    for (const [paid, others] of [[5_000_00, 9_900_00], [TAX, 9_900_00], [TAX, 40_000_00]] as const) {
-      open(paidEarly(paid, others), SHEET);
-      const [, creditors, early] = told();
+  it("says nothing of tax paid early, whatever the gap: the opening list has asked", () => {
+    for (const [gap, others] of [[5_000_00, 9_900_00], [TAX, 9_900_00], [TAX, 40_000_00]] as const) {
+      open(lowerBy(gap, others), SHEET);
+      const [, creditors, other] = told();
       expect(creditors).toContain("“Money the company owes, due within one year (creditors)”");
-      // Their creditors have no such tax in them, so the next line is theirs.
-      expect(early).toContain(OTHER_SOFTWARE);
+      expect(other).toContain("the company owns");
+      expect(told().join()).not.toContain(OTHER_SOFTWARE);
     }
   });
 
@@ -572,6 +572,23 @@ describe("following the error on a sheet that is out", () => {
 });
 
 describe("tax paid before the period ended", () => {
+  it("is on the opening list the owner confirms", () => {
+    const line = SITUATION_EXCLUSIONS.find((x) => x.id === "taxPaidEarly")?.text;
+    expect(line).toContain("Corporation Tax");
+    const input = newDraft();
+    delete input.eligibility!.confirmedNoSituations;
+    open(input, 0);
+    const card = document.getElementById("situations-none")!.closest(".card")!;
+    expect([...card.querySelectorAll("li")].map((li) => li.textContent)).toContain(line);
+    expect(errors("eligibility.confirmedNoSituations")).toHaveLength(1);
+  });
+
+  it("is not asked again of a draft whose list is already ticked", () => {
+    open(newDraft(), 0);
+    expect(document.querySelector<HTMLInputElement>("#situations-none")!.checked).toBe(true);
+    expect(errors()).toEqual([]);
+  });
+
   it("is a case the Balance sheet's Help link says CTY can't prepare, and never sends to debtors", () => {
     open(newDraft(), SHEET);
     document.querySelector<HTMLButtonElement>('button.less-common[data-gotchas="balanceSheet"]')!.click();
