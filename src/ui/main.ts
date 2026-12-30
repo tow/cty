@@ -524,7 +524,7 @@ function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): s
   const subtract = [...(loss ? [change] : []), ...(box ? [`${out} ${sheetMoney(paidOut)}`] : [])];
   return [
     ...addSubtract(add, subtract),
-    `The ${result} comes from “${STEPS[2]}”${box ? `, the ${out} from the box below` : ""}.`,
+    `The figures come from “${STEPS[2]}” and “${STEPS[3]}”${box ? `, the ${out} from the box below` : ""}.`,
     ...(hasPrior && opening === 0
       ? [`The “${balanceSheetColumn(state.company, "prior")}” column's reserve is empty: copy it, with the rest of that column, from the balance sheet in the last accounts.`]
       : []),
@@ -2170,7 +2170,7 @@ function renderParticipatorLoans(): HTMLElement {
     // Box A5 is a yes or no with nothing more to enter; what the owner does
     // next is leave those loans out of the rows.
     ...(pl.repaidBeforePeriodEnd
-      ? [h("p", { class: "muted" }, "Exclude loans repaid, released or written off in full before the period ended.")]
+      ? [h("p", { class: "muted" }, "Exclude from the rows below any loans repaid, released or written off in full before the period ended.")]
       : []),
     h("h2", {}, "Loans outstanding at the end of the period"),
     // What decides which loans go in the rows is body text above them.
