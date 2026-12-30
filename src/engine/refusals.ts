@@ -36,6 +36,7 @@ import {
 } from "./casc.ts";
 import { taxonomyOutsideWindow } from "./taxonomyWindows.ts";
 import { OTHER_SOFTWARE } from "./exclusions.ts";
+import { limitAssets } from "./sheetNames.ts";
 import { wholePoundBalanceSheet } from "./balanceSheet.ts";
 import { overInstalmentThreshold } from "./payment.ts";
 import { registerContradiction, registerLastAccountsMicro, registerLastAccountsUnread, registerPriorYear } from "./register.ts";
@@ -142,13 +143,6 @@ export function microEntityTest(input: ReturnInput): MicroEntityTest {
   return { over, passed, turnoverLimit, fullTurnoverLimit, balanceSheetLimit, balanceSheetTotal };
 }
 
-/** The assets the balance sheet limit is tested on, named by the balance sheet step's labels (D34). */
-function balanceSheetTotalParts(input: ReturnInput): string {
-  return (input.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0) !== 0
-    ? "share capital not paid, “Things the company keeps and uses (fixed assets)”, “Stock”, “Money owed to the company (debtors)” and “Cash at bank and in hand”"
-    : "“Things the company keeps and uses (fixed assets)”, “Stock”, “Money owed to the company (debtors)” and “Cash at bank and in hand”";
-}
-
 /**
  * That the company is too big for CTY's accounts, and the limits this
  * period's figures are over, each with the company's own figure, so the
@@ -166,9 +160,9 @@ export function microLimitsPassed(input: ReturnInput, micro: MicroEntityTest = m
     has.push(`${pounds(micro.balanceSheetTotal)} of assets (limit ${pounds(micro.balanceSheetLimit)})`);
   }
   const listed = has.length > 2 ? `${has.slice(0, -1).join(", ")} and ${has.at(-1)}` : has.join(" and ");
-  // The assets' parts are named in a sentence of their own, by their labels.
+  // The assets' parts are named in a sentence of their own, by their short names.
   const parts = micro.passed.balanceSheet
-    ? ` That ${pounds(micro.balanceSheetTotal)} is ${balanceSheetTotalParts(input)} added together.`
+    ? ` Its assets are its ${limitAssets((input.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0) !== 0)}.`
     : "";
   return `The company is too big for the micro-entity accounts CTY prepares. It has ${listed}.${parts}`;
 }
@@ -1177,17 +1171,15 @@ export function validate(input: ReturnInput): Finding[] {
     const checks: string[] = [];
     if (taxAdded > 0 && diff < 0 && typed !== undefined) {
       // The tax may be in the owner's own figure as well, to the penny or as
-      // an estimate; or some was paid early, which CTY can't prepare. Both come
-      // before a missing cost: the tax entered as one would balance the sheet
-      // and file too little tax. Paid in part, with the rest in the owner's
-      // figure, the gap is the tax again, so that figure must hold all of it.
+      // an estimate. That comes before a missing cost: the tax entered as one
+      // would balance the sheet and file too little tax. Tax paid before the
+      // period ended isn't raised: the opening list has ruled it out.
       const exact = diff === -taxAdded && typed >= taxAdded;
       if (exact) lead = `The balance sheet is out by ${sheetGap(taxAdded)}, exactly this period's Corporation Tax.`;
       checks.push(
         "Check “Money the company owes, due within one year (creditors)”. " + (exact
-          ? `If the ${sheetExact(typed)} you entered includes all of this tax, change it to ${sheetExact(typed - taxAdded)}: CTY adds the tax.`
-          : "It must leave out this period's Corporation Tax, even an estimated or rounded figure: CTY adds it."),
-        `If the company paid any of this tax before the period ended, CTY can't prepare this return. ${OTHER_SOFTWARE}`,
+          ? `If the ${sheetExact(typed)} you entered includes this tax, change it to ${sheetExact(typed - taxAdded)}.`
+          : "Exclude this period's Corporation Tax, even an estimated or rounded figure."),
       );
     } else if (diff > 0 && !cascReturn) {
       // The tax in the expenses, and then in what is owed to match, would
@@ -1195,7 +1187,7 @@ export function validate(input: ReturnInput): Finding[] {
       // doesn't allow, it would be taxed. Another period's tax can be there
       // when this one has none. A club claiming exemption pays none.
       checks.push("Take any Corporation Tax out of the expenses, and out of “Costs HMRC doesn't allow against tax”." +
-        (taxAdded > 0 ? " Don't add this period's tax to what the company owes: CTY has already added it." : ""));
+        (taxAdded > 0 ? " Don't add this period's tax to what the company owes." : ""));
     }
     if (emptyOpening && diff > 0) {
       checks.push(`The reserve in the “${balanceSheetColumn(input.company, "prior")}” column is £0. If the company kept profits from earlier periods, copy that column from the balance sheet in the last accounts.`);

@@ -460,6 +460,7 @@ export const SITUATIONS: readonly Situation[] = [
   scopeLine("two-businesses", "We run a café and, separately, a consultancy, each with its own books", [excl("SITUATION_EXCLUSIONS.multipleTrades", "outside"), fact("multipleTrades", "outside")], /two separate businesses/, "Two trades: CATO's single-trade condition, kept (D3)."),
   scopeLine("sold-shares", "Sold some shares the company held, at a profit", [excl("SITUATION_EXCLUSIONS.gains", "outside"), fact("gains", "outside")], /sold property, shares or another investment/, "A chargeable gain (TCGA 1992): outside CTY."),
   scopeLine("research-and-development", "We developed new software and want to claim R&D relief", [excl("SITUATION_EXCLUSIONS.rAndD", "outside"), fact("rAndD", "outside")], /Research and Development tax relief/, "R&D relief (CTA 2009 Part 13): outside CTY."),
+  scopeLine("tax-paid-early", "We paid some of this year's Corporation Tax in the last month of the year, before it ended", [excl("SITUATION_EXCLUSIONS.taxPaidEarly", "outside"), fact("taxPaidEarly", "outside")], /Corporation Tax before the period ended/, "CTY counts the whole of the period's tax as owed at the period end, so its accounts would overstate what the company owes: outside CTY."),
   scopeLine("extra-pages", "Our accountant said we need the CT600C group relief pages", [excl("SITUATION_EXCLUSIONS.extraPages", "outside"), fact("extraPages", "outside"), fact("otherSpecialTax", "outside")], /supplementary pages/, "Supplementary pages other than CT600A, E and J: outside CTY."),
   {
     id: "associated-company", owner: "I also own another company",
@@ -492,6 +493,18 @@ export const SITUATIONS: readonly Situation[] = [
     belongs: "Revenue spending on the trade, deductible (s54 CTA 2009); R&D relief is a claim, not a duty.",
     must: "Box 155 £50,000.",
     expect: [profitAfter(40_000)], status: HOLDS,
+  },
+  {
+    id: "last-years-tax-paid", owner: "We paid last year's Corporation Tax of £8,000 this year, nine months after that year ended",
+    covers: [excl("SITUATION_EXCLUSIONS.taxPaidEarly", "inside"), fact("taxPaidEarly", "inside")],
+    base: (input) => { hadPreviousYear(input); input.balanceSheet.prior!.creditorsDueWithinOneYear = 8_000_00; input.balanceSheet.prior!.cashAtBankAndInHand += 8_000_00; },
+    natural: {
+      why: "The first step's line is about this period's tax, and none of that has been paid; the £9,900 of other debts is what is owed besides the tax.",
+      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 9_900 }],
+    },
+    belongs: "Last year's tax was last year's creditor, settled in this one; this period's is all still owed at its end.",
+    must: "Box 440 £20,100; creditors within one year £30,000 in the accounts.",
+    expect: [{ ...box.netTax, pounds: 20_100 }, { accountsFact: "uk-core:Creditors", context: "end-within", pounds: 30_000 }], status: HOLDS,
   },
   {
     id: "micro-limits-one-exceeded", owner: "Turnover topped £700,000, but most of it went straight out on stock; there are two of us and few assets",
@@ -1709,7 +1722,7 @@ export const SITUATIONS: readonly Situation[] = [
     covers: [],
     // The base year's box 440 (£20,100), unpaid at the period end and held as cash.
     natural: {
-      why: "The line under the creditors-within-one-year row says to leave this period's tax out because CTY adds it, so the owner types only the £9,900 of other debts.",
+      why: "The line under the creditors-within-one-year row says to exclude this period's tax, and the row below shows it, so the owner types only the £9,900 of other debts.",
       entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 9_900 }],
     },
     belongs: "Corporation Tax owed is a creditor due within one year (FRS 105 balance sheet format).",
