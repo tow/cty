@@ -142,6 +142,10 @@ describe("the reserve's note", () => {
   const reserve = () => pounds(document.getElementById("derived-reserve")!.textContent!);
   const prior = (profitAndLossReserve: number): Change => (i) => { i.balanceSheet.prior = { ...i.balanceSheet.current, profitAndLossReserve }; };
   const loss: Change = (i) => { i.income.turnover = 5_000_00; };
+  const directorOwes: Change = (i) => {
+    i.income.turnover = 15_000_00;
+    i.participatorLoans = { loans: [{ name: "A Director", amount: 20_000_00 }], repayments: [], confirmedNoPart3Claim: true };
+  };
   const paid: Change = (i) => { i.dividendsPaid = 4_000_00; };
   const all = (...changes: Change[]): Change => (i) => changes.forEach((c) => c(i));
   /** Each case with how many amounts it adds and subtracts. */
@@ -150,6 +154,8 @@ describe("the reserve's note", () => {
     ["a first period making a loss", "shares", "ordinary", loss, 0, 2],
     ["a later period", "shares", "ordinary", all(prior(7_000_00), paid), 2, 1],
     ["a later period making a loss", "shares", "ordinary", all(prior(7_000_00), loss, paid), 1, 2],
+    // £5,000 profit, but £950 of tax on it and £6,750 on the loan.
+    ["a profit making a loss once a director's loan is taxed", "shares", "ordinary", directorOwes, 0, 2],
     ["a reserve overdrawn last year", "shares", "ordinary", prior(-3_000_00), 2, 1],
     ["last year's reserve left empty", "shares", "ordinary", prior(0), 2, 1],
     ["a guarantee company's distributions", "guarantee", "ordinary", all(prior(7_000_00), paid), 2, 1],
@@ -169,11 +175,32 @@ describe("the reserve's note", () => {
       expect([...add, ...subtract].filter((part) => part.includes("profit") && part.includes("−"))).toEqual([]);
       expect(subtract.some((part) => part.includes("loss"))).toBe(change === loss || name.includes("making a loss"));
       expect(lines().join().includes("distributions")).toBe(form === "guarantee" && status === "ordinary");
-      // Where to change the profit; and last year's column, only while it is empty.
-      expect(lines().join(" ")).toContain("“Income & expenses”");
+      if (change === directorOwes) {
+        expect(amounts(subtract)).toEqual([2_700, 0]);
+        expect(document.getElementById("derived-tax")!.textContent).toBe("£7,700");
+      }
+      // Where to change the figures: the tax, on a loan too, is worked out on the second step.
+      for (const step of ["“Income & expenses”", "“Allowances & losses”"]) expect(lines().join(" ")).toContain(step);
+      // The box below, only where there is one; and last year's column, only while it is empty.
+      expect(lines().join(" ").includes("box below")).toBe(subtracts > 0);
       expect(lines().join(" ").includes("last accounts")).toBe(name.includes("left empty"));
     });
   }
+});
+
+describe("the loans card's note once some were repaid in the period", () => {
+  it("excludes them from the rows below, not from the tick above", () => {
+    open("shares", (i) => {
+      i.participatorLoans = { loans: [{ name: "A Director", amount: 20_000_00 }], repayments: [], repaidBeforePeriodEnd: true, confirmedNoPart3Claim: true };
+    });
+    api().showStep(3);
+    const tick = document.querySelector<HTMLInputElement>("#loans-repaid-before-end")!;
+    expect(tick.checked).toBe(true);
+    const card = tick.closest(".card")!;
+    const note = [...card.querySelectorAll("p.muted")].find((p) => p.textContent!.startsWith("Exclude"))!;
+    expect(note.textContent).toContain("rows below");
+    expect(tick.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe("the lines under the rows money goes in", () => {
