@@ -28,7 +28,7 @@ beforeAll(async () => {
   await import("./main.ts");
 }, 30000);
 
-type Api = { load: (t: string) => boolean; showStep: (i: number) => void; setErrorReports: (on: boolean) => void };
+type Api = { load: (t: string) => boolean; showStep: (i: number) => void; setErrorReports: (on: boolean) => void; reportError: (e: unknown) => void };
 const api = () => (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
 
 /** Opens a complete return, a draft unless filed, at Review & file. */
@@ -198,6 +198,8 @@ describe("error reports, when an export fails", () => {
   /** The disk's refusal of a folder, in the words Linux gives. */
   const refusal = (path: string) => `failed to create directory at path: ${path} with error: Read-only file system (os error 30)`;
   const refuse = (path: string) => Promise.reject(refusal(path));
+  /** What is sent of it: the reason, without the path. */
+  const REASON = "failed to create directory at path: … with error: … file system (os error #";
   /** The message of each report sent. */
   const sent = () => core.invoke.mock.calls.filter(([command]) => command === "send_error_report")
     .map(([, args]) => (args as { event: { exception: { values: { value: string }[] } } }).event.exception.values[0]!.value);
@@ -217,23 +219,41 @@ describe("error reports, when an export fails", () => {
     expect((await exportReturn()).failed).toContain(FOLDER);
     expect((await exportReturn()).failed).toContain(FOLDER);
     // The two say the same, and one fault is sent once.
-    expect(sent()).toEqual(["(removed)"]);
+    expect(sent()).toEqual([REASON]);
   });
 
   it.each(["exists", "mkdir", "writeTextFile"] as const)("send no word of the folder when the first export fails at %s", async (at) => {
     disk[at].mockImplementation(refuse);
     expect((await exportReturn()).failed).toContain(FOLDER);
-    expect(sent()).toEqual(["(removed)"]);
+    expect(sent()).toEqual([REASON]);
   });
 
   it("send no short word of it, which the check would not look for on its own", async () => {
     picker.open.mockResolvedValue("/media/usb/a jo b");
     disk.mkdir.mockImplementation(refuse);
     await exportReturn();
-    expect(sent()).toEqual(["(removed)"]);
+    expect(sent()).toEqual([REASON]);
   });
 
-  it.each([["worked", false], ["failed", true]])("send no word of a folder whose export %s, after Done and another return", async (_, fails) => {
+  it("send no word of a folder inside one exported before", async () => {
+    await exportReturn();
+    picker.open.mockResolvedValue(`${disk.mkdir.mock.calls[0]![0]}/a jo b`);
+    disk.mkdir.mockImplementation(refuse);
+    await exportReturn();
+    expect(sent()).toEqual([REASON]);
+  });
+
+  it("say why Tauri refused a folder on Windows, and not which", async () => {
+    // Not the usual Scope Test Ltd: "scope" is in the refusal, and a word of the company's name drops it whole.
+    openReturn("Larkspur Ltd");
+    picker.open.mockResolvedValue("D:\\jane's jo papers");
+    disk.writeTextFile.mockImplementation((path: string) => Promise.reject(
+      `forbidden path: ${path}, maybe it is not allowed on the scope for \`allow-write-text-file\` permission in your capability file`));
+    await exportReturn();
+    expect(sent()).toEqual(["forbidden path: … maybe it is not allowed on the scope for '…' permission in your capability file"]);
+  });
+
+  it.each([["worked", false], ["failed", true]])("send nothing when the folder is put another way, whose export %s, after Done and another return", async (_, fails) => {
     if (fails) disk.mkdir.mockRejectedValueOnce("refused");
     await exportReturn();
     await redrawn(() => press(".exported", "Done"));
@@ -243,6 +263,16 @@ describe("error reports, when an export fails", () => {
     disk.mkdir.mockRejectedValueOnce(refusal(FOLDER));
     await exportReturn();
     expect(sent()).toEqual(["(removed)"]);
+  });
+
+  it.each([["a draft", false], ["a filed return", true]])("still say what else goes wrong after %s is exported, in words CTY names folders with", async (_, filed) => {
+    openReturn("Larkspur Ltd", filed);
+    await exportReturn();
+    const [made] = disk.mkdir.mock.calls[0]!;
+    api().reportError(new Error("the draft for this period is unreadable"));
+    api().reportError(new Error(refusal(made)));
+    await Promise.resolve();
+    expect(sent()).toEqual(["the draft for this period is unreadable", REASON]);
   });
 
   it("still say what went wrong when no folder is in it", async () => {

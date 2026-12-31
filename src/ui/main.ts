@@ -3311,13 +3311,27 @@ function setReportsChoice(choice: "on" | "off"): void {
 /** Sent without asking, but only once the owner has chosen to send reports. */
 function reportError(error: unknown): void {
   if (!errorReportsOn || reportsChoice !== "on") return;
-  const event = withoutKnown(buildEvent(error, reportContext(), newEventId()), knownToTheReturn());
+  const event = withoutKnown(buildEvent(withoutFolders(error), reportContext(), newEventId()), knownToTheReturn());
   const values = (event.exception as { values: { type: string; value: string }[] }).values[0]!;
   const key = `${values.type}: ${values.value}`;
   if (reportedErrors.has(key)) return;
   reportedErrors.add(key);
   if (import.meta.env.MODE === "test") testSentReports.push(event);
   Promise.resolve().then(() => invoke("send_error_report", { event, installId: installId() })).catch(() => {});
+}
+
+/** The folders CTY has exported to or tried to: this session's, and a filed return's last. */
+function exportFolders(): string[] {
+  return [...foldersTried, state.hmrcFiling?.exportedTo ?? ""].filter((dir) => dir !== "");
+}
+
+/** The error with each of those folders cut from its message, longest first, so the reason can be sent without the path. */
+function withoutFolders(error: unknown): unknown {
+  const folders = exportFolders().sort((a, b) => b.length - a.length);
+  const cut = (text: string) => folders.reduce((said, dir) => said.replaceAll(dir, "…"), text);
+  if (typeof error === "string") return cut(error);
+  if (!(error instanceof Error)) return error;
+  return Object.assign(new Error(cut(error.message)), { name: error.name, stack: error.stack });
 }
 
 /** Every name and identifier the owner has typed, and the sign-in on screen: none may reach a report. */
@@ -3329,8 +3343,8 @@ function knownToTheReturn(): string[] {
     ...[...document.querySelectorAll<HTMLInputElement>("input[type=password]")].map((i) => i.value),
     ...(loans?.loans ?? []).map((l) => l.name),
     ...(loans?.repayments ?? []).map((r) => r.name),
-    state.hmrcFiling?.exportedTo ?? "",
-    ...foldersTried,
+    // For a message that puts the folder another way. The owner's words only, not those folderName adds.
+    ...exportFolders().map((dir) => dir.replace(/ — CT600[^/]*$/, "")),
   ].filter((v): v is string => typeof v === "string" && v !== "");
 }
 
@@ -3550,7 +3564,7 @@ function renderOutcome(outcome: any): HTMLElement {
 
 /** Where this session's last export went, until dismissed or another fails. */
 let lastExport: { dir: string; complete: boolean } | null = null;
-/** Every folder this session tried to export to, kept for the report check alone and never cleared. */
+/** Every folder this session tried to export to, kept only so that error reports leave them out, and never cleared. */
 const foldersTried: string[] = [];
 /** Set while an export is being written. */
 let exporting = false;
@@ -3656,11 +3670,14 @@ async function newFolder(): Promise<string | null> {
   }
   if (!parent) return null;
   const base = `${parent}/${folderName()}`;
-  // Before anything can fail there: no word of it may reach an error report.
+  // Each name is kept before anything can fail there: no word of it may reach an error report.
   foldersTried.push(base);
   if (import.meta.env.MODE === "test") return base;
   let dir = base;
-  for (let n = 2; await exists(dir); n++) dir = `${base} (${n})`;
+  for (let n = 2; await exists(dir); n++) {
+    dir = `${base} (${n})`;
+    foldersTried.push(dir);
+  }
   // Not recursive, so it fails if the folder is there after all: CTY takes
   // away only a folder it made.
   await mkdir(dir);
