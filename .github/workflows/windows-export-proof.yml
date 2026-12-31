@@ -29,10 +29,27 @@ jobs:
         run: npx tauri build --ci
       - name: The made-up ID is in the built executable
         run: node scripts/windows-export-proof/built-id.mjs src-tauri/target/release/cty.exe 1234
+      - name: The release workflow's own two checks, on this build
+        if: hashFiles('src/testing/releaseVendorId.test.ts') != ''
+        shell: bash
+        run: |
+          for name in "A vendor ID to build with" "The built page code carries that vendor ID"; do
+            sed -n "/- name: $name/,/^\r*$/p" .github/workflows/release.yml | sed '1,/run: |/d; s/^ \{10\}//; s/\r$//' > check.sh
+            grep -q VITE_HMRC_VENDOR_ID check.sh
+            bash --noprofile --norc -eo pipefail check.sh
+            ! VITE_HMRC_VENDOR_ID=0000 bash --noprofile --norc -eo pipefail check.sh
+            echo "$name: passed with the made-up ID, stopped with 0000"
+          done
       - name: What a complete export holds
         shell: bash
         run: PROOF_EXPECTED="$PWD/proof-expected" npx vitest run scripts/windows-export-proof
       - run: pip install pywinauto==0.6.9 pillow==11.1.0
+      # The made-up company isn't on the register, and a number that isn't there
+      # makes a return incomplete. CTY runs as it does when it can't reach it.
+      - name: Keep the made-up company from Companies House
+        run: |
+          Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n0.0.0.0 find-and-update.company-information.service.gov.uk"
+          Clear-DnsClientCache
       - name: Export from the app through the real folder window
         env:
           PYTHONUTF8: "1"
@@ -48,3 +65,26 @@ jobs:
         with:
           name: windows-export-evidence
           path: evidence
+      # The same evidence in the log, for a reader who can't fetch artifacts.
+      - name: Evidence as text
+        if: always()
+        shell: python
+        run: |
+          import base64, io, pathlib, tarfile
+          from PIL import Image
+          out = io.BytesIO()
+          with tarfile.open(fileobj=out, mode="w:gz") as tar:
+              for p in sorted(pathlib.Path("evidence").iterdir()):
+                  data = p.read_bytes()
+                  if p.suffix == ".png":
+                      small = io.BytesIO()
+                      Image.open(p).convert("RGB").quantize(32).save(small, "PNG", optimize=True)
+                      data = small.getvalue()
+                  info = tarfile.TarInfo(p.name)
+                  info.size = len(data)
+                  tar.addfile(info, io.BytesIO(data))
+          text = base64.b64encode(out.getvalue()).decode()
+          print("EVIDENCE-BEGIN")
+          for i in range(0, len(text), 4000):
+              print(text[i:i + 4000])
+          print("EVIDENCE-END")

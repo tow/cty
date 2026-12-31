@@ -43,9 +43,8 @@ def wait(what, get, seconds=30):
     while time.time() < end:
         try:
             got = get()
-        except Exception as e:  # a window that is still being made or going away
+        except Exception:  # a window that is still being made or going away
             got = None
-            last = e
         if got:
             return got
         time.sleep(0.4)
@@ -131,6 +130,9 @@ class Cty:
     def text(self):
         return [t for t in (e.window_text() for e in self.page()) if t]
 
+    def fields(self):
+        return [e.iface_value.CurrentValue for e in self.page() if e.element_info.control_type == "Edit"]
+
     def accept_notice(self):
         def ready():
             # "Continue" on the first run; the steps after that.
@@ -144,6 +146,8 @@ class Cty:
 
     def menu(self, key, item):
         self.window.set_focus()
+        # As an owner's click in the page would, put the keyboard there.
+        next(e for e in self.page() if e.window_text() == "Draft — not filed.").click_input()
         time.sleep(0.5)
         keyboard.send_keys(key)
         try:
@@ -183,7 +187,7 @@ class Cty:
         if ask:
             log("   asked", repr(ask.window_text()))
             keyboard.send_keys("{ENTER}")
-        wait("the return on the page", lambda: any("Export Proof Ltd" in t for t in self.text()), 20)
+        wait("the return on the page", lambda: "Export Proof Ltd" in self.fields(), 20)
 
     def export(self, folder, name):
         self.answer(self.menu("^e", "Export"), folder, name + "-window")
