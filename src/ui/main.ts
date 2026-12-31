@@ -3548,7 +3548,7 @@ function renderOutcome(outcome: any): HTMLElement {
 
 // ---------- the filing record (D21) ----------
 
-/** Where this session's last export went, until dismissed. */
+/** Where this session's last export went, until dismissed or another fails. */
 let lastExport: { dir: string; complete: boolean } | null = null;
 /** Set while an export is being written. */
 let exporting = false;
@@ -3623,9 +3623,14 @@ function recordAcceptance(): void {
   keepReturn();
 }
 
-/** A folder name in words, from the company and period, safe on macOS and Windows. */
+/**
+ * A folder name in words, from the company and period, safe on macOS and
+ * Windows. A full stop in front would hide the folder on macOS and Linux, and
+ * Tauri refuses the page such a name there, so those are left off.
+ */
 function folderName(): string {
-  const name = (state.company.name || "Company").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  const name = (state.company.name || "Company").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^[. ]+$/, "Company").replace(/^[. ]+/, "");
   const end = state.company.periodEnd ?? "";
   const period = /^\d{4}-\d{2}-\d{2}$/.test(end) ? `, period to ${longDate(end)}` : "";
   return `${name} — CT600${period}${state.hmrcFiling ? "" : " (draft)"}`;
@@ -3709,6 +3714,8 @@ async function exportReturn(): Promise<void> {
   } catch (e) {
     exportError = `The return could not be exported: ${String(e)}`;
     reportError(e);
+    // After the report, which checks itself for the words of that folder's path.
+    lastExport = null;
   } finally {
     exporting = false;
     render();

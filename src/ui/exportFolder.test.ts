@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import capability from "../../src-tauri/capabilities/default.json";
+import type { ReturnInput } from "../model/types.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 
 /**
@@ -10,7 +11,8 @@ import { supportedReturnInput } from "../testing/return.ts";
  */
 const picker = vi.hoisted(() => ({ ask: vi.fn(), open: vi.fn() }));
 const disk = vi.hoisted(() => ({ exists: vi.fn(), mkdir: vi.fn(), writeTextFile: vi.fn(), remove: vi.fn(), readTextFile: vi.fn() }));
-vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
+const core = vi.hoisted(() => ({ invoke: vi.fn((_command: string, _args?: unknown): Promise<unknown> => Promise.resolve(null)) }));
+vi.mock("@tauri-apps/api/core", () => core);
 vi.mock("@tauri-apps/api/path", () => ({ documentDir: () => Promise.resolve("C:\\Users\\owner\\Documents") }));
 vi.mock("@tauri-apps/plugin-dialog", () => picker);
 vi.mock("@tauri-apps/plugin-fs", () => disk);
@@ -22,15 +24,26 @@ let folders: Set<string>;
 beforeAll(async () => {
   document.body.innerHTML = '<div id="app"></div>';
   localStorage.setItem("cty-notice-accepted", "1");
+  localStorage.setItem("cty-error-reports", "on");
   await import("./main.ts");
-  const api = (globalThis as unknown as { __ctyTest: { load: (t: string) => boolean; showStep: (i: number) => void } }).__ctyTest;
-  const input = supportedReturnInput();
-  input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
-  api.load(JSON.stringify({ input }));
-  api.showStep(5);
 }, 30000);
 
+type Api = { load: (t: string) => boolean; showStep: (i: number) => void; setErrorReports: (on: boolean) => void };
+const api = () => (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
+
+/** Opens a complete return, a draft unless filed, at Review & file. */
+function openReturn(name?: string, filed = false): ReturnInput {
+  const input = supportedReturnInput();
+  input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
+  if (name !== undefined) input.company.name = name;
+  if (filed) input.hmrcFiling = { filedOn: "2026-02-01", source: "owner" };
+  api().load(JSON.stringify({ input }));
+  api().showStep(5);
+  return input;
+}
+
 beforeEach(() => {
+  openReturn();
   folders = new Set([PICKED]);
   vi.resetAllMocks();
   picker.open.mockResolvedValue(PICKED);
@@ -40,19 +53,29 @@ beforeEach(() => {
   disk.remove.mockImplementation((path: string) => { folders.delete(path); return Promise.resolve(); });
 });
 
-/** Presses Export as the built app runs it, and gives what the owner is then told. */
-async function exportReturn(): Promise<{ failed: string | undefined }> {
+const press = (within: string, text: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>(`${within} button`)].find((b) => b.textContent === text)!.click();
+/** What the card says of the last export: where it went, the error, and its buttons. */
+const card = () => ({
+  went: [...document.querySelectorAll(".exported p")].map((p) => p.textContent!).find((t) => t.startsWith("Exported to")),
+  failed: document.querySelector(".exported .rejected")?.textContent ?? undefined,
+  buttons: [...document.querySelectorAll(".exported button")].map((b) => b.textContent),
+});
+
+/** Does what draws the card again as the built app runs it, and waits until it is drawn. */
+async function redrawn(act: () => void): Promise<ReturnType<typeof card>> {
   vi.stubEnv("MODE", "production");
   try {
-    [...document.querySelectorAll("button")].find((b) => b.textContent === "Export…")!.click();
-    await vi.waitFor(() => expect(document.querySelector(".exported")).not.toBeNull(), { timeout: 20000 });
-    const failed = document.querySelector(".exported .rejected")?.textContent ?? undefined;
-    [...document.querySelectorAll<HTMLButtonElement>(".exported button")].at(-1)!.click();
-    return { failed };
+    const before = document.querySelector(".exported");
+    act();
+    await vi.waitFor(() => expect(document.querySelector(".exported")).not.toBe(before), { timeout: 20000 });
+    return card();
   } finally {
     vi.unstubAllEnvs();
   }
 }
+/** Presses Export, and gives what the owner is then told. */
+const exportReturn = () => redrawn(() => press("#app", "Export…"));
 
 it("asks for what is beneath the folder picked, where its new folder's files go", async () => {
   expect((await exportReturn()).failed).toBeUndefined();
@@ -96,4 +119,88 @@ it("gives the page no standing access to any folder, now that it may remove one"
   expect(capability.permissions.filter((p) => String(p).startsWith("fs:")).sort()).toEqual([
     "fs:allow-exists", "fs:allow-mkdir", "fs:allow-read-text-file", "fs:allow-remove", "fs:allow-write-text-file",
   ]);
+});
+
+const PERIOD = "CT600, period to 31 March 2025";
+
+it.each([
+  [".Net Proof Ltd", "Net Proof Ltd"],
+  ["...Dots Ltd", "Dots Ltd"],
+  [" . .. Spaced Ltd", "Spaced Ltd"],
+  // The slash can't be in a folder's name either, and taking it out puts the full stop first.
+  ["/.Slash Ltd", "Slash Ltd"],
+  ["...", "Company"],
+  [". .", "Company"],
+  // Full stops anywhere else stay.
+  ["A.B. Smith & Co. Ltd.", "A.B. Smith & Co. Ltd."],
+])("names the folder for %j without a full stop in front, which hides it and Tauri refuses", async (name, named) => {
+  openReturn(name);
+  const { went, failed } = await exportReturn();
+  expect(failed).toBeUndefined();
+  expect(disk.mkdir.mock.calls).toEqual([[`${PICKED}/${named} — ${PERIOD} (draft)`]]);
+  expect(went).toContain(`${PICKED}/${named} — ${PERIOD} (draft)`);
+});
+
+it("leaves the company's name as typed in everything exported", async () => {
+  openReturn(".Net Proof Ltd");
+  await exportReturn();
+  const written = Object.fromEntries(disk.writeTextFile.mock.calls.map(([path, text]) => [path.split("/").at(-1), text]));
+  expect(JSON.parse(written["return.cty"]).input.company.name).toBe(".Net Proof Ltd");
+  for (const file of ["ct600.html", "accounts.html", "computations.html"]) expect(written[file], file).toContain(".Net Proof Ltd");
+});
+
+it("shows a failed export alone, with nothing of the export before it", async () => {
+  const first = await exportReturn();
+  expect(first.went).toBeDefined();
+  expect(first.buttons).toEqual(["Show the folder", "Done"]);
+
+  disk.mkdir.mockRejectedValueOnce("access is denied");
+  const second = await exportReturn();
+  expect(second.failed).toContain("access is denied");
+  expect(second.went).toBeUndefined();
+  expect(second.buttons).toEqual(["Done"]);
+
+  const third = await exportReturn();
+  expect(third.failed).toBeUndefined();
+  expect(third.went).toContain("(2)");
+  expect(third.buttons).toEqual(["Show the folder", "Done"]);
+});
+
+it("still says where the export went when the owner cancels the next one", async () => {
+  const first = await exportReturn();
+  picker.open.mockResolvedValueOnce(null);
+  expect(await exportReturn()).toEqual(first);
+});
+
+it("still says where the export went when its folder can't be shown", async () => {
+  const { went } = await exportReturn();
+  core.invoke.mockRejectedValueOnce("no longer there");
+  const after = await redrawn(() => press(".exported", "Show the folder"));
+  expect(after.failed).toContain("no longer there");
+  expect(after.went).toBe(went);
+  expect(after.buttons).toEqual(["Show the folder", "Done"]);
+});
+
+it("keeps a filed return's record of its last export when the next one fails", async () => {
+  openReturn("..Filed Ltd", true);
+  await exportReturn();
+  const made = `${PICKED}/Filed Ltd — ${PERIOD}`;
+  expect(disk.mkdir.mock.calls).toEqual([[made]]);
+  disk.mkdir.mockRejectedValueOnce("access is denied");
+  const second = await exportReturn();
+  expect(second.failed).toContain("access is denied");
+  expect(second.went).toBeUndefined();
+  expect(document.querySelector(".saved-to p")!.textContent).toContain(made);
+});
+
+it("keeps the words of the earlier export's folder out of the failure's error report", async () => {
+  api().setErrorReports(true);
+  picker.open.mockResolvedValueOnce("/media/larkspindle");
+  await exportReturn();
+  disk.mkdir.mockRejectedValueOnce("the larkspindle drive is full");
+  await exportReturn();
+  await vi.waitFor(() => expect(core.invoke.mock.calls.map(([command]) => command)).toContain("send_error_report"));
+  const sent = core.invoke.mock.calls.filter(([command]) => command === "send_error_report");
+  expect(JSON.stringify(sent)).not.toContain("larkspindle");
+  api().setErrorReports(false);
 });
