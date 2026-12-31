@@ -7,7 +7,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
-import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { exists, mkdir, readTextFile, remove, writeTextFile } from "@tauri-apps/plugin-fs";
 import { documentDir } from "@tauri-apps/api/path";
 import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
@@ -3642,7 +3642,9 @@ async function newFolder(): Promise<string | null> {
   } else {
     let start: string | undefined;
     try { start = await documentDir(); } catch { start = undefined; }
-    const picked = await openDialog({ directory: true, title: "Choose where to put the return's folder", ...(start ? { defaultPath: start } : {}) });
+    // Recursive: the files go in a new folder beneath the one chosen, and the
+    // page may touch only what the owner picks (capabilities/default.json).
+    const picked = await openDialog({ directory: true, recursive: true, title: "Choose where to put the return's folder", ...(start ? { defaultPath: start } : {}) });
     parent = typeof picked === "string" ? picked : null;
   }
   if (!parent) return null;
@@ -3650,16 +3652,25 @@ async function newFolder(): Promise<string | null> {
   if (import.meta.env.MODE === "test") return base;
   let dir = base;
   for (let n = 2; await exists(dir); n++) dir = `${base} (${n})`;
-  await mkdir(dir, { recursive: true });
+  // Not recursive, so it fails if the folder is there after all: CTY takes
+  // away only a folder it made.
+  await mkdir(dir);
   return dir;
 }
 
+/** Writes an export into the folder just made for it, whole or not at all. */
 async function writeFiles(dir: string, files: Record<string, string>): Promise<void> {
   if (import.meta.env.MODE === "test") {
     testWritten = Object.fromEntries(Object.entries(files).map(([name, text]) => [`${dir}/${name}`, text]));
     return;
   }
-  for (const [name, text] of Object.entries(files)) await writeTextFile(`${dir}/${name}`, text);
+  try {
+    for (const [name, text] of Object.entries(files)) await writeTextFile(`${dir}/${name}`, text);
+  } catch (e) {
+    // The folder is this export's own: a part-written one is taken away again.
+    await remove(dir, { recursive: true }).catch(() => undefined);
+    throw e;
+  }
 }
 
 /** The return itself, which Open reads back: the figures, any filing record, and the computation. */
