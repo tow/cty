@@ -3330,7 +3330,7 @@ function knownToTheReturn(): string[] {
     ...(loans?.loans ?? []).map((l) => l.name),
     ...(loans?.repayments ?? []).map((r) => r.name),
     state.hmrcFiling?.exportedTo ?? "",
-    lastExport?.dir ?? "",
+    ...foldersTried,
   ].filter((v): v is string => typeof v === "string" && v !== "");
 }
 
@@ -3550,6 +3550,8 @@ function renderOutcome(outcome: any): HTMLElement {
 
 /** Where this session's last export went, until dismissed or another fails. */
 let lastExport: { dir: string; complete: boolean } | null = null;
+/** Every folder this session tried to export to, kept for the report check alone and never cleared. */
+const foldersTried: string[] = [];
 /** Set while an export is being written. */
 let exporting = false;
 /** Why the last export, or showing its folder, failed. */
@@ -3654,6 +3656,8 @@ async function newFolder(): Promise<string | null> {
   }
   if (!parent) return null;
   const base = `${parent}/${folderName()}`;
+  // Before anything can fail there: no word of it may reach an error report.
+  foldersTried.push(base);
   if (import.meta.env.MODE === "test") return base;
   let dir = base;
   for (let n = 2; await exists(dir); n++) dir = `${base} (${n})`;
@@ -3714,7 +3718,6 @@ async function exportReturn(): Promise<void> {
   } catch (e) {
     exportError = `The return could not be exported: ${String(e)}`;
     reportError(e);
-    // After the report, which checks itself for the words of that folder's path.
     lastExport = null;
   } finally {
     exporting = false;

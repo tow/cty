@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import capability from "../../src-tauri/capabilities/default.json";
 import type { ReturnInput } from "../model/types.ts";
 import { supportedReturnInput } from "../testing/return.ts";
@@ -193,14 +193,61 @@ it("keeps a filed return's record of its last export when the next one fails", a
   expect(document.querySelector(".saved-to p")!.textContent).toContain(made);
 });
 
-it("keeps the words of the earlier export's folder out of the failure's error report", async () => {
-  api().setErrorReports(true);
-  picker.open.mockResolvedValueOnce("/media/larkspindle");
-  await exportReturn();
-  disk.mkdir.mockRejectedValueOnce("the larkspindle drive is full");
-  await exportReturn();
-  await vi.waitFor(() => expect(core.invoke.mock.calls.map(([command]) => command)).toContain("send_error_report"));
-  const sent = core.invoke.mock.calls.filter(([command]) => command === "send_error_report");
-  expect(JSON.stringify(sent)).not.toContain("larkspindle");
-  api().setErrorReports(false);
+describe("error reports, when an export fails", () => {
+  const FOLDER = "/media/usb/jane larkspur papers";
+  /** The disk's refusal of a folder, in the words Linux gives. */
+  const refusal = (path: string) => `failed to create directory at path: ${path} with error: Read-only file system (os error 30)`;
+  const refuse = (path: string) => Promise.reject(refusal(path));
+  /** The message of each report sent. */
+  const sent = () => core.invoke.mock.calls.filter(([command]) => command === "send_error_report")
+    .map(([, args]) => (args as { event: { exception: { values: { value: string }[] } } }).event.exception.values[0]!.value);
+
+  // CTY as just opened, so nothing an earlier test exported is remembered.
+  beforeEach(async () => {
+    vi.resetModules();
+    await import("./main.ts");
+    api().setErrorReports(true);
+    openReturn();
+    picker.open.mockResolvedValue(FOLDER);
+  });
+
+  it("send no word of the folder when one works and the next two fail", async () => {
+    expect((await exportReturn()).failed).toBeUndefined();
+    disk.mkdir.mockImplementation(refuse);
+    expect((await exportReturn()).failed).toContain(FOLDER);
+    expect((await exportReturn()).failed).toContain(FOLDER);
+    // The two say the same, and one fault is sent once.
+    expect(sent()).toEqual(["(removed)"]);
+  });
+
+  it.each(["exists", "mkdir", "writeTextFile"] as const)("send no word of the folder when the first export fails at %s", async (at) => {
+    disk[at].mockImplementation(refuse);
+    expect((await exportReturn()).failed).toContain(FOLDER);
+    expect(sent()).toEqual(["(removed)"]);
+  });
+
+  it("send no short word of it, which the check would not look for on its own", async () => {
+    picker.open.mockResolvedValue("/media/usb/a jo b");
+    disk.mkdir.mockImplementation(refuse);
+    await exportReturn();
+    expect(sent()).toEqual(["(removed)"]);
+  });
+
+  it.each([["worked", false], ["failed", true]])("send no word of a folder whose export %s, after Done and another return", async (_, fails) => {
+    if (fails) disk.mkdir.mockRejectedValueOnce("refused");
+    await exportReturn();
+    await redrawn(() => press(".exported", "Done"));
+    openReturn("Another Ltd");
+    core.invoke.mockClear();
+    picker.open.mockResolvedValue("/srv/elsewhere");
+    disk.mkdir.mockRejectedValueOnce(refusal(FOLDER));
+    await exportReturn();
+    expect(sent()).toEqual(["(removed)"]);
+  });
+
+  it("still say what went wrong when no folder is in it", async () => {
+    disk.mkdir.mockRejectedValueOnce("the disk is full");
+    await exportReturn();
+    expect(sent()).toEqual(["the disk is full"]);
+  });
 });
