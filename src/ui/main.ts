@@ -3311,7 +3311,7 @@ function setReportsChoice(choice: "on" | "off"): void {
 /** Sent without asking, but only once the owner has chosen to send reports. */
 function reportError(error: unknown): void {
   if (!errorReportsOn || reportsChoice !== "on") return;
-  const event = withoutKnown(buildEvent(withoutFolders(error), reportContext(), newEventId()), knownToTheReturn());
+  const event = withoutKnown(buildEvent(withoutPaths(error), reportContext(), newEventId()), knownToTheReturn());
   const values = (event.exception as { values: { type: string; value: string }[] }).values[0]!;
   const key = `${values.type}: ${values.value}`;
   if (reportedErrors.has(key)) return;
@@ -3320,18 +3320,28 @@ function reportError(error: unknown): void {
   Promise.resolve().then(() => invoke("send_error_report", { event, installId: installId() })).catch(() => {});
 }
 
-/** The folders CTY has exported to or tried to: this session's, and a filed return's last. */
-function exportFolders(): string[] {
-  return [...foldersTried, state.hmrcFiling?.exportedTo ?? ""].filter((dir) => dir !== "");
+/** Every path the owner has picked, to export to or to open: this session's, and a filed return's last export. */
+function ownersPaths(): string[] {
+  return [...pathsPicked, state.hmrcFiling?.exportedTo ?? ""].filter((path) => path !== "");
 }
 
-/** The error with each of those folders cut from its message, longest first, so the reason can be sent without the path. */
-function withoutFolders(error: unknown): unknown {
-  const folders = exportFolders().sort((a, b) => b.length - a.length);
-  const cut = (text: string) => folders.reduce((said, dir) => said.replaceAll(dir, "…"), text);
+/**
+ * The error with each of those paths, and the folder it is in, cut from its
+ * message, longest first, so the reason can be sent without the path.
+ */
+function withoutPaths(error: unknown): unknown {
+  const paths = ownersPaths().flatMap((path) => [path, path.replace(/[\\/][^\\/]*$/, "")])
+    .filter((path) => path !== "").sort((a, b) => b.length - a.length);
+  const cut = (text: string) => paths.reduce((said, path) => said.replaceAll(path, "…"), text);
   if (typeof error === "string") return cut(error);
   if (!(error instanceof Error)) return error;
   return Object.assign(new Error(cut(error.message)), { name: error.name, stack: error.stack });
+}
+
+/** The owner's words in a path: not those folderName adds, nor the name and ending of a return's file. */
+function ownersWords(path: string): string {
+  return path.replace(/ — CT600(, period to \d+ \w+ \d+)?( \(draft\))?( \(\d+\))?(?=[\\/]|$)/g, "")
+    .replace(/([\\/]return)?\.(cty|json)$/i, "");
 }
 
 /** Every name and identifier the owner has typed, and the sign-in on screen: none may reach a report. */
@@ -3343,8 +3353,8 @@ function knownToTheReturn(): string[] {
     ...[...document.querySelectorAll<HTMLInputElement>("input[type=password]")].map((i) => i.value),
     ...(loans?.loans ?? []).map((l) => l.name),
     ...(loans?.repayments ?? []).map((r) => r.name),
-    // For a message that puts the folder another way. The owner's words only, not those folderName adds.
-    ...exportFolders().map((dir) => dir.replace(/ — CT600[^/]*$/, "")),
+    // For a message that puts the path another way.
+    ...ownersPaths().map(ownersWords),
   ].filter((v): v is string => typeof v === "string" && v !== "");
 }
 
@@ -3564,8 +3574,8 @@ function renderOutcome(outcome: any): HTMLElement {
 
 /** Where this session's last export went, until dismissed or another fails. */
 let lastExport: { dir: string; complete: boolean } | null = null;
-/** Every folder this session tried to export to, kept only so that error reports leave them out, and never cleared. */
-const foldersTried: string[] = [];
+/** Every folder this session tried to export to and file it tried to open, kept only so that error reports leave them out, and never cleared. */
+const pathsPicked: string[] = [];
 /** Set while an export is being written. */
 let exporting = false;
 /** Why the last export, or showing its folder, failed. */
@@ -3671,12 +3681,12 @@ async function newFolder(): Promise<string | null> {
   if (!parent) return null;
   const base = `${parent}/${folderName()}`;
   // Each name is kept before anything can fail there: no word of it may reach an error report.
-  foldersTried.push(base);
+  pathsPicked.push(base);
   if (import.meta.env.MODE === "test") return base;
   let dir = base;
   for (let n = 2; await exists(dir); n++) {
     dir = `${base} (${n})`;
-    foldersTried.push(dir);
+    pathsPicked.push(dir);
   }
   // Not recursive, so it fails if the folder is there after all: CTY takes
   // away only a folder it made.
@@ -3890,6 +3900,7 @@ async function confirmReplace(action: "open" | "new"): Promise<boolean> {
 async function loadReturn(): Promise<void> {
   const path = await openDialog({ filters: [{ name: "CTY return", extensions: ["cty", "json"] }] });
   if (typeof path !== "string") return;
+  pathsPicked.push(path);
   const text = await readTextFile(path);
   if (!(await confirmReplace("open"))) return;
   if (!adoptSavedReturn(text)) {

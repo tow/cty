@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import capability from "../../src-tauri/capabilities/default.json";
 import type { ReturnInput } from "../model/types.ts";
 import { supportedReturnInput } from "../testing/return.ts";
@@ -32,11 +32,11 @@ type Api = { load: (t: string) => boolean; showStep: (i: number) => void; setErr
 const api = () => (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
 
 /** Opens a complete return, a draft unless filed, at Review & file. */
-function openReturn(name?: string, filed = false): ReturnInput {
+function openReturn(name?: string, filed = false, exportedTo?: string): ReturnInput {
   const input = supportedReturnInput();
   input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
   if (name !== undefined) input.company.name = name;
-  if (filed) input.hmrcFiling = { filedOn: "2026-02-01", source: "owner" };
+  if (filed) input.hmrcFiling = { filedOn: "2026-02-01", source: "owner", ...(exportedTo ? { exportedTo } : {}) };
   api().load(JSON.stringify({ input }));
   api().showStep(5);
   return input;
@@ -193,7 +193,7 @@ it("keeps a filed return's record of its last export when the next one fails", a
   expect(document.querySelector(".saved-to p")!.textContent).toContain(made);
 });
 
-describe("error reports, when an export fails", () => {
+describe("error reports, of an export or a file that can't be opened", () => {
   const FOLDER = "/media/usb/jane larkspur papers";
   /** The disk's refusal of a folder, in the words Linux gives. */
   const refusal = (path: string) => `failed to create directory at path: ${path} with error: Read-only file system (os error 30)`;
@@ -212,6 +212,8 @@ describe("error reports, when an export fails", () => {
     openReturn();
     picker.open.mockResolvedValue(FOLDER);
   });
+  // The window still tells each CTY started here of a promise no one caught.
+  afterEach(() => api().setErrorReports(false));
 
   it("send no word of the folder when one works and the next two fail", async () => {
     expect((await exportReturn()).failed).toBeUndefined();
@@ -260,7 +262,7 @@ describe("error reports, when an export fails", () => {
     openReturn("Another Ltd");
     core.invoke.mockClear();
     picker.open.mockResolvedValue("/srv/elsewhere");
-    disk.mkdir.mockRejectedValueOnce(refusal(FOLDER));
+    disk.mkdir.mockRejectedValueOnce(refusal(FOLDER.replaceAll("/", "\\")));
     await exportReturn();
     expect(sent()).toEqual(["(removed)"]);
   });
@@ -273,6 +275,62 @@ describe("error reports, when an export fails", () => {
     api().reportError(new Error(refusal(made)));
     await Promise.resolve();
     expect(sent()).toEqual(["the draft for this period is unreadable", REASON]);
+  });
+
+  it("send no word of the folder a filed return was exported to before CTY was started", async () => {
+    const exportedTo = `/media/usb/a jo b/Scope Test Ltd — ${PERIOD}`;
+    openReturn(undefined, true, exportedTo);
+    api().reportError(refusal(exportedTo));
+    await Promise.resolve();
+    expect(sent()).toEqual([REASON]);
+  });
+
+  /** Presses Open on a file that can't be read. Nothing catches that, so what Node is told goes to the window, as a browser would tell it. */
+  async function openUnreadable(path: string): Promise<void> {
+    picker.open.mockResolvedValue(path);
+    disk.readTextFile.mockRejectedValue(`failed to open file at path: ${path} with error: Permission denied (os error 13)`);
+    const others = process.listeners("unhandledRejection");
+    process.removeAllListeners("unhandledRejection");
+    try {
+      const reason = new Promise((resolve) => process.once("unhandledRejection", resolve));
+      press("#app", "Open…");
+      window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: await reason }));
+      await Promise.resolve();
+    } finally {
+      process.removeAllListeners("unhandledRejection");
+      for (const listener of others) process.on("unhandledRejection", listener);
+    }
+  }
+  const UNREADABLE = "failed to open file at path: … with error: … denied (os error #";
+
+  const OLD = `/media/usb/Scope Test Ltd — ${PERIOD}`;
+  it.each([
+    ["with short words, after an export", "/media/usb/a jo b/smith.cty", async () => { await exportReturn(); }],
+    ["with short words, with no export", "/media/usb/a jo b/smith.cty", () => undefined],
+    ["with words the check passes over", "/media/usb/a trading group b/smith.cty", () => undefined],
+    ["inside a filed return's old one", `${OLD}/a jo b/smith.cty`, () => { openReturn(undefined, true, OLD); }],
+  ])("say why a file can't be opened, and no word of its folder: one %s", async (_, path, before) => {
+    await before();
+    await openUnreadable(path);
+    expect(sent()).toEqual([UNREADABLE]);
+  });
+
+  it("send no word of an opened file's folder named without the file", async () => {
+    await openUnreadable("D:\\a jo b\\smith.cty");
+    api().reportError(refusal("D:\\a jo b"));
+    await Promise.resolve();
+    expect(sent()).toEqual([UNREADABLE, REASON]);
+  });
+
+  it.each([
+    `D:\\larkspur\\Smith Ltd — ${PERIOD} (draft) (2)\\return.cty`,
+    "D:\\larkspur\\smith.json",
+  ])("look for the owner's words in %s, not CTY's", async (path) => {
+    await openUnreadable(path);
+    api().reportError(new Error("the draft return for this period is not JSON"));
+    api().reportError(refusal("D:/a larkspur b"));
+    await Promise.resolve();
+    expect(sent()).toEqual([UNREADABLE, "the draft return for this period is not JSON", "(removed)"]);
   });
 
   it("still say what went wrong when no folder is in it", async () => {
