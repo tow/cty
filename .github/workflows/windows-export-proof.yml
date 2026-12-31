@@ -1,0 +1,50 @@
+# Temporary: drives the built app on real Windows to prove where Export can
+# write. Runs on this branch only and is removed before the change is merged.
+name: Windows export proof
+
+on:
+  push:
+    branches: [claude/friendly-brown-qkv2lh]
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # Made up. Shows that an ID given to the build reaches the built app.
+      VITE_HMRC_VENDOR_ID: "1234"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - name: Build app
+        run: npx tauri build --ci
+      - name: The made-up ID is in the built executable
+        run: node scripts/windows-export-proof/built-id.mjs src-tauri/target/release/cty.exe 1234
+      - name: What a complete export holds
+        shell: bash
+        run: PROOF_EXPECTED="$PWD/proof-expected" npx vitest run scripts/windows-export-proof
+      - run: pip install pywinauto==0.6.9 pillow==11.1.0
+      - name: Export from the app through the real folder window
+        env:
+          PYTHONUTF8: "1"
+        shell: bash
+        run: |
+          mkdir -p evidence /d/proof-return
+          cp scripts/windows-export-proof/return.cty /d/proof-return/
+          sha256sum src-tauri/target/release/cty.exe > evidence/app.txt
+          git rev-parse HEAD HEAD:src HEAD:src-tauri >> evidence/app.txt
+          python scripts/windows-export-proof/prove.py src-tauri/target/release/cty.exe 'D:\proof-return\return.cty' proof-expected evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-export-evidence
+          path: evidence
