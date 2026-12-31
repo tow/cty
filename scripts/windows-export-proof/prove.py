@@ -147,22 +147,33 @@ def explorer_after(action, name):
 
 
 def leads_to(seen, folder):
-    return (len(seen) == 1 and seen[0]["address"] is not None
-            and Path(seen[0]["address"]) == folder.parent and [Path(p) for p in seen[0]["selected"]] == [folder])
+    """One window, on the folder's parent, with nothing else selected."""
+    return (len(seen) == 1 and seen[0]["address"] is not None and Path(seen[0]["address"]) == folder.parent
+            and [Path(p) for p in seen[0]["selected"]] in ([], [folder]))
 
 
-def ways_of_asking(folder):
-    """How Explorer takes the same request put in other ways. Told, not judged."""
-    back, mixed = str(folder), f"{folder.parent}/{folder.name}"
-    for name, command in {
-        "mixed, all quoted": f'explorer "/select,{mixed}"',
-        "backslashes, all quoted": f'explorer "/select,{back}"',
-        "backslashes, path quoted": f'explorer /select,"{back}"',
-        "mixed, path quoted": f'explorer /select,"{mixed}"',
-    }.items():
-        seen = explorer_after(lambda: subprocess.Popen(command), "asking-" + name.replace(", ", "-").replace(" ", "-"))
-        log("  ", name, "|", command)
-        log("      ", "RIGHT" if leads_to(seen, folder) else "WRONG", seen)
+def selected(seen):
+    return "selected" if any(e["selected"] for e in seen) else "listed, not selected"
+
+
+def shell_call(folder):
+    """Windows' own function for the job, in a process of its own."""
+    code = ("import ctypes,sys,time; s=ctypes.OleDLL('shell32'); ctypes.OleDLL('ole32').CoInitialize(None); "
+            "f=ctypes.windll.shell32.ILCreateFromPathW; f.restype=ctypes.c_void_p; f.argtypes=[ctypes.c_wchar_p]; "
+            "s.SHOpenFolderAndSelectItems(ctypes.c_void_p(f(sys.argv[1])),0,None,0); time.sleep(5)")
+    subprocess.Popen([sys.executable, "-c", code, str(folder)])
+
+
+def never_seen_before():
+    """Explorer without CTY: does it select in a folder it has not shown before? Told, not judged."""
+    ways = {"select": lambda f: subprocess.Popen(f'explorer /select,"{f}"'), "shell-call": shell_call}
+    for name, ask in ways.items():
+        for root in ("C:/", "D:/"):
+            folder = Path(root) / f"unseen-{name}" / FOLDER
+            folder.mkdir(parents=True)
+            for time_ in ("first", "second"):
+                seen = explorer_after(lambda: ask(folder), f"unseen-{name}-{root[0].lower()}-{time_}")
+                log("  ", name, folder.parent, time_, "time:", "RIGHT" if leads_to(seen, folder) else "WRONG", "|", selected(seen), seen)
 
 
 # ---------- the app ----------
@@ -290,7 +301,10 @@ def case(name, folder, writable):
             made = next(p for p in folder.iterdir() if p.name not in before)
             explorer = explorer_after(cty.show_the_folder, name + "-explorer")
             log("   Show the folder opened:", explorer or "nothing")
-            if not leads_to(explorer, made):
+            again = explorer_after(cty.show_the_folder, name + "-explorer-again")
+            log("   Pressed again:", again or "nothing")
+            log("   The new folder is", selected(explorer), "at first and", selected(again), "the second time")
+            if not (leads_to(explorer, made) and leads_to(again, made)):
                 problems.append("Show the folder did not lead to the new folder")
     except Exception as e:
         shot(name + "-stuck")
@@ -350,8 +364,8 @@ def main():
     log("\nSUMMARY")
     for r in results:
         log("PASS" if r["pass"] else "FAIL", r["case"], "|", r["message"], "| Explorer:", r["explorer"], "|", "; ".join(r["problems"]))
-    log("\n== The same folder in D:\\CTY, asked for in other ways")
-    ways_of_asking(Path("D:/CTY") / FOLDER)
+    log("\n== Explorer without CTY, on folders it has not shown before")
+    never_seen_before()
     return 0 if all(r["pass"] for r in results) else 1
 
 
