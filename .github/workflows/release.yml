@@ -58,7 +58,19 @@ jobs:
       # installed copies trust only the matching public key in tauri.conf.json.
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # HMRC's vendor ID for CTY, compiled into the page. A secret so that it
+      # stays out of the public log; the two checks below never print it.
+      VITE_HMRC_VENDOR_ID: ${{ secrets.VITE_HMRC_VENDOR_ID }}
     steps:
+      # A secret nobody has set arrives empty, and would be built in as that.
+      - name: A vendor ID to build with
+        shell: bash
+        run: |
+          if ! [[ "$VITE_HMRC_VENDOR_ID" =~ ^[0-9]{4}$ ]] || [ "$VITE_HMRC_VENDOR_ID" = 0000 ]; then
+            echo "The release environment's secret VITE_HMRC_VENDOR_ID is missing, or is not the four digits HMRC issued."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -118,6 +130,16 @@ jobs:
       - name: Build app (macOS, unsigned)
         if: runner.os == 'macOS' && env.HAS_MACOS_SIGNING != 'true'
         run: npx tauri build --ci --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
+
+      # dist/ is what the build above put in the app.
+      - name: The built page code carries that vendor ID
+        shell: bash
+        run: |
+          carried=$(grep -oh 'VENDOR_ID = "[^"]*"' dist/assets/index-*.js | sort -u) || true
+          if [ "$carried" != "VENDOR_ID = \"$VITE_HMRC_VENDOR_ID\"" ]; then
+            echo "The built page code does not carry the vendor ID in the release environment's secret."
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
