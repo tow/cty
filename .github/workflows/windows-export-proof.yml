@@ -1,0 +1,74 @@
+# Temporary: drives the built app on real Windows to prove where Export can
+# write and where Show the folder leads. Runs on this branch only and is removed before the change is merged.
+name: Windows export proof
+
+on:
+  push:
+    branches: [claude/friendly-brown-qkv2lh]
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - name: Build app
+        run: npx tauri build --ci
+      - name: What a complete export holds
+        shell: bash
+        run: PROOF_EXPECTED="$PWD/proof-expected" npx vitest run scripts/windows-export-proof
+      - run: pip install pywinauto==0.6.9 pillow==11.1.0
+      # The made-up company isn't on the register, and a number that isn't there
+      # makes a return incomplete. CTY runs as it does when it can't reach it.
+      - name: Keep the made-up company from Companies House
+        run: |
+          Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n0.0.0.0 find-and-update.company-information.service.gov.uk"
+          Clear-DnsClientCache
+      - name: Export from the app through the real folder window
+        env:
+          PYTHONUTF8: "1"
+        shell: bash
+        run: |
+          mkdir -p evidence /d/proof-return
+          cp scripts/windows-export-proof/return.cty /d/proof-return/
+          sha256sum src-tauri/target/release/cty.exe > evidence/app.txt
+          git rev-parse HEAD HEAD:src HEAD:src-tauri >> evidence/app.txt
+          python scripts/windows-export-proof/prove.py src-tauri/target/release/cty.exe 'D:\proof-return\return.cty' proof-expected evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-export-evidence
+          path: evidence
+      # The same evidence in the log, for a reader who can't fetch artifacts.
+      - name: Evidence as text
+        if: always()
+        shell: python
+        run: |
+          import base64, io, pathlib, tarfile
+          from PIL import Image
+          out = io.BytesIO()
+          with tarfile.open(fileobj=out, mode="w:gz") as tar:
+              for p in sorted(pathlib.Path("evidence").iterdir()):
+                  data = p.read_bytes()
+                  if p.suffix == ".png":
+                      small = io.BytesIO()
+                      Image.open(p).convert("RGB").quantize(32).save(small, "PNG", optimize=True)
+                      data = small.getvalue()
+                  info = tarfile.TarInfo(p.name)
+                  info.size = len(data)
+                  tar.addfile(info, io.BytesIO(data))
+          text = base64.b64encode(out.getvalue()).decode()
+          print("EVIDENCE-BEGIN")
+          for i in range(0, len(text), 4000):
+              print(text[i:i + 4000])
+          print("EVIDENCE-END")
