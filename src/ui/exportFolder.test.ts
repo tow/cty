@@ -172,6 +172,27 @@ it("still says where the export went when the owner cancels the next one", async
   expect(await exportReturn()).toEqual(first);
 });
 
+it.each([["still to file", false], ["filed", true]])("makes nothing and says nothing when another return, %s, is opened before the folder is picked", async (_, filed) => {
+  openReturn("Alder Ltd");
+  let pick!: (folder: string) => void;
+  picker.open.mockReturnValueOnce(new Promise((resolve) => { pick = resolve; }));
+  vi.stubEnv("MODE", "production");
+  try {
+    press("#app", "Export…");
+    await vi.waitFor(() => expect(picker.open).toHaveBeenCalled(), { timeout: 20000 });
+    openReturn("Birch Ltd", filed);
+    pick(PICKED);
+    await new Promise((resolve) => setTimeout(resolve, 50)); // longer than an export takes
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  expect([disk.mkdir, disk.writeTextFile].flatMap((asked) => asked.mock.calls)).toEqual([]);
+  expect(document.querySelector(".exported, .saved-to")).toBeNull();
+  // Its own export, asked for after that, is made as ever.
+  expect((await exportReturn()).went).toContain("Birch Ltd");
+  expect(disk.writeTextFile.mock.calls.every(([path]) => path.includes("Birch Ltd"))).toBe(true);
+});
+
 it("still says where the export went when its folder can't be shown", async () => {
   const { went } = await exportReturn();
   core.invoke.mockRejectedValueOnce("no longer there");

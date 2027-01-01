@@ -58,13 +58,13 @@ function read(input: ReturnInput, path: string): unknown {
   return value;
 }
 
-/** The figure paths that hold something: non-zero numbers, a figure that was lost (null), or a section present. */
+/** The figure paths that hold something: non-zero numbers, or a section present. */
 export function figuresEntered(input: ReturnInput, paths: readonly string[] = DORMANT_FIGURE_PATHS): string[] {
   return paths.filter((path) => {
     const value = read(input, path);
     if (typeof value === "number") return value !== 0;
     if (Array.isArray(value)) return value.length > 0;
-    return value !== undefined;
+    return value !== undefined && value !== null;
   });
 }
 

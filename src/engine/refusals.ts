@@ -207,10 +207,11 @@ function longPeriodOrFalse(start: string, end: string): boolean {
 /**
  * A balance sheet figure in whole pounds, as the accounts show it; the gap
  * between the sides in pence when it is under a pound, since the two sides
- * must agree to the penny and "£0" would hide it.
+ * must agree to the penny and "£0" would hide it. A dash while a figure it
+ * is worked out from is lost.
  */
 export const sheetMoney = (p: number) =>
-  (p < 0 ? "−" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
+  !Number.isFinite(p) ? "—" : (p < 0 ? "−" : "") + "£" + Math.round(Math.abs(p) / 100).toLocaleString("en-GB");
 export const sheetGap = (p: number) =>
   p !== 0 && Math.abs(p) < 100 ? `${p < 0 ? "−" : ""}${Math.abs(p)}p` : sheetMoney(p);
 /** A figure as the owner types it: with its pence, when it has any, since the sheet must agree to the penny. */
@@ -243,7 +244,7 @@ const LONG_PERIOD_LOANS_REFUSAL =
   "A period longer than 12 months is filed as two returns, and loans to directors or " +
   `shareholders would need allocating between them. CTY can't prepare that. ${OTHER_SOFTWARE}`;
 
-/** Said at a figure that was too large to hold, and so is kept as null (as JSON writes it). */
+/** Said at a figure that was too large to hold. */
 export const FIGURE_LOST = "Enter this figure again. It was too large for CTY to keep.";
 
 /** Where a figure's finding shows, when that isn't its own path. */
@@ -264,10 +265,10 @@ const FIGURE_FIELD: readonly [RegExp, string][] = [
 function lostFigures({ eligibility: _e, taxPath: _t, hmrcFiling: _h, companiesHouse: _c, ...figures }: ReturnInput, asked: (path: string) => boolean): string[] {
   const lost = new Set<string>();
   const look = (value: unknown, path: string): void => {
-    if (value === null || (typeof value === "number" && !Number.isFinite(value))) {
+    if (typeof value === "number" && !Number.isFinite(value)) {
       if (asked(path)) lost.add(FIGURE_FIELD.reduce((field, [from, to]) => field.replace(from, to), path));
     } else if (Array.isArray(value)) value.forEach((v, i) => look(v, `${path}[${i}]`));
-    else if (typeof value === "object") for (const [key, v] of Object.entries(value)) look(v, path === "" ? key : `${path}.${key}`);
+    else if (value && typeof value === "object") for (const [key, v] of Object.entries(value)) look(v, path === "" ? key : `${path}.${key}`);
   };
   look(figures, "");
   return [...lost];
@@ -613,7 +614,7 @@ export function validate(input: ReturnInput): Finding[] {
   // Per-category sanity
   for (const [key, entry] of Object.entries(input.expenses)) {
     if (key === "notAllowable") continue;
-    if (entry === null || typeof entry === "number") {
+    if (typeof entry === "number") {
       if (entry < 0) err(`expenses.${key}`, "Amounts cannot be negative.");
       continue;
     }
@@ -639,7 +640,7 @@ export function validate(input: ReturnInput): Finding[] {
     else if (v > rowsTotal) { err(field, "This is part of the expenses above, so it cannot come to more than their total."); listOk = false; }
   }
   const rowParts = EXPENSE_ROWS.reduce((sum, key) => sum + ex[key].disallowable, 0);
-  if (listOk && rowParts + listFields.reduce((sum, [, v]) => sum + v, 0) > rowsTotal) {
+  if (listOk && rowParts < Infinity && rowParts + listFields.reduce((sum, [, v]) => sum + v, 0) > rowsTotal) {
     err("expenses.notAllowable", "These are parts of the expenses above, so together they cannot come to more than their total.");
   }
 
@@ -808,7 +809,7 @@ export function validate(input: ReturnInput): Finding[] {
         "scope.property.beyond-incidental",
       );
     }
-    if (property.grossReceipts !== null && property.expenses > property.grossReceipts) {
+    if (property.expenses > property.grossReceipts) {
       err(
         "property.expenses",
         "Property expenses exceed the gross property income, which makes a property loss. " +
@@ -816,7 +817,7 @@ export function validate(input: ReturnInput): Finding[] {
         "scope.property.loss",
       );
     }
-    if (hasPropertyActivity && input.income.turnover !== null && input.income.turnover <= 0) {
+    if (hasPropertyActivity && input.income.turnover <= 0) {
       err(
         "property",
         "CTY prepares returns with property income only alongside income from a UK trade, " +
@@ -1024,7 +1025,7 @@ export function validate(input: ReturnInput): Finding[] {
     }
     for (const [name, repaid] of repaidTotals) {
       const loan = loanTotals.get(name);
-      if (loan !== undefined && repaid > loan) {
+      if (loan !== undefined && repaid > loan && repaid < Infinity) {
         err(
           "participatorLoans",
           `Repayments for "${name}" exceed the loan outstanding at the period end.`,
@@ -1191,7 +1192,7 @@ export function validate(input: ReturnInput): Finding[] {
     `${sheet} is out by ${sheetGap(Math.abs(diff))}: “Net assets” is ${diff < 0 ? "less" : "more"} than ` +
     `“${isGuarantee ? "Members’ funds" : "Capital and reserves"}”.`;
   const { diff } = balanceSheetSides(bs, isGuarantee);
-  if (diff !== 0) {
+  if (diff !== 0 && Number.isFinite(diff)) { // a lost figure has its own message, below
     // The tax CTY has added to the owner's own creditors figure, when it has.
     const typed = input.balanceSheet.otherCreditorsWithinOneYear;
     const taxAdded = typed === undefined ? 0 : bs.creditorsDueWithinOneYear - typed;
@@ -1233,7 +1234,7 @@ export function validate(input: ReturnInput): Finding[] {
   }
   if (input.balanceSheet.prior) {
     const lastYear = balanceSheetSides(input.balanceSheet.prior, isGuarantee).diff;
-    if (lastYear !== 0) {
+    if (lastYear !== 0 && Number.isFinite(lastYear)) {
       err(
         "balanceSheet.prior.profitAndLossReserve",
         `${outBy(`The “${balanceSheetColumn(input.company, "prior")}” column`, lastYear)} ` +
@@ -1265,8 +1266,8 @@ export function validate(input: ReturnInput): Finding[] {
     findings.splice(0, findings.length, ...others);
     for (const field of lost) err(field, FIGURE_LOST);
   } else if (findings.every((f) => f.severity !== "error")
-    && !(Number.isFinite(bs.profitAndLossReserve) && Number.isFinite(bs.creditorsDueWithinOneYear))) {
-    err("balanceSheet", FIGURE_LOST); // worked out from figures that are all there, yet not there itself: an altered file
+    && [bs, input.balanceSheet.prior ?? bs].some((column) => !Number.isFinite(balanceSheetSides(column, isGuarantee).diff))) {
+    err("balanceSheet", FIGURE_LOST); // one CTY works out, or never there at all: an altered file
   }
 
   // Quarterly instalments (D35), decided per accounting period on CTY's own
