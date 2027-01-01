@@ -34,7 +34,7 @@ import {
 } from "../engine/exclusions.ts";
 import { SHEET_NAMES } from "../engine/sheetNames.ts";
 import { readReturnInput } from "../model/migrate.ts";
-import { readSavedReturn } from "../model/savedReturn.ts";
+import { parseSaved, readSavedReturn } from "../model/savedReturn.ts";
 import { compute, donationsName } from "../engine/compute.ts";
 import { balanceSheetSides, FIGURE_LOST, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, stopsTax, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
@@ -93,18 +93,18 @@ function secondPeriodStart(): string {
  * day that return starts. Asked once the figure it splits is entered, and
  * kept on screen while it holds a figure of its own (D14).
  */
-function secondPeriodSplit(of: () => number | undefined, label: string, get: () => number | undefined, set: (v: number) => void, key: string): HTMLElement[] {
+function secondPeriodSplit(of: () => number, label: string, get: () => number, set: (v: number) => void, key: string): HTMLElement[] {
   // The period's dates are on another step: a 12-month period never asks.
   if (!stateIsLong()) return [];
-  const asked = () => held(of()) || held(get());
+  const asked = () => of() !== 0 || get() !== 0;
   return [liveRegion(() => String(asked()),
     () => (asked() ? [labelled(`${label} from ${secondPeriodStart()} (£)`, moneyInput(get, set), key)] : []))];
 }
 
 /** The same question as a row of a column of figures, set in under the row it splits. */
-function secondPeriodSplitRow(of: () => number | undefined, label: string, get: () => number | undefined, set: (v: number) => void, key: string): HTMLElement[] {
+function secondPeriodSplitRow(of: () => number, label: string, get: () => number, set: (v: number) => void, key: string): HTMLElement[] {
   if (!stateIsLong()) return [];
-  const asked = () => held(of()) || held(get());
+  const asked = () => of() !== 0 || get() !== 0;
   return [liveRegion(() => String(asked()),
     () => (asked() ? columnCells(`${label} from ${secondPeriodStart()} (£)`, moneyInput(get, set), key, undefined, "sub-row") : []))];
 }
@@ -330,6 +330,12 @@ function findingClass(f: Shown): string {
   return isRefusal(f) ? "refusal" : isNote(f) || isUnanswered(f) ? "note" : f.severity;
 }
 
+/** The box a field's finding marks: of several, the one whose figure was lost. */
+function controlOf(field: string): HTMLElement | undefined {
+  const controls = [...document.querySelectorAll<HTMLElement>(`[data-field-control="${CSS.escape(field)}"]`)];
+  return controls.find((control) => lostBoxes.get(control)?.()) ?? controls[0];
+}
+
 /** The box for a field is on screen with something in it. */
 function fieldHoldsValue(field: string): boolean {
   const control = document.querySelector(`[data-field-control="${CSS.escape(field)}"]`);
@@ -339,7 +345,6 @@ function fieldHoldsValue(field: string): boolean {
 function isVisible(f: { severity: string; field: string; message: string; code?: string }): boolean {
   // Said the moment it is known, untouched: a long period's two returns,
   // and a refusal, which no later answer on this field will change.
-  // So is a figure CTY could not keep: its box is blank, and was not left so.
   if (isNote(f) || isRefusal(f) || f.message === FIGURE_LOST) return true;
   // A sheet with figures in it that does not balance is a mistake whenever
   // the owner comes to it, a return opened with one included (D33).
@@ -422,8 +427,7 @@ function revealStepErrors(): boolean {
 
 /** What the owner says the company owes within a year. The rest of this year's creditors is the tax CTY added. */
 function typedCreditors(): number {
-  const { otherCreditorsWithinOneYear: own, current } = state.balanceSheet;
-  return own === undefined ? current.creditorsDueWithinOneYear : own; // a lost figure stays lost, not the total
+  return state.balanceSheet.otherCreditorsWithinOneYear ?? state.balanceSheet.current.creditorsDueWithinOneYear;
 }
 function setTypedCreditors(v: number): void {
   const sheet = state.balanceSheet;
@@ -456,9 +460,7 @@ function syncDerivedFigures(): void {
   let why = reserveWhyLines;
   const sheet = state.balanceSheet;
   // A figure typed before CTY added the tax stays as the owner typed it.
-  if (!state.hmrcFiling && !sentBeforeTaxAdded() && sheet.otherCreditorsWithinOneYear === undefined) {
-    sheet.otherCreditorsWithinOneYear = sheet.current.creditorsDueWithinOneYear;
-  }
+  if (!state.hmrcFiling && !sentBeforeTaxAdded()) sheet.otherCreditorsWithinOneYear ??= sheet.current.creditorsDueWithinOneYear;
   try {
     const comp = stateIsLong() ? computeLongPeriod(state).combined : compute(state);
     const opening = sheet.prior?.profitAndLossReserve ?? 0;
@@ -573,16 +575,16 @@ function refreshFindings(): void {
     document.getElementById(`sheet-${year}-diff`)?.classList.toggle("error", shown);
   }
   for (const [key, slot] of errorSlots) {
-    const own = findings.filter((f) => f.field === key && !(BALANCE_KEYS.has(key) && inSheet));
+    const own = findings.filter((f) => f.field === key && !(BALANCE_KEYS.has(key) && inSheet && f.message !== FIGURE_LOST));
     slot.replaceChildren(
       ...own.map((f) =>
         h("div", { class: `field-finding ${findingClass(f)}` }, ...findingBody(f)),
       ),
     );
     // Mark the control invalid and point screen readers at its finding.
-    const control = document.querySelector(`[data-field-control="${CSS.escape(key)}"]`);
-    if (control) {
-      if (own.some((f) => f.severity === "error")) {
+    const marked = controlOf(key);
+    for (const control of document.querySelectorAll(`[data-field-control="${CSS.escape(key)}"]`)) {
+      if (control === marked && own.some((f) => f.severity === "error")) {
         // A refusal is read out with its control, which is not thereby invalid.
         if (own.some((f) => f.severity === "error" && !isRefusal(f))) control.setAttribute("aria-invalid", "true");
         else control.removeAttribute("aria-invalid");
@@ -619,14 +621,13 @@ function refreshFindings(): void {
 
 // ---------- small helpers ----------
 
-/** Something was typed here: a figure too large to hold (null in a saved return) counts, so its box is on screen to ask for it again. */
-const held = (pence: number | undefined): boolean => pence !== undefined && pence !== 0;
-
-function poundsToDisplay(pence: number | undefined): string {
-  if (pence === undefined || pence === 0 || !Number.isFinite(pence)) return "";
+function poundsToDisplay(pence: number): string {
+  if (pence === 0 || !Number.isFinite(pence)) return "";
   const s = (pence / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
   return s.replace(/\.00$/, "");
 }
+
+const countToDisplay = (n: number): string => (Number.isFinite(n) ? String(n) : "");
 
 function displayToPence(v: string): number {
   const n = Number(v.replace(/[,£\s]/g, ""));
@@ -640,8 +641,11 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
   return e;
 }
 
-function moneyInput(get: () => number | undefined, set: (pence: number) => void): HTMLInputElement {
+/** Each box for money, and whether its figure was too large to hold. */
+const lostBoxes = new WeakMap<Element, () => boolean>();
+function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
   const input = h("input", { type: "text", inputmode: "decimal", placeholder: "0.00" }) as HTMLInputElement;
+  lostBoxes.set(input, () => !Number.isFinite(get()));
   input.value = poundsToDisplay(get());
   // State tracks every keystroke so inline validation sees the current text;
   // the display only reformats on change (i.e. when the user leaves).
@@ -1032,8 +1036,8 @@ function goToFinding(field: string): void {
   }
   markTouched(field);
   // A box in the sheet would hide that a column does not balance.
-  const control = BALANCE_KEYS.has(field) ? null
-    : document.querySelector(`[data-field-control="${CSS.escape(FINDING_CONTROL[field] ?? field)}"]`) as HTMLElement | null;
+  const box = controlOf(FINDING_CONTROL[field] ?? field);
+  const control = BALANCE_KEYS.has(field) && !(box && lostBoxes.get(box)?.()) ? null : box;
   const slot = document.getElementById(slotId(field));
   const where = control ?? slot ?? (field.includes(".") ? document.getElementById(slotId(field.split(".")[0]!)) : null);
   if (!where) return;
@@ -1330,7 +1334,7 @@ function renderCompany(): HTMLElement {
   const c = state.company;
   const dormant = isDormant(state);
   const associated = shortInput(textInput(
-    () => String(c.associatedCompanies),
+    () => countToDisplay(c.associatedCompanies),
     (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
     "number",
   ));
@@ -1367,7 +1371,7 @@ function renderCompany(): HTMLElement {
       ? [h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one.")]
       : [])),
     labelled("Average employees during the period", shortInput(textInput(
-      () => String(c.averageEmployees),
+      () => countToDisplay(c.averageEmployees),
       (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
     )), "company.averageEmployees"),
@@ -1495,7 +1499,7 @@ function renderNotAllowable(): HTMLElement {
   // under a question, as other rare questions are, until the owner opens it
   // or one holds a figure (D30 as amended 2026-12-09, D34).
   const grassrootsShown = grassrootsOpened || d.grassrootsBody !== 0 || d.grassrootsDirect !== 0
-    || held(d.grassrootsBodyInSecondPeriod) || held(d.grassrootsDirectInSecondPeriod)
+    || (d.grassrootsBodyInSecondPeriod ?? 0) !== 0 || (d.grassrootsDirectInSecondPeriod ?? 0) !== 0
     // A finding the validator files against a row needs the row to sit beside.
     || validate(state).some((f) => f.field === "donations.grassrootsBody" || f.field === "donations.grassrootsDirect");
   const isGrassroots = (key: string) => key === "grassrootsBody" || key === "grassrootsDirect";
@@ -1513,7 +1517,7 @@ function renderNotAllowable(): HTMLElement {
     // In a long period, how much was paid in the second return is asked
     // straight under the donation it splits.
     const split = donation === undefined ? [] : secondPeriodSplitRow(() => d[donation], DONATION_SPLITS[donation],
-      () => d[`${donation}InSecondPeriod`], (v) => (d[`${donation}InSecondPeriod`] = v), `donations.${donation}InSecondPeriod`);
+      () => d[`${donation}InSecondPeriod`] ?? 0, (v) => (d[`${donation}InSecondPeriod`] = v), `donations.${donation}InSecondPeriod`);
     const payBy = key === "unpaidPay" ? unpaidPayDate() : undefined;
     return payBy
       ? [`Pay or bonuses still unpaid on ${longDate(payBy)}, or on the day you file if that is sooner (£)`, control, field, hint, split] as const
@@ -1756,30 +1760,30 @@ function fyaLastDay(): string {
 function renderCars(): HTMLElement {
   const ca = state.capitalAllowances;
   const tax = (state.taxPath ??= {});
-  const zero = moneyInput(() => ca.zeroEmissionCarAdditions, (v) => (ca.zeroEmissionCarAdditions = v));
-  const other = moneyInput(() => ca.carAdditionsToMainPool, (v) => (ca.carAdditionsToMainPool = v));
-  const over50 = moneyInput(() => ca.carAdditionsToSpecialPool, (v) => (ca.carAdditionsToSpecialPool = v));
+  const zero = moneyInput(() => ca.zeroEmissionCarAdditions ?? 0, (v) => (ca.zeroEmissionCarAdditions = v));
+  const other = moneyInput(() => ca.carAdditionsToMainPool ?? 0, (v) => (ca.carAdditionsToMainPool = v));
+  const over50 = moneyInput(() => ca.carAdditionsToSpecialPool ?? 0, (v) => (ca.carAdditionsToSpecialPool = v));
   // Only a period running past the allowance's last day can hold a car
   // bought after it (D34); ISO dates compare as text.
   const fyaClause = state.company.periodEnd > ZERO_EMISSION_CAR_FYA_LAST_DAY ? ` bought on or before ${fyaLastDay()}` : "";
   // Money for something sold reveals the car exclusion; a car bought does not (D6).
-  const revealed = () => ca.disposalProceeds !== 0 || held(ca.specialPoolDisposalProceeds);
+  const revealed = () => ca.disposalProceeds !== 0 || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
   return h("div", { class: "card" },
     h("h2", {}, "Cars"),
     // Three parts of what was spent on cars, so a column (D33).
     // In a long period, each split sits straight under the car row it splits.
     columnRows([
       [`New electric cars (zero emissions)${fyaClause} (£)`, zero, "capitalAllowances.zeroEmissionCarAdditions", undefined,
-        secondPeriodSplitRow(() => ca.zeroEmissionCarAdditions, "Of the electric cars, the amount bought",
-          () => ca.zeroEmissionCarsInSecondPeriod, (v) => (ca.zeroEmissionCarsInSecondPeriod = v),
+        secondPeriodSplitRow(() => ca.zeroEmissionCarAdditions ?? 0, "Of the electric cars, the amount bought",
+          () => ca.zeroEmissionCarsInSecondPeriod ?? 0, (v) => (ca.zeroEmissionCarsInSecondPeriod = v),
           "capitalAllowances.zeroEmissionCarsInSecondPeriod")],
       ["Any other car emitting 50g/km of CO2 or less, including a second-hand electric one (£)", other, "capitalAllowances.carAdditionsToMainPool", undefined,
-        secondPeriodSplitRow(() => ca.carAdditionsToMainPool, "Of the other cars of 50g/km or less, the amount bought",
-          () => ca.carAdditionsToMainPoolInSecondPeriod, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v),
+        secondPeriodSplitRow(() => ca.carAdditionsToMainPool ?? 0, "Of the other cars of 50g/km or less, the amount bought",
+          () => ca.carAdditionsToMainPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToMainPoolInSecondPeriod = v),
           "capitalAllowances.carAdditionsToMainPoolInSecondPeriod")],
       ["Any car emitting more than 50g/km of CO2 (£)", over50, "capitalAllowances.carAdditionsToSpecialPool", "The CO2 is on its V5C logbook.",
-        secondPeriodSplitRow(() => ca.carAdditionsToSpecialPool, "Of the cars over 50g/km, the amount bought",
-          () => ca.carAdditionsToSpecialPoolInSecondPeriod, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v),
+        secondPeriodSplitRow(() => ca.carAdditionsToSpecialPool ?? 0, "Of the cars over 50g/km, the amount bought",
+          () => ca.carAdditionsToSpecialPoolInSecondPeriod ?? 0, (v) => (ca.carAdditionsToSpecialPoolInSecondPeriod = v),
           "capitalAllowances.carAdditionsToSpecialPoolInSecondPeriod")],
     ]),
     // The one exclusion left is a car sold (D6): asked here, under the
@@ -1807,22 +1811,22 @@ function renderAllowances(): HTMLElement {
   const broughtForward = moneyInput(() => ca.mainPoolBroughtForward, (v) => (ca.mainPoolBroughtForward = v));
   const additions = moneyInput(() => ca.additionsQualifyingForAIA, (v) => (ca.additionsQualifyingForAIA = v));
   const disposals = moneyInput(() => ca.disposalProceeds, (v) => (ca.disposalProceeds = v));
-  const specialBroughtForward = moneyInput(() => ca.specialPoolBroughtForward, (v) => (ca.specialPoolBroughtForward = v));
-  const broughtIn = moneyInput(() => ca.equipmentBroughtIn, (v) => (ca.equipmentBroughtIn = v));
+  const specialBroughtForward = moneyInput(() => ca.specialPoolBroughtForward ?? 0, (v) => (ca.specialPoolBroughtForward = v));
+  const broughtIn = moneyInput(() => ca.equipmentBroughtIn ?? 0, (v) => (ca.equipmentBroughtIn = v));
   // What follows a figure shows as the figure is typed, each in a part of
   // its own, so the box in use and the next one stay where they are.
   // Cars over 50g/km and things built into a building go to the special
   // rate pool (D6): money for one sold comes out of that pool, so it is
   // asked once the pool exists.
-  const specialPoolExists = () => held(ca.specialPoolBroughtForward)
-    || held(ca.carAdditionsToSpecialPool) || held(ca.fixturesInAdditions)
-    || held(ca.specialPoolDisposalProceeds);
-  const fixturesAsked = () => ca.additionsQualifyingForAIA !== 0 || held(ca.fixturesInAdditions);
+  const specialPoolExists = () => (ca.specialPoolBroughtForward ?? 0) !== 0
+    || (ca.carAdditionsToSpecialPool ?? 0) !== 0 || (ca.fixturesInAdditions ?? 0) !== 0
+    || (ca.specialPoolDisposalProceeds ?? 0) !== 0;
+  const fixturesAsked = () => ca.additionsQualifyingForAIA !== 0 || (ca.fixturesInAdditions ?? 0) !== 0;
   // A first period, by the register, has nothing carried forward (D14); a
   // figure already entered keeps its box so it can be cleared.
   const firstPeriod = periodStartsAtIncorporation(state);
   const showBroughtForward = !firstPeriod || ca.mainPoolBroughtForward !== 0;
-  const showSpecialBroughtForward = !firstPeriod || held(ca.specialPoolBroughtForward);
+  const showSpecialBroughtForward = !firstPeriod || (ca.specialPoolBroughtForward ?? 0) !== 0;
   return h(
     "div",
     {},
@@ -1848,7 +1852,7 @@ function renderAllowances(): HTMLElement {
         ["Equipment bought this period (£)", additions, "capitalAllowances.additionsQualifyingForAIA", undefined,
           [liveRegion(() => String(fixturesAsked()), () => (fixturesAsked()
             ? columnCells("Of that, things built into a building (£)",
-                moneyInput(() => ca.fixturesInAdditions, (v) => (ca.fixturesInAdditions = v)),
+                moneyInput(() => ca.fixturesInAdditions ?? 0, (v) => (ca.fixturesInAdditions = v)),
                 "capitalAllowances.fixturesInAdditions", undefined, "sub-row",
                 "Its electrical system or lighting, cold-water pipes, heating or hot water, air conditioning, lifts, insulation, solar panels or shading.")
             : []))]],
@@ -1860,10 +1864,10 @@ function renderAllowances(): HTMLElement {
         return longLife ? [h("p", { class: "muted" }, longLife)] : [];
       }),
       ...secondPeriodSplit(() => ca.additionsQualifyingForAIA, "Of the equipment bought, the amount bought",
-        () => ca.additionsInSecondPeriod, (v) => (ca.additionsInSecondPeriod = v),
+        () => ca.additionsInSecondPeriod ?? 0, (v) => (ca.additionsInSecondPeriod = v),
         "capitalAllowances.additionsInSecondPeriod"),
-      ...secondPeriodSplit(() => ca.fixturesInAdditions, "Of the things built into a building, the amount bought",
-        () => ca.fixturesInSecondPeriod, (v) => (ca.fixturesInSecondPeriod = v),
+      ...secondPeriodSplit(() => ca.fixturesInAdditions ?? 0, "Of the things built into a building, the amount bought",
+        () => ca.fixturesInSecondPeriod ?? 0, (v) => (ca.fixturesInSecondPeriod = v),
         "capitalAllowances.fixturesInSecondPeriod"),
       // Owned before, given, or brought in from a sole trade: the main pool
       // at its value then, with no AIA (CAA 2001 ss13, 14, 218, 265; D28).
@@ -1872,19 +1876,19 @@ function renderAllowances(): HTMLElement {
       // Read only by an owner who has something brought in (D34). Past the
       // first period the figure could be last year's equipment, already in
       // the value carried forward: the check shows with the figure (D28).
-      liveRegion(() => String(held(ca.equipmentBroughtIn)), () => (held(ca.equipmentBroughtIn)
+      liveRegion(() => String((ca.equipmentBroughtIn ?? 0) !== 0), () => ((ca.equipmentBroughtIn ?? 0) !== 0
         ? [h("p", { class: "muted" },
             "Cars brought in go in the next section."),
           ...(showBroughtForward
             ? [h("p", { class: "muted" }, "Leave out equipment from earlier periods: it is in the value carried forward below.")]
             : [])]
         : [])),
-      ...secondPeriodSplit(() => ca.equipmentBroughtIn, "Of the things brought in, the amount brought into use",
-        () => ca.equipmentBroughtInSecondPeriod, (v) => (ca.equipmentBroughtInSecondPeriod = v),
+      ...secondPeriodSplit(() => ca.equipmentBroughtIn ?? 0, "Of the things brought in, the amount brought into use",
+        () => ca.equipmentBroughtInSecondPeriod ?? 0, (v) => (ca.equipmentBroughtInSecondPeriod = v),
         "capitalAllowances.equipmentBroughtInSecondPeriod"),
       labelled("Money received for equipment sold or scrapped this period, including a car of 50g/km or less (£)", disposals, "capitalAllowances.disposalProceeds"),
       ...secondPeriodSplit(() => ca.disposalProceeds, "Of the money for equipment sold, the amount received",
-        () => ca.disposalsInSecondPeriod, (v) => (ca.disposalsInSecondPeriod = v),
+        () => ca.disposalsInSecondPeriod ?? 0, (v) => (ca.disposalsInSecondPeriod = v),
         "capitalAllowances.disposalsInSecondPeriod"),
       ...(showBroughtForward
         ? [
@@ -1901,11 +1905,11 @@ function renderAllowances(): HTMLElement {
         : []),
       liveRegion(() => String(specialPoolExists()), () => (specialPoolExists()
         ? [labelled("Money received for cars over 50g/km or things built into a building, sold or scrapped this period (£)",
-            moneyInput(() => ca.specialPoolDisposalProceeds, (v) => (ca.specialPoolDisposalProceeds = v)),
+            moneyInput(() => ca.specialPoolDisposalProceeds ?? 0, (v) => (ca.specialPoolDisposalProceeds = v)),
             "capitalAllowances.specialPoolDisposalProceeds")]
         : [])),
-      ...secondPeriodSplit(() => ca.specialPoolDisposalProceeds, "Of the money for cars over 50g/km or things built into a building sold, the amount received",
-        () => ca.specialPoolDisposalsInSecondPeriod, (v) => (ca.specialPoolDisposalsInSecondPeriod = v),
+      ...secondPeriodSplit(() => ca.specialPoolDisposalProceeds ?? 0, "Of the money for cars over 50g/km or things built into a building sold, the amount received",
+        () => ca.specialPoolDisposalsInSecondPeriod ?? 0, (v) => (ca.specialPoolDisposalsInSecondPeriod = v),
         "capitalAllowances.specialPoolDisposalsInSecondPeriod"),
       fieldErrorSlot("capitalAllowances"),
       lessCommonCases("equipment"),
@@ -2002,7 +2006,7 @@ function renderLosses(): HTMLElement | "" {
     /* dates not valid yet — say so rather than asserting a profit */
   }
   const claiming = !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack;
-  if (loss === 0 && !claiming) {
+  if ((loss === 0 || !Number.isFinite(loss)) && !claiming) {
     return showBroughtForward ? card : "";
   }
 
@@ -2380,8 +2384,8 @@ function renderBalanceSheet(): HTMLElement {
   // A club (D24) pays no dividends and has no unpaid shares: those two are
   // shown only while a figure is there to clear.
   const casc = cascReturn();
-  const unpaidHeld = held(state.balanceSheet.current.calledUpShareCapitalNotPaid)
-    || held(state.balanceSheet.prior?.calledUpShareCapitalNotPaid);
+  const unpaidHeld = (state.balanceSheet.current.calledUpShareCapitalNotPaid ?? 0) !== 0
+    || (state.balanceSheet.prior?.calledUpShareCapitalNotPaid ?? 0) !== 0;
   const rows = state.company.legalForm === "guarantee"
     ? BS_ROWS.filter(([key]) => key !== "calledUpShareCapitalNotPaid" && key !== "calledUpShareCapital")
     : casc && !unpaidHeld
@@ -2471,7 +2475,7 @@ function renderBalanceSheet(): HTMLElement {
   const dividendInput = moneyInput(() => state.dividendsPaid ?? 0, (v) => (state.dividendsPaid = v));
   const distributions = isCic && isGuarantee
     ? h("p", { class: "muted" }, "A CIC limited by guarantee cannot pay owner distributions, so this amount is fixed at £0.")
-    : casc && !held(state.dividendsPaid)
+    : casc && (state.dividendsPaid ?? 0) === 0
     ? h("span", {})
     : labelled(
     isGuarantee
@@ -2480,7 +2484,7 @@ function renderBalanceSheet(): HTMLElement {
     dividendInput,
     "dividendsPaid",
   );
-  const capAsked = () => (state.dividendsPaid ?? 0) > 0 || state.company.cic?.dividendsSubjectToCap === null;
+  const capAsked = () => (state.dividendsPaid ?? 0) > 0 || state.company.cic?.dividendsSubjectToCap === Infinity;
   const cicCappedDividends = isCic && !isGuarantee
     ? liveRegion(() => String(capAsked()), () => (capAsked()
       ? [labelled(
@@ -2515,7 +2519,7 @@ function renderBalanceSheet(): HTMLElement {
   // Figures under their labels and a tick, so a card of their own: the
   // sheet's card keeps to its column (D33). A club with no dividend to
   // clear is asked only about property.
-  const paidOutShown = !(casc && !held(state.dividendsPaid));
+  const paidOutShown = !(casc && (state.dividendsPaid ?? 0) === 0);
   const paidOutHeading = !paidOutShown ? "Property" : isGuarantee ? "Distributions and property" : "Dividends and property";
   const paidOut = h("div", { class: "card" }, h("h2", {}, paidOutHeading),
     distributions, cicCappedDividends, distributionGuidance, residential);
@@ -2525,11 +2529,13 @@ function renderBalanceSheet(): HTMLElement {
 // ---------- review & submit ----------
 
 function gbp(pence: number): string {
+  if (!Number.isFinite(pence)) return sheetMoney(pence);
   const amount = "£" + (Math.abs(pence) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
   return pence < 0 ? "−" + amount : amount;
 }
 
 function wholeGbp(pence: number): string {
+  if (!Number.isFinite(pence)) return sheetMoney(pence);
   return (pence < 0 ? "−" : "") + "£" + Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
 }
 
@@ -2981,15 +2987,15 @@ function renderCompaniesHouse(): HTMLElement {
   }
   container.append(head);
 
-  // Figures from a sheet that does not balance, in either column, are not
-  // ones to file. A return already filed has no standing findings, and keeps
+  // Figures from a sheet that does not balance, in either column, or with
+  // one lost, are not ones to file. A return already filed has no standing findings, and keeps
   // its figures.
-  const out = standing.filter((f) => BALANCE_KEYS.has(f.field) && f.severity === "error");
+  const out = standing.filter((f) => (BALANCE_KEYS.has(f.field) && f.severity === "error") || f.message === FIGURE_LOST);
   if (out.length > 0) {
     container.append(h("div", { class: "card", "data-held": "" },
       h("p", {}, "You can copy the figures once the balance sheet balances."),
       ...out.map((f) => {
-        const go = h("button", { class: "secondary" }, `Go to ${STEPS[4]}`);
+        const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(f.field)]}`);
         go.addEventListener("click", () => goToFinding(f.field));
         return h("div", { class: `finding ${findingClass(f)}` }, ...findingBody(f), go);
       })));
@@ -3683,9 +3689,10 @@ function folderName(): string {
 
 /**
  * Ask where to put the folder (Documents by default), then make a new
- * folder there named for the return, so the files never land loose.
+ * folder there named for the return, so the files never land loose. None is
+ * made once another return is on screen.
  */
-async function newFolder(): Promise<string | null> {
+async function newFolder(exported: ReturnInput): Promise<string | null> {
   let parent: string | null;
   if (import.meta.env.MODE === "test") {
     parent = testSaveFolder;
@@ -3697,7 +3704,7 @@ async function newFolder(): Promise<string | null> {
     const picked = await openDialog({ directory: true, recursive: true, title: "Choose where to put the return's folder", ...(start ? { defaultPath: start } : {}) });
     parent = typeof picked === "string" ? picked : null;
   }
-  if (!parent) return null;
+  if (!parent || state !== exported) return null;
   const base = `${parent}/${folderName()}`;
   // Each name is kept before anything can fail there: no word of it may reach an error report.
   pathsPicked.push(base);
@@ -3760,7 +3767,7 @@ async function exportReturn(): Promise<void> {
     }
     const files: Record<string, string> = filing?.files ? { ...filing.files } : complete ? recordFiles() : {};
     files["return.cty"] = returnFile();
-    const dir = await newFolder();
+    const dir = await newFolder(exported);
     if (!dir) return;
     await writeFiles(dir, files);
     if (filing) filing.exportedTo = dir;
@@ -3957,7 +3964,7 @@ function keepReturn(): void {
 }
 function restoreKeptReturn(): void {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEPT_KEY) ?? "null");
+    const kept = parseSaved(localStorage.getItem(KEPT_KEY) ?? "0");
     const input = kept && readReturnInput(kept.input);
     if (!input) return;
     state = input;

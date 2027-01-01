@@ -14,8 +14,8 @@ import {
 type Check = (value: unknown) => boolean;
 type Optional<T> = { [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? K : never }[keyof T];
 
-/** A figure. One too large for the computer to hold is typed like any other, and saved as null. */
-const amount: Check = (v) => typeof v === "number" || v === null;
+/** A figure, or Infinity for one that was too large to hold. */
+const amount: Check = (v) => typeof v === "number";
 const text: Check = (v) => typeof v === "string";
 /** A date CTY wrote itself, not the owner. Any other text in its place stops a step from being drawn. */
 const day: Check = (v) => {
@@ -109,6 +109,9 @@ const isReturn = parts<ReturnInput>({
   companiesHouse: parts<NonNullable<ReturnInput["companiesHouse"]>>({ accountsFiledOn: day, method: text }, {}),
 });
 
+/** A saved return. JSON writes a figure too large to hold as null: read as what it was, so it is never taken for 0. */
+export const parseSaved = (text: string) => JSON.parse(text, (_key, v) => (v === null ? Infinity : v));
+
 /**
  * The return in a file the owner opens, brought up to date, or why there is
  * none. An error's words are dropped here: a browser engine may quote the
@@ -116,7 +119,7 @@ const isReturn = parts<ReturnInput>({
  */
 export function readSavedReturn(file: string): ReturnInput | "newer" | "unusable" {
   try {
-    const parsed = JSON.parse(file);
+    const parsed = parseSaved(file);
     const saved = parsed?.input ?? parsed;
     if (Number.isInteger(saved?.schemaVersion) && saved.schemaVersion > SCHEMA_VERSION) return "newer";
     const input = readReturnInput(saved);

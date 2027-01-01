@@ -90,7 +90,7 @@ export function clearTaxOnlyFigures(input: ReturnInput): void {
     let parent: Record<string, unknown> | undefined = input as unknown as Record<string, unknown>;
     for (const s of segments) parent = parent?.[s] as Record<string, unknown> | undefined;
     if (parent === undefined || parent === null || !(last in parent)) continue;
-    if (typeof parent[last] === "number" || parent[last] === null) parent[last] = 0;
+    if (typeof parent[last] === "number") parent[last] = 0;
     else if (path === "losses.claimAgainstSamePeriod") delete parent[last];
     else delete parent[last];
   }

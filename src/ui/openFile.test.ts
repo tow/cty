@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseISO } from "../engine/dates.ts";
 import { readReturnInput } from "../model/migrate.ts";
-import { readSavedReturn } from "../model/savedReturn.ts";
+import { parseSaved, readSavedReturn } from "../model/savedReturn.ts";
 import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
 import { copyViolations } from "../testing/copyRules.ts";
+import { full } from "../testing/fullReturn.ts";
 import { questionContexts } from "../testing/questionContexts.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 import { NOT_OPENED, NOT_OPENED_TITLE, STILL_AS_IT_WAS } from "./notOpened.ts";
@@ -349,47 +350,6 @@ describe("a report that a return's documents can't be built", () => {
   });
 });
 
-/** A return with every part a save can hold, more than any one return has. */
-function full(): ReturnInput {
-  const input = supportedReturnInput("cic");
-  const amounts = (...names: string[]) => Object.fromEntries(names.map((n) => [n, 100]));
-  Object.assign(input.eligibility!.identity!, {
-    registerNumber: "12345678", registerType: "ltd", registerSubtype: "x", registerIncorporated: "2020-01-01",
-    registerLastAccountsMadeUpTo: "2024-03-31", registerLastAccountsType: "micro-entity",
-    registerEarlierAccounts: [{ madeUpTo: "2023-03-31", type: "micro-entity" }],
-  });
-  Object.assign(input.company, { guaranteeAmountPerMember: 100, dormant: true, casc: true });
-  input.property = { grossReceipts: 100, expenses: 100, confirmedIncidental: true };
-  input.expenses.motorAndTravel.highEmissionCarHire = 100;
-  input.expenses.notAllowable = amounts("entertaining", "finesAndPenalties", "buildingOrLandFees", "unpaidPay", "other");
-  Object.assign(input.capitalAllowances, amounts("additionsInSecondPeriod", "fixturesInAdditions", "fixturesInSecondPeriod",
-    "equipmentBroughtIn", "equipmentBroughtInSecondPeriod", "zeroEmissionCarAdditions", "zeroEmissionCarsInSecondPeriod",
-    "carAdditionsToMainPool", "carAdditionsToMainPoolInSecondPeriod", "carAdditionsToSpecialPool", "carAdditionsToSpecialPoolInSecondPeriod",
-    "disposalsInSecondPeriod", "specialPoolBroughtForward", "specialPoolDisposalProceeds", "specialPoolDisposalsInSecondPeriod"));
-  input.losses = { broughtForward: 0, claimAgainstSamePeriod: true, carryBack: { priorPeriodStart: "2023-04-01", priorPeriodEnd: "2024-03-31", priorTaxableProfits: 100 } };
-  input.donations = { charitable: 1, grassrootsBody: 1, grassrootsDirect: 1, charitableInSecondPeriod: 1, grassrootsBodyInSecondPeriod: 1, grassrootsDirectInSecondPeriod: 1 };
-  input.participatorLoans = {
-    repaidBeforePeriodEnd: true, loans: [{ name: "Jane Doe", amount: 100 }],
-    repayments: [{ name: "Jane Doe", amount: 100, releasedOrWrittenOff: true, date: "2025-05-01" }],
-    outstandingFromEarlierPeriods: 100, confirmedNoPart3Claim: true,
-  };
-  input.casc = {
-    income: { trading: 1, investment: 1, property: 1, giftAid: 1, otherSources: 1 },
-    expenditure: { trading: 1, property: 1, generalAdmin: 1, other: 1 },
-    assets: { tangibleDisposals: 1, tangibleAddedOrHeld: 1 }, confirmedAllExempt: true,
-  };
-  input.avoidanceSchemes = [{ referenceNumber: "12345678", accountingPeriodEnd: "2025-03-31" }];
-  input.repayment = { bankName: "Bank", sortCode: "123456", accountNumber: "12345678", accountName: "Scope" };
-  input.balanceSheet.current.calledUpShareCapitalNotPaid = 0;
-  input.balanceSheet.prior = { ...input.balanceSheet.current };
-  input.balanceSheet.otherCreditorsWithinOneYear = 0;
-  input.balanceSheet.ownsResidentialProperty = true;
-  input.dividendsPaid = 0;
-  input.hmrcFiling = { filedOn: "2026-02-01", source: "hmrc", references: ["ABC"], files: { "ct600.html": "<p>" }, exportedTo: "/media/usb/x" };
-  input.companiesHouse = { accountsFiledOn: "2026-02-01", method: "webfiling" };
-  return input;
-}
-
 type Path = (string | number)[];
 const pathsIn = (value: unknown, at: Path = []): Path[] => [
   ...(at.length ? [at] : []),
@@ -433,7 +393,7 @@ describe("the check that a file holds a return", () => {
           accepted.push(`${path.join(".")} = ${JSON.stringify(instead)}`);
           // Saved by CTY for a figure too large to hold, and for nothing else.
           if (instead === null) expect(typeof was, accepted.at(-1)).toBe("number");
-          expect(await drawnEverywhere(text), accepted.at(-1)).not.toMatch(/\bNaN\b|\bundefined\b|\[object|Invalid Date/);
+          expect(await drawnEverywhere(text), accepted.at(-1)).not.toMatch(/NaN|∞|Infinity|\bundefined\b|\[object|Invalid Date/);
         }
       }
     }
@@ -467,7 +427,7 @@ describe("the check that a file holds a return", () => {
       box.value = value;
       const files = ["input", "change"].map((event) => { box.dispatchEvent(new Event(event, { bubbles: true })); return api().save(); });
       for (const file of files) {
-        expect(readSavedReturn(file), value).toEqual(readReturnInput(JSON.parse(file).input));
+        expect(readSavedReturn(file), value).toEqual(readReturnInput(parseSaved(file).input));
         await drawnEverywhere(file);
       }
     }
