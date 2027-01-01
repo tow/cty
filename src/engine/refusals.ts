@@ -30,6 +30,7 @@ import { figuresEntered, isDormant } from "./dormant.ts";
 import {
   CASC_EXPENDITURE_BOXES,
   CASC_INCOME_BOXES,
+  CASC_INERT_SECTIONS,
   CASC_PROPERTY_LIMIT,
   CASC_TAX_ONLY_PATHS,
   proratedCascLimit,
@@ -241,6 +242,36 @@ export function balanceSheetSides(
 const LONG_PERIOD_LOANS_REFUSAL =
   "A period longer than 12 months is filed as two returns, and loans to directors or " +
   `shareholders would need allocating between them. CTY can't prepare that. ${OTHER_SOFTWARE}`;
+
+/** Said at a figure that was too large to hold, and so is kept as null (as JSON writes it). */
+export const FIGURE_LOST = "Enter this figure again. It was too large for CTY to keep.";
+
+/** Where a figure's finding shows, when that isn't its own path. */
+const FIGURE_FIELD: readonly [RegExp, string][] = [
+  [/^(expenses\.\w+)\.(?:total|disallowable)$/, "$1"],
+  [/^losses\.carryBack\.priorTaxableProfits$/, "losses.carryBack.profits"],
+  [/^(participatorLoans\.(?:loans|repayments)\[\d+\])\.amount$/, "$1"],
+  // The box is the owner's own part of the creditors.
+  [/^balanceSheet\.otherCreditorsWithinOneYear$/, "balanceSheet.current.creditorsDueWithinOneYear"],
+  [/^participatorLoans\.outstandingFromEarlierPeriods$/, "participatorLoans.earlier"],
+];
+
+/**
+ * The field of every figure asked of this return and lost. One rule for all
+ * of them, so a figure the model gains is covered. A figure that isn't asked
+ * is no part of the return, and nothing is said of it.
+ */
+function lostFigures({ eligibility: _e, taxPath: _t, hmrcFiling: _h, companiesHouse: _c, ...figures }: ReturnInput, asked: (path: string) => boolean): string[] {
+  const lost = new Set<string>();
+  const look = (value: unknown, path: string): void => {
+    if (value === null || (typeof value === "number" && !Number.isFinite(value))) {
+      if (asked(path)) lost.add(FIGURE_FIELD.reduce((field, [from, to]) => field.replace(from, to), path));
+    } else if (Array.isArray(value)) value.forEach((v, i) => look(v, `${path}[${i}]`));
+    else if (typeof value === "object") for (const [key, v] of Object.entries(value)) look(v, path === "" ? key : `${path}.${key}`);
+  };
+  look(figures, "");
+  return [...lost];
+}
 
 export function validate(input: ReturnInput): Finding[] {
   const findings: Finding[] = [];
@@ -582,8 +613,7 @@ export function validate(input: ReturnInput): Finding[] {
   // Per-category sanity
   for (const [key, entry] of Object.entries(input.expenses)) {
     if (key === "notAllowable") continue;
-    if (entry === null) continue; // a figure too large to hold, as JSON saves it
-    if (typeof entry === "number") {
+    if (entry === null || typeof entry === "number") {
       if (entry < 0) err(`expenses.${key}`, "Amounts cannot be negative.");
       continue;
     }
@@ -778,7 +808,7 @@ export function validate(input: ReturnInput): Finding[] {
         "scope.property.beyond-incidental",
       );
     }
-    if (property.expenses > property.grossReceipts) {
+    if (property.grossReceipts !== null && property.expenses > property.grossReceipts) {
       err(
         "property.expenses",
         "Property expenses exceed the gross property income, which makes a property loss. " +
@@ -786,7 +816,7 @@ export function validate(input: ReturnInput): Finding[] {
         "scope.property.loss",
       );
     }
-    if (hasPropertyActivity && input.income.turnover <= 0) {
+    if (hasPropertyActivity && input.income.turnover !== null && input.income.turnover <= 0) {
       err(
         "property",
         "CTY prepares returns with property income only alongside income from a UK trade, " +
@@ -1210,6 +1240,33 @@ export function validate(input: ReturnInput): Finding[] {
           "Copy it from the balance sheet in the last accounts, as filed.",
       );
     }
+  }
+
+  // A lost figure's own message stands alone at its box: any other there was
+  // judged on nothing. The reserve, and the creditors total where the owner's
+  // own part is kept beside it, are worked out from the rest, never asked.
+  const notAsked: readonly string[] = [
+    "balanceSheet.current.profitAndLossReserve",
+    ...(input.balanceSheet.otherCreditorsWithinOneYear === undefined ? [] : ["balanceSheet.current.creditorsDueWithinOneYear"]),
+    ...(isGuarantee
+      ? ["current", "prior"].flatMap((year) => [`balanceSheet.${year}.calledUpShareCapital`, `balanceSheet.${year}.calledUpShareCapitalNotPaid`])
+      : ["company.guaranteeAmountPerMember"]),
+    ...(isGuarantee && isCic ? ["dividendsPaid", "company.cic.dividendsSubjectToCap"] : []),
+    // What only a taxed company has is answered by the CASC box (D24).
+    ...(cascReturn ? [...CASC_TAX_ONLY_PATHS, ...CASC_INERT_SECTIONS] : []),
+    // Loans in a long period are refused at their tick.
+    ...(longPeriod ? ["participatorLoans"] : []),
+  ];
+  const lost = lostFigures(input, (path) => !notAsked.some((not) => path === not || /^[.[]/.test(path.slice(not.length)) && path.startsWith(not))
+    && !(cascReturn && path.endsWith(".disallowable"))
+    && (longPeriod && !cascReturn || !path.endsWith("InSecondPeriod")));
+  if (lost.length > 0) {
+    const others = findings.filter((f) => !lost.includes(f.field));
+    findings.splice(0, findings.length, ...others);
+    for (const field of lost) err(field, FIGURE_LOST);
+  } else if (findings.every((f) => f.severity !== "error")
+    && !(Number.isFinite(bs.profitAndLossReserve) && Number.isFinite(bs.creditorsDueWithinOneYear))) {
+    err("balanceSheet", FIGURE_LOST); // worked out from figures that are all there, yet not there itself: an altered file
   }
 
   // Quarterly instalments (D35), decided per accounting period on CTY's own

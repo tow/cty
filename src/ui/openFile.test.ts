@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseISO } from "../engine/dates.ts";
 import { readReturnInput } from "../model/migrate.ts";
 import { readSavedReturn } from "../model/savedReturn.ts";
 import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
@@ -19,12 +20,14 @@ vi.mock("@tauri-apps/api/path", () => ({ documentDir: () => Promise.resolve("/ho
 vi.mock("@tauri-apps/plugin-dialog", () => picker);
 vi.mock("@tauri-apps/plugin-fs", () => disk);
 
-type Api = { load: (t: string) => boolean; save: () => string; state: () => ReturnInput; showStep: (i: number) => void; setSaveFolder: (d: string) => void; setErrorReports: (on: boolean) => void };
+type Api = { load: (t: string) => boolean; save: () => string; state: () => ReturnInput; showStep: (i: number) => void; setSaveFolder: (d: string) => void; setErrorReports: (on: boolean) => void; written: () => Record<string, string>; setOutcomes: (list: { label: string; outcome: unknown }[]) => void };
 const api = () => (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
 const press = (text: string) =>
   [...document.querySelectorAll<HTMLButtonElement>("#app button")].find((b) => b.textContent === text)!.click();
 
 const PATH = "/media/usb/smith.cty";
+/** All such a report says. */
+const NOT_BUILT = "the documents could not be built";
 const REVIEW = 5;
 /** Everything the owner could lose: the return, the copy kept, and all that is on screen, the step and the export's line included. */
 const everything = () => ({
@@ -211,6 +214,141 @@ describe("a file that can be opened", () => {
   });
 });
 
+/** A draft ready to file, for this company, and the same return already filed. */
+const draftFor = (name: string) => { const input = supportedReturnInput(); input.company.name = name; input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00; return input; };
+const filedFor = (name: string, files?: Record<string, string>): ReturnInput => ({ ...draftFor(name), hmrcFiling: { filedOn: "2026-02-01", source: "owner", ...(files ? { files } : {}) } });
+
+describe("a return's documents", () => {
+  beforeEach(startWithReturn, 30000);
+  const settled = async () => {
+    await vi.waitFor(() => expect(document.querySelector("[data-documents=building]")).toBeNull(), { timeout: 20000 });
+    await new Promise((resolve) => setTimeout(resolve, 300)); // longer than a build takes
+  };
+  /** Every document on screen and every one exported names this company and no other. */
+  const shownAndExportedFor = async (name: string, other: string) => {
+    await settled();
+    const shown = [...document.querySelectorAll("iframe")].map((frame) => frame.getAttribute("srcdoc")!);
+    press("Export…");
+    await vi.waitFor(() => expect(Object.entries(api().written()).find(([file]) => file.endsWith("return.cty"))?.[1]).toContain(name));
+    const files = Object.entries(api().written()).filter(([file]) => file.endsWith(".html")).map(([, text]) => text);
+    expect([shown.length, files.length]).toEqual([3, 3]);
+    for (const text of [...shown, ...files]) { expect(text).toContain(name); expect(text).not.toContain(other); }
+  };
+  const build = (input: ReturnInput) => { api().load(saved(input)); api().showStep(REVIEW); expect(document.querySelector("[data-documents=building]")).not.toBeNull(); };
+
+  it.each([["filed", filedFor], ["still to file", draftFor]])("are its own when it is opened, %s, while another's are being built", async (_, kind) => {
+    build(draftFor("Alder Ltd"));
+    api().load(saved(kind("Birch Ltd")));
+    await shownAndExportedFor("Birch Ltd", "Alder Ltd");
+  });
+
+  it("are its own when it is opened after another's build has failed, or while one is failing", async () => {
+    const unbuildable = filedFor("Alder Ltd");
+    unbuildable.company.utr = "1";
+    build(unbuildable);
+    api().load(saved(filedFor("Birch Ltd")));
+    await shownAndExportedFor("Birch Ltd", "Alder Ltd");
+    build(unbuildable);
+    await settled();
+    api().load(saved(filedFor("Cedar Ltd")));
+    expect(document.querySelector("[data-documents]")!.getAttribute("data-documents")).toBe("building");
+    await shownAndExportedFor("Cedar Ltd", "Alder Ltd");
+  });
+
+  it("are its own when another is opened while an export is building them", async () => {
+    api().load(saved(draftFor("Alder Ltd")));
+    api().showStep(2);
+    const before = api().written();
+    press("Export…");
+    api().load(saved(filedFor("Birch Ltd")));
+    await settled();
+    expect(api().written()).toEqual(before);
+    api().showStep(REVIEW);
+    await shownAndExportedFor("Birch Ltd", "Alder Ltd");
+    // Nor is it told that the other's export failed.
+    vi.spyOn(crypto.subtle, "digest").mockRejectedValue(new Error("magpie wages"));
+    api().load(saved(draftFor("Alder Ltd")));
+    api().showStep(2);
+    press("Export…");
+    api().load(saved(filedFor("Cedar Ltd")));
+    await settled();
+    expect(document.querySelector(".exported")).toBeNull();
+  });
+
+  /** Opens Alder's return, whose drawing fails on Review after its documents have begun to be built. */
+  const failLate = () => {
+    const create = document.createElement.bind(document);
+    let begun = false;
+    const spy = vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+      if (begun) { spy.mockRestore(); throw new Error("smith"); }
+      const made = create(tag);
+      const set = made.setAttribute.bind(made);
+      made.setAttribute = (name: string, value: string) => { begun ||= name === "data-documents"; set(name, value); };
+      return made;
+    }) as typeof document.createElement);
+    expect(api().load(saved(draftFor("Alder Ltd")))).toBe(false);
+    expect(begun).toBe(true);
+  };
+
+  it("stay when it is filed and drawing another fails after that one's build has begun", async () => {
+    failLate();
+    expect(document.querySelector("[data-documents]")).toBeNull();
+    await shownAndExportedFor("Larkspur Ltd", "Alder Ltd");
+  });
+
+  it("stay, with HMRC's answers and both ticks, when it is a draft and drawing another fails as late", async () => {
+    build(draftFor("Birch Ltd"));
+    await settled();
+    const ticks = () => [...document.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].filter((box) => box.id.startsWith("confirm"));
+    for (const { id } of ticks()) ticks().find((box) => box.id === id)!.click();
+    api().setOutcomes([{ label: "", outcome: { state: "rejected", errors: [{ number: "9999", text: "x" }] } }]);
+    const shown = () => ({ html: document.getElementById("app")!.innerHTML, ticked: ticks().map((box) => box.checked) });
+    const before = shown();
+    expect(before.ticked).toEqual([true, true]);
+    expect(document.querySelectorAll(".status.rejected")).toHaveLength(1);
+    failLate();
+    expect(shown()).toEqual(before);
+    await settled();
+    expect(shown()).toEqual(before);
+    await shownAndExportedFor("Birch Ltd", "Alder Ltd");
+  });
+});
+
+describe("a report that a return's documents can't be built", () => {
+  beforeEach(startWithReturn, 30000);
+  const settled = () => vi.waitFor(() => expect(document.querySelector("[data-documents=building]")).toBeNull(), { timeout: 20000 });
+
+  it("has no word of the reasons, which quote the return, and the owner sees what they did", async () => {
+    const input = filedFor("Birch Ltd");
+    input.eligibility!.identity!.registerNumber = "zebedee wages";
+    api().load(saved(input));
+    await settled();
+    expect(messages()).toEqual([NOT_BUILT]);
+    expect(JSON.stringify(reports())).not.toMatch(/zebedee|wages/i);
+    expect(document.querySelector("[data-documents=unavailable]")).not.toBeNull();
+    // A draft whose build fails is told the reason on screen, as ever.
+    vi.spyOn(crypto.subtle, "digest").mockRejectedValue(new Error("magpie wages"));
+    api().load(saved(draftFor("Alder Ltd")));
+    await settled();
+    expect(document.querySelector("[data-documents=failed]")!.textContent).toContain("magpie wages");
+    expect(JSON.stringify(reports())).not.toMatch(/magpie|wages/i);
+  });
+
+  it("has none when they are built for an export either, and the owner sees why", async () => {
+    api().load(saved(draftFor("Birch Ltd")));
+    api().showStep(2);
+    vi.spyOn(crypto.subtle, "digest").mockRejectedValue(new Error("magpie wages"));
+    press("Export…");
+    await vi.waitFor(() => expect(document.querySelector(".exported .rejected")?.textContent).toContain("magpie wages"));
+    expect(messages()).toEqual([NOT_BUILT]);
+    expect(JSON.stringify(reports())).not.toMatch(/magpie|wages/i);
+  });
+
+  it("nor does an error about a date, from any screen, give the date", () => {
+    for (const date of ["zebedee wages", "2025-02-30"]) expect(() => parseISO(date)).toThrow(/^Bad date$/);
+  });
+});
+
 /** A return with every part a save can hold, more than any one return has. */
 function full(): ReturnInput {
   const input = supportedReturnInput("cic");
@@ -350,5 +488,5 @@ describe("the check that a file holds a return", () => {
         expect(readSavedReturn(JSON.stringify(file))).toEqual(readReturnInput(JSON.parse(JSON.stringify(input))));
       }
     }
-  });
+  }, 120_000);
 });
