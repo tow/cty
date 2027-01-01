@@ -14,14 +14,13 @@ import {
 type Check = (value: unknown) => boolean;
 type Optional<T> = { [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? K : never }[keyof T];
 
-const amount: Check = (v) => typeof v === "number";
+/** A figure. One too large for the computer to hold is typed like any other, and saved as null. */
+const amount: Check = (v) => typeof v === "number" || v === null;
 const text: Check = (v) => typeof v === "string";
-/** A date CTY wrote itself. Any other text in its place stops a step from being drawn. */
+/** A date CTY wrote itself, not the owner. Any other text in its place stops a step from being drawn. */
 const day: Check = (v) => {
   try { return typeof v === "string" && parseISO(v) instanceof Date; } catch { return false; }
 };
-/** A period date, blank or as a date box gives it, whose year may be part typed (0202) or run past four figures. Words there stop a step from being drawn. */
-const periodDay: Check = (v) => v === "" || (typeof v === "string" && /^\d{4,6}-\d{2}-\d{2}$/.test(v));
 const tick: Check = (v) => typeof v === "boolean";
 /** One CTY has a name for: a refusal puts it in a sentence. */
 const legalEntity: Check = (v) => v === "uk-private-company" || (typeof v === "string" && Object.hasOwn(REFUSED_ENTITY_LABELS, v));
@@ -45,7 +44,7 @@ const column = parts<BalanceSheetColumn>({
 const isReturn = parts<ReturnInput>({
   schemaVersion: amount,
   company: parts<CompanyInput>({
-    name: text, registrationNumber: text, utr: text, periodStart: periodDay, periodEnd: periodDay, associatedCompanies: amount,
+    name: text, registrationNumber: text, utr: text, periodStart: text, periodEnd: text, associatedCompanies: amount,
     directorName: text, averageEmployees: amount, principalActivity: text,
   }, {
     status: text, cic: parts<NonNullable<CompanyInput["cic"]>>({}, { dividendsSubjectToCap: amount }), legalForm: text,
