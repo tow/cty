@@ -170,6 +170,64 @@ describe("a figure too large to hold", () => {
     }
   });
 
+  /** All a filed return says, step by step, and the tax to pay on its own. None of it is an error, or made of a figure that isn't known. */
+  async function filedScreens(shown: Api, name: string) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const steps = [];
+    let toPay = "";
+    for (let step = 0; step < 7; step++) {
+      shown.showStep(step);
+      expectNoNonsense(`${name} on step ${step}`);
+      expect(document.querySelector('[aria-invalid="true"], .finding, .field-finding.error, .field-finding.refusal'), name).toBeNull();
+      // The documents are built in their own time, so they are left out.
+      const said = document.querySelector(".pane")!.cloneNode(true) as HTMLElement;
+      for (const made of said.querySelectorAll("[data-documents], iframe")) (made.closest(".card") ?? made).remove();
+      steps.push([said.innerHTML, ...[...document.querySelectorAll(".pane input")].map((box) => (box as HTMLInputElement).value)]);
+      if (step === 5) toPay = [...document.querySelectorAll(".to-pay")].map((line) => line.textContent).join("\n");
+    }
+    return { steps, toPay };
+  }
+  /** Started again on a return it kept. */
+  async function startedWith(input: ReturnInput): Promise<Api> {
+    localStorage.setItem("cty-return", JSON.stringify({ input, step: 5 }));
+    document.body.innerHTML = '<div id="app"></div>';
+    vi.resetModules();
+    await import("./main.ts");
+    return (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
+  }
+  const filed = (input: ReturnInput): ReturnInput => ({ ...structuredClone(input), hmrcFiling: { filedOn: "2026-02-01", source: "owner" } });
+
+  it.each(RETURNS)("counts as nothing in a return already filed, as it did when that was filed, opened or kept: %s", async (_, start) => {
+    const whole = filed(start);
+    const paths = pathsOf(whole).filter(([name]) => name !== "schemaVersion");
+    const set = (input: ReturnInput, path: string[], figure: number) => { (at(input, path.slice(0, -1)) as Parts)[path.at(-1)!] = figure; };
+    for (const path of paths) {
+      const name = path.join(".");
+      const counted = structuredClone(whole);
+      // The owner's own part of the creditors, missing, was read as the whole of them.
+      set(counted, path, name === "balanceSheet.otherCreditorsWithinOneYear" ? whole.balanceSheet.current.creditorsDueWithinOneYear : 0);
+      expect(api.load(JSON.stringify({ input: counted })), name).toBe(true);
+      const expected = await filedScreens(api, name);
+      expect(api.load(JSON.stringify({ input: withLost(whole, path) })), name).toBe(true);
+      expect(await filedScreens(api, name), name).toEqual(expected);
+    }
+    // As the kept return, with every one of them lost: starting CTY for each would take minutes.
+    const [none, all] = [structuredClone(whole), structuredClone(whole)];
+    for (const path of paths) { set(none, path, 0); set(all, path, Infinity); }
+    expect(api.load(JSON.stringify({ input: none }))).toBe(true);
+    const expected = await filedScreens(api, "none");
+    api = await startedWith(all);
+    expect(await filedScreens(api, "every one, kept")).toEqual(expected);
+  }, 120_000);
+
+  it.each(["losses.broughtForward", "capitalAllowances.additionsQualifyingForAIA", "capitalAllowances.mainPoolBroughtForward", "capitalAllowances.disposalProceeds"])(
+    "leaves the tax to pay on a return already filed as it was: %s", async (name) => {
+      const whole = filed(everyFigure(supportedReturnInput()));
+      expect(api.load(JSON.stringify({ input: withLost(whole, name.split(".")) }))).toBe(true);
+      // 25% of £90,000, less £2,400 marginal relief.
+      expect((await filedScreens(api, name)).toPay).toContain("£20,100.00");
+    });
+
   it("makes no loss to claim of a profit that isn't known", () => {
     for (const path of [["income", "turnover"], ["income", "otherIncome"], ["expenses", "generalAdmin", "total"]]) {
       expect(api.load(JSON.stringify({ input: withLost(everyFigure(supportedReturnInput()), path) }))).toBe(true);
