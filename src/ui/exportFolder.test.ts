@@ -9,7 +9,7 @@ import { supportedReturnInput } from "../testing/return.ts";
  * folder picker and the disk. Tauri's permission check is not run here. It
  * lets the page into the folder picked, and beneath it only if asked to.
  */
-const picker = vi.hoisted(() => ({ ask: vi.fn(), open: vi.fn() }));
+const picker = vi.hoisted(() => ({ ask: vi.fn(), message: vi.fn(), open: vi.fn() }));
 const disk = vi.hoisted(() => ({ exists: vi.fn(), mkdir: vi.fn(), writeTextFile: vi.fn(), remove: vi.fn(), readTextFile: vi.fn() }));
 const core = vi.hoisted(() => ({ invoke: vi.fn((_command: string, _args?: unknown): Promise<unknown> => Promise.resolve(null)) }));
 vi.mock("@tauri-apps/api/core", () => core);
@@ -285,21 +285,12 @@ describe("error reports, of an export or a file that can't be opened", () => {
     expect(sent()).toEqual([REASON]);
   });
 
-  /** Presses Open on a file that can't be read. Nothing catches that, so what Node is told goes to the window, as a browser would tell it. */
+  /** Presses Open on a file that can't be read, and waits until the owner is told. */
   async function openUnreadable(path: string): Promise<void> {
     picker.open.mockResolvedValue(path);
     disk.readTextFile.mockRejectedValue(`failed to open file at path: ${path} with error: Permission denied (os error 13)`);
-    const others = process.listeners("unhandledRejection");
-    process.removeAllListeners("unhandledRejection");
-    try {
-      const reason = new Promise((resolve) => process.once("unhandledRejection", resolve));
-      press("#app", "Open…");
-      window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: await reason }));
-      await Promise.resolve();
-    } finally {
-      process.removeAllListeners("unhandledRejection");
-      for (const listener of others) process.on("unhandledRejection", listener);
-    }
+    press("#app", "Open…");
+    await vi.waitFor(() => expect(picker.message).toHaveBeenCalled());
   }
   const UNREADABLE = "failed to open file at path: … with error: … denied (os error #";
 

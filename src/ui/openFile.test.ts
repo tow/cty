@@ -1,0 +1,306 @@
+// @vitest-environment happy-dom
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readReturnInput } from "../model/migrate.ts";
+import { readSavedReturn } from "../model/savedReturn.ts";
+import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
+import { copyViolations } from "../testing/copyRules.ts";
+import { questionContexts } from "../testing/questionContexts.ts";
+import { supportedReturnInput } from "../testing/return.ts";
+import { NOT_OPENED, NOT_OPENED_TITLE, STILL_AS_IT_WAS } from "./notOpened.ts";
+
+/** Open's own code, against a stand-in for Tauri: a file that can't be opened is said, and costs the owner nothing. */
+const picker = vi.hoisted(() => ({ ask: vi.fn(), message: vi.fn(), open: vi.fn() }));
+const disk = vi.hoisted(() => ({ exists: vi.fn(), mkdir: vi.fn(), writeTextFile: vi.fn(), remove: vi.fn(), readTextFile: vi.fn() }));
+const core = vi.hoisted(() => ({ invoke: vi.fn((_command: string, _args?: unknown): Promise<unknown> => Promise.resolve(null)) }));
+vi.mock("@tauri-apps/api/core", () => core);
+vi.mock("@tauri-apps/api/path", () => ({ documentDir: () => Promise.resolve("/home/owner") }));
+vi.mock("@tauri-apps/plugin-dialog", () => picker);
+vi.mock("@tauri-apps/plugin-fs", () => disk);
+
+type Api = { load: (t: string) => boolean; state: () => ReturnInput; showStep: (i: number) => void; setSaveFolder: (d: string) => void; setErrorReports: (on: boolean) => void };
+const api = () => (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
+const press = (text: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>("#app button")].find((b) => b.textContent === text)!.click();
+
+const PATH = "/media/usb/smith.cty";
+const REVIEW = 5;
+/** Everything the owner could lose: the return, the copy kept, and all that is on screen, the step and the export's line included. */
+const everything = () => ({
+  state: structuredClone(api().state()),
+  kept: localStorage.getItem("cty-return"),
+  step: document.querySelector("[aria-current]")!.textContent,
+  exported: document.querySelector(".exported")?.textContent,
+  screen: document.getElementById("app")!.innerHTML,
+});
+const reports = () => core.invoke.mock.calls.filter(([command]) => command === "send_error_report").map(([, args]) => (args as { event: unknown }).event);
+const messages = () => (reports() as { exception: { values: { value: string }[] } }[]).map((e) => e.exception.values[0]!.value);
+
+/** The owner's filed return, open at Review & file, its documents built and an export just made. */
+beforeEach(async () => {
+  vi.resetModules();
+  vi.resetAllMocks();
+  core.invoke.mockResolvedValue(null);
+  document.body.innerHTML = '<div id="app"></div>';
+  localStorage.clear();
+  localStorage.setItem("cty-notice-accepted", "1");
+  localStorage.setItem("cty-error-reports", "on");
+  await import("./main.ts");
+  const input = supportedReturnInput();
+  input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
+  input.company.name = "Larkspur Ltd";
+  input.hmrcFiling = { filedOn: "2026-02-01", source: "owner" };
+  api().load(JSON.stringify({ input }));
+  api().setErrorReports(true);
+  api().showStep(REVIEW);
+  await vi.waitFor(() => expect(document.querySelector("[data-documents=building]")).toBeNull(), { timeout: 20000 });
+  api().setSaveFolder("/media/usb");
+  press("Export…");
+  await vi.waitFor(() => expect(document.querySelector(".exported")).not.toBeNull());
+}, 30000);
+
+/** Picks a file holding this, or one that can't be read, and waits until CTY has said or done something. */
+async function openFile(file: { holds: string } | { fails: unknown }): Promise<void> {
+  picker.open.mockResolvedValue(PATH);
+  if ("holds" in file) disk.readTextFile.mockResolvedValue(file.holds);
+  else disk.readTextFile.mockRejectedValue(file.fails);
+  press("Open…");
+  await vi.waitFor(() => expect(picker.message.mock.calls.length + picker.ask.mock.calls.length).toBeGreaterThan(0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+const said = () => picker.message.mock.calls.map(([text]) => text);
+
+const good = () => supportedReturnInput() as unknown as Record<string, unknown>;
+const saved = (input: unknown) => JSON.stringify({ input });
+const without = (part: string) => { const input = good(); delete input[part]; return saved(input); };
+
+const UNUSABLE: [string, string][] = [
+  ["empty", ""],
+  ["cut short", saved(good()).slice(0, 400)],
+  ["not JSON", "smith's wages, 'a' jo b"],
+  ["null", "null"],
+  ["a list", "[]"],
+  ["a word", '"smith"'],
+  ["a number", "2"],
+  ["another program's", JSON.stringify({ name: "smith", version: 2 })],
+  ["a return of nothing", saved(null)],
+  ["only a version", saved({ schemaVersion: SCHEMA_VERSION })],
+  ["only an old version", saved({ schemaVersion: 1 })],
+  ["a version that isn't one", saved({ ...good(), schemaVersion: "2" })],
+  ["without its company", without("company")],
+  ["without its expenses", without("expenses")],
+  ["without its balance sheet", without("balanceSheet")],
+  ["words for a figure", saved({ ...good(), income: { turnover: "smith", otherIncome: 0 } })],
+  ["loans without a list", saved({ ...good(), participatorLoans: {} })],
+  ["words for a date", saved({ ...good(), company: { ...supportedReturnInput().company, periodEnd: "smith" } })],
+  ["a day that doesn't exist", saved({ ...good(), company: { ...supportedReturnInput().company, periodEnd: "2025-02-30" } })],
+  ["filed, without its period", saved({ ...good(), company: { ...supportedReturnInput().company, periodEnd: "" }, hmrcFiling: { filedOn: "2026-02-01", source: "owner" } })],
+];
+
+describe("a file that can't be opened", () => {
+  it.each(UNUSABLE)("is said to be one, asks nothing and changes nothing: %s", async (_, holds) => {
+    const before = everything();
+    await openFile({ holds });
+    expect(said()).toEqual([NOT_OPENED.unusable]);
+    expect(picker.ask).not.toHaveBeenCalled();
+    expect(everything()).toEqual(before);
+    expect(reports()).toEqual([]);
+  });
+
+  it("says so when it can't be read, and reports why without the path", async () => {
+    const before = everything();
+    await openFile({ fails: `failed to open file at path: ${PATH} with error: Permission denied (os error 13)` });
+    expect(said()).toEqual([NOT_OPENED.unreadable]);
+    expect(picker.ask).not.toHaveBeenCalled();
+    expect(everything()).toEqual(before);
+    expect(messages()).toEqual(["failed to open file at path: … with error: … denied (os error #"]);
+  });
+
+  it("says so when a newer CTY saved it, whatever that CTY changed", async () => {
+    for (const input of [{ ...good(), schemaVersion: SCHEMA_VERSION + 1 }, { schemaVersion: SCHEMA_VERSION + 1 }]) {
+      picker.message.mockClear();
+      const before = everything();
+      await openFile({ holds: saved(input) });
+      expect(said()).toEqual([NOT_OPENED.newer]);
+      expect(picker.ask).not.toHaveBeenCalled();
+      expect(everything()).toEqual(before);
+      expect(reports()).toEqual([]);
+    }
+  });
+
+  it.each([
+    ["Chrome", `Unexpected token 's', "smith's wages, a jo b" is not valid JSON`],
+    ["Safari", "JSON Parse error: Unexpected identifier smith wages"],
+    ["any engine, over several lines", "bad\n    at smith (wages.txt:1:2)\nsmith@wages:3:4"],
+  ])("sends no word from inside it when the error is worded as by %s", async (_, words) => {
+    vi.spyOn(JSON, "parse").mockImplementationOnce(() => { throw new SyntaxError(words); });
+    await openFile({ holds: "x" });
+    expect(said()).toEqual([NOT_OPENED.unusable]);
+    expect(reports()).toEqual([]);
+  });
+
+  it("puts everything back when drawing it fails, and reports only that", async () => {
+    const before = everything();
+    picker.ask.mockImplementation(() => {
+      // The first thing drawn, once the new return has been kept and the screen cleared.
+      const create = document.createElement.bind(document);
+      vi.spyOn(document, "createElement").mockImplementationOnce(() => {
+        expect(localStorage.getItem("cty-return")).toContain("Scope Test Ltd");
+        throw new TypeError("smith wages is not a function\n    at smith (wages.txt:1:2)");
+      }).mockImplementation(create);
+      return Promise.resolve(true);
+    });
+    await openFile({ holds: saved(good()) });
+    expect(said()).toEqual([NOT_OPENED.unusable]);
+    expect(everything()).toEqual(before);
+    expect(messages()).toEqual(["a saved return could be read but not shown"]);
+    expect(JSON.stringify(reports())).not.toMatch(/smith|wages/);
+  });
+
+  it("is told in a window of its own, in the owner's words, with the return's safety last", () => {
+    for (const [why, text] of Object.entries(NOT_OPENED)) {
+      expect(copyViolations(why, text), why).toEqual([]);
+      expect(text.endsWith(STILL_AS_IT_WAS), why).toBe(true);
+    }
+    expect(new Set(Object.values(NOT_OPENED)).size).toBe(3);
+  });
+
+  it("has a title over what is said", async () => {
+    await openFile({ holds: "" });
+    expect(picker.message).toHaveBeenCalledWith(NOT_OPENED.unusable, { title: NOT_OPENED_TITLE, kind: "error" });
+  });
+});
+
+describe("a file that can be opened", () => {
+  it("asks first, then replaces the return, and says nothing", async () => {
+    picker.ask.mockResolvedValue(true);
+    await openFile({ holds: saved(good()) });
+    expect(picker.ask).toHaveBeenCalledTimes(1);
+    expect(api().state().company.name).toBe("Scope Test Ltd");
+    expect(JSON.parse(localStorage.getItem("cty-return")!).input.company.name).toBe("Scope Test Ltd");
+    expect(document.querySelector(".exported")).toBeNull();
+    expect(said()).toEqual([]);
+    expect(reports()).toEqual([]);
+  });
+
+  it("changes nothing and says nothing when the question or the file window is cancelled", async () => {
+    const before = everything();
+    picker.ask.mockResolvedValue(false);
+    await openFile({ holds: saved(good()) });
+    expect(everything()).toEqual(before);
+    disk.readTextFile.mockClear();
+    picker.open.mockResolvedValue(null);
+    press("Open…");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(disk.readTextFile).not.toHaveBeenCalled();
+    expect(everything()).toEqual(before);
+    expect(said()).toEqual([]);
+    expect(reports()).toEqual([]);
+  });
+});
+
+/** A return with every part a save can hold, more than any one return has. */
+function full(): ReturnInput {
+  const input = supportedReturnInput("cic");
+  const amounts = (...names: string[]) => Object.fromEntries(names.map((n) => [n, 100]));
+  Object.assign(input.eligibility!.identity!, {
+    registerNumber: "12345678", registerType: "ltd", registerSubtype: "x", registerIncorporated: "2020-01-01",
+    registerLastAccountsMadeUpTo: "2024-03-31", registerLastAccountsType: "micro-entity",
+    registerEarlierAccounts: [{ madeUpTo: "2023-03-31", type: "micro-entity" }],
+  });
+  Object.assign(input.company, { guaranteeAmountPerMember: 100, dormant: true, casc: true });
+  input.property = { grossReceipts: 100, expenses: 100, confirmedIncidental: true };
+  input.expenses.motorAndTravel.highEmissionCarHire = 100;
+  input.expenses.notAllowable = amounts("entertaining", "finesAndPenalties", "buildingOrLandFees", "unpaidPay", "other");
+  Object.assign(input.capitalAllowances, amounts("additionsInSecondPeriod", "fixturesInAdditions", "fixturesInSecondPeriod",
+    "equipmentBroughtIn", "equipmentBroughtInSecondPeriod", "zeroEmissionCarAdditions", "zeroEmissionCarsInSecondPeriod",
+    "carAdditionsToMainPool", "carAdditionsToMainPoolInSecondPeriod", "carAdditionsToSpecialPool", "carAdditionsToSpecialPoolInSecondPeriod",
+    "disposalsInSecondPeriod", "specialPoolBroughtForward", "specialPoolDisposalProceeds", "specialPoolDisposalsInSecondPeriod"));
+  input.losses = { broughtForward: 0, claimAgainstSamePeriod: true, carryBack: { priorPeriodStart: "2023-04-01", priorPeriodEnd: "2024-03-31", priorTaxableProfits: 100 } };
+  input.donations = { charitable: 1, grassrootsBody: 1, grassrootsDirect: 1, charitableInSecondPeriod: 1, grassrootsBodyInSecondPeriod: 1, grassrootsDirectInSecondPeriod: 1 };
+  input.participatorLoans = {
+    repaidBeforePeriodEnd: true, loans: [{ name: "Jane Doe", amount: 100 }],
+    repayments: [{ name: "Jane Doe", amount: 100, releasedOrWrittenOff: true, date: "2025-05-01" }],
+    outstandingFromEarlierPeriods: 100, confirmedNoPart3Claim: true,
+  };
+  input.casc = {
+    income: { trading: 1, investment: 1, property: 1, giftAid: 1, otherSources: 1 },
+    expenditure: { trading: 1, property: 1, generalAdmin: 1, other: 1 },
+    assets: { tangibleDisposals: 1, tangibleAddedOrHeld: 1 }, confirmedAllExempt: true,
+  };
+  input.avoidanceSchemes = [{ referenceNumber: "12345678", accountingPeriodEnd: "2025-03-31" }];
+  input.repayment = { bankName: "Bank", sortCode: "123456", accountNumber: "12345678", accountName: "Scope" };
+  input.balanceSheet.current.calledUpShareCapitalNotPaid = 0;
+  input.balanceSheet.prior = { ...input.balanceSheet.current };
+  input.balanceSheet.otherCreditorsWithinOneYear = 0;
+  input.balanceSheet.ownsResidentialProperty = true;
+  input.dividendsPaid = 0;
+  input.hmrcFiling = { filedOn: "2026-02-01", source: "hmrc", references: ["ABC"], files: { "ct600.html": "<p>" }, exportedTo: "/media/usb/x" };
+  input.companiesHouse = { accountsFiledOn: "2026-02-01", method: "webfiling" };
+  return input;
+}
+
+type Path = (string | number)[];
+const pathsIn = (value: unknown, at: Path = []): Path[] => [
+  ...(at.length ? [at] : []),
+  ...(value && typeof value === "object" ? Object.keys(value).flatMap((k) => pathsIn((value as Record<string, unknown>)[k], [...at, k])) : []),
+];
+
+describe("the check that a file holds a return", () => {
+  /** What the screens, one after another, say of a return. */
+  function drawnEverywhere(text: string): string {
+    expect(api().load(text)).toBe(true);
+    let words = "";
+    for (let step = 0; step < 7; step++) {
+      api().showStep(step);
+      words += document.querySelector(".pane")!.textContent + [...document.querySelectorAll("input")].map((i) => i.value).join(" ");
+    }
+    return words;
+  }
+
+  it("refuses a return with any part of the wrong kind, and lets through only what every step can show", async () => {
+    const accepted: string[] = [];
+    // Filed, and the same not yet filed: a club's pages, dormancy and the rest of it are each drawn in one or both.
+    const draft = full();
+    for (const part of ["dormant", "casc"] as const) delete draft.company[part];
+    for (const part of ["casc", "hmrcFiling"] as const) delete draft[part];
+    for (const whole of [full(), draft]) {
+      for (const path of pathsIn(whole)) {
+        for (const instead of [undefined, null, "smith", "2025-02-30", 3, true, {}, [], [null]]) {
+          const input = structuredClone(whole) as unknown as Record<string, unknown>;
+          const parent = path.slice(0, -1).reduce((at, key) => at[key] as Record<string, unknown>, input);
+          if (instead === undefined) delete parent[path.at(-1)!];
+          else parent[path.at(-1)!] = instead;
+          const text = JSON.stringify({ input });
+          if (typeof readSavedReturn(text) === "string") continue;
+          accepted.push(`${path.join(".")} = ${JSON.stringify(instead)}`);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          expect(drawnEverywhere(text), accepted.at(-1)).not.toMatch(/\bNaN\b|\bundefined\b|\[object|Invalid Date/);
+        }
+      }
+    }
+    // CTY never writes null, and what a return may lack is let go.
+    expect(accepted.filter((a) => a.endsWith("= null"))).toEqual([]);
+    expect(accepted).toContain("property = undefined");
+  }, 300_000);
+
+  it("reads every released save, and every return the form can make, as before", async () => {
+    vi.resetModules();
+    localStorage.clear();
+    await import("./main.ts");
+    const folder = join(import.meta.dirname, "../model/saves");
+    const inputs = [
+      ...readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, f), "utf8")).input),
+      ...questionContexts().map((c) => c.input),
+      full(),
+      api().state(), // One just started, with everything still blank.
+    ];
+    for (const input of inputs) {
+      // On its own, as the first releases also read it, and as Export writes it.
+      for (const file of [input, { input, computation: { profit: 1 } }]) {
+        expect(readSavedReturn(JSON.stringify(file))).toEqual(readReturnInput(JSON.parse(JSON.stringify(input))));
+      }
+    }
+  });
+});
