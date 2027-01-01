@@ -31,3 +31,16 @@ The old "Exported to" line above the error is an older fault, fixed below.
 ![The same steps after the fixes](small-faults-video.gif)
 
 [The same as a video](small-faults-video.mp4)
+
+
+## Opening a file, before and after
+
+"After" and the video show `2527e479050265161663f564d6ac6a4e5c2f5436`, on Linux. "Before" shows `a171eb170906cce488f244293c92cdcdcf5d1064`.
+
+![A file CTY can't read, and a return with parts missing](open-before-and-after.png)
+
+The video opens a good return, exports it, then tries four files that can't open: one CTY isn't allowed to read, a damaged one, one from a newer CTY and one with parts missing. Each gets a message and the return stays. The last file is a good one, and CTY asks before replacing the return.
+
+![The same steps after the fix](open-video.gif)
+
+[The same as a video](open-video.mp4)
