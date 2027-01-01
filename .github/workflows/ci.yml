@@ -1,7 +1,10 @@
 name: CI
 
+# Once for a pull request, and once for what lands on main: a branch's own
+# pushes would test the same commit twice.
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
