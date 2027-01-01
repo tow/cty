@@ -582,6 +582,7 @@ export function validate(input: ReturnInput): Finding[] {
   // Per-category sanity
   for (const [key, entry] of Object.entries(input.expenses)) {
     if (key === "notAllowable") continue;
+    if (entry === null) continue; // a figure too large to hold, as JSON saves it
     if (typeof entry === "number") {
       if (entry < 0) err(`expenses.${key}`, "Amounts cannot be negative.");
       continue;

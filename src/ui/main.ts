@@ -1462,8 +1462,11 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
  * that too.
  */
 function unpaidPayDate(): string | undefined {
-  const end = state.company.periodEnd;
-  return end ? reliefWindowLastDay(end).toISOString().slice(0, 10) : undefined;
+  try {
+    return reliefWindowLastDay(state.company.periodEnd).toISOString().slice(0, 10);
+  } catch {
+    return undefined; // no period end yet, or not one to reckon from
+  }
 }
 
 /** What each donation's long-period question calls it. */

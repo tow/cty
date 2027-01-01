@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readReturnInput } from "../model/migrate.ts";
 import { readSavedReturn } from "../model/savedReturn.ts";
 import { SCHEMA_VERSION, type ReturnInput } from "../model/types.ts";
@@ -19,7 +19,7 @@ vi.mock("@tauri-apps/api/path", () => ({ documentDir: () => Promise.resolve("/ho
 vi.mock("@tauri-apps/plugin-dialog", () => picker);
 vi.mock("@tauri-apps/plugin-fs", () => disk);
 
-type Api = { load: (t: string) => boolean; state: () => ReturnInput; showStep: (i: number) => void; setSaveFolder: (d: string) => void; setErrorReports: (on: boolean) => void };
+type Api = { load: (t: string) => boolean; save: () => string; state: () => ReturnInput; showStep: (i: number) => void; setSaveFolder: (d: string) => void; setErrorReports: (on: boolean) => void };
 const api = () => (globalThis as unknown as { __ctyTest: Api }).__ctyTest;
 const press = (text: string) =>
   [...document.querySelectorAll<HTMLButtonElement>("#app button")].find((b) => b.textContent === text)!.click();
@@ -37,8 +37,10 @@ const everything = () => ({
 const reports = () => core.invoke.mock.calls.filter(([command]) => command === "send_error_report").map(([, args]) => (args as { event: unknown }).event);
 const messages = () => (reports() as { exception: { values: { value: string }[] } }[]).map((e) => e.exception.values[0]!.value);
 
-/** The owner's filed return, open at Review & file, its documents built and an export just made. */
-beforeEach(async () => {
+/** CTY as just opened, with nothing kept. */
+async function start(): Promise<void> {
+  // A spy left on would hold everything that passes through it: of createElement, every screen drawn since.
+  vi.restoreAllMocks();
   vi.resetModules();
   vi.resetAllMocks();
   core.invoke.mockResolvedValue(null);
@@ -47,6 +49,11 @@ beforeEach(async () => {
   localStorage.setItem("cty-notice-accepted", "1");
   localStorage.setItem("cty-error-reports", "on");
   await import("./main.ts");
+}
+
+/** The owner's filed return, open at Review & file, its documents built and an export just made. */
+async function startWithReturn(): Promise<void> {
+  await start();
   const input = supportedReturnInput();
   input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
   input.company.name = "Larkspur Ltd";
@@ -58,7 +65,7 @@ beforeEach(async () => {
   api().setSaveFolder("/media/usb");
   press("Export…");
   await vi.waitFor(() => expect(document.querySelector(".exported")).not.toBeNull());
-}, 30000);
+}
 
 /** Picks a file holding this, or one that can't be read, and waits until CTY has said or done something. */
 async function openFile(file: { holds: string } | { fails: unknown }): Promise<void> {
@@ -93,12 +100,14 @@ const UNUSABLE: [string, string][] = [
   ["without its balance sheet", without("balanceSheet")],
   ["words for a figure", saved({ ...good(), income: { turnover: "smith", otherIncome: 0 } })],
   ["loans without a list", saved({ ...good(), participatorLoans: {} })],
-  ["words for a date", saved({ ...good(), company: { ...supportedReturnInput().company, periodEnd: "smith" } })],
+  ["words for a date CTY gives", saved({ ...good(), companiesHouse: { accountsFiledOn: "smith", method: "webfiling" } })],
   ["a day that doesn't exist", saved({ ...good(), company: { ...supportedReturnInput().company, periodEnd: "2025-02-30" } })],
   ["filed, without its period", saved({ ...good(), company: { ...supportedReturnInput().company, periodEnd: "" }, hmrcFiling: { filedOn: "2026-02-01", source: "owner" } })],
 ];
 
 describe("a file that can't be opened", () => {
+  beforeEach(startWithReturn, 30000);
+
   it.each(UNUSABLE)("is said to be one, asks nothing and changes nothing: %s", async (_, holds) => {
     const before = everything();
     await openFile({ holds });
@@ -173,6 +182,8 @@ describe("a file that can't be opened", () => {
 });
 
 describe("a file that can be opened", () => {
+  beforeEach(startWithReturn, 30000);
+
   it("asks first, then replaces the return, and says nothing", async () => {
     picker.ask.mockResolvedValue(true);
     await openFile({ holds: saved(good()) });
@@ -248,8 +259,12 @@ const pathsIn = (value: unknown, at: Path = []): Path[] => [
 ];
 
 describe("the check that a file holds a return", () => {
+  beforeAll(start, 30000);
+
   /** What the screens, one after another, say of a return. */
-  function drawnEverywhere(text: string): string {
+  async function drawnEverywhere(text: string): Promise<string> {
+    // What was drawn before is let go only once the browser has a turn.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api().load(text)).toBe(true);
     let words = "";
     for (let step = 0; step < 7; step++) {
@@ -270,25 +285,58 @@ describe("the check that a file holds a return", () => {
         for (const instead of [undefined, null, "smith", "2025-02-30", 3, true, {}, [], [null]]) {
           const input = structuredClone(whole) as unknown as Record<string, unknown>;
           const parent = path.slice(0, -1).reduce((at, key) => at[key] as Record<string, unknown>, input);
+          const was = parent[path.at(-1)!];
+          // Another figure or tick is not of the wrong kind. Other words can be: no choice has them.
+          if (typeof instead === typeof was && ["number", "boolean"].includes(typeof was)) continue;
           if (instead === undefined) delete parent[path.at(-1)!];
           else parent[path.at(-1)!] = instead;
           const text = JSON.stringify({ input });
           if (typeof readSavedReturn(text) === "string") continue;
           accepted.push(`${path.join(".")} = ${JSON.stringify(instead)}`);
-          await new Promise((resolve) => setTimeout(resolve, 0));
-          expect(drawnEverywhere(text), accepted.at(-1)).not.toMatch(/\bNaN\b|\bundefined\b|\[object|Invalid Date/);
+          // Saved by CTY for a figure too large to hold, and for nothing else.
+          if (instead === null) expect(typeof was, accepted.at(-1)).toBe("number");
+          expect(await drawnEverywhere(text), accepted.at(-1)).not.toMatch(/\bNaN\b|\bundefined\b|\[object|Invalid Date/);
         }
       }
     }
-    // CTY never writes null, and what a return may lack is let go.
-    expect(accepted.filter((a) => a.endsWith("= null"))).toEqual([]);
-    expect(accepted).toContain("property = undefined");
+    expect(accepted).toEqual(expect.arrayContaining(["property = undefined", "income.turnover = null"]));
   }, 300_000);
 
+  /** What an owner could leave in a box. A date box gives only dates, its year part typed; where a browser has none, it takes words. */
+  const LEFT = {
+    figure: ["smith", "", "-", "-5", "1e", "1e307"],
+    count: ["smith", "", "-5", "1e307", "1e400"],
+    words: ["", "   ", "null", "'\"<b>"],
+    date: ["", "0202-03-31", "12025-03-31", "smith", "31/03/2025"],
+  };
+  it.each([
+    ["a figure", "income.turnover", 2, LEFT.figure],
+    ["a figure the tax is worked out from, and the sheet's", "balanceSheet.current.creditorsDueWithinOneYear", 4, LEFT.figure],
+    ["the one cost kept as a bare figure", "expenses.depreciationAndDisposalLosses", 2, LEFT.figure],
+    ["a count", "company.averageEmployees", 1, LEFT.count],
+    ["words", "company.name", 0, LEFT.words],
+    ["the period's start", "company.periodStart", 1, LEFT.date],
+    ["the period's end", "company.periodEnd", 1, LEFT.date],
+    ["another date", "company.accountsApprovedOn", 1, LEFT.date],
+  ])("opens what the form saves with anything left in a box for %s", async (_, field, step, values) => {
+    const input = supportedReturnInput();
+    input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
+    for (const value of values) {
+      await drawnEverywhere(saved(input));
+      api().showStep(step);
+      const box = document.querySelector<HTMLInputElement>(`[data-field-control="${field}"]`)!;
+      if (box.type !== "text") box.type = "text"; // So that the value is not tidied away here.
+      box.value = value;
+      const files = ["input", "change"].map((event) => { box.dispatchEvent(new Event(event, { bubbles: true })); return api().save(); });
+      for (const file of files) {
+        expect(readSavedReturn(file), value).toEqual(readReturnInput(JSON.parse(file).input));
+        await drawnEverywhere(file);
+      }
+    }
+  });
+
   it("reads every released save, and every return the form can make, as before", async () => {
-    vi.resetModules();
-    localStorage.clear();
-    await import("./main.ts");
+    await start();
     const folder = join(import.meta.dirname, "../model/saves");
     const inputs = [
       ...readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, f), "utf8")).input),
