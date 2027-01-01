@@ -135,10 +135,12 @@ export function microEntityTest(input: ReturnInput): MicroEntityTest {
   const turnoverLimit = Math.floor(fullTurnoverLimit * fraction);
   const bs = input.balanceSheet.current;
   const balanceSheetTotal = (bs.calledUpShareCapitalNotPaid ?? 0) + bs.fixedAssets + bs.stocks + bs.debtors + bs.cashAtBankAndInHand;
+  // A figure CTY couldn't read is over no limit: its own error asks for it.
+  const exceeds = (figure: number, limit: number) => Number.isFinite(figure) && figure > limit;
   const passed = {
-    turnover: input.income.turnover > turnoverLimit,
-    balanceSheet: balanceSheetTotal > balanceSheetLimit,
-    employees: c.averageEmployees > MICRO_EMPLOYEE_LIMIT,
+    turnover: exceeds(input.income.turnover, turnoverLimit),
+    balanceSheet: exceeds(balanceSheetTotal, balanceSheetLimit),
+    employees: exceeds(c.averageEmployees, MICRO_EMPLOYEE_LIMIT),
   };
   const over = Object.values(passed).filter(Boolean).length >= 2;
   return { over, passed, turnoverLimit, fullTurnoverLimit, balanceSheetLimit, balanceSheetTotal };
@@ -244,8 +246,8 @@ const LONG_PERIOD_LOANS_REFUSAL =
   "A period longer than 12 months is filed as two returns, and loans to directors or " +
   `shareholders would need allocating between them. CTY can't prepare that. ${OTHER_SOFTWARE}`;
 
-/** Said at a figure that was too large to hold. */
-export const FIGURE_LOST = "Enter this figure again. It was too large for CTY to keep.";
+/** Said at a figure CTY couldn't read, or one too large to hold. */
+export const FIGURE_LOST = "Enter this figure again, in numbers only. CTY couldn't read it.";
 
 /** Where a figure's finding shows, when that isn't its own path. */
 const FIGURE_FIELD: readonly [RegExp, string][] = [
@@ -1173,7 +1175,9 @@ export function validate(input: ReturnInput): Finding[] {
     );
   }
 
-  if (input.expenses.staffCosts.total > 0 && c.averageEmployees === 0) {
+  if (c.averageEmployees < 0 || !Number.isInteger(c.averageEmployees)) {
+    err("company.averageEmployees", "Enter the average number of employees as a whole number.");
+  } else if (input.expenses.staffCosts.total > 0 && c.averageEmployees === 0) {
     warn(
       "company.averageEmployees",
       "You entered staff costs but zero average employees — directors count as " +

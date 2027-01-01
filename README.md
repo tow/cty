@@ -105,7 +105,8 @@ before.
    every figure, then file.
 7. **Companies House.** The accounts also need filing there. CTY lays your
    figures out in WebFiling's order to copy from, once the balance sheet
-   balances, last year's column included, with your usual sign-in.
+   balances, last year's column included, and the date the directors approved
+   the accounts is given, with your usual sign-in.
    A community interest company files through the CIC service instead, with
    form CIC34, which CTY does not prepare.
 

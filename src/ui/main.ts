@@ -431,10 +431,14 @@ function typedCreditors(): number {
 }
 function setTypedCreditors(v: number): void {
   const sheet = state.balanceSheet;
-  // By the difference, so the total follows even while the tax can't be worked out.
-  sheet.current.creditorsDueWithinOneYear += v - typedCreditors();
+  // With the tax already there, so the total follows even while the tax can't be worked out.
+  const tax = taxInCreditors();
+  if (Number.isFinite(tax)) taxBeside.set(sheet, tax);
+  sheet.current.creditorsDueWithinOneYear = v + (taxBeside.get(sheet) ?? 0);
   if (sheet.otherCreditorsWithinOneYear !== undefined) sheet.otherCreditorsWithinOneYear = v;
 }
+/** That tax, kept for each sheet while the owner's own figure can't be read, and the total with it. */
+const taxBeside = new WeakMap<object, number>();
 const taxInCreditors = (): number => state.balanceSheet.current.creditorsDueWithinOneYear - typedCreditors();
 
 /**
@@ -629,9 +633,11 @@ function poundsToDisplay(pence: number): string {
 
 const countToDisplay = (n: number): string => (Number.isFinite(n) ? String(n) : "");
 
+/** An amount as typed, in pence. An empty box is 0. What can't be read is Infinity, never a guess: `validate` asks for it again. */
 function displayToPence(v: string): number {
-  const n = Number(v.replace(/[,£\s]/g, ""));
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+  if (v.trim() === "") return 0;
+  const typed = v.replace(/\s/g, "");
+  return /^£?[+-]?£?[\d,]*\.?\d*$/.test(typed) && /\d/.test(typed) ? Math.round(Number(typed.replace(/[£,]/g, "")) * 100) : Infinity;
 }
 
 function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElement {
@@ -641,20 +647,37 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
   return e;
 }
 
-/** Each box for money, and whether its figure was too large to hold. */
+/** Each box for money, and whether its figure is one CTY couldn't read or hold. */
 const lostBoxes = new WeakMap<Element, () => boolean>();
 function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
   const input = h("input", { type: "text", inputmode: "decimal", placeholder: "0.00" }) as HTMLInputElement;
   lostBoxes.set(input, () => !Number.isFinite(get()));
   input.value = poundsToDisplay(get());
   // State tracks every keystroke so inline validation sees the current text;
-  // the display only reformats on change (i.e. when the user leaves).
+  // the display only reformats on change (i.e. when the user leaves), and
+  // what can't be read stays as typed, to be corrected.
   input.addEventListener("input", () => set(displayToPence(input.value)));
   input.addEventListener("change", () => {
     set(displayToPence(input.value));
-    input.value = poundsToDisplay(get());
+    if (Number.isFinite(get())) input.value = poundsToDisplay(get());
   });
   return input;
+}
+
+/** A box for a number of things. An empty one is 0, and text is held as unreadable, as in a box for money. */
+function countInput(get: () => number, set: (n: number) => void): HTMLInputElement {
+  const input = h("input", { type: "number" }) as HTMLInputElement;
+  input.value = countToDisplay(get());
+  // A number box gives no value for text, and says so: that is not an empty box.
+  const read = (): number => input.validity.badInput ? Infinity
+    : input.value.trim() === "" ? 0
+    : /^-?\d+(\.\d+)?$/.test(input.value.trim()) ? Number(input.value) : Infinity;
+  input.addEventListener("input", () => set(read()));
+  input.addEventListener("change", () => {
+    set(read());
+    if (Number.isFinite(get())) input.value = countToDisplay(get());
+  });
+  return shortInput(input);
 }
 
 function textInput(get: () => string, set: (v: string) => void, type = "text"): HTMLInputElement {
@@ -1333,11 +1356,7 @@ function renderEligibility(): HTMLElement {
 function renderCompany(): HTMLElement {
   const c = state.company;
   const dormant = isDormant(state);
-  const associated = shortInput(textInput(
-    () => countToDisplay(c.associatedCompanies),
-    (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
-    "number",
-  ));
+  const associated = countInput(() => c.associatedCompanies, (n) => (c.associatedCompanies = n));
   // The register's checks on this step's boxes need the lookup; a return
   // opened here has made none yet, so it is made when the step opens.
   const crn = crnNormalized();
@@ -1370,11 +1389,8 @@ function renderCompany(): HTMLElement {
     liveRegion(() => String(c.associatedCompanies > 0), () => (c.associatedCompanies > 0
       ? [h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one.")]
       : [])),
-    labelled("Average employees during the period", shortInput(textInput(
-      () => countToDisplay(c.averageEmployees),
-      (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
-      "number",
-    )), "company.averageEmployees"),
+    labelled("Average employees during the period", countInput(
+      () => c.averageEmployees, (n) => (c.averageEmployees = n)), "company.averageEmployees"),
     liveRegion(microSays, microRefusal),
     // A dormant company's return goes alone (D15): no accounts for the
     // director to approve, and nothing that carries a date or an activity.
@@ -1871,7 +1887,7 @@ function renderAllowances(): HTMLElement {
         "capitalAllowances.fixturesInSecondPeriod"),
       // Owned before, given, or brought in from a sole trade: the main pool
       // at its value then, with no AIA (CAA 2001 ss13, 14, 218, 265; D28).
-      labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began. Enter what they would have sold for then, or what they first cost if that was less (£)",
+      labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began. Enter the lowest of what they would have sold for then, what they first cost and, if the company bought them, what it paid (£)",
         broughtIn, "capitalAllowances.equipmentBroughtIn"),
       // Read only by an owner who has something brought in (D34). Past the
       // first period the figure could be last year's equipment, already in
@@ -2084,10 +2100,12 @@ function renderLosses(): HTMLElement | "" {
  * carried back makes a repayment, so with a carry-back the card is open;
  * otherwise a repayment comes only from tax already paid that CTY cannot
  * see, and the card stays folded for the owner who paid more. Details
- * already given keep it open. Self-contained: Review calls it, and nothing
- * else on Review depends on it.
+ * already given keep it open. What is below it on Review follows what is
+ * typed here (renderReviewBelow); the card itself is not redrawn for it.
  */
 let repaymentDisclosureOpen = false;
+/** The bank box last typed in. While the owner is still in it, the documents below wait. */
+let bankBoxTyped: HTMLElement | null = null;
 
 function renderRepayment(): HTMLElement | string {
   if (cascReturn() || state.hmrcFiling || refusedEntity() !== undefined) return "";
@@ -2115,11 +2133,16 @@ function renderRepayment(): HTMLElement | string {
     card.addEventListener("toggle", () => { repaymentDisclosureOpen = (card as HTMLDetailsElement).open; });
   }
   if (rep) {
+    const bankBox = (key: keyof typeof rep): HTMLInputElement => {
+      const input = textInput(() => rep[key], (v) => (rep[key] = v));
+      input.addEventListener("input", () => { bankBoxTyped = input; });
+      return input;
+    };
     card.append(
-      labelled("Bank or building society name", textInput(() => rep.bankName, (v) => (rep.bankName = v)), "repayment.bankName"),
-      labelled("Sort code (6 digits)", shortInput(textInput(() => rep.sortCode, (v) => (rep.sortCode = v))), "repayment.sortCode"),
-      labelled("Account number (8 digits)", shortInput(textInput(() => rep.accountNumber, (v) => (rep.accountNumber = v))), "repayment.accountNumber"),
-      labelled("Name on the account", textInput(() => rep.accountName, (v) => (rep.accountName = v)), "repayment.accountName"),
+      labelled("Bank or building society name", bankBox("bankName"), "repayment.bankName"),
+      labelled("Sort code (6 digits)", shortInput(bankBox("sortCode")), "repayment.sortCode"),
+      labelled("Account number (8 digits)", shortInput(bankBox("accountNumber")), "repayment.accountNumber"),
+      labelled("Name on the account", bankBox("accountName"), "repayment.accountName"),
     );
   }
   card.append(fieldErrorSlot("repayment"));
@@ -2652,11 +2675,15 @@ function taxWorkingHere(): HTMLElement[] {
 
 const NOT_DORMANT_OWES = "If the company was not dormant, its accounts go with the return. On Company details, enter";
 
+/** What a part of Review follows, held as it was while HMRC is being asked: the send must not lose its documents. */
+function unlessSending(says: () => string): () => string {
+  let last = says();
+  return () => (submitting || recovering ? last : (last = says()));
+}
+
 function renderReview(): HTMLElement {
   // A filed return shows as filed and nothing else.
-  const findings = standingFindings();
-  const errors = findings.filter((f) => f.severity === "error");
-  const refusals = findings.filter(isRefusal);
+  const refusals = standingFindings().filter(isRefusal);
   const container = h("div", {});
   let dormantHere = false;
   // Confirmed here, at the point of filing (D14); CTY files original returns
@@ -2692,6 +2719,20 @@ function renderReview(): HTMLElement {
   // Where HMRC pays a repayment (D14): above the findings, so its own
   // errors never hide it. Not asked of a return CTY will not prepare.
   if (refusals.length === 0) container.append(renderRepayment());
+  container.append(liveRegion(unlessSending(() => JSON.stringify(standingFindings())), () => renderReviewBelow(dormantHere)));
+  return container;
+}
+
+/**
+ * Review below the bank card: what is still wrong, or the tax and the
+ * documents. Drawn again on its own when that changes, so the bank boxes
+ * are never replaced while the owner types in them.
+ */
+function renderReviewBelow(dormantHere: boolean): Node[] {
+  const findings = standingFindings();
+  const errors = findings.filter((f) => f.severity === "error");
+  const refusals = findings.filter(isRefusal);
+  const container = h("div", {});
 
   // A refusal stands alone: CTY will not prepare this return, so no input
   // error sends the owner off to fix a figure, and no check questions one.
@@ -2711,7 +2752,7 @@ function renderReview(): HTMLElement {
       container.append(h("p", { class: "muted", "data-review": "refused" },
         "CTY can't prepare this return. If a figure or answer above is wrong, correct it. Otherwise there is nothing to fix."));
     }
-    return container;
+    return [...container.childNodes];
   }
 
   // A question asked right here, not yet answered, is the next thing to do,
@@ -2738,7 +2779,7 @@ function renderReview(): HTMLElement {
     // Questions waiting on other steps are answered, not fixed.
     const listed = errors.filter((f) => !askedHere(f));
     // What waits on the dormant box says for itself what to do.
-    if (listed.length > 0 && listed.every(waitsOnDormant)) return container;
+    if (listed.length > 0 && listed.every(waitsOnDormant)) return [...container.childNodes];
     // Errors stop filing, not the steps: say what they block, counted as listed.
     const toFix = listed.filter((f) => !isUnanswered(f) && !waitsOnDormant(f)).length;
     container.append(h("p", { ...(toFix > 0 ? {} : { class: "muted" }), "data-review": "continue" }, listed.length === 0
@@ -2747,18 +2788,44 @@ function renderReview(): HTMLElement {
       : toFix > 1 ? "Fix the errors above to file the return."
       : listed.length === 1 ? "Answer the question above to continue."
       : "Answer the questions above to continue."));
-    return container;
+    return [...container.childNodes];
   }
 
   container.append(state.hmrcFiling ? renderFiled() : renderTaxToPay());
 
   container.append(renderTaxWorking());
 
-  // The documents are built on arrival, and rebuilt when a figure has
-  // changed since; a filed return's are built once, from the figures it was filed with.
+  documentsRegion = liveRegion(unlessSending(documentsStand), renderDocuments);
+  container.append(documentsRegion);
+  return [...container.childNodes];
+}
+
+/** The part of Review holding the documents and the filing card. */
+let documentsRegion: HTMLElement | null = null;
+
+/**
+ * The documents are built on arrival, and rebuilt when a figure has changed
+ * since; a filed return's are built once, from the figures it was filed with.
+ * Those out of date because of what is being typed in a bank box wait for the
+ * owner to leave it.
+ */
+function documentsStand(): "current" | "waiting" | "out of date" {
   const filedAlready = askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0);
-  const stale = prepared !== null && preparedInputFingerprint !== JSON.stringify(state) && !filedAlready && !state.hmrcFiling;
-  if (!prepared || stale) {
+  const stale = preparedInputFingerprint !== JSON.stringify(state) && !filedAlready && !state.hmrcFiling;
+  if (prepared && !stale) return "current";
+  return bankBoxTyped?.isConnected && document.activeElement === bankBoxTyped ? "waiting" : "out of date";
+}
+
+function renderDocuments(): Node[] {
+  const container = h("div", {});
+  const stand = documentsStand();
+  if (stand === "waiting") {
+    container.append(h("p", { class: "muted", "data-documents": "waiting" }, "The documents are built once you leave the box you are typing in."));
+    // HMRC's reasons for a rejection stay in sight while they are put right.
+    for (const o of outcomes) container.append(renderOutcome(o.outcome));
+    return [...container.childNodes];
+  }
+  if (!prepared || stand === "out of date") {
     const tried = prepareError !== null && prepareErrorFor === JSON.stringify(state);
     if (!preparing && !tried) {
       preparing = true;
@@ -2772,7 +2839,12 @@ function renderReview(): HTMLElement {
           prepared = p; preparedInputFingerprint = fingerprint; sentSubmissions = undefined; prepareError = null;
         })
         .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; reportError(new Error(NOT_BUILT)); })
-        .finally(() => { preparing = false; render(); });
+        .finally(() => {
+          preparing = false;
+          // Drawn in place, or begun again if a figure changed meanwhile.
+          const region = liveRegions.find(({ el }) => el === documentsRegion);
+          if (region) { region.said = ""; refreshFindings(); }
+        });
     }
     // A filed return whose documents can't be built again says only that:
     // the reason is about figures that are kept as filed.
@@ -2781,7 +2853,7 @@ function renderReview(): HTMLElement {
       : state.hmrcFiling
         ? `CTY can't show this return's documents again.${state.hmrcFiling.files ? " The copies kept when it was filed are in the export." : ""}`
         : `CTY could not build the documents: ${prepareError}`));
-    return container;
+    return [...container.childNodes];
   }
 
   // Document previews in sandboxed iframes: no scripts, no IPC. The frame
@@ -2840,7 +2912,7 @@ function renderReview(): HTMLElement {
   }
   container.append(docs);
 
-  if (state.hmrcFiling) return container;
+  if (state.hmrcFiling) return [...container.childNodes];
 
   // Declaration + submit. The record is saved once HMRC has replied (renderSubmission).
 
@@ -2858,7 +2930,7 @@ function renderReview(): HTMLElement {
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), decl, renderSubmission()));
   if (!submitting && outcomes.length === 0 && awaiting() === null) container.append(renderRecordFiled());
-  return container;
+  return [...container.childNodes];
 }
 
 /**
@@ -2988,16 +3060,23 @@ function renderCompaniesHouse(): HTMLElement {
   container.append(head);
 
   // Figures from a sheet that does not balance, in either column, or with
-  // one lost, are not ones to file. A return already filed has no standing findings, and keeps
-  // its figures.
-  const out = standing.filter((f) => (BALANCE_KEYS.has(f.field) && f.severity === "error") || f.message === FIGURE_LOST);
+  // one CTY couldn't read, are not ones to file, nor are accounts the
+  // directors haven't approved (D32). A return already filed has no standing
+  // findings, and keeps its figures.
+  const out = standing.filter((f) => f.severity === "error"
+    && (BALANCE_KEYS.has(f.field) || f.field === "company.accountsApprovedOn" || f.message === FIGURE_LOST));
   if (out.length > 0) {
     container.append(h("div", { class: "card", "data-held": "" },
-      h("p", {}, "You can copy the figures once the balance sheet balances."),
+      h("p", {}, `You can copy the figures once ${out.length === 1 ? "this is" : "these are"} ${out.every(waitsOnDormant) ? "answered" : "put right"}.`),
       ...out.map((f) => {
-        const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(f.field)]}`);
-        go.addEventListener("click", () => goToFinding(f.field));
-        return h("div", { class: `finding ${findingClass(f)}` }, ...findingBody(f), go);
+        // While the dormant box could still answer it, the owner goes there first.
+        const waits = waitsOnDormant(f);
+        const field = waits ? "company.dormant" : f.field;
+        const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(field)]}`);
+        go.addEventListener("click", () => goToFinding(field));
+        return waits
+          ? h("div", { class: "finding note" }, `If the company was dormant, tick that on “${STEPS[5]}”. If it was not, its accounts need ${ACCOUNTS_ONLY[f.field]!}, on “${STEPS[1]}”.`, go)
+          : h("div", { class: `finding ${findingClass(f)}` }, ...findingBody(f), go);
       })));
     return container;
   }
