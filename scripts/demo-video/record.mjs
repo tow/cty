@@ -76,6 +76,8 @@ await caption(""); await next();
 // ---- 3. Company details
 await caption("Most details are already filled in: period, director, activity.");
 await type("company.utr", "1111111111");
+await caption("Say when the directors approved the accounts.");
+{ const d = page.locator('[data-field-control="company.accountsApprovedOn"]').first(); await click(d); await d.fill("2026-05-20"); await page.keyboard.press("Tab"); }
 await wait(1400); await next();
 
 // ---- 4. Income & expenses
@@ -84,22 +86,24 @@ await type("income.turnover", "84000");
 await type("expenses.costOfSales", "6500");
 await type("expenses.staffCosts", "24000");
 await type("expenses.premisesCosts", "3600");
-await caption("Split out anything not allowed for tax, such as client entertaining.");
 await type("expenses.generalAdmin", "2400");
-await type("expenses.generalAdmin", "300", 1);
-await caption("Copy the totals from your bookkeeping.");
 await type("expenses.motorAndTravel", "1200");
 await type("expenses.advertising", "900");
 await type("expenses.legalAndProfessional", "1500");
 await type("expenses.bankChargesAndInterest", "180");
 await type("expenses.depreciationAndDisposalLosses", "800");
+await caption("Then say what isn't allowed for tax, such as client entertaining.");
+await type("expenses.notAllowable.entertaining", "300");
 await caption(""); await next();
 
 // ---- 5. Allowances
 await caption("Equipment and cars: CTY works out the capital allowances.");
 await type("capitalAllowances.additionsQualifyingForAIA", "2400");
 await type("capitalAllowances.mainPoolBroughtForward", "1800");
-await click(page.locator('[data-field-control="taxPath.confirmedNoExclusions"]'));
+await page.keyboard.press("Tab");
+await page.evaluate(() => { const m = [...document.querySelectorAll("main, main *")].find(e => e.scrollHeight > e.clientHeight + 10 && getComputedStyle(e).overflowY !== "visible") ?? document.scrollingElement; m.scrollTo({ top: m.scrollHeight, behavior: "smooth" }); });
+await wait(1200);
+await caption("The step ends with the Corporation Tax for the year, and how it's worked out.", 3200);
 await caption(""); await next();
 
 // ---- 6. Balance sheet
@@ -112,7 +116,7 @@ await b("current.creditorsDueWithinOneYear", "1353.76"); await b("prior.creditor
 await b("current.calledUpShareCapital", "100"); await b("prior.calledUpShareCapital", "100");
 await b("prior.profitAndLossReserve", "18000");
 await type("dividendsPaid", "20000");
-await caption("CTY adds this year's Corporation Tax and works out the reserve, and checks the sheet balances.", 2600);
+await caption("CTY adds this year's Corporation Tax and checks the sheet balances.", 2600);
 await caption(""); await next();
 
 // ---- 7. Review

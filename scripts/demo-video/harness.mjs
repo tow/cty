@@ -9,9 +9,12 @@ const company = `<html><body><h1 class="heading-xlarge">LARKSPINDLE DESIGN LTD</
 const officers = `<html><body><span id="officer-name-1"><a href="#">MORGAN, Alex</a></span>
 <span id="officer-status-tag-1">Active</span><dd id="officer-role-1">Director</dd></body></html>`;
 export async function open({ video } = {}) {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    // Date boxes follow the browser's own language, not the page's: 20/05/2026, not 05/20/2026.
+    env: { ...process.env, LANG: "en_GB.UTF-8", LANGUAGE: "en_GB", LC_ALL: "en_GB.UTF-8" },
+  });
   const context = await browser.newContext({
-    viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2,
+    viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: "en-GB", timezoneId: "Europe/London",
     ...(video ? { recordVideo: { dir: video, size: { width: 1280, height: 800 } } } : {}),
   });
   await context.addInitScript(({ company, officers }) => {
@@ -32,6 +35,8 @@ export async function open({ video } = {}) {
     };
   }, { company, officers });
   const page = await context.newPage();
+  // After the period and before its deadlines, whenever this is recorded.
+  await page.clock.setSystemTime(new Date("2026-06-08T10:00:00+01:00"));
   page.on("console", m => m.type() === "error" && console.log("console:", m.text()));
   page.on("pageerror", e => console.log("pageerror:", e.message));
   await page.goto("http://localhost:5198/");
