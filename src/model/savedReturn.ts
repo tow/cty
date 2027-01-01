@@ -14,7 +14,7 @@ import {
 type Check = (value: unknown) => boolean;
 type Optional<T> = { [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? K : never }[keyof T];
 
-/** A figure, or Infinity for one that was too large to hold. */
+/** A figure, or Infinity for one in a draft that was too large to hold. */
 const amount: Check = (v) => typeof v === "number";
 const text: Check = (v) => typeof v === "string";
 /** A date CTY wrote itself, not the owner. Any other text in its place stops a step from being drawn. */
@@ -109,8 +109,21 @@ const isReturn = parts<ReturnInput>({
   companiesHouse: parts<NonNullable<ReturnInput["companiesHouse"]>>({ accountsFiledOn: day, method: text }, {}),
 });
 
-/** A saved return. JSON writes a figure too large to hold as null: read as what it was, so it is never taken for 0. */
-export const parseSaved = (text: string) => JSON.parse(text, (_key, v) => (v === null ? Infinity : v));
+/**
+ * A saved return. JSON writes a figure too large to hold as null. In a draft
+ * it is read as what it was, so it is never taken for 0. A return already
+ * filed was filed with it counted as nothing, and says so still: the owner's
+ * own part of the creditors, missing, counted as the whole of them.
+ */
+export function parseSaved(text: string) {
+  const saved = JSON.parse(text);
+  const filed = (saved?.input ?? saved)?.hmrcFiling;
+  return JSON.parse(text, function (this: { current?: { creditorsDueWithinOneYear: number } }, key, v) {
+    if (v !== null) return v;
+    if (!filed) return Infinity;
+    return key === "otherCreditorsWithinOneYear" ? this.current?.creditorsDueWithinOneYear ?? 0 : 0;
+  });
+}
 
 /**
  * The return in a file the owner opens, brought up to date, or why there is
