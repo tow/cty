@@ -6,7 +6,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
+import { ask, message, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { exists, mkdir, readTextFile, remove, writeTextFile } from "@tauri-apps/plugin-fs";
 import { documentDir } from "@tauri-apps/api/path";
 import logoUrl from "./logo.png";
@@ -34,6 +34,7 @@ import {
 } from "../engine/exclusions.ts";
 import { SHEET_NAMES } from "../engine/sheetNames.ts";
 import { readReturnInput } from "../model/migrate.ts";
+import { readSavedReturn } from "../model/savedReturn.ts";
 import { compute, donationsName } from "../engine/compute.ts";
 import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, stopsTax, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
@@ -71,6 +72,7 @@ import { isCasc } from "../engine/casc.ts";
 import { accuracyDeclaration, exportLine } from "./documentsNamed.ts";
 import { GOTCHA_CARDS, GOTCHA_GUIDANCE, GOTCHAS, type GotchaCard } from "./gotchas.ts";
 import { GUIDANCE, type GuidancePage } from "./guidance.ts";
+import { NOT_OPENED, NOT_OPENED_TITLE } from "./notOpened.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -3897,15 +3899,27 @@ async function confirmReplace(action: "open" | "new"): Promise<boolean> {
   });
 }
 
+/** In a window of its own, so the owner sees it from any screen and nothing on screen is touched. */
+async function sayNotOpened(why: keyof typeof NOT_OPENED): Promise<void> {
+  await message(NOT_OPENED[why], { title: NOT_OPENED_TITLE, kind: "error" });
+}
+
+/** Asks to replace the return only once the file is known to hold another. */
 async function loadReturn(): Promise<void> {
   const path = await openDialog({ filters: [{ name: "CTY return", extensions: ["cty", "json"] }] });
   if (typeof path !== "string") return;
   pathsPicked.push(path);
-  const text = await readTextFile(path);
-  if (!(await confirmReplace("open"))) return;
-  if (!adoptSavedReturn(text)) {
-    alert("This file was saved by an incompatible version.");
+  let text: string;
+  try {
+    text = await readTextFile(path);
+  } catch (e) {
+    reportError(e);
+    return sayNotOpened("unreadable");
   }
+  const input = readSavedReturn(text);
+  if (typeof input === "string") return sayNotOpened(input);
+  if (!(await confirmReplace("open"))) return;
+  if (!adoptSavedReturn(input)) await sayNotOpened("unusable");
 }
 
 /**
@@ -3947,11 +3961,16 @@ async function newReturn(): Promise<void> {
   render();
 }
 
-/** The shared load path: parse, migrate and adopt a saved return. */
-function adoptSavedReturn(text: string): boolean {
-  const parsed = JSON.parse(text);
-  const input = readReturnInput(parsed.input ?? parsed);
-  if (!input) return false;
+/**
+ * Puts a saved return in place of the one on screen. If it can't be shown,
+ * the one before is put back, and the report says that alone: the error may
+ * quote the file.
+ */
+function adoptSavedReturn(input: ReturnInput): boolean {
+  const before = [
+    state, grassrootsOpened, propertyOpened, prepared, preparedInputFingerprint, outcomes, sentSubmissions,
+    confirmedAccuracy, confirmedNoLiability, lastExport, exportError,
+  ] as const;
   state = input;
   grassrootsOpened = false;
   propertyOpened = false;
@@ -3964,8 +3983,18 @@ function adoptSavedReturn(text: string): boolean {
   confirmedNoLiability = false;
   lastExport = null;
   exportError = "";
-  render();
-  return true;
+  try {
+    render();
+    return true;
+  } catch {
+    [
+      state, grassrootsOpened, propertyOpened, prepared, preparedInputFingerprint, outcomes, sentSubmissions,
+      confirmedAccuracy, confirmedNoLiability, lastExport, exportError,
+    ] = before;
+    render();
+    reportError(new Error("a saved return could be read but not shown"));
+    return false;
+  }
 }
 
 // ---------- shell ----------
@@ -4431,7 +4460,10 @@ try {
 // stored answers; nothing here exists outside the test build.
 if (import.meta.env.MODE === "test") {
   (globalThis as { __ctyTest?: unknown }).__ctyTest = {
-    load: (text: string) => adoptSavedReturn(text),
+    load: (text: string) => {
+      const input = readSavedReturn(text);
+      return typeof input !== "string" && adoptSavedReturn(input);
+    },
     save: () => serializeReturn(),
     state: () => state,
     showStep: (index: number) => {
