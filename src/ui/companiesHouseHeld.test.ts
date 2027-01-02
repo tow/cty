@@ -118,4 +118,25 @@ describe("the Companies House step and the approval date", () => {
     expect(api.state().companiesHouse).toEqual(input.companiesHouse);
     expect(document.querySelector(".status.accepted")).not.toBeNull();
   });
+
+  it.each(["company.averageEmployees", "company.associatedCompanies"])("gives nothing to copy while %s is no number of things, and leads to its box", (key) => {
+    for (const text of ["-1", "2.5", "1e3"]) {
+      show(wholeReturn());
+      expectOpen();
+      api.showStep(1);
+      const box = () => document.querySelector<HTMLInputElement>(`[data-field-control="${key}"]`)!;
+      const give = (value: string) => {
+        box().value = value;
+        for (const type of ["input", "change"]) box().dispatchEvent(new Event(type, { bubbles: true }));
+      };
+      give(text);
+      api.showStep(6);
+      expectHeld();
+      held()!.querySelector("button")!.click();
+      expect(document.activeElement).toBe(box());
+      give("2");
+      api.showStep(6);
+      expectOpen();
+    }
+  });
 });

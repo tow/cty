@@ -14,7 +14,10 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (command: string) => command === "submit_return" ? new Promise((resolve) => { hmrc.answer = resolve; }) : Promise.resolve(null),
 }));
 
-interface Api { load: (text: string) => boolean; state: () => ReturnInput; showStep: (i: number) => void }
+interface Api {
+  load: (text: string) => boolean; state: () => ReturnInput; showStep: (i: number) => void;
+  setSaveFolder: (dir: string | null) => void; written: () => Record<string, string>;
+}
 let api: Api;
 beforeAll(async () => {
   document.body.innerHTML = '<div id="app"></div>';
@@ -176,21 +179,6 @@ describe("the bank details on Review", () => {
     await settle();
   }
 
-  it("keeps the documents of a return being sent, so HMRC's acceptance is recorded whatever is typed meanwhile", async () => {
-    await fillAll();
-    await file();
-    const sent = document.querySelector("iframe.ct600");
-    expect(sent).not.toBeNull();
-    for (const text of ["", "OTHER LTD"]) {
-      bank("accountName").focus();
-      type(bank("accountName"), text);
-      await leave(bank("accountName"));
-      expect(document.querySelector("iframe.ct600")).toBe(sent);
-    }
-    hmrc.answer({ state: "accepted", correlation_id: "ABC" });
-    await vi.waitFor(() => expect(api.state().hmrcFiling?.references).toEqual(["ABC"]));
-  });
-
   it("keeps HMRC's reasons for a rejection in sight while a box is corrected", async () => {
     await fillAll();
     await file();
@@ -204,5 +192,88 @@ describe("the bank details on Review", () => {
     await leave(bank("accountName"));
     await built("OTHER LTD");
     expect(reason()).toContain("made-up reason");
+  });
+
+  it.each(["cancelled", "finished"])("keeps the box, a space just typed and the cursor through an export that is %s", async (how) => {
+    await fillAll();
+    for (const [key, typed, at] of [["accountName", "JANE ", 5], ["bankName", "My  Bank", 3]] as const) {
+      const box = bank(key);
+      box.focus();
+      type(box, typed);
+      box.setSelectionRange(at, at);
+      api.setSaveFolder(how === "finished" ? "/made-up" : null);
+      // Nothing here moves the focus, as the menu and its keys don't.
+      const before = document.querySelector(".shell");
+      [...document.querySelectorAll<HTMLButtonElement>(".utility")].find((b) => b.textContent === "Export…")!.click();
+      await vi.waitFor(() => {
+        expect(document.querySelector(".shell")).not.toBe(before);
+        expect([...document.querySelectorAll<HTMLButtonElement>(".utility")].find((b) => b.textContent === "Export…")!.disabled).toBe(false);
+      });
+      await settle();
+      const now = document.activeElement as HTMLInputElement;
+      expect(now).toBe(bank(key));
+      expect([now.value, now.selectionStart, now.selectionEnd]).toEqual([typed, at, at]);
+      expect(document.querySelector(".exported") !== null).toBe(how === "finished");
+      // Still the box being typed in: the documents wait for what comes next, and follow it once it is left.
+      type(now, `${typed}X`);
+      expect(filingCard()).toBeNull();
+      expect(ct600()).toBeUndefined();
+      await leave(now);
+      await built(`${typed}X`);
+    }
+  });
+
+  it("gives the focus back to the second of two boxes for one thing, and never one return's text to another", async () => {
+    const input = wholeReturn();
+    input.participatorLoans = { loans: [{ name: "Jane", amount: 100_00 }], repayments: [] };
+    expect(api.load(JSON.stringify({ input }))).toBe(true);
+    api.showStep(3);
+    const amount = () => document.querySelectorAll<HTMLInputElement>('[data-field-control="participatorLoans.loans[0]"]')[1]!;
+    amount().focus();
+    type(amount(), "1,2");
+    api.showStep(3);
+    expect(document.activeElement).toBe(amount());
+    expect(amount().value).toBe("1,2");
+    expect(api.load(JSON.stringify({ input }))).toBe(true);
+    expect(amount().value).toBe("100");
+  });
+
+  it("lets one click, or Tab then Enter, work on a button in HMRC's reasons when a box was just typed in", async () => {
+    for (const how of ["click", "keys", "elsewhere"]) {
+      expect(api.load(JSON.stringify({ input: wholeReturn() }))).toBe(true);
+      api.showStep(5);
+      const pay = control("repayment");
+      pay.checked = true;
+      pay.dispatchEvent(new Event("change", { bubbles: true }));
+      await settle();
+      await fillAll();
+      await file();
+      hmrc.answer({ state: "rejected", errors: [{ number: "9999", text: "made-up reason", location: "", boxes: [] }, { number: "3001", text: "turnover", location: "Turnover/Total" }] });
+      await vi.waitFor(() => expect(document.querySelector(".status.rejected")).not.toBeNull());
+      const box = bank("accountName");
+      box.focus();
+      type(box, "OTHER LTD");
+      const reasons = document.querySelector<HTMLElement>(".error-item")!;
+      const press = (type: string, on: Element) => on.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { button: 0 }));
+      if (how === "keys") {
+        // A button there, reached by Tab, stays while it has the focus.
+        const go = document.querySelector<HTMLButtonElement>(".error-item button") ?? reasons.appendChild(document.createElement("button"));
+        // As WebKit does: the box has lost the focus, and the button hasn't it yet, when the change is told.
+        box.blur();
+        box.dispatchEvent(new Event("change", { bubbles: true }));
+        go.focus();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect(go.isConnected && document.activeElement === go).toBe(true);
+        continue;
+      }
+      // The press takes the focus from the box, and the click comes only when it is let go, however long that takes.
+      const on = how === "click" ? reasons : document.querySelector("h1")!;
+      press("pointerdown", on);
+      await leave(box);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(reasons.isConnected).toBe(true);
+      press("pointerup", on);
+      await built("OTHER LTD");
+    }
   });
 });

@@ -16,12 +16,19 @@ beforeAll(async () => {
   await import("./main.ts");
 });
 
-/** The figures a rule names, for a van worth £4,000 that first cost £5,000 and was bought for £1,000. */
-const named = (rule: string) => [
-  [/would have sold for/, 4_000],
-  [/first (cost|paid)/, 5_000],
-  [/(what it|company) paid/, 1_000],
-].flatMap(([words, figure]) => ((words as RegExp).test(rule) ? [figure as number] : []));
+/** What each figure is for a thing bought from a director. "What it first cost" can be read as its price when new, so it names that. */
+interface Van { worth: number; directorPaid: number; whenNew: number; companyPaid: number }
+const named = (rule: string, van: Van) => ([
+  [/would have sold for/, van.worth],
+  [/director( or company)? first paid/, van.directorPaid],
+  [/first cost/, van.whenNew],
+  [/(what it|what the company) paid/, van.companyPaid],
+] as [RegExp, number][]).flatMap(([words, figure]) => (words.test(rule) ? [figure] : []));
+const VANS: [Van, number][] = [
+  [{ worth: 4_000, directorPaid: 5_000, whenNew: 5_000, companyPaid: 1_000 }, 1_000],
+  // Second-hand when the director bought it.
+  [{ worth: 4_000, directorPaid: 2_000, whenNew: 20_000, companyPaid: 5_000 }, 2_000],
+];
 
 it("the label leads to the same figure as Help: the lowest of all three", () => {
   const api = (globalThis as unknown as { __ctyTest: { load: (t: string) => boolean; state: () => ReturnInput; showStep: (i: number) => void } }).__ctyTest;
@@ -30,9 +37,12 @@ it("the label leads to the same figure as Help: the lowest of all three", () => 
   const label = document.querySelector('[data-field-control="capitalAllowances.equipmentBroughtIn"]')!.closest("label")!.textContent!;
   const quoting = Object.values(GOTCHAS).flat().filter((entry) => [...entry.text.matchAll(/“([^”]+)”/g)].some(([, quoted]) => label.startsWith(quoted!)));
   expect(quoting.length).toBeGreaterThan(0);
-  const help = quoting.find((entry) => named(entry.text).length === 3)!;
+  const help = quoting.find((entry) => named(entry.text, VANS[0]![0]).length === 3)!;
   for (const rule of [label, help.text]) {
     expect(rule).toMatch(/\blowest\b/);
-    expect(Math.min(...named(rule))).toBe(1_000);
+    for (const [van, answer] of VANS) {
+      expect(named(rule, van)).toHaveLength(3);
+      expect(Math.min(...named(rule, van))).toBe(answer);
+    }
   }
 });

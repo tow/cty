@@ -140,6 +140,51 @@ describe("text in a box for money", () => {
   });
 });
 
+describe("what was typed and couldn't be read", () => {
+  const CASH = "balanceSheet.current.cashAtBankAndInHand";
+  it("is still in its box after another step and after a redraw, until it is put right or another return is opened", () => {
+    open(wholeReturn(), 4);
+    type(control(CASH), "1,100 approx");
+    leave(control(CASH));
+    api.showStep(5);
+    document.querySelector<HTMLButtonElement>(`.finding[data-field="${CASH}"] button`)!.click();
+    expect(document.activeElement).toBe(control(CASH));
+    expect(control(CASH).value).toBe("1,100 approx");
+    expect(control(CASH).getAttribute("aria-invalid")).toBe("true");
+    const tick = control("balanceSheet.ownsResidentialProperty");
+    tick.click();
+    tick.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(control(CASH).value).toBe("1,100 approx");
+    // The same file opened again is a return that never held the text.
+    expect(api.load(api.save())).toBe(true);
+    api.showStep(4);
+    expect(control(CASH).value).toBe("");
+    expect(lost()).toEqual([CASH]);
+    type(control(CASH), "x");
+    leave(control(CASH));
+    type(control(CASH), "80,000");
+    leave(control(CASH));
+    api.showStep(4);
+    expect(control(CASH).value).toBe("80,000");
+  });
+
+  it("stays with its own box where two share a place, and with its row when one above is removed", () => {
+    const input = wholeReturn();
+    input.expenses.generalAdmin.disallowable = 1_00;
+    input.participatorLoans = { loans: [{ name: "A", amount: 1_00 }, { name: "B", amount: 2_00 }], repayments: [] };
+    open(input, 2);
+    const both = () => [...document.querySelectorAll<HTMLInputElement>('[data-field-control="expenses.generalAdmin"]')];
+    for (const [i, text] of ["one?", "two?"].entries()) { type(both()[i]!, text); leave(both()[i]!); }
+    api.showStep(2);
+    expect(both().map((box) => box.value)).toEqual(["one?", "two?"]);
+    api.showStep(3);
+    const amount = (row: number) => document.querySelectorAll<HTMLInputElement>(`[data-field-control="participatorLoans.loans[${row}]"]`)[1]!;
+    for (const row of [0, 1]) { type(amount(row), `row ${row}`); leave(amount(row)); }
+    [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Remove")!.click();
+    expect(amount(0).value).toBe("row 1");
+  });
+});
+
 describe("an unreadable figure and the size of the company", () => {
   it("never makes a refusal, alone or with another", () => {
     const start = wholeReturn();
