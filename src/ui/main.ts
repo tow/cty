@@ -4158,7 +4158,9 @@ function renderHelp(): HTMLElement {
       h("p", {}, "Your Government Gateway user ID may be for another company or may not give you access to Corporation Tax for this company."),
       h("p", {}, "Use the same ID you entered in CTY. ", guidanceLink("businessTaxAccount"), "."),
       h("p", {}, "Look for Corporation Tax for this company. Compare the 10-digit UTR there with the one in box 3 of the CT600 on Review & file."),
-      h("p", {}, "If Corporation Tax is missing, check which Gateway ID the company uses or whether you need to add or activate the service.")),
+      h("p", {}, ...withGuidance("If Corporation Tax is missing, check which Gateway ID the company uses or whether you need to add or activate the service.", "addCorporationTax")),
+      h("p", {}, "If Corporation Tax is there and the UTR matches, type the ID and password into CTY by hand. Pasting can add a space, and autofill can enter a different sign-in."),
+      h("p", {}, "If HMRC still refuses it, report it at github.com/tow/cty/issues. Give your version of CTY, whether you use Windows or a Mac, and whether you typed or pasted the sign-in. Never include your user ID or password.")),
 
     section("Companies House",
       "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare.",

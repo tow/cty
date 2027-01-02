@@ -7,6 +7,10 @@
  * fetched and checked, and recorded in D36.
  */
 export const GUIDANCE = {
+  addCorporationTax: {
+    link: "HMRC's steps for adding Corporation Tax",
+    url: "https://www.gov.uk/limited-company-formation/add-corporation-tax-services-to-business-tax-account",
+  },
   businessTaxAccount: {
     link: "Sign in to your HMRC business tax account",
     url: "https://www.gov.uk/guidance/sign-in-to-your-hmrc-business-tax-account",

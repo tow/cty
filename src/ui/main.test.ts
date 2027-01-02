@@ -1404,7 +1404,7 @@ describe("HMRC error 1046", () => {
       link()!.click();
       const entry = document.querySelector(".help .arrived")!;
       expect(entry.querySelector("h2")!.textContent).toContain(auth.number);
-      expect(entry.querySelectorAll("button")).toHaveLength(1);
+      expect(entry.querySelectorAll("button")).toHaveLength(2);
       expect(entry.contains(document.activeElement)).toBe(true);
       expect(invoke.mock.calls.filter(([cmd]) => cmd === "open_guidance_page")).toEqual([]);
       entry.querySelector("button")!.click();
@@ -1486,6 +1486,12 @@ describe("HMRC error 1046", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("links Help's entry to the account sign-in and to adding the service", () => {
+    button("Help").click();
+    expect([...document.querySelectorAll<HTMLElement>("#hmrc-1046 [data-guidance]")].map((b) => b.dataset.guidance))
+      .toEqual(["businessTaxAccount", "addCorporationTax"]);
   });
 
   it("leaves other numbers and a recovered 1046 alone", async () => {
