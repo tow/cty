@@ -593,8 +593,8 @@ function standingFindings(): ReturnType<typeof validate> {
 /** Where each year's column is told it does not balance. */
 const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
 
-/** What an error at must be put right before the accounts' figures are copied: what is filed, or works out what is, and the approval (D32). */
-const ACCOUNTS_HELD_BY = new Set([...BALANCE_KEYS, "company.periodStart", "company.periodEnd", "company.accountsApprovedOn", "company.averageEmployees", "company.associatedCompanies"]);
+/** What else an error at must be put right before the accounts' figures are copied, besides what stops the tax: what is filed, and the approval (D32). */
+const ACCOUNTS_HELD_BY = new Set([...BALANCE_KEYS, "company.accountsApprovedOn", "company.averageEmployees"]);
 
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
 function refreshFindings(leaving = false): void {
@@ -3112,14 +3112,14 @@ function renderCompaniesHouse(): HTMLElement {
 
   // Figures from a sheet that does not balance, in either column, or with
   // one CTY couldn't read or a count that can't be one, are not ones to file,
-  // nor are accounts the directors haven't approved (D32). While the period's
-  // dates are wrong CTY can't work out the tax, and has the last it could. A
+  // nor are accounts the directors haven't approved (D32). While CTY can't
+  // work out the tax, whatever stops it, the sheet has the last it could. A
   // return already filed has no standing findings, and keeps its figures.
   const out = standing.filter((f) => f.severity === "error"
-    && (ACCOUNTS_HELD_BY.has(f.field) || f.message === FIGURE_LOST));
+    && (stopsTax(f) || ACCOUNTS_HELD_BY.has(f.field) || f.message === FIGURE_LOST));
   if (out.length > 0) {
     container.append(h("div", { class: "card", "data-held": "" },
-      h("p", {}, `You can copy the figures once ${out.length === 1 ? "this is" : "these are"} ${out.every(waitsOnDormant) ? "answered" : "put right"}.`),
+      h("p", {}, `You can copy the figures once ${out.length === 1 ? "this is" : "these are"} ${out.every((f) => waitsOnDormant(f) || isUnanswered(f)) ? "answered" : "put right"}.`),
       ...out.map((f) => {
         // While the dormant box could still answer it, the owner goes there first.
         const waits = waitsOnDormant(f);
@@ -3302,12 +3302,18 @@ function renderAwaitingReply(): HTMLElement | null {
   return card;
 }
 
+/** HMRC answered, or CTY stopped waiting, with Help or About over the form. */
+let hmrcUnseen = false;
+
 /**
  * Brings on screen what the owner is waiting for: the sending line, then
  * HMRC's answer, or the card that says there is none. Called once for each,
- * and moves the page no further than it must.
+ * and moves the page no further than it must. While Help or About is open
+ * there is nothing to bring: it is shown when the form is back.
  */
 function showHmrc(): void {
+  hmrcUnseen = !app.querySelector("[data-hmrc]");
+  if (hmrcUnseen) return;
   const show = () => app.querySelector("[data-hmrc]")?.scrollIntoView({ block: "nearest" });
   show();
   // Documents drawn for the first time push down what is under them.
@@ -4556,6 +4562,7 @@ function render(): void {
   // After the findings and the Companies House lines are drawn: until then
   // the page is shorter, and the position kept may be past its end.
   content.scrollTop = previousScroll;
+  if (hmrcUnseen) showHmrc();
   if (auxView === "help" && helpAnchor) {
     // The card's entries sit near the end of Help and can't always reach
     // the top of the screen, so they are marked as well as scrolled to.

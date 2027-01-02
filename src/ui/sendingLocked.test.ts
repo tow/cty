@@ -239,6 +239,65 @@ describe("what the owner sees while HMRC has the return", () => {
     expect(lastShown().querySelector(".status.accepted")).not.toBeNull();
   });
 
+  describe.each(["Help", "About"])("with %s open when it comes", (view) => {
+    const content = () => document.querySelector<HTMLElement>(".content")!;
+    /** Opens it from part way down Review, and forgets what was shown before. */
+    const openView = () => {
+      content().scrollTop = 321;
+      button(view).click();
+      expect(document.querySelector("[data-hmrc]")).toBeNull();
+      shownNow = [];
+    };
+    const back = () => button("Back to the form").click();
+
+    it.each(["accepted", "rejected"])("the answer is on screen on going back to the form: %s", async (state) => {
+      await open(false);
+      await pressFile();
+      openView();
+      hmrc.answer({ state, correlation_id: "REF", errors: [{ number: "1", text: "made-up reason" }] });
+      await settle();
+      expect(shownNow).toEqual([]);
+      back();
+      expect(lastShown().querySelector(`.status.${state}`)).not.toBeNull();
+      // Brought there once: the next time, they go back to where they were.
+      openView();
+      back();
+      expect(shownNow).toEqual([]);
+      expect(content().scrollTop).toBe(321);
+    });
+
+    it("the card is on screen on going back, once CTY stops waiting", async () => {
+      await open(false);
+      await pressFile();
+      openView();
+      vi.useFakeTimers();
+      try {
+        hmrc.refuse(new Error("connection lost"));
+        for (let asked = 0; asked < 8; asked++) {
+          await vi.advanceTimersByTimeAsync(30_001);
+          hmrc.fetched([{ correlation_id: "ABC", timestamp: "2026-02-01T00:00:00Z", outcome: null }]);
+        }
+        await vi.advanceTimersByTimeAsync(1);
+      } finally {
+        vi.useRealTimers();
+      }
+      back();
+      expect(lastShown().contains(button("Get HMRC's reply"))).toBe(true);
+    });
+
+    it("they go back to their old place while nothing has come, and the answer is still shown when it does", async () => {
+      await open(false);
+      await pressFile();
+      openView();
+      back();
+      expect(shownNow).toEqual([]);
+      expect(content().scrollTop).toBe(321);
+      hmrc.answer({ state: "rejected", errors: [{ number: "1", text: "made-up reason" }] });
+      await vi.waitFor(() => expect(document.querySelector(".status.rejected")).not.toBeNull());
+      expect(lastShown().querySelector(".status.rejected")).not.toBeNull();
+    });
+  });
+
   it("draws the CT600 again at the height it had, so the page under it keeps its place", async () => {
     await open(false);
     const frame = () => document.querySelector<HTMLIFrameElement>("iframe.ct600")!;

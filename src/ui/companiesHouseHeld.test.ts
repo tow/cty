@@ -174,3 +174,125 @@ describe("the Companies House step and the approval date", () => {
     expectOpen();
   });
 });
+
+/**
+ * With a loan repayment undated CTY can't work out the tax, and the sheet
+ * keeps the last it had. £80,000 profit, and £5,000 lent to the director.
+ */
+describe("the Companies House step while CTY can't work out the tax", () => {
+  const ROW = "participatorLoans.repayments[0]";
+  const box = (field: string, at = 0) => document.querySelectorAll<HTMLInputElement>(`input[data-field-control="${field}"]`)[at]!;
+  const type = (into: HTMLInputElement, value: string) => {
+    into.value = value;
+    for (const event of ["input", "change"]) into.dispatchEvent(new Event(event, { bubbles: true }));
+  };
+  const give = (field: string, value: string) => {
+    api.showStep(field.startsWith("income") ? 2 : 1);
+    type(box(field), value);
+    api.showStep(6);
+  };
+  /** The row's boxes are its name, amount and date. */
+  const giveDate = (value: string) => { api.showStep(3); type(box(ROW, 2), value); api.showStep(6); };
+  const addRepayment = () => {
+    api.showStep(3);
+    buttons().find((b) => b.textContent === "Add a repayment")!.click();
+    type(box(ROW, 0), "Jane Doe");
+    type(box(ROW, 1), "2,000");
+    // Allowances & losses can't show the tax either.
+    expect(document.querySelector('[data-working="stopped"]')).not.toBeNull();
+    api.showStep(6);
+  };
+  const balance = () => {
+    const { current } = api.state().balanceSheet;
+    current.cashAtBankAndInHand += current.creditorsDueWithinOneYear + current.calledUpShareCapital + current.profitAndLossReserve
+      - current.fixedAssets - current.debtors - current.cashAtBankAndInHand;
+    api.showStep(6);
+  };
+  const open = (repayments: NonNullable<ReturnInput["participatorLoans"]>["repayments"] = []) => {
+    const input = wholeReturn();
+    input.income.turnover = 100_000_00;
+    input.expenses.generalAdmin.total = 20_000_00;
+    input.participatorLoans = { loans: [{ name: "Jane Doe", amount: 5_000_00 }], repayments, confirmedNoPart3Claim: true };
+    show(input);
+    balance();
+  };
+  /** Creditors due within one year, and total assets less current liabilities, as the step gives them to copy. */
+  const figures = () => {
+    expectOpen();
+    for (let back; (back = buttons().find((b) => b.textContent!.startsWith("Back: ")));) back.click();
+    const given: string[] = [];
+    for (let next: HTMLButtonElement | undefined; ; next.click()) {
+      for (const line of document.querySelectorAll(".walk-line")) {
+        if (/within one year|less current liabilities/.test(line.firstElementChild!.textContent!)) given.push(line.querySelector(".walk-value")!.textContent!);
+      }
+      next = buttons().find((b) => b.textContent!.startsWith("Next: "));
+      if (!next) return given;
+    }
+  };
+  const expectHeldByRow = () => {
+    expectHeld();
+    const [finding] = validate(api.state()).filter((f) => f.field === ROW);
+    expect(held()!.textContent).toContain(finding!.message);
+    held()!.querySelector("button")!.click();
+    expect(document.activeElement).toBe(box(ROW));
+    api.showStep(6);
+  };
+  const dated = { name: "Jane Doe", amount: 2_000_00, date: "2025-06-01" };
+
+  it.each([
+    ["company.associatedCompanies", "-1", "0"],
+    ["income.turnover", "1,0OO", "100,000"],
+  ])("is held by an undated repayment though %s, wrong before, is put right", (key, wrong, right) => {
+    open();
+    expect(figures()).toEqual(["£29,038", "£60,962"]);
+    give(key, wrong);
+    expectHeld();
+    addRepayment();
+    give(key, right);
+    expectHeldByRow();
+    giveDate("2025-06-01");
+    expect(figures()).toEqual(["£28,363", "£61,637"]);
+  });
+
+  it("is held by an undated repayment while another figure changes, and opens on the new figures", () => {
+    open();
+    addRepayment();
+    expectHeldByRow();
+    give("income.turnover", "120,000");
+    expectHeldByRow();
+    giveDate("2025-06-01");
+    // Dated, CTY has the tax again, and says the sheet no longer balances.
+    expectHeld();
+    balance();
+    expect(figures()[0]).toBe("£33,663");
+  });
+
+  it("is held when the date of a repayment already entered is cleared", () => {
+    open([dated]);
+    expect(figures()).toEqual(["£28,363", "£61,637"]);
+    giveDate("");
+    expectHeldByRow();
+    giveDate("2025-06-01");
+    expect(figures()).toEqual(["£28,363", "£61,637"]);
+  });
+
+  it("is held while a question the tax depends on is unanswered", () => {
+    open([dated]);
+    delete api.state().participatorLoans!.confirmedNoPart3Claim;
+    api.showStep(6);
+    expectHeld();
+  });
+
+  it("is open for an error the tax doesn't wait for, and for a return already filed with HMRC", () => {
+    open([dated]);
+    api.state().company.directorName = "";
+    api.showStep(6);
+    expect(validate(api.state()).some((f) => f.severity === "error")).toBe(true);
+    expectOpen();
+    const filed = structuredClone(api.state());
+    filed.company.associatedCompanies = -1;
+    filed.hmrcFiling = { filedOn: "2026-02-01", source: "owner" };
+    show(filed);
+    expectOpen();
+  });
+});
