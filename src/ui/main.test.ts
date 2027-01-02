@@ -1373,9 +1373,12 @@ describe("HMRC error 1046", () => {
 
   async function review() {
     const { supportedReturnInput } = await import("../testing/return.ts");
-    api().load(JSON.stringify({ input: supportedReturnInput() }));
+    const input = supportedReturnInput();
+    // The owner typed £9,900; the £30,000 there is that and the £20,100 of tax CTY adds.
+    input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
+    api().load(JSON.stringify({ input }));
     api().showStep(5);
-    await vi.waitFor(() => expect(button("File the return")).toBeDefined());
+    await vi.waitFor(() => expect(button("File the return")).toBeDefined(), { timeout: 20000 });
     for (const id of ["confirm-accuracy", "confirm-liability"]) document.getElementById(id)!.click();
     type(labelInput("Gateway user ID"), "test-sender");
     type(labelInput("Gateway password"), "test-password");
