@@ -5,7 +5,7 @@ the CT600, the accounts and the tax computation on your own computer, shows
 you every figure, and files them with HMRC using the company's own Government
 Gateway sign-in. No subscription, no account with anyone but HMRC.
 
-> **Status: 0.9.0, pre-release.** CTY passes HMRC's published schema and
+> **Status: 0.9.1, pre-release.** CTY passes HMRC's published schema and
 > business rules over every return shape it can produce. It is still new: check every figure on
 > the review screen before you file, as you would with any new tool. Download it from
 > [datamediate.com/cty](https://www.datamediate.com/cty/), which links to
@@ -63,6 +63,8 @@ CTY can't prepare the return for a company that:
 - sold property, shares or another investment this period for more than it
   paid
 - is claiming Research and Development tax relief
+- paid any of this period's Corporation Tax before the period ended: CTY
+  counts all of it as still owed
 - has been told by HMRC or an accountant that the return needs
   supplementary pages, other than for a director's loan
 
@@ -90,17 +92,20 @@ before.
    A period longer than 12 months is said here: HMRC needs two returns,
    and CTY prepares both.
 3. **Income & expenses.** Each expense category's total from the accounts,
-   then how much of it went on costs that can't be claimed against tax,
+   leaving out Corporation Tax, then how much of it went on costs that can't be claimed against tax,
    donations among them. Rent has its own section.
 4. **Allowances & losses.** Equipment bought and sold, cars, losses, and any
-   money a director or shareholder owed the company.
-5. **Balance sheet.** The year-end figures. The profit and loss reserve is
-   worked out for you.
+   money a director or shareholder owed the company. The step ends with the
+   Corporation Tax for the period and how it is worked out.
+5. **Balance sheet.** The year-end figures. Leave this period's Corporation
+   Tax out of what the company owes: CTY adds it. The profit and loss
+   reserve is worked out for you.
 6. **Review & file.** Every CT600 box by number, the accounts and the
    computation CTY has produced, and the working behind the tax. Check
    every figure, then file.
 7. **Companies House.** The accounts also need filing there. CTY lays your
-   figures out in WebFiling's order to copy from, with your usual sign-in.
+   figures out in WebFiling's order to copy from, once the balance sheet
+   balances, last year's column included, with your usual sign-in.
    A community interest company files through the CIC service instead, with
    form CIC34, which CTY does not prepare.
 
@@ -118,10 +123,10 @@ which CTY can open again.
   matches, the company is active, the kind of company is one CTY serves, the
   period agrees with the accounts date Companies House expects, and the
   approving director is on the officers list.
-- **The accounts**: that the balance sheet balances (the message shows both
-  sides and the difference), that the tax computed appears within creditors,
-  that dividends do not exceed distributable profits, that depreciation
-  implies fixed assets, and that negative cash is entered as an overdraft.
+- **The accounts**: that the balance sheet balances (the message gives the
+  difference and what to check, in order), that dividends do not exceed
+  distributable profits, that depreciation implies fixed assets, and that
+  negative cash is entered as an overdraft.
 - **The tax**: the UTR check digit, the micro-entity size limits, periods
   that have not ended or run over 18 months, and costs that can't be claimed
   that come to more than the expenses.
@@ -149,7 +154,7 @@ repository, with a build attestation that ties it to the run and commit that
 produced it. To check one yourself, with the GitHub CLI:
 
 ```sh
-gh attestation verify CTY_0.9.0_aarch64.dmg --repo tow/cty
+gh attestation verify CTY_0.9.1_universal.dmg --repo tow/cty
 ```
 
 This software prepares and transmits the return **you** construct. You are

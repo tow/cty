@@ -1,0 +1,67 @@
+{
+  "label": "evidence-approved",
+  "groups": [
+    {
+      "why": "The statutory rates, limits and dates, each with its source",
+      "paths": [
+        "src/engine/statutoryFigures.json",
+        "src/engine/statutoryFigures.test.ts",
+        "scripts/gen-statutory-table.mjs"
+      ]
+    },
+    {
+      "why": "HMRC's own worked examples and the limits tried below, at and above",
+      "paths": [
+        "src/engine/hmrcExamples.test.ts",
+        "src/testing/valueBoundaries.ts",
+        "src/testing/valueBoundaries.test.ts"
+      ]
+    },
+    {
+      "why": "HMRC's and the FRC's published schemas, rules and taxonomies, and the index built from them",
+      "paths": ["vendor/", "src/testing/schematron-rules.json"]
+    },
+    {
+      "why": "The checks that put CTY's documents through those rules",
+      "paths": [
+        "src/docs/ixbrl.test.ts",
+        "src/docs/regressions.test.ts",
+        "src/govtalk/irmark.test.ts",
+        "src/prepare.casc.test.ts",
+        "src/testing/ixbrl-qualification.json",
+        "src/testing/ixbrlQualification.ts",
+        "src/testing/oracles.ts",
+        "scripts/arelle-batch.py",
+        "scripts/c14n-oracle.py",
+        "scripts/index-schematron.py",
+        "scripts/irmark-batch.py",
+        "scripts/schematron-batch.py",
+        "scripts/schematron-check.py",
+        "scripts/setup-oracles.sh"
+      ]
+    },
+    {
+      "why": "Mistakes found before, and returns saved by released versions. Adding one is free",
+      "addingIsFree": true,
+      "paths": ["src/testing/regressions/", "src/model/saves/"]
+    },
+    {
+      "why": "The proof that a return saved by an earlier version still opens",
+      "paths": ["src/model/migrate.test.ts"]
+    },
+    {
+      "why": "The example companies the tests above start from",
+      "paths": ["src/testing/eligibility.ts", "src/testing/filingCase.ts", "src/testing/keptInput.ts", "src/testing/return.ts"]
+    },
+    {
+      "why": "What decides which tests run, and this lock",
+      "paths": [
+        ".github/",
+        "src/testing/evidenceLock.test.ts",
+        "vite.config.*",
+        "vitest.config.*",
+        "vitest.workspace.*"
+      ]
+    }
+  ]
+}

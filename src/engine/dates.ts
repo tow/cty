@@ -7,14 +7,14 @@ import type { ISODate } from "../model/types.ts";
 
 export function parseISO(d: ISODate): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
-  if (!m) throw new Error(`Bad date: ${d}`);
+  if (!m) throw new Error("Bad date");
   const date = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
   if (
     date.getUTCFullYear() !== +m[1]! ||
     date.getUTCMonth() !== +m[2]! - 1 ||
     date.getUTCDate() !== +m[3]!
   ) {
-    throw new Error(`Bad date: ${d}`);
+    throw new Error("Bad date");
   }
   return date;
 }

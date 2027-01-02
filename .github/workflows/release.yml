@@ -9,30 +9,32 @@ permissions:
   contents: read
 
 jobs:
-  # A release is built only from a commit the maintainer's factory has passed
-  # in full (every test, the filing-universe recount and the locality report):
-  # a `factory/full` check, successful, posted by the factory's App (its id is the
-  # repository variable FACTORY_APP_ID). Both triggers, a tag and a manual run,
-  # go through it.
-  factory:
+  # A release is built only from a commit CI has passed: every check `main`
+  # requires, run by GitHub Actions, with a success and no failure. Both
+  # triggers, a tag and a manual run, go through it.
+  ci-passed:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       checks: read
     steps:
-      - name: The factory passed this commit in full
+      - name: CI passed this commit
         env:
           GH_TOKEN: ${{ github.token }}
-          APP_ID: ${{ vars.FACTORY_APP_ID }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
         run: |
-          [ -n "$APP_ID" ] || { echo "FACTORY_APP_ID is not set: no release without the factory's check."; exit 1; }
-          passed=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs?check_name=factory%2Ffull" \
-            --jq "[.check_runs[] | select(.app.id == $APP_ID and .conclusion == \"success\")] | length")
-          [ "$passed" -gt 0 ] || { echo "The factory has not passed ${{ github.sha }} in full."; exit 1; }
-          echo "The factory passed ${{ github.sha }} in full."
+          set -euo pipefail
+          runs=$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '.check_runs[] | select(.app.slug == "github-actions" and .status == "completed") | "\(.conclusion) \(.name)"')
+          for check in "test" "ixbrl-corpus" "build (macos-latest)" "build (windows-latest)"; do
+            grep -qxF "success $check" <<<"$runs" || { echo "$check has not passed on $SHA."; exit 1; }
+            ! grep -qxF "failure $check" <<<"$runs" || { echo "$check has also failed on $SHA."; exit 1; }
+          done
+          echo "CI passed $SHA."
 
   build:
-    needs: factory
+    needs: ci-passed
     # The release environment: only a v* tag may use it, and the maintainer
     # approves each run before the signing secrets are reached.
     environment: release
@@ -56,7 +58,19 @@ jobs:
       # installed copies trust only the matching public key in tauri.conf.json.
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # HMRC's vendor ID for CTY, compiled into the page. A secret so that it
+      # stays out of the public log; the two checks below never print it.
+      VITE_HMRC_VENDOR_ID: ${{ secrets.VITE_HMRC_VENDOR_ID }}
     steps:
+      # A secret nobody has set arrives empty, and would be built in as that.
+      - name: A vendor ID to build with
+        shell: bash
+        run: |
+          if ! [[ "$VITE_HMRC_VENDOR_ID" =~ ^[0-9]{4}$ ]] || [ "$VITE_HMRC_VENDOR_ID" = 0000 ]; then
+            echo "The release environment's secret VITE_HMRC_VENDOR_ID is missing, or is not the four digits HMRC issued."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -116,6 +130,16 @@ jobs:
       - name: Build app (macOS, unsigned)
         if: runner.os == 'macOS' && env.HAS_MACOS_SIGNING != 'true'
         run: npx tauri build --ci --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
+
+      # dist/ is what the build above put in the app.
+      - name: The built page code carries that vendor ID
+        shell: bash
+        run: |
+          carried=$(grep -oh 'VENDOR_ID = "[^"]*"' dist/assets/index-*.js | sort -u) || true
+          if [ "$carried" != "VENDOR_ID = \"$VITE_HMRC_VENDOR_ID\"" ]; then
+            echo "The built page code does not carry the vendor ID in the release environment's secret."
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         with:

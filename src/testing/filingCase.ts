@@ -16,6 +16,7 @@ import { computeLongPeriod, isLongPeriod } from "../engine/longPeriod.ts";
 import { validate } from "../engine/refusals.ts";
 import { answeredSupportedScope } from "./eligibility.ts";
 import { approvedAfter } from "./return.ts";
+import { keptInput } from "./keptInput.ts";
 
 export const PERIOD_STATES = [
   "short-one-fy",
@@ -272,7 +273,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
     ? splitAmount(disposalTotal, s.pool.replace("balancing-", "") as TimingState)
     : undefined;
 
-  const input: ReturnInput = {
+  const input: ReturnInput = keptInput({
     schemaVersion: 2,
     ...answeredSupportedScope(),
     company: {
@@ -378,7 +379,7 @@ function baseInput(s: FilingStructuralSignature): ReturnInput {
         profitAndLossReserve: 119_999_00,
       },
     },
-  };
+  });
 
   const donationRelief = s.donationRelief === "partial" ? 1_000_00 : 0;
   if (PROFITS_BEFORE_DONATIONS.has(s.profitPath)) {

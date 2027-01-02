@@ -1213,7 +1213,7 @@ describe("allowances and losses, priced by who reads them", () => {
     const input = supportedReturnInput();
     input.capitalAllowances.additionsQualifyingForAIA = 5_000_00;
     let form = "";
-    for (const step of [2, 3]) { load(input, step); form += bodyText(); }
+    for (const step of [2, 3, 4]) { load(input, step); form += bodyText(); }
     const { quotedNames, unknownBoxNames } = await import("../testing/copyRules.ts");
     const texts = Object.values(GOTCHAS).flat().map((g) => g.text);
     expect(texts.flatMap(quotedNames).length).toBeGreaterThan(8);
@@ -1552,6 +1552,8 @@ describe("a filed return (D21)", () => {
   const freshReturn = async () => {
     const { supportedReturnInput } = await import("../testing/return.ts");
     const input = supportedReturnInput();
+    // The owner typed £9,900; the £30,000 there is that and the £20,100 of tax CTY adds.
+    input.balanceSheet.otherCreditorsWithinOneYear = 9_900_00;
     api().load(JSON.stringify({ input }));
     api().showStep(5);
     await vi.waitFor(() => expect(buttons()).toContain("File the return"), { timeout: 20000 });
@@ -1696,7 +1698,8 @@ describe("the reserve explanation", () => {
     prior.dispatchEvent(new Event("input", { bubbles: true }));
     expect(why()).toContain("£7,900");
     // The pointer to last year's column goes once it holds a figure.
-    expect(why().split(". ").length).toBeLessThan(emptyWhy.split(". ").length);
+    expect(emptyWhy).toContain("last accounts");
+    expect(why()).not.toContain("last accounts");
   });
 });
 
@@ -2273,7 +2276,7 @@ describe("Company details", () => {
 
 /** The Balance sheet step says, under a row's label, what commonly goes in that row (D33, D34). */
 describe("balance sheet rows that say what goes in them", () => {
-  type Row = [string, string, string?];
+  type Row = [string, string, string, string?];
   type Api = { load: (t: string) => boolean; showStep: (i: number) => void; balanceSheetRows: () => Row[] };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
 
@@ -2286,9 +2289,9 @@ describe("balance sheet rows that say what goes in them", () => {
         else delete input.balanceSheet.prior;
         expect(api().load(JSON.stringify({ input }))).toBe(true);
         api().showStep(4);
-        const saying = api().balanceSheetRows().filter(([, , says]) => says).map(([key]) => key);
+        const saying = api().balanceSheetRows().filter(([, , , says]) => says).map(([key]) => key);
         expect(saying.sort()).toEqual(["creditorsDueWithinOneYear", "debtors"]);
-        for (const [key, , says] of api().balanceSheetRows()) {
+        for (const [key, , , says] of api().balanceSheetRows()) {
           const box = document.querySelector(`[data-field-control="balanceSheet.current.${key}"]`);
           if (!box) continue; // a row this company isn't shown
           // The row's label cell is the grid cell just before its current-year box.
@@ -2308,7 +2311,7 @@ describe("balance sheet rows that say what goes in them", () => {
 
 /** Help's Balance sheet paragraph names the rows that say what goes in them, by their labels. */
 describe("Help on the balance sheet", () => {
-  type Row = [string, string, string?];
+  type Row = [string, string, string, string?];
   type Api = { view: (name: "help") => HTMLElement; balanceSheetRows: () => Row[] };
   const api = () => (globalThis as { __ctyTest?: Api }).__ctyTest!;
 
@@ -2319,6 +2322,6 @@ describe("Help on the balance sheet", () => {
     const quoted = [...text.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
     const labels = api().balanceSheetRows().map(([, label]) => label);
     for (const label of quoted) expect(labels).toContain(label);
-    for (const [, label] of api().balanceSheetRows().filter(([, , says]) => says)) expect(quoted).toContain(label);
+    for (const [, label] of api().balanceSheetRows().filter(([, , , says]) => says)) expect(quoted).toContain(label);
   });
 });

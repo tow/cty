@@ -204,10 +204,9 @@ async fn show_folder(path: String) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
         // Explorer exits non-zero even when it opens, so only a failure to start counts.
-        let mut select = std::ffi::OsString::from("/select,");
-        select.push(dir.as_os_str());
-        std::process::Command::new("explorer").arg(select).spawn().map(|_| ()).map_err(|e| e.to_string())
+        std::process::Command::new("explorer").raw_arg(explorer_select(&path)).spawn().map(|_| ()).map_err(|e| e.to_string())
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
@@ -217,6 +216,17 @@ async fn show_folder(path: String) -> Result<(), String> {
             .await
             .map_err(|e| e.to_string())?
     }
+}
+
+/// What asks Explorer to select a folder, word for word. Given anything else
+/// it opens Documents and says nothing: the path takes backslashes only, and
+/// the quotes go round the path alone, where Rust would put them round it all.
+/// No name on Windows has a quote in it, so one in the path is dropped: it
+/// could only end the path early and ask Explorer for something else.
+#[cfg(any(target_os = "windows", test))]
+fn explorer_select(path: &str) -> String {
+    // A drive's root already ends in a backslash.
+    format!("/select,\"{}\"", path.replace('"', "").replace("\\/", "\\").replace('/', "\\"))
 }
 
 /// Run the system opener. It is always waited on, however long it runs, so
@@ -259,6 +269,17 @@ mod tests {
         assert_eq!(super::guidance_url("cars"), Some("https://www.gov.uk/capital-allowances/business-cars"));
         assert_eq!(super::guidance_url("https://example.com"), None);
         assert!(super::GUIDANCE_PAGES.iter().all(|(_, url)| url.starts_with("https://www.gov.uk/")));
+    }
+
+    #[test]
+    fn explorer_is_asked_for_the_folder_in_the_one_form_it_follows() {
+        let asked = |path| super::explorer_select(path);
+        // The page puts its new folder after a forward slash, whatever was picked.
+        assert_eq!(asked(r"D:\CTY/A & B Ltd — CT600, period (draft)"), r#"/select,"D:\CTY\A & B Ltd — CT600, period (draft)""#);
+        assert_eq!(asked(r"D:\/A Ltd — CT600"), r#"/select,"D:\A Ltd — CT600""#);
+        // Windows takes this for C:\Windows. The rest must not reach Explorer as a request of its own.
+        assert_eq!(asked(r#"C:\a" C:\b.exe\..\..\Windows"#).matches('"').count(), 2);
+        assert_eq!(asked(r"\\server\share/A Ltd — CT600"), r#"/select,"\\server\share\A Ltd — CT600""#);
     }
 
     use super::run_opener;

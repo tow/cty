@@ -10,6 +10,7 @@
 
 import { FIGURES } from "./statutoryFigures.ts";
 import { longDate } from "./dates.ts";
+import { limitAssets } from "./sheetNames.ts";
 
 export interface Exclusion {
   id: string;
@@ -40,11 +41,11 @@ function poundsOf(pence: number): string {
 /** The three micro-entity limits in force for a period, new or old (D35). */
 function limits(usesNew: boolean): string {
   const m = FIGURES.microEntity;
-  // The assets limit is one sum, so it comes last, its parts read as one;
-  // a second sentence names its parts by the balance sheet's labels (D34, D35).
+  // The assets limit is one sum, so it comes last, with its parts by their
+  // short names (D35).
   const assets = poundsOf(usesNew ? m.balanceSheetFrom : m.balanceSheetBefore);
   return `${poundsOf(usesNew ? m.turnoverFrom : m.turnoverBefore)} turnover, ${m.employees} employees, ` +
-    `and ${assets} of assets. That ${assets} is “Things the company keeps and uses (fixed assets)”, “Stock”, “Money owed to the company (debtors)” and “Cash at bank and in hand” added together`;
+    `and ${assets} of assets (${limitAssets()})`;
 }
 
 /**
@@ -84,6 +85,7 @@ export const SITUATION_EXCLUSIONS: readonly Exclusion[] = [
   { id: "multipleTrades", kind: "period", text: "runs two separate businesses, each with its own books, such as a café and a consultancy" },
   { id: "gains", kind: "period", text: "sold property, shares or another investment this period for more than it paid" },
   { id: "rAndD", kind: "period", text: "is claiming Research and Development tax relief" },
+  { id: "taxPaidEarly", kind: "period", text: "paid any of this period's Corporation Tax before the period ended" },
   // The catch-all
   { id: "extraPages", kind: "other", text: "has been told by HMRC or an accountant that the return needs supplementary pages, other than for a director's loan" },
 ];

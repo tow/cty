@@ -460,6 +460,7 @@ export const SITUATIONS: readonly Situation[] = [
   scopeLine("two-businesses", "We run a café and, separately, a consultancy, each with its own books", [excl("SITUATION_EXCLUSIONS.multipleTrades", "outside"), fact("multipleTrades", "outside")], /two separate businesses/, "Two trades: CATO's single-trade condition, kept (D3)."),
   scopeLine("sold-shares", "Sold some shares the company held, at a profit", [excl("SITUATION_EXCLUSIONS.gains", "outside"), fact("gains", "outside")], /sold property, shares or another investment/, "A chargeable gain (TCGA 1992): outside CTY."),
   scopeLine("research-and-development", "We developed new software and want to claim R&D relief", [excl("SITUATION_EXCLUSIONS.rAndD", "outside"), fact("rAndD", "outside")], /Research and Development tax relief/, "R&D relief (CTA 2009 Part 13): outside CTY."),
+  scopeLine("tax-paid-early", "We paid some of this year's Corporation Tax in the last month of the year, before it ended", [excl("SITUATION_EXCLUSIONS.taxPaidEarly", "outside"), fact("taxPaidEarly", "outside")], /Corporation Tax before the period ended/, "CTY counts the whole of the period's tax as owed at the period end, so its accounts would overstate what the company owes: outside CTY."),
   scopeLine("extra-pages", "Our accountant said we need the CT600C group relief pages", [excl("SITUATION_EXCLUSIONS.extraPages", "outside"), fact("extraPages", "outside"), fact("otherSpecialTax", "outside")], /supplementary pages/, "Supplementary pages other than CT600A, E and J: outside CTY."),
   {
     id: "associated-company", owner: "I also own another company",
@@ -492,6 +493,18 @@ export const SITUATIONS: readonly Situation[] = [
     belongs: "Revenue spending on the trade, deductible (s54 CTA 2009); R&D relief is a claim, not a duty.",
     must: "Box 155 £50,000.",
     expect: [profitAfter(40_000)], status: HOLDS,
+  },
+  {
+    id: "last-years-tax-paid", owner: "We paid last year's Corporation Tax of £8,000 this year, nine months after that year ended",
+    covers: [excl("SITUATION_EXCLUSIONS.taxPaidEarly", "inside"), fact("taxPaidEarly", "inside")],
+    base: (input) => { hadPreviousYear(input); input.balanceSheet.prior!.creditorsDueWithinOneYear = 8_000_00; input.balanceSheet.prior!.cashAtBankAndInHand += 8_000_00; },
+    natural: {
+      why: "The first step's line is about this period's tax, and none of that has been paid; the £9,900 of other debts is what is owed besides the tax.",
+      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 9_900 }],
+    },
+    belongs: "Last year's tax was last year's creditor, settled in this one; this period's is all still owed at its end.",
+    must: "Box 440 £20,100; creditors within one year £30,000 in the accounts.",
+    expect: [{ ...box.netTax, pounds: 20_100 }, { accountsFact: "uk-core:Creditors", context: "end-within", pounds: 30_000 }], status: HOLDS,
   },
   {
     id: "micro-limits-one-exceeded", owner: "Turnover topped £700,000, but most of it went straight out on stock; there are two of us and few assets",
@@ -554,7 +567,7 @@ export const SITUATIONS: readonly Situation[] = [
     id: "profits-under-instalment-line", owner: "We made about £1.4 million profit on £1.5 million of sales; it's just the two of us",
     covers: [refusal("tax.quarterly-instalments", "inside"), figure("quarterly instalments (refusals.ts)", "inside"), fact("quarterlyInstalments", "inside")],
     // The profit was paid out, so the balance sheet stays small (micro: only turnover is over).
-    base: (input) => { input.company.periodStart = "2025-07-01"; input.company.periodEnd = "2026-06-30"; input.dividendsPaid = 1_000_000_00; },
+    base: (input) => { input.company.periodStart = "2025-07-01"; input.company.periodEnd = "2026-06-30"; input.dividendsPaid = 1_050_000_00; },
     natural: { why: "Turnover is turnover.", entries: [{ step: INCOME, label: ["Turnover"], pounds: 1_500_000 }] },
     belongs: "Under £1.5m of profits a company never pays by quarterly instalments (SI 1998/3175 reg 3(1)); micro, as only turnover is over a limit.",
     must: "Served: one CT600.",
@@ -1697,27 +1710,26 @@ export const SITUATIONS: readonly Situation[] = [
     covers: [],
     base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 5_000_00; },
     natural: {
-      why: "The line under the creditors-within-one-year row names money a director has lent the company, so the owner adds it to the £30,000 there.",
-      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 35_000 }],
+      why: "The line under the creditors-within-one-year row names money a director has lent the company, so the owner adds it to the £9,900 there.",
+      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 14_900 }],
     },
     belongs: "A creditor; s455 concerns loans by the company.",
-    must: "Creditors within one year £35,000 in the accounts; no CT600A.",
+    must: "Creditors within one year £35,000 in the accounts, £20,100 of it the tax CTY adds; no CT600A.",
     expect: [{ accountsFact: "uk-core:Creditors", context: "end-within", pounds: 35_000 }, { ...box.ct600a, absent: true }], status: HOLDS,
   },
   {
     id: "ct-owed-at-year-end", owner: "At the year end the company still owed this year's Corporation Tax",
     covers: [],
     // The base year's box 440 (£20,100), unpaid at the period end and held as cash.
-    base: (input) => { input.balanceSheet.current.cashAtBankAndInHand += 20_100_00; },
     natural: {
-      why: "The line under the creditors-within-one-year row names the Corporation Tax the company owes at the period end, so the owner adds it to the £30,000 there.",
-      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 30_000 + 20_100 }],
+      why: "The line under the creditors-within-one-year row says to exclude this period's tax, and the row below shows it, so the owner types only the £9,900 of other debts.",
+      entries: [{ step: BALANCE, label: ["Money the company owes, due within one year (creditors)"], pounds: 9_900 }],
     },
     belongs: "Corporation Tax owed is a creditor due within one year (FRS 105 balance sheet format).",
-    must: "Box 440 £20,100; creditors within one year £50,100 in the accounts; no warning on that row.",
+    must: "Box 440 £20,100; creditors within one year £30,000 in the accounts, the tax included once; no warning on that row.",
     expect: [
       { ...box.netTax, pounds: 20_100 },
-      { accountsFact: "uk-core:Creditors", context: "end-within", pounds: 30_000 + 20_100 },
+      { accountsFact: "uk-core:Creditors", context: "end-within", pounds: 9_900 + 20_100 },
       { noWarningOn: "balanceSheet.current.creditorsDueWithinOneYear" },
     ],
     status: HOLDS,

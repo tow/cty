@@ -404,9 +404,12 @@ describe("derived-reserve era checks", () => {
     const lastYear = () => errors(i).filter((f) => f.field === "balanceSheet.prior.profitAndLossReserve");
     const p0 = i.balanceSheet.prior;
     expect(lastYear()).toHaveLength(1);
-    // A negative amount reads as the Balance sheet step writes it: the minus before the pound sign.
-    p0.profitAndLossReserve = -10_000_00;
-    expect(lastYear()[0]?.message).toContain("−£9,900");
+    // The gap is given without a sign, and the message says which side is lower.
+    const low = lastYear()[0]!.message;
+    p0.profitAndLossReserve = 99_800_00;
+    const high = lastYear()[0]!.message;
+    for (const said of [low, high]) { expect(said).toContain("£29,900"); expect(said).not.toContain("−"); }
+    expect(low).not.toBe(high);
     p0.profitAndLossReserve = 40_000_00;
     const p = i.balanceSheet.prior;
     // Make the cash whatever balances the column.
@@ -423,12 +426,14 @@ describe("derived-reserve era checks", () => {
     };
     i.balanceSheet.current.cashAtBankAndInHand += 5_000_00;
     const msg = errors(i).find((f) => f.field === "balanceSheet")?.message ?? "";
-    // The same shortfall with last year's reserve filled in: the message without the pointer.
+    // The same shortfall with last year's reserve filled in: the message without the pointer to that column.
     const filled = structuredClone(i);
     filled.balanceSheet.prior!.profitAndLossReserve = 1_00;
     const plain = errors(filled).find((f) => f.field === "balanceSheet")?.message ?? "";
-    expect(plain).not.toBe("");
-    expect(msg.startsWith(plain)).toBe(true);
+    expect(plain).toContain("£5,000");
+    expect(plain).not.toContain("31 March 2024");
+    expect(msg).toContain("£5,000");
+    expect(msg).toContain("31 March 2024");
     expect(msg.length).toBeGreaterThan(plain.length);
   });
 

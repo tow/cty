@@ -6,8 +6,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
-import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { ask, message, open as openDialog } from "@tauri-apps/plugin-dialog";
+import { exists, mkdir, readTextFile, remove, writeTextFile } from "@tauri-apps/plugin-fs";
 import { documentDir } from "@tauri-apps/api/path";
 import logoUrl from "./logo.png";
 import packageJson from "../../package.json";
@@ -32,9 +32,11 @@ import {
   situationExclusionsFor,
   type Exclusion,
 } from "../engine/exclusions.ts";
+import { SHEET_NAMES } from "../engine/sheetNames.ts";
 import { readReturnInput } from "../model/migrate.ts";
+import { parseSaved, readSavedReturn } from "../model/savedReturn.ts";
 import { compute, donationsName } from "../engine/compute.ts";
-import { balanceSheetSides, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, validate } from "../engine/refusals.ts";
+import { balanceSheetSides, FIGURE_LOST, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, stopsTax, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
 import { explainError, type GovTalkErrorLike } from "../govtalk/rejections.ts";
 import {
@@ -70,6 +72,7 @@ import { isCasc } from "../engine/casc.ts";
 import { accuracyDeclaration, exportLine } from "./documentsNamed.ts";
 import { GOTCHA_CARDS, GOTCHA_GUIDANCE, GOTCHAS, type GotchaCard } from "./gotchas.ts";
 import { GUIDANCE, type GuidancePage } from "./guidance.ts";
+import { NOT_OPENED, NOT_OPENED_TITLE } from "./notOpened.ts";
 
 /** True when the entered dates parse and describe a long (>12mo) period. */
 function stateIsLong(): boolean {
@@ -183,6 +186,7 @@ function emptyInput(): ReturnInput {
         calledUpShareCapital: 0,
         profitAndLossReserve: 0,
       },
+      otherCreditorsWithinOneYear: 0,
     },
   };
 }
@@ -310,8 +314,26 @@ function findingText(f: Shown): string {
   return `${f.severity === "error" ? "Error: " : "Check: "}${f.message}`;
 }
 
+/**
+ * A finding as it is drawn: a sentence, or, when its message has several
+ * things to try, what is wrong and then those in order. The words are the
+ * message's own wherever it shows.
+ */
+function findingBody(f: Shown): (Node | string)[] {
+  const [lead, ...steps] = findingText(f).split("\n");
+  if (steps.length === 0) return [lead!];
+  // The line ends stay in the text, for a screen reader reading it as one.
+  return [h("div", {}, `${lead!}\n`, h("ol", {}, ...steps.flatMap((s, i) => (i === 0 ? [h("li", {}, s)] : ["\n", h("li", {}, s)]))))];
+}
+
 function findingClass(f: Shown): string {
   return isRefusal(f) ? "refusal" : isNote(f) || isUnanswered(f) ? "note" : f.severity;
+}
+
+/** The box a field's finding marks: of several, the one whose figure was lost. */
+function controlOf(field: string): HTMLElement | undefined {
+  const controls = [...document.querySelectorAll<HTMLElement>(`[data-field-control="${CSS.escape(field)}"]`)];
+  return controls.find((control) => lostBoxes.get(control)?.()) ?? controls[0];
 }
 
 /** The box for a field is on screen with something in it. */
@@ -320,10 +342,10 @@ function fieldHoldsValue(field: string): boolean {
   return (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) && control.value.trim() !== "";
 }
 
-function isVisible(f: { severity: string; field: string; code?: string }): boolean {
+function isVisible(f: { severity: string; field: string; message: string; code?: string }): boolean {
   // Said the moment it is known, untouched: a long period's two returns,
   // and a refusal, which no later answer on this field will change.
-  if (isNote(f) || isRefusal(f)) return true;
+  if (isNote(f) || isRefusal(f) || f.message === FIGURE_LOST) return true;
   // A sheet with figures in it that does not balance is a mistake whenever
   // the owner comes to it, a return opened with one included (D33).
   if (f.field === "balanceSheet" && f.severity === "error" && sheetEntered()) return true;
@@ -394,34 +416,73 @@ function revealStepErrors(): boolean {
   refreshFindings();
   const first = fresh[0];
   if (!first) return false;
-  const control = document.querySelector(`[data-field-control="${CSS.escape(first.field)}"]`) as HTMLElement | null;
+  // A column that does not balance is told so only while the focus is outside
+  // the sheet, so the focus is not put in one of its boxes.
+  const control = BALANCE_KEYS.has(first.field) ? null
+    : document.querySelector(`[data-field-control="${CSS.escape(first.field)}"]`) as HTMLElement | null;
   (control ?? errorSlots.get(first.field)!).scrollIntoView({ block: "center" });
   control?.focus({ preventScroll: true });
   return true;
 }
 
+/** What the owner says the company owes within a year. The rest of this year's creditors is the tax CTY added. */
+function typedCreditors(): number {
+  return state.balanceSheet.otherCreditorsWithinOneYear ?? state.balanceSheet.current.creditorsDueWithinOneYear;
+}
+function setTypedCreditors(v: number): void {
+  const sheet = state.balanceSheet;
+  // By the difference, so the total follows even while the tax can't be worked out.
+  sheet.current.creditorsDueWithinOneYear += v - typedCreditors();
+  if (sheet.otherCreditorsWithinOneYear !== undefined) sheet.otherCreditorsWithinOneYear = v;
+}
+const taxInCreditors = (): number => state.balanceSheet.current.creditorsDueWithinOneYear - typedCreditors();
+
 /**
- * The closing P&L reserve is derived, never typed: opening reserve +
- * profit after tax − owner distributions. Kept in sync on every input event.
+ * A draft from before CTY added the tax, already sent to HMRC: its figures
+ * stay as sent until the answer has been read, or an acceptance could not be
+ * matched to the return it accepts. A draft with a typed figure of its own
+ * never needs this.
  */
-let reserveWhyText = "";
-function syncDerivedReserve(): void {
-  let why = reserveWhyText;
+function sentBeforeTaxAdded(): boolean {
+  return state.balanceSheet.otherCreditorsWithinOneYear === undefined
+    && (submitting || recovering || outcomes.length > 0 || awaiting() !== null);
+}
+
+/**
+ * The figures of this year's sheet that CTY works out, never typed: the
+ * closing P&L reserve (opening reserve + profit after tax − owner
+ * distributions) and the creditors total (what the owner typed + this
+ * period's tax). Brought up to date before every screen is drawn and on
+ * every input event. A filed return keeps the figures it was filed with.
+ */
+let reserveWhyLines: string[] = [];
+function syncDerivedFigures(): void {
+  let why = reserveWhyLines;
+  const sheet = state.balanceSheet;
+  // A figure typed before CTY added the tax stays as the owner typed it.
+  if (!state.hmrcFiling && !sentBeforeTaxAdded()) sheet.otherCreditorsWithinOneYear ??= sheet.current.creditorsDueWithinOneYear;
   try {
-    const pat = (stateIsLong() ? computeLongPeriod(state).combined : compute(state)).profitAfterTax;
-    const opening = state.balanceSheet.prior?.profitAndLossReserve ?? 0;
+    const comp = stateIsLong() ? computeLongPeriod(state).combined : compute(state);
+    const opening = sheet.prior?.profitAndLossReserve ?? 0;
     const paidOut = state.dividendsPaid ?? 0;
-    state.balanceSheet.current.profitAndLossReserve = opening + pat - paidOut;
-    why = reserveWhy(opening, pat, paidOut);
+    if (!state.hmrcFiling) {
+      sheet.current.profitAndLossReserve = opening + comp.profitAfterTax - paidOut;
+      if (sheet.otherCreditorsWithinOneYear !== undefined) {
+        sheet.current.creditorsDueWithinOneYear = sheet.otherCreditorsWithinOneYear + comp.totalTaxPayable;
+      }
+    }
+    why = reserveWhy(opening, comp.profitAfterTax, paidOut);
   } catch {
-    /* dates not valid yet; the reserve keeps its last value */
-    why = "";
+    /* dates not valid yet; the reserve and the tax keep their last values */
+    why = [];
   }
   const display = document.getElementById("derived-reserve");
   if (display) display.textContent = sheetMoney(state.balanceSheet.current.profitAndLossReserve);
-  reserveWhyText = why;
+  const taxCell = document.getElementById("derived-tax");
+  if (taxCell) taxCell.textContent = sheetMoney(taxInCreditors());
+  reserveWhyLines = why;
   const whyLine = document.getElementById("derived-reserve-why");
-  if (whyLine) whyLine.textContent = why;
+  if (whyLine) whyLine.replaceChildren(...noteLines(why));
   syncSheetSides();
 }
 
@@ -432,9 +493,9 @@ function syncDerivedReserve(): void {
  */
 const SHEET_SIDES = ["netAssets", "capitalAndReserves", "diff"] as const;
 
-/** The owner has typed a figure into this year's sheet (the reserve is worked out, never typed). */
+/** The owner has typed a figure into this year's sheet (the reserve and the tax are worked out, never typed). */
 function sheetEntered(): boolean {
-  return Object.entries(state.balanceSheet.current).some(([key, v]) => key !== "profitAndLossReserve" && typeof v === "number" && v !== 0);
+  return Object.entries({ ...state.balanceSheet.current, creditorsDueWithinOneYear: typedCreditors() }).some(([key, v]) => key !== "profitAndLossReserve" && typeof v === "number" && v !== 0);
 }
 function syncSheetSides(within: ParentNode = document): void {
   const isGuarantee = state.company.legalForm === "guarantee";
@@ -456,23 +517,37 @@ function syncSheetSides(within: ParentNode = document): void {
  * How the reserve was reached, so an owner whose sheet won't balance can see
  * which figure to change: the reserve itself can't be typed.
  */
-function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): string {
+function reserveWhy(opening: number, profitAfterTax: number, paidOut: number): string[] {
   const guarantee = state.company.legalForm === "guarantee";
   const out = guarantee ? "distributions" : "dividends";
-  // The figure paid out is typed below the sheet, so the reason says where;
+  // The figure paid out is typed below the sheet, so the note says where;
   // where there is no box for it (a club paying none, a guarantee CIC) it is left out.
   const box = !(state.company.status === "cic" && guarantee) && !(cascReturn() && paidOut === 0);
-  const parts = `profit after tax ${sheetMoney(profitAfterTax)} from “${STEPS[2]}”` +
-    (box ? `, minus ${out} ${sheetMoney(paidOut)}` : "");
-  if (state.balanceSheet.prior === undefined) {
-    return `The reserve is this first period's ${parts}. To change it, change those figures.`;
-  }
-  const column = balanceSheetColumn(state.company, "prior");
-  const line = `The reserve is ${sheetMoney(opening)} from the “${column}” column, plus this period's ${parts}.`;
-  return opening === 0
-    ? `${line} That column's reserve is empty: copy it, with the rest of that column, from the balance sheet in the last accounts.`
-    : line;
+  const hasPrior = state.balanceSheet.prior !== undefined;
+  // A loss is subtracted. Last year's reserve is added as its box shows it, minus sign and all.
+  const loss = profitAfterTax < 0;
+  const result = loss ? "loss" : "profit";
+  const change = `this period's ${result} after tax ${sheetMoney(Math.abs(profitAfterTax))}`;
+  const add = [...(hasPrior ? [`last year's reserve ${sheetMoney(opening)}`] : []), ...(loss ? [] : [change])];
+  const subtract = [...(loss ? [change] : []), ...(box ? [`${out} ${sheetMoney(paidOut)}`] : [])];
+  return [
+    ...addSubtract(add, subtract),
+    `The figures come from “${STEPS[2]}” and “${STEPS[3]}”${box ? `, the ${out} from the box below` : ""}.`,
+    ...(hasPrior && opening === 0
+      ? [`The “${balanceSheetColumn(state.company, "prior")}” column's reserve is empty: copy it, with the rest of that column, from the balance sheet in the last accounts.`]
+      : []),
+  ];
 }
+
+/** What feeds a figure CTY works out, as a line of what is added and one of what is taken off. */
+function addSubtract(add: readonly string[], subtract: readonly string[]): string[] {
+  return [
+    ...(add.length > 0 ? [`Add: ${add.join(", ")}`] : []),
+    ...(subtract.length > 0 ? [`Subtract: ${subtract.join(", ")}`] : []),
+  ];
+}
+/** A note of several short lines, each on its own. */
+const noteLines = (lines: readonly string[]): HTMLElement[] => lines.map((line) => h("span", { class: "note-line" }, line));
 
 /**
  * What the validator finds in the return now. A filed return's figures are
@@ -482,15 +557,17 @@ function standingFindings(): ReturnType<typeof validate> {
   return state.hmrcFiling ? [] : validate(state);
 }
 
+/** Where each year's column is told it does not balance. */
+const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
+
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
 function refreshFindings(): void {
-  syncDerivedReserve();
+  syncDerivedFigures();
   refreshLiveRegions();
   const findings = standingFindings().filter(isVisible);
   trackFindings(findings);
   // The sheet is checked once the owner has left it: mid-entry, with half
   // the figures in, it cannot balance yet and saying so is noise.
-  const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
   const inSheet = (document.activeElement?.getAttribute("data-field-control") ?? "").startsWith("balanceSheet.");
   // The difference figure is marked as the error is: held back the same.
   for (const [year, key] of [["current", "balanceSheet"], ["prior", "balanceSheet.prior.profitAndLossReserve"]] as const) {
@@ -498,16 +575,16 @@ function refreshFindings(): void {
     document.getElementById(`sheet-${year}-diff`)?.classList.toggle("error", shown);
   }
   for (const [key, slot] of errorSlots) {
-    const own = findings.filter((f) => f.field === key && !(BALANCE_KEYS.has(key) && inSheet));
+    const own = findings.filter((f) => f.field === key && !(BALANCE_KEYS.has(key) && inSheet && f.message !== FIGURE_LOST));
     slot.replaceChildren(
       ...own.map((f) =>
-        h("div", { class: `field-finding ${findingClass(f)}` }, findingText(f)),
+        h("div", { class: `field-finding ${findingClass(f)}` }, ...findingBody(f)),
       ),
     );
     // Mark the control invalid and point screen readers at its finding.
-    const control = document.querySelector(`[data-field-control="${CSS.escape(key)}"]`);
-    if (control) {
-      if (own.some((f) => f.severity === "error")) {
+    const marked = controlOf(key);
+    for (const control of document.querySelectorAll(`[data-field-control="${CSS.escape(key)}"]`)) {
+      if (control === marked && own.some((f) => f.severity === "error")) {
         // A refusal is read out with its control, which is not thereby invalid.
         if (own.some((f) => f.severity === "error" && !isRefusal(f))) control.setAttribute("aria-invalid", "true");
         else control.removeAttribute("aria-invalid");
@@ -545,10 +622,12 @@ function refreshFindings(): void {
 // ---------- small helpers ----------
 
 function poundsToDisplay(pence: number): string {
-  if (pence === 0) return "";
+  if (pence === 0 || !Number.isFinite(pence)) return "";
   const s = (pence / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
   return s.replace(/\.00$/, "");
 }
+
+const countToDisplay = (n: number): string => (Number.isFinite(n) ? String(n) : "");
 
 function displayToPence(v: string): number {
   const n = Number(v.replace(/[,£\s]/g, ""));
@@ -562,8 +641,11 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
   return e;
 }
 
+/** Each box for money, and whether its figure was too large to hold. */
+const lostBoxes = new WeakMap<Element, () => boolean>();
 function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
   const input = h("input", { type: "text", inputmode: "decimal", placeholder: "0.00" }) as HTMLInputElement;
+  lostBoxes.set(input, () => !Number.isFinite(get()));
   input.value = poundsToDisplay(get());
   // State tracks every keystroke so inline validation sees the current text;
   // the display only reformats on change (i.e. when the user leaves).
@@ -965,7 +1047,9 @@ function goToFinding(field: string): void {
     render();
   }
   markTouched(field);
-  const control = document.querySelector(`[data-field-control="${CSS.escape(FINDING_CONTROL[field] ?? field)}"]`) as HTMLElement | null;
+  // A box in the sheet would hide that a column does not balance.
+  const box = controlOf(FINDING_CONTROL[field] ?? field);
+  const control = BALANCE_KEYS.has(field) && !(box && lostBoxes.get(box)?.()) ? null : box;
   const slot = document.getElementById(slotId(field));
   const where = control ?? slot ?? (field.includes(".") ? document.getElementById(slotId(field.split(".")[0]!)) : null);
   if (!where) return;
@@ -1262,7 +1346,7 @@ function renderCompany(): HTMLElement {
   const c = state.company;
   const dormant = isDormant(state);
   const associated = shortInput(textInput(
-    () => String(c.associatedCompanies),
+    () => countToDisplay(c.associatedCompanies),
     (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
     "number",
   ));
@@ -1299,7 +1383,7 @@ function renderCompany(): HTMLElement {
       ? [h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one.")]
       : [])),
     labelled("Average employees during the period", shortInput(textInput(
-      () => String(c.averageEmployees),
+      () => countToDisplay(c.averageEmployees),
       (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
       "number",
     )), "company.averageEmployees"),
@@ -1401,8 +1485,11 @@ const NOT_ALLOWABLE_ROWS: [Exclude<keyof NotAllowableExpenses, "other"> | Donati
  * that too.
  */
 function unpaidPayDate(): string | undefined {
-  const end = state.company.periodEnd;
-  return end ? reliefWindowLastDay(end).toISOString().slice(0, 10) : undefined;
+  try {
+    return reliefWindowLastDay(state.company.periodEnd).toISOString().slice(0, 10);
+  } catch {
+    return undefined; // no period end yet, or not one to reckon from
+  }
 }
 
 /** What each donation's long-period question calls it. */
@@ -1560,7 +1647,8 @@ function renderIncome(): HTMLElement {
     ),
     ...(casc ? [] : [renderPropertyIncome()]),
     h("div", { class: "card" }, h("h2", {}, "Expenses"),
-      h("p", {}, "For each category, give the total from your accounts."),
+      // Bookkeeping often has the tax as an expense. A club claiming exemption pays none.
+      h("p", {}, `For each category, give the total from your accounts.${casc ? "" : " Leave out Corporation Tax."}`),
       grid),
     ...(casc ? [renderCasc()] : [renderNotAllowable()]),
   );
@@ -1843,6 +1931,7 @@ function renderAllowances(): HTMLElement {
     liveRegion(lossSays, () => { const losses = renderLosses(); return losses === "" ? [] : [losses]; }),
     renderParticipatorLoans(),
     renderAvoidanceSchemes(),
+    liveRegion(() => taxWorkingHere().map((e) => e.textContent).join(), taxWorkingHere),
   );
 }
 
@@ -1929,7 +2018,7 @@ function renderLosses(): HTMLElement | "" {
     /* dates not valid yet — say so rather than asserting a profit */
   }
   const claiming = !!state.losses.claimAgainstSamePeriod || !!state.losses.carryBack;
-  if (loss === 0 && !claiming) {
+  if ((loss === 0 || !Number.isFinite(loss)) && !claiming) {
     return showBroughtForward ? card : "";
   }
 
@@ -2109,7 +2198,7 @@ function renderParticipatorLoans(): HTMLElement {
     // Box A5 is a yes or no with nothing more to enter; what the owner does
     // next is leave those loans out of the rows.
     ...(pl.repaidBeforePeriodEnd
-      ? [h("p", { class: "muted" }, "Leave out of the rows below a loan repaid, released or written off in full before the period ended.")]
+      ? [h("p", { class: "muted" }, "Exclude from the rows below any loans repaid, released or written off in full before the period ended.")]
       : []),
     h("h2", {}, "Loans outstanding at the end of the period"),
     // What decides which loans go in the rows is body text above them.
@@ -2267,21 +2356,29 @@ function renderAvoidanceSchemes(): HTMLElement {
 }
 
 /**
- * The balance sheet's rows: field, label, and, where owners commonly don't
- * know which row a thing goes in, a body-text line saying so (D34).
+ * The balance sheet's rows: field, label, the short name for a note listing
+ * several rows, and, where owners commonly don't know which row a thing goes
+ * in, a body-text line saying so (D34).
  */
-const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string, string?][] = [
-  ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)"],
-  ["fixedAssets", "Things the company keeps and uses (fixed assets)"],
-  ["stocks", "Stock"],
-  ["debtors", "Money owed to the company (debtors)",
-    "Includes money a director owes the company (an overdrawn director's loan account)."],
-  ["cashAtBankAndInHand", "Cash at bank and in hand"],
-  ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)",
-    "Includes the Corporation Tax the company owes at the period end, and money a director has lent the company."],
-  ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)"],
-  ["calledUpShareCapital", "Called-up share capital"],
+const BS_ROWS: [keyof ReturnInput["balanceSheet"]["current"], string, string, string?][] = [
+  ["calledUpShareCapitalNotPaid", "Money shareholders still owe for their shares (called-up share capital not paid)", SHEET_NAMES.calledUpShareCapitalNotPaid],
+  ["fixedAssets", "Things the company keeps and uses (fixed assets)", SHEET_NAMES.fixedAssets],
+  ["stocks", "Stock", SHEET_NAMES.stocks],
+  ["debtors", "Money owed to the company (debtors)", SHEET_NAMES.debtors,
+    "Include money a director owes the company (an overdrawn director's loan account)."],
+  ["cashAtBankAndInHand", "Cash at bank and in hand", SHEET_NAMES.cashAtBankAndInHand],
+  ["creditorsDueWithinOneYear", "Money the company owes, due within one year (creditors)", SHEET_NAMES.creditorsDueWithinOneYear,
+    "Include money a director has lent the company. Exclude this period's Corporation Tax."],
+  ["creditorsDueAfterOneYear", "Money the company owes, due after one year (creditors)", SHEET_NAMES.creditorsDueAfterOneYear],
+  ["calledUpShareCapital", "Called-up share capital", SHEET_NAMES.calledUpShareCapital],
 ];
+
+/** The row CTY fills in, under what the owner says is owed within a year. */
+const TAX_ROW = "This period's Corporation Tax";
+/** The same creditors row's line for a return filed, or sent, before CTY added the tax. */
+const CREDITORS_WITH_TAX = "Include the Corporation Tax the company owes at the period end, and money a director has lent the company.";
+/** And where there is no tax to exclude: an exempt club, or a filed return with the tax on its own row. */
+const CREDITORS_NO_TAX = "Include money a director has lent the company.";
 
 /** A balance sheet row named as its label reads, in quotes. */
 function bsRowNamed(key: keyof ReturnInput["balanceSheet"]["current"]): string {
@@ -2306,8 +2403,18 @@ function renderBalanceSheet(): HTMLElement {
     : casc && !unpaidHeld
       ? BS_ROWS.filter(([key]) => key !== "calledUpShareCapitalNotPaid")
       : BS_ROWS;
-  for (const [key, label, says] of rows) {
-    const cur = moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
+  // An exempt club has no tax to add; a return filed before CTY added it holds the total alone.
+  const taxAdded = state.balanceSheet.otherCreditorsWithinOneYear !== undefined;
+  const taxRow = taxAdded && !casc;
+  // A filed return's boxes can't be typed in, so its lines say what is in them.
+  const filed = state.hmrcFiling !== undefined;
+  for (const [key, label, , rowSays] of rows) {
+    const owedSoon = key === "creditorsDueWithinOneYear";
+    const line = !owedSoon || (taxRow && !filed) ? rowSays : casc || taxRow ? CREDITORS_NO_TAX : CREDITORS_WITH_TAX;
+    const says = filed ? line?.replace(/^Include /, "Includes ") : line;
+    const cur = owedSoon
+      ? moneyInput(typedCreditors, setTypedCreditors)
+      : moneyInput(() => state.balanceSheet.current[key] ?? 0, (v) => (state.balanceSheet.current[key] = v));
     wireTouch(cur, `balanceSheet.current.${key}`);
     const prior = hasPrior
       ? moneyInput(() => state.balanceSheet.prior![key] ?? 0, (v) => (state.balanceSheet.prior![key] = v))
@@ -2318,10 +2425,18 @@ function renderBalanceSheet(): HTMLElement {
     grid.append(h("div", { class: "row-findings" },
       fieldErrorSlot(`balanceSheet.current.${key}`),
       ...(hasPrior ? [fieldErrorSlot(`balanceSheet.prior.${key}`)] : [])));
+    if (owedSoon && taxRow) {
+      // Where the figure comes from, while that step has something to show.
+      const hint = taxWorkingHere().length === 0 ? [] : [h("span", { class: "row-hint" }, taxStops().length > 0
+        ? `This may change. “${STEPS[3]}” says what to put right first.`
+        : `The total at the end of “${STEPS[3]}”`)];
+      grid.append(
+        h("div", {}, h("span", { class: "row-label" }, TAX_ROW), ...hint),
+        h("span", { class: "derived", id: "derived-tax" }, sheetMoney(taxInCreditors())), h("span", {}));
+    }
   }
   // The closing reserve is derived (opening + profit after tax − distributions),
   // shown, never typed; a prior-year reserve is typed from last year's accounts.
-  syncDerivedReserve();
   const priorReserve = hasPrior
     ? moneyInput(() => state.balanceSheet.prior!.profitAndLossReserve, (v) => (state.balanceSheet.prior!.profitAndLossReserve = v))
     : h("span", {});
@@ -2331,24 +2446,26 @@ function renderBalanceSheet(): HTMLElement {
     h("span", { class: "row-label" }, reserveLabel),
     h("span", { class: "derived", id: "derived-reserve" }, sheetMoney(state.balanceSheet.current.profitAndLossReserve)),
     priorReserve,
-    h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, reserveWhyText)),
+    h("div", { class: "row-findings" }, h("p", { class: "muted", id: "derived-reserve-why" }, ...noteLines(reserveWhyLines))),
     h("div", { class: "row-findings" }, ...(hasPrior ? [fieldErrorSlot("balanceSheet.prior.profitAndLossReserve")] : [])),
   );
   // Both sides and the gap between them, for each year, as the owner types.
   const sideLabels = { netAssets: "Net assets", capitalAndReserves: isGuarantee ? "Members’ funds" : "Capital and reserves", diff: "Difference" };
-  // Each side says what it adds up, naming the rows shown above as labelled (D34).
-  const named = (key: string): string => `“${rows.find(([k]) => k === key)![1]}”`;
-  const assets = ["calledUpShareCapitalNotPaid", "fixedAssets", "stocks", "debtors", "cashAtBankAndInHand"]
-    .filter((key) => rows.some(([k]) => k === key)).map(named);
-  const sideHints = {
-    netAssets: `${assets.slice(0, -1).join(", ")} and ${assets.at(-1)}, minus ${named("creditorsDueWithinOneYear")} and ${named("creditorsDueAfterOneYear")}`,
-    capitalAndReserves: isGuarantee ? `The “${reserveLabel}” row` : `${named("calledUpShareCapital")} plus “${reserveLabel}”`,
-    diff: `“${sideLabels.netAssets}” minus “${sideLabels.capitalAndReserves}”`,
+  // Each side lists the rows shown above that feed it, by short name (D34's
+  // full labels made these three unreadable: Toby, 30 December 2026).
+  const named = (...keys: (typeof rows)[number][0][]): string[] => [...new Set(rows.filter(([k]) => keys.includes(k)).map(([, , short]) => short))];
+  const reserveName = SHEET_NAMES.profitAndLossReserve;
+  const sideNotes = {
+    netAssets: addSubtract(
+      named("calledUpShareCapitalNotPaid", "fixedAssets", "stocks", "debtors", "cashAtBankAndInHand"),
+      [...named("creditorsDueWithinOneYear", "creditorsDueAfterOneYear"), ...(taxRow ? [TAX_ROW.replace("This", "this")] : [])]),
+    capitalAndReserves: isGuarantee ? [`The ${reserveName}`] : addSubtract([...named("calledUpShareCapital"), reserveName], []),
+    diff: [`Net assets minus ${isGuarantee ? "members’ funds" : "capital and reserves"}. £0 when the sheet balances.`],
   };
   for (const side of SHEET_SIDES) {
     const cls = side === "netAssets" ? " sides-start" : "";
     grid.append(
-      h("div", { class: `row-label side${cls}` }, sideLabels[side], h("span", { class: "row-hint" }, sideHints[side])),
+      h("div", { class: `row-label side${cls}` }, sideLabels[side], h("span", { class: "row-hint" }, ...noteLines(sideNotes[side]))),
       h("span", { class: `derived${cls}`, id: `sheet-current-${side}` }, ""),
       hasPrior ? h("span", { class: `derived${cls}`, id: `sheet-prior-${side}` }, "") : h("span", {}),
     );
@@ -2379,7 +2496,7 @@ function renderBalanceSheet(): HTMLElement {
     dividendInput,
     "dividendsPaid",
   );
-  const capAsked = () => (state.dividendsPaid ?? 0) > 0;
+  const capAsked = () => (state.dividendsPaid ?? 0) > 0 || state.company.cic?.dividendsSubjectToCap === Infinity;
   const cicCappedDividends = isCic && !isGuarantee
     ? liveRegion(() => String(capAsked()), () => (capAsked()
       ? [labelled(
@@ -2408,7 +2525,8 @@ function renderBalanceSheet(): HTMLElement {
     "balanceSheet.ownsResidentialProperty",
   );
   const sheet = h("div", { class: "card" }, h("h2", {}, "Balance sheet"),
-    grid, liveRegion(microSays, () => microNotice("balanceSheet")), h("div", {}, toggle));
+    grid, liveRegion(microSays, () => microNotice("balanceSheet")), h("div", {}, toggle),
+    ...(taxRow ? [lessCommonCases("balanceSheet")] : []));
   syncSheetSides(sheet);
   // Figures under their labels and a tick, so a card of their own: the
   // sheet's card keeps to its column (D33). A club with no dividend to
@@ -2423,17 +2541,125 @@ function renderBalanceSheet(): HTMLElement {
 // ---------- review & submit ----------
 
 function gbp(pence: number): string {
+  if (!Number.isFinite(pence)) return sheetMoney(pence);
   const amount = "£" + (Math.abs(pence) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 });
   return pence < 0 ? "−" + amount : amount;
 }
 
 function wholeGbp(pence: number): string {
+  if (!Number.isFinite(pence)) return sheetMoney(pence);
   return (pence < 0 ? "−" : "") + "£" + Math.abs(Math.round(pence / 100)).toLocaleString("en-GB");
 }
 
 /** A box whose value is a code reads as what the code means. */
 function compRow(label: string, pence: number, cls = ""): HTMLElement {
   return h("tr", { class: cls }, h("td", {}, label), h("td", { class: "num" }, gbp(pence)));
+}
+
+const TAX_WORKING = "How the tax is worked out";
+
+/** One return's working, from its profit to its tax. */
+function compTable(comp: Computation): HTMLElement {
+  const rows: HTMLElement[] = [
+    compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
+    compRow("Add back: depreciation and costs HMRC doesn't allow", comp.totalAddBacks),
+    compRow("Less: non-trading income (bank and other interest received)", -comp.nonTradeIncomeDeducted),
+    compRow("Less: allowances for equipment and cars", -comp.totalCapitalAllowances),
+  ];
+  if (comp.tradingLossArising > 0) {
+    rows.push(compRow("Trading loss for the period", -comp.tradingLossArising));
+  } else {
+    rows.push(compRow("Trading profit", comp.tradingProfit));
+  }
+  if (comp.lossesUsed > 0) rows.push(compRow("Losses brought forward used", -comp.lossesUsed));
+  rows.push(compRow("Non-trading income (bank and other interest received)", comp.otherIncome));
+  if (comp.propertyReceipts > 0) {
+    rows.push(compRow("UK property-business profit", comp.propertyBusinessProfit));
+  }
+  if (comp.lossSetAgainstSamePeriod > 0) {
+    rows.push(compRow("This period's loss set against other income", -comp.lossSetAgainstSamePeriod));
+  }
+  if (comp.qualifyingDonationsUsed > 0) {
+    rows.push(compRow(`Less: ${donationsName(state.donations)}`, -comp.qualifyingDonationsUsed));
+  }
+  rows.push(
+    compRow("Profits chargeable to corporation tax", comp.taxableTotalProfits, "total"),
+    ...comp.fyParts.map((p) =>
+      compRow(`Tax at ${(p.rateApplied * 100).toFixed(0)}% on ${gbp(p.profits)} (financial year ${p.fy})`, p.taxBeforeMarginalRelief),
+    ),
+    compRow("Marginal relief", -comp.totalMarginalRelief),
+    compRow("Corporation tax due", comp.corporationTaxDue, comp.s455TaxPayable > 0 ? "" : "total"),
+  );
+  if (comp.participatorLoans) {
+    const pl = comp.participatorLoans;
+    rows.push(
+      compRow(`Tax on loans to directors and shareholders at ${(0.3375 * 100).toFixed(2)}%`, pl.taxChargeable),
+    );
+    if (pl.reliefDue > 0) {
+      rows.push(compRow("Less: relief for loans repaid within nine months", -pl.reliefDue));
+    }
+    rows.push(compRow("Total tax payable", comp.totalTaxPayable, "total"));
+  }
+  if (comp.lossCarriedBack > 0) {
+    rows.push(compRow("Loss carried back to last year", comp.lossCarriedBack));
+    if (comp.carryBackRepaymentEstimate !== undefined) {
+      rows.push(
+        compRow("Estimated repayment for that period", comp.carryBackRepaymentEstimate),
+      );
+    }
+  }
+  if (comp.lossesCarriedForward > 0) {
+    rows.push(compRow("Losses carried forward to the next period", comp.lossesCarriedForward));
+  }
+  return h("table", { class: "comp" }, ...rows);
+}
+
+/** How the tax is worked out: one card, on Allowances & losses, where the last figure it needs is given, and on Review. */
+function renderTaxWorking(): HTMLElement {
+  const card = h("div", { class: "card", "data-working": "shown" }, h("h2", {}, TAX_WORKING));
+  if (cascReturn()) {
+    // An exempt club (D24): nothing is taxed, so there is no trading computation to show.
+    card.append(h("p", {}, "All of the club's income is exempt. No Corporation Tax to pay."));
+  } else if (stateIsLong()) {
+    const lp = computeLongPeriod(state);
+    card.append(h("p", { class: "muted" },
+      "This long period is two Corporation Tax accounting periods — one return each, one set of accounts."));
+    for (const part of lp.parts) {
+      card.append(h("h2", {}, part.label), compTable(part.computation));
+    }
+    card.append(
+      h("h2", {}, "Whole period"),
+      h("table", { class: "comp" },
+        compRow("Total corporation tax due", lp.totalCorporationTaxDue, "total")),
+    );
+  } else {
+    card.append(compTable(compute(state)));
+  }
+  return card;
+}
+
+/** What stops the tax being worked out, once there are figures to tax. */
+function taxStops(): ReturnType<typeof validate> {
+  return noFiguresEntered(state) ? [] : standingFindings().filter(stopsTax);
+}
+
+/**
+ * The working at the end of the step that settles the tax, or what to put
+ * right first. Nothing before any figure is entered, or for a return CTY
+ * will not prepare.
+ */
+function taxWorkingHere(): HTMLElement[] {
+  if (noFiguresEntered(state) || refusedEntity() !== undefined || standingFindings().some(isRefusal)) return [];
+  const stops = taxStops();
+  if (stops.length === 0) return [renderTaxWorking()];
+  return [h("div", { class: "card", "data-working": "stopped" }, h("h2", {}, TAX_WORKING),
+    h("p", {}, `CTY can work out the tax once ${stops.length === 1 ? "this is" : "these are"} ${stops.every(isUnanswered) ? "answered" : "put right"}.`),
+    ...stops.map((f) => {
+      const target = stepOfField(f.field);
+      const go = h("button", { class: "secondary" }, target === step ? "Show me" : `Go to ${STEPS[target]}`);
+      go.addEventListener("click", () => goToFinding(f.field));
+      return h("div", { class: `finding ${findingClass(f)}`, "data-field": f.field }, findingText(f), go);
+    }))];
 }
 
 const NOT_DORMANT_OWES = "If the company was not dormant, its accounts go with the return. On Company details, enter";
@@ -2511,7 +2737,7 @@ function renderReview(): HTMLElement {
     const waits = waitsOnDormant(f);
     const item = waits
       ? h("div", { class: "finding note", "data-field": f.field }, `${NOT_DORMANT_OWES} ${ACCOUNTS_ONLY[f.field]!}.`)
-      : h("div", { class: `finding ${findingClass(f)}`, "data-field": f.field }, findingText(f));
+      : h("div", { class: `finding ${findingClass(f)}`, "data-field": f.field }, ...findingBody(f));
     const target = stepOfField(f.field);
     if (target <= 5) {
       const go = h("button", { class: "secondary" }, target < 5 ? `Go to ${STEPS[target]}` : "Show me");
@@ -2536,87 +2762,12 @@ function renderReview(): HTMLElement {
     return container;
   }
 
-  const compTable = (comp: Computation) => {
-    const rows: HTMLElement[] = [
-      compRow("Profit per accounts (before tax)", comp.profitPerAccountsBeforeTax),
-      compRow("Add back: depreciation and costs HMRC doesn't allow", comp.totalAddBacks),
-      compRow("Less: non-trading income (bank and other interest received)", -comp.nonTradeIncomeDeducted),
-      compRow("Less: allowances for equipment and cars", -comp.totalCapitalAllowances),
-    ];
-    if (comp.tradingLossArising > 0) {
-      rows.push(compRow("Trading loss for the period", -comp.tradingLossArising));
-    } else {
-      rows.push(compRow("Trading profit", comp.tradingProfit));
-    }
-    if (comp.lossesUsed > 0) rows.push(compRow("Losses brought forward used", -comp.lossesUsed));
-    rows.push(compRow("Non-trading income (bank and other interest received)", comp.otherIncome));
-    if (comp.propertyReceipts > 0) {
-      rows.push(compRow("UK property-business profit", comp.propertyBusinessProfit));
-    }
-    if (comp.lossSetAgainstSamePeriod > 0) {
-      rows.push(compRow("This period's loss set against other income", -comp.lossSetAgainstSamePeriod));
-    }
-    if (comp.qualifyingDonationsUsed > 0) {
-      rows.push(compRow(`Less: ${donationsName(state.donations)}`, -comp.qualifyingDonationsUsed));
-    }
-    rows.push(
-      compRow("Profits chargeable to corporation tax", comp.taxableTotalProfits, "total"),
-      ...comp.fyParts.map((p) =>
-        compRow(`Tax at ${(p.rateApplied * 100).toFixed(0)}% on ${gbp(p.profits)} (financial year ${p.fy})`, p.taxBeforeMarginalRelief),
-      ),
-      compRow("Marginal relief", -comp.totalMarginalRelief),
-      compRow("Corporation tax due", comp.corporationTaxDue, comp.s455TaxPayable > 0 ? "" : "total"),
-    );
-    if (comp.participatorLoans) {
-      const pl = comp.participatorLoans;
-      rows.push(
-        compRow(`Tax on loans to directors and shareholders at ${(0.3375 * 100).toFixed(2)}%`, pl.taxChargeable),
-      );
-      if (pl.reliefDue > 0) {
-        rows.push(compRow("Less: relief for loans repaid within nine months", -pl.reliefDue));
-      }
-      rows.push(compRow("Total tax payable", comp.totalTaxPayable, "total"));
-    }
-    if (comp.lossCarriedBack > 0) {
-      rows.push(compRow("Loss carried back to last year", comp.lossCarriedBack));
-      if (comp.carryBackRepaymentEstimate !== undefined) {
-        rows.push(
-          compRow("Estimated repayment for that period", comp.carryBackRepaymentEstimate),
-        );
-      }
-    }
-    if (comp.lossesCarriedForward > 0) {
-      rows.push(compRow("Losses carried forward to the next period", comp.lossesCarriedForward));
-    }
-    return h("table", { class: "comp" }, ...rows);
-  };
-
   container.append(state.hmrcFiling ? renderFiled() : renderTaxToPay());
 
-  if (cascReturn()) {
-    // An exempt club (D24): nothing is taxed, so there is no trading computation to show.
-    container.append(h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"),
-      h("p", {}, "All of the club's income is exempt. No Corporation Tax to pay.")));
-  } else if (stateIsLong()) {
-    const lp = computeLongPeriod(state);
-    const card = h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"),
-      h("p", { class: "muted" },
-        "This long period is two Corporation Tax accounting periods — one return each, one set of accounts."));
-    for (const part of lp.parts) {
-      card.append(h("h2", {}, part.label), compTable(part.computation));
-    }
-    card.append(
-      h("h2", {}, "Whole period"),
-      h("table", { class: "comp" },
-        compRow("Total corporation tax due", lp.totalCorporationTaxDue, "total")),
-    );
-    container.append(card);
-  } else {
-    container.append(h("div", { class: "card" }, h("h2", {}, "How the tax is worked out"), compTable(compute(state))));
-  }
+  container.append(renderTaxWorking());
 
   // The documents are built on arrival, and rebuilt when a figure has
-  // changed since; a filed return keeps the documents HMRC received.
+  // changed since; a filed return's are built once, from the figures it was filed with.
   const filedAlready = askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0);
   const stale = prepared !== null && preparedInputFingerprint !== JSON.stringify(state) && !filedAlready && !state.hmrcFiling;
   if (!prepared || stale) {
@@ -2627,13 +2778,17 @@ function renderReview(): HTMLElement {
       confirmedAccuracy = false;
       const fingerprint = JSON.stringify(state);
       prepare(state, prepareOptions())
-        .then((p) => { prepared = p; preparedInputFingerprint = fingerprint; sentSubmissions = undefined; prepareError = null; })
-        .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; reportError(e); })
+        .then((p) => {
+          // Another return, or a later figure: the next render builds its own.
+          if (JSON.stringify(state) !== fingerprint) return;
+          prepared = p; preparedInputFingerprint = fingerprint; sentSubmissions = undefined; prepareError = null;
+        })
+        .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; reportError(new Error(NOT_BUILT)); })
         .finally(() => { preparing = false; render(); });
     }
     // A filed return whose documents can't be built again says only that:
     // the reason is about figures that are kept as filed.
-    container.append(h("p", { class: "muted", "data-documents": !prepareError ? "building" : state.hmrcFiling ? "unavailable" : "failed" }, !prepareError
+    container.append(h("p", { class: "muted", "data-documents": !tried ? "building" : state.hmrcFiling ? "unavailable" : "failed" }, !tried
       ? "Building the accounts, tax computation and CT600…"
       : state.hmrcFiling
         ? `CTY can't show this return's documents again.${state.hmrcFiling.files ? " The copies kept when it was filed are in the export." : ""}`
@@ -2843,6 +2998,21 @@ function renderCompaniesHouse(): HTMLElement {
     head.append(undo);
   }
   container.append(head);
+
+  // Figures from a sheet that does not balance, in either column, or with
+  // one lost, are not ones to file. A return already filed has no standing findings, and keeps
+  // its figures.
+  const out = standing.filter((f) => (BALANCE_KEYS.has(f.field) && f.severity === "error") || f.message === FIGURE_LOST);
+  if (out.length > 0) {
+    container.append(h("div", { class: "card", "data-held": "" },
+      h("p", {}, "You can copy the figures once the balance sheet balances."),
+      ...out.map((f) => {
+        const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(f.field)]}`);
+        go.addEventListener("click", () => goToFinding(f.field));
+        return h("div", { class: `finding ${findingClass(f)}` }, ...findingBody(f), go);
+      })));
+    return container;
+  }
 
   // Walk-along card: one WebFiling screen at a time.
   const g = groups[chWalkIndex]!;
@@ -3176,7 +3346,7 @@ function setReportsChoice(choice: "on" | "off"): void {
 /** Sent without asking, but only once the owner has chosen to send reports. */
 function reportError(error: unknown): void {
   if (!errorReportsOn || reportsChoice !== "on") return;
-  const event = withoutKnown(buildEvent(error, reportContext(), newEventId()), knownToTheReturn());
+  const event = withoutKnown(buildEvent(withoutPaths(error), reportContext(), newEventId()), knownToTheReturn());
   const values = (event.exception as { values: { type: string; value: string }[] }).values[0]!;
   const key = `${values.type}: ${values.value}`;
   if (reportedErrors.has(key)) return;
@@ -3185,7 +3355,31 @@ function reportError(error: unknown): void {
   Promise.resolve().then(() => invoke("send_error_report", { event, installId: installId() })).catch(() => {});
 }
 
-/** Every name and identifier the owner has typed, and the sign-in on screen: none may reach a report. */
+/** Every path the owner has picked, to export to or to open: this session's, and a filed return's last export. */
+function ownersPaths(): string[] {
+  return [...pathsPicked, state.hmrcFiling?.exportedTo ?? ""].filter((path) => path !== "");
+}
+
+/**
+ * The error with each of those paths, and the folder it is in, cut from its
+ * message, longest first, so the reason can be sent without the path.
+ */
+function withoutPaths(error: unknown): unknown {
+  const paths = ownersPaths().flatMap((path) => [path, path.replace(/[\\/][^\\/]*$/, "")])
+    .filter((path) => path !== "").sort((a, b) => b.length - a.length);
+  const cut = (text: string) => paths.reduce((said, path) => said.replaceAll(path, "…"), text);
+  if (typeof error === "string") return cut(error);
+  if (!(error instanceof Error)) return error;
+  return Object.assign(new Error(cut(error.message)), { name: error.name, stack: error.stack });
+}
+
+/** The owner's words in a path: not those folderName adds, nor the name and ending of a return's file. */
+function ownersWords(path: string): string {
+  return path.replace(/ — CT600(, period to \d+ \w+ \d+)?( \(draft\))?( \(\d+\))?(?=[\\/]|$)/g, "")
+    .replace(/([\\/]return)?\.(cty|json)$/i, "");
+}
+
+/** The names and references a report is checked for, and the sign-in on screen: one holding a word of theirs goes without its message. */
 function knownToTheReturn(): string[] {
   const c = state.company;
   const loans = state.participatorLoans;
@@ -3194,10 +3388,13 @@ function knownToTheReturn(): string[] {
     ...[...document.querySelectorAll<HTMLInputElement>("input[type=password]")].map((i) => i.value),
     ...(loans?.loans ?? []).map((l) => l.name),
     ...(loans?.repayments ?? []).map((r) => r.name),
-    state.hmrcFiling?.exportedTo ?? "",
-    lastExport?.dir ?? "",
+    // For a message that puts the path another way.
+    ...ownersPaths().map(ownersWords),
   ].filter((v): v is string => typeof v === "string" && v !== "");
 }
+
+/** All a report says when documents can't be built: the reasons are made from the return and may quote it. */
+const NOT_BUILT = "the documents could not be built";
 
 const REPORTS_COPY = {
   what: "A report contains the error and where in CTY it happened, never your return.",
@@ -3435,8 +3632,10 @@ function renderOutcome(outcome: any, direct = false): HTMLElement {
 
 // ---------- the filing record (D21) ----------
 
-/** Where this session's last export went, until dismissed. */
+/** Where this session's last export went, until dismissed or another fails. */
 let lastExport: { dir: string; complete: boolean } | null = null;
+/** Every folder this session tried to export to and file it tried to open, kept only so that error reports leave them out, and never cleared. */
+const pathsPicked: string[] = [];
 /** Set while an export is being written. */
 let exporting = false;
 /** Why the last export, or showing its folder, failed. */
@@ -3510,9 +3709,14 @@ function recordAcceptance(): void {
   keepReturn();
 }
 
-/** A folder name in words, from the company and period, safe on macOS and Windows. */
+/**
+ * A folder name in words, from the company and period, safe on macOS and
+ * Windows. A full stop in front would hide the folder on macOS and Linux, and
+ * Tauri refuses the page such a name there, so those are left off.
+ */
 function folderName(): string {
-  const name = (state.company.name || "Company").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  const name = (state.company.name || "Company").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^[. ]+$/, "Company").replace(/^[. ]+/, "");
   const end = state.company.periodEnd ?? "";
   const period = /^\d{4}-\d{2}-\d{2}$/.test(end) ? `, period to ${longDate(end)}` : "";
   return `${name} — CT600${period}${state.hmrcFiling ? "" : " (draft)"}`;
@@ -3520,33 +3724,50 @@ function folderName(): string {
 
 /**
  * Ask where to put the folder (Documents by default), then make a new
- * folder there named for the return, so the files never land loose.
+ * folder there named for the return, so the files never land loose. None is
+ * made once another return is on screen.
  */
-async function newFolder(): Promise<string | null> {
+async function newFolder(exported: ReturnInput): Promise<string | null> {
   let parent: string | null;
   if (import.meta.env.MODE === "test") {
     parent = testSaveFolder;
   } else {
     let start: string | undefined;
     try { start = await documentDir(); } catch { start = undefined; }
-    const picked = await openDialog({ directory: true, title: "Choose where to put the return's folder", ...(start ? { defaultPath: start } : {}) });
+    // Recursive: the files go in a new folder beneath the one chosen, and the
+    // page may touch only what the owner picks (capabilities/default.json).
+    const picked = await openDialog({ directory: true, recursive: true, title: "Choose where to put the return's folder", ...(start ? { defaultPath: start } : {}) });
     parent = typeof picked === "string" ? picked : null;
   }
-  if (!parent) return null;
+  if (!parent || state !== exported) return null;
   const base = `${parent}/${folderName()}`;
+  // Each name is kept before anything can fail there: no word of it may reach an error report.
+  pathsPicked.push(base);
   if (import.meta.env.MODE === "test") return base;
   let dir = base;
-  for (let n = 2; await exists(dir); n++) dir = `${base} (${n})`;
-  await mkdir(dir, { recursive: true });
+  for (let n = 2; await exists(dir); n++) {
+    dir = `${base} (${n})`;
+    pathsPicked.push(dir);
+  }
+  // Not recursive, so it fails if the folder is there after all: CTY takes
+  // away only a folder it made.
+  await mkdir(dir);
   return dir;
 }
 
+/** Writes an export into the folder just made for it, whole or not at all. */
 async function writeFiles(dir: string, files: Record<string, string>): Promise<void> {
   if (import.meta.env.MODE === "test") {
     testWritten = Object.fromEntries(Object.entries(files).map(([name, text]) => [`${dir}/${name}`, text]));
     return;
   }
-  for (const [name, text] of Object.entries(files)) await writeTextFile(`${dir}/${name}`, text);
+  try {
+    for (const [name, text] of Object.entries(files)) await writeTextFile(`${dir}/${name}`, text);
+  } catch (e) {
+    // The folder is this export's own: a part-written one is taken away again.
+    await remove(dir, { recursive: true }).catch(() => undefined);
+    throw e;
+  }
 }
 
 /** The return itself, which Open reads back: the figures, any filing record, and the computation. */
@@ -3563,19 +3784,25 @@ async function exportReturn(): Promise<void> {
   if (exporting) return;
   exporting = true;
   exportError = "";
+  const exported = state;
+  let notBuilt = false;
   try {
     const filing = state.hmrcFiling;
     const complete = !validate(state).some((f) => f.severity === "error");
     const current = prepared !== null && (preparedInputFingerprint === JSON.stringify(state) || filing !== undefined);
     if (complete && !current && !filing?.files) {
-      prepared = await prepare(state, prepareOptions());
-      preparedInputFingerprint = JSON.stringify(state);
+      const fingerprint = JSON.stringify(state);
+      const built = await prepare(state, prepareOptions()).catch((e) => { notBuilt = true; throw e; });
+      // Another return is on screen now, and its export has not been asked for.
+      if (state !== exported) return;
+      prepared = built;
+      preparedInputFingerprint = fingerprint;
       sentSubmissions = undefined;
       confirmedAccuracy = false;
     }
     const files: Record<string, string> = filing?.files ? { ...filing.files } : complete ? recordFiles() : {};
     files["return.cty"] = returnFile();
-    const dir = await newFolder();
+    const dir = await newFolder(exported);
     if (!dir) return;
     await writeFiles(dir, files);
     if (filing) filing.exportedTo = dir;
@@ -3583,8 +3810,10 @@ async function exportReturn(): Promise<void> {
     keepReturn();
     track("exported");
   } catch (e) {
+    reportError(notBuilt ? new Error(NOT_BUILT) : e);
+    if (notBuilt && state !== exported) return;
     exportError = `The return could not be exported: ${String(e)}`;
-    reportError(e);
+    lastExport = null;
   } finally {
     exporting = false;
     render();
@@ -3736,14 +3965,27 @@ async function confirmReplace(action: "open" | "new"): Promise<boolean> {
   });
 }
 
+/** In a window of its own, so the owner sees it from any screen and nothing on screen is touched. */
+async function sayNotOpened(why: keyof typeof NOT_OPENED): Promise<void> {
+  await message(NOT_OPENED[why], { title: NOT_OPENED_TITLE, kind: "error" });
+}
+
+/** Asks to replace the return only once the file is known to hold another. */
 async function loadReturn(): Promise<void> {
   const path = await openDialog({ filters: [{ name: "CTY return", extensions: ["cty", "json"] }] });
   if (typeof path !== "string") return;
-  const text = await readTextFile(path);
-  if (!(await confirmReplace("open"))) return;
-  if (!adoptSavedReturn(text)) {
-    alert("This file was saved by an incompatible version.");
+  pathsPicked.push(path);
+  let text: string;
+  try {
+    text = await readTextFile(path);
+  } catch (e) {
+    reportError(e);
+    return sayNotOpened("unreadable");
   }
+  const input = readSavedReturn(text);
+  if (typeof input === "string") return sayNotOpened(input);
+  if (!(await confirmReplace("open"))) return;
+  if (!adoptSavedReturn(input)) await sayNotOpened("unusable");
 }
 
 /**
@@ -3757,7 +3999,7 @@ function keepReturn(): void {
 }
 function restoreKeptReturn(): void {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEPT_KEY) ?? "null");
+    const kept = parseSaved(localStorage.getItem(KEPT_KEY) ?? "0");
     const input = kept && readReturnInput(kept.input);
     if (!input) return;
     state = input;
@@ -3785,11 +4027,16 @@ async function newReturn(): Promise<void> {
   render();
 }
 
-/** The shared load path: parse, migrate and adopt a saved return. */
-function adoptSavedReturn(text: string): boolean {
-  const parsed = JSON.parse(text);
-  const input = readReturnInput(parsed.input ?? parsed);
-  if (!input) return false;
+/**
+ * Puts a saved return in place of the one on screen. If it can't be shown,
+ * the one before is put back, and the report says that alone: the error may
+ * quote the file.
+ */
+function adoptSavedReturn(input: ReturnInput): boolean {
+  const before = [
+    state, grassrootsOpened, propertyOpened, prepared, preparedInputFingerprint, outcomes, sentSubmissions,
+    confirmedAccuracy, confirmedNoLiability, lastExport, exportError,
+  ] as const;
   state = input;
   grassrootsOpened = false;
   propertyOpened = false;
@@ -3802,8 +4049,18 @@ function adoptSavedReturn(text: string): boolean {
   confirmedNoLiability = false;
   lastExport = null;
   exportError = "";
-  render();
-  return true;
+  try {
+    render();
+    return true;
+  } catch {
+    [
+      state, grassrootsOpened, propertyOpened, prepared, preparedInputFingerprint, outcomes, sentSubmissions,
+      confirmedAccuracy, confirmedNoLiability, lastExport, exportError,
+    ] = before;
+    render();
+    reportError(new Error("a saved return could be read but not shown"));
+    return false;
+  }
 }
 
 // ---------- shell ----------
@@ -3868,14 +4125,14 @@ function renderHelp(): HTMLElement {
       "Check the accounting period. The UTR is on any Corporation Tax letter from HMRC. The director named here signs off the accounts and the return."),
 
     section("Income & expenses",
-      h("p", {}, "Enter each expense category's total from the accounts. ",
+      h("p", {}, "Enter each expense category's total from the accounts, leaving out Corporation Tax: it isn't a cost. ",
         ...withGuidance("Then enter how much of them went on costs HMRC doesn't allow, such as entertaining clients, fines or a director's personal costs.", "costs"),
         " CTY does the sums."),
       "Rent from property goes in “Gross property income, including rent”, up to £5,200 a year. Donations to charities and Community Amateur Sports Clubs (CASCs), and grassroots sport payments, go under “Costs HMRC doesn't allow against tax”. They don't count as costs, but they reduce the profit taxed, though not below zero.",
       "If the company was dormant — no trade and no income of any kind — leave every figure at zero. On Review & file, tick that it was dormant: HMRC then needs no accounts or tax computation with the return."),
 
     section("Allowances & losses",
-      "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's tax computation. Cars have their own boxes. CTY works out the allowances and shows the working on Review & file.",
+      "Enter equipment the company bought to keep and use, anything it sold, and any value carried forward from last year's tax computation. Cars have their own boxes. CTY works out the allowances, and the step ends with the Corporation Tax for the period and how it is worked out. Review & file shows the same.",
       "If the period made a loss, CTY carries it forward against future profits. You can instead use it now: against this period's other income, or against last year's profits for a repayment.",
       "If a shareholder, or a relative or business partner of one, owed the company money at the period end, enter it under “Loans to directors and shareholders”. " +
         `It also goes in ${bsRowNamed("debtors")} on Balance sheet. ` +
@@ -3883,7 +4140,8 @@ function renderHelp(): HTMLElement {
 
     section("Balance sheet",
       "Enter the period-end figures from the accounts. " +
-        `The Corporation Tax the company owes at the period end, and money a director has lent the company, go in ${bsRowNamed("creditorsDueWithinOneYear")}. ` +
+        `Money a director has lent the company goes in ${bsRowNamed("creditorsDueWithinOneYear")}, with any Corporation Tax still owed for earlier periods. ` +
+        "Leave out this period's Corporation Tax: CTY adds it. " +
         `Money a director owes the company (an overdrawn director's loan account) goes in ${bsRowNamed("debtors")}. ` +
         "The profit and loss reserve is worked out for you from the reserve at the end of the previous period, this period's profit after tax and any dividends. If this isn't the company's first period of accounts, the previous period's column is entered alongside."),
 
@@ -4025,6 +4283,7 @@ function submittedFacts(p: PreparedReturn): { kind: "trading" | "dormant" | "clu
 }
 
 function render(): void {
+  syncDerivedFigures();
   trackView();
   // Compact keep-on-top mode belongs to the Companies House step only.
   if (miniMode && step !== 6) {
@@ -4276,7 +4535,10 @@ try {
 // stored answers; nothing here exists outside the test build.
 if (import.meta.env.MODE === "test") {
   (globalThis as { __ctyTest?: unknown }).__ctyTest = {
-    load: (text: string) => adoptSavedReturn(text),
+    load: (text: string) => {
+      const input = readSavedReturn(text);
+      return typeof input !== "string" && adoptSavedReturn(input);
+    },
     save: () => serializeReturn(),
     state: () => state,
     showStep: (index: number) => {

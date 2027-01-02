@@ -83,10 +83,12 @@ function answerThroughControl(control: HTMLSelectElement | HTMLInputElement, ans
 
 /**
  * Figures the form recalculates from other figures after any change
- * (types.ts: the closing reserve is derived, dividends inferred on load).
- * They are not answers, so a setter is not judged on them.
+ * (types.ts: the closing reserve is derived, dividends inferred on load,
+ * and this year's creditors are the owner's own figure plus the tax). They
+ * are not answers, so a setter is not judged on them. The figure the owner
+ * typed for creditors is one, and is.
  */
-const DERIVED_PATHS = ["balanceSheet.current.profitAndLossReserve", "dividendsPaid"];
+const DERIVED_PATHS = ["balanceSheet.current.profitAndLossReserve", "balanceSheet.current.creditorsDueWithinOneYear", "dividendsPaid"];
 
 function leaves(value: unknown, path = "", out = new Map<string, string>()): Map<string, string> {
   if (value !== null && typeof value === "object") {
