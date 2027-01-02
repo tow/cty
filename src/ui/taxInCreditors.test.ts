@@ -74,6 +74,7 @@ function type(key: string, value: string): void {
   box.value = value;
   box.dispatchEvent(new Event("input", { bubbles: true }));
   box.dispatchEvent(new Event("change", { bubbles: true }));
+  box.blur();
 }
 const press = (label: string | RegExp) => {
   const found = [...document.querySelectorAll("button")].find((b) => typeof label === "string" ? b.textContent === label : label.test(b.textContent!));

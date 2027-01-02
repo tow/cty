@@ -242,10 +242,11 @@ function markTouched(key: string, leaving = false): void {
  * though no change event ever fires.
  */
 function wireTouch(control: HTMLElement, key: string, of: unknown = key): void {
+  const its = state;
   control.setAttribute("data-field-control", key);
   keepUnread(control, of);
   for (const ev of ["input", "change", "blur"]) {
-    control.addEventListener(ev, () => markTouched(key, ev !== "input" && document.activeElement !== control));
+    control.addEventListener(ev, () => its === state && markTouched(key, ev !== "input" && document.activeElement !== control));
   }
 }
 
@@ -261,9 +262,10 @@ function keepUnread(control: HTMLElement, of: unknown): void {
   const lost = lostBoxes.get(control);
   if (!lost || !(control instanceof HTMLInputElement)) return;
   if (!unreadText.has(state)) unreadText.set(state, new Map());
-  const texts = unreadText.get(state)!;
+  const its = state;
+  const texts = unreadText.get(its)!;
   if (lost()) control.value = texts.get(of) ?? "";
-  for (const ev of ["input", "change"]) control.addEventListener(ev, () => { if (lost()) texts.set(of, control.value); else texts.delete(of); });
+  for (const ev of ["input", "change"]) control.addEventListener(ev, () => { if (its !== state) return; if (lost()) texts.set(of, control.value); else texts.delete(of); });
 }
 
 function slotId(key: string): string {
@@ -592,7 +594,7 @@ function standingFindings(): ReturnType<typeof validate> {
 const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
 
 /** What an error at must be put right before the accounts' figures are copied: what is filed, or works out what is, and the approval (D32). */
-const ACCOUNTS_HELD_BY = new Set([...BALANCE_KEYS, "company.accountsApprovedOn", "company.averageEmployees", "company.associatedCompanies"]);
+const ACCOUNTS_HELD_BY = new Set([...BALANCE_KEYS, "company.periodStart", "company.periodEnd", "company.accountsApprovedOn", "company.averageEmployees", "company.associatedCompanies"]);
 
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
 function refreshFindings(leaving = false): void {
@@ -680,6 +682,25 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
   return e;
 }
 
+/** The box the owner is in: it has the focus, or is out while the page is drawn again around it. */
+const inUse = (box: Element): boolean => (typingIn ?? document.activeElement) === box;
+
+/**
+ * Reads a box as it is typed in, and shows it as CTY reads it once the owner
+ * has left it, never while they are in it. The engine Windows uses reports a
+ * change when only the window is left, and nothing more if the box then is,
+ * so being left counts too. It also reports one for a box taken off the page,
+ * which another return may by then have replaced: that box is no longer heard.
+ */
+function wireBox(input: HTMLInputElement, read: () => void, tidied: () => string | null): void {
+  const its = state;
+  for (const ev of ["input", "change"]) input.addEventListener(ev, () => { if (its === state) read(); });
+  for (const ev of ["change", "blur"]) input.addEventListener(ev, () => {
+    const shown = its !== state || inUse(input) ? null : tidied();
+    if (shown !== null && input.value !== shown) input.value = shown;
+  });
+}
+
 /** Each box for money, and whether its figure is one CTY couldn't read or hold. */
 const lostBoxes = new WeakMap<Element, () => boolean>();
 function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
@@ -687,13 +708,9 @@ function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputE
   lostBoxes.set(input, () => !Number.isFinite(get()));
   input.value = poundsToDisplay(get());
   // State tracks every keystroke so inline validation sees the current text;
-  // the display only reformats on change (i.e. when the user leaves), and
-  // what can't be read stays as typed, to be corrected.
-  input.addEventListener("input", () => set(displayToPence(input.value)));
-  input.addEventListener("change", () => {
-    set(displayToPence(input.value));
-    if (Number.isFinite(get())) input.value = poundsToDisplay(get());
-  });
+  // the display only reformats once the box is left, and what can't be read
+  // stays as typed, to be corrected.
+  wireBox(input, () => set(displayToPence(input.value)), () => (Number.isFinite(get()) ? poundsToDisplay(get()) : null));
   return input;
 }
 
@@ -705,22 +722,14 @@ function countInput(get: () => number, set: (n: number) => void): HTMLInputEleme
   const read = (): number => input.validity.badInput ? Infinity
     : input.value.trim() === "" ? 0
     : /^-?\d+(\.\d+)?$/.test(input.value.trim()) ? Number(input.value) : Infinity;
-  input.addEventListener("input", () => set(read()));
-  input.addEventListener("change", () => {
-    set(read());
-    if (Number.isFinite(get())) input.value = countToDisplay(get());
-  });
+  wireBox(input, () => set(read()), () => (Number.isFinite(get()) ? countToDisplay(get()) : null));
   return shortInput(input);
 }
 
 function textInput(get: () => string, set: (v: string) => void, type = "text"): HTMLInputElement {
   const input = h("input", { type }) as HTMLInputElement;
   input.value = get();
-  input.addEventListener("input", () => set(input.value.trim()));
-  input.addEventListener("change", () => {
-    set(input.value.trim());
-    input.value = get();
-  });
+  wireBox(input, () => set(input.value.trim()), get);
   return input;
 }
 
@@ -2849,8 +2858,11 @@ function documentsStand(): "current" | "waiting" | "out of date" {
   const filedAlready = askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0);
   const stale = preparedInputFingerprint !== JSON.stringify(state) && !filedAlready && !state.hmrcFiling;
   if (prepared && !stale) return "current";
-  return bankBoxTyped && (typingIn ?? document.activeElement) === bankBoxTyped ? "waiting" : "out of date";
+  return bankBoxTyped && inUse(bankBoxTyped) ? "waiting" : "out of date";
 }
+
+/** How tall each document was when last shown, by its title. */
+const frameHeights = new Map<string, string>();
 
 function renderDocuments(): Node[] {
   const container = h("div", {});
@@ -2897,9 +2909,12 @@ function renderDocuments(): Node[] {
   // document; without allow-scripts nothing in it runs.
   const docs = h("div", { class: "card" }, h("h2", {}, "Documents"));
   const fullHeight = (frame: HTMLIFrameElement, details: HTMLElement) => {
+    const title = details.querySelector("summary")!.textContent!;
+    // Until it has loaded, as tall as it was: the place on the page is put back before then.
+    frame.style.height = frameHeights.get(title) ?? "";
     const fit = () => {
       const height = frame.contentDocument?.documentElement?.scrollHeight ?? 0;
-      if (height > 0) frame.style.height = `${height + 2}px`;
+      if (height > 0) frameHeights.set(title, frame.style.height = `${height + 2}px`);
     };
     frame.addEventListener("load", fit);
     details.addEventListener("toggle", fit);
@@ -3097,8 +3112,9 @@ function renderCompaniesHouse(): HTMLElement {
 
   // Figures from a sheet that does not balance, in either column, or with
   // one CTY couldn't read or a count that can't be one, are not ones to file,
-  // nor are accounts the directors haven't approved (D32). A return already filed has no standing
-  // findings, and keeps its figures.
+  // nor are accounts the directors haven't approved (D32). While the period's
+  // dates are wrong CTY can't work out the tax, and has the last it could. A
+  // return already filed has no standing findings, and keeps its figures.
   const out = standing.filter((f) => f.severity === "error"
     && (ACCOUNTS_HELD_BY.has(f.field) || f.message === FIGURE_LOST));
   if (out.length > 0) {
@@ -3246,11 +3262,11 @@ function renderAwaitingReply(): HTMLElement | null {
   const sent = awaiting() ?? recoveredFrom;
   if (!sent || submitting) return null;
   if (recoveredFrom && !awaiting()) {
-    return h("div", { class: "card" }, h("h2", {}, "HMRC has no reply waiting"),
+    return h("div", { class: "card", "data-hmrc": "" }, h("h2", {}, "HMRC has no reply waiting"),
       h("p", {}, "HMRC has no record of an unanswered return. If you are not sure it was filed, check your HMRC online account before filing again."));
   }
   const when = new Date(sent.sentAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
-  const card = h("div", { class: "card" }, h("h2", {}, "HMRC hasn't replied yet"),
+  const card = h("div", { class: "card", "data-hmrc": "" }, h("h2", {}, "HMRC hasn't replied yet"),
     h("p", {},
       `You sent the return on ${when} and HMRC's reply hasn't arrived. ` +
       (sent.testInLive ? "Sign in to get the result." : "Don't send it again: sign in to get HMRC's reply.")));
@@ -3273,6 +3289,7 @@ function renderAwaitingReply(): HTMLElement | null {
       pass.value = "";
       recovering = false;
       render();
+      showHmrc();
     }
   });
   card.append(get);
@@ -3283,6 +3300,18 @@ function renderAwaitingReply(): HTMLElement | null {
     card.append(h("p", {}, "HMRC has the return but hasn't answered yet. Try again in a few minutes."));
   }
   return card;
+}
+
+/**
+ * Brings on screen what the owner is waiting for: the sending line, then
+ * HMRC's answer, or the card that says there is none. Called once for each,
+ * and moves the page no further than it must.
+ */
+function showHmrc(): void {
+  const show = () => app.querySelector("[data-hmrc]")?.scrollIntoView({ block: "nearest" });
+  show();
+  // Documents drawn for the first time push down what is under them.
+  for (const frame of app.querySelectorAll("iframe")) frame.addEventListener("load", show, { once: true });
 }
 
 /** About four minutes of asking, then the reply card takes over. */
@@ -3354,6 +3383,7 @@ function renderSubmission(): HTMLElement {
         submittingPart = prepared.parts.length > 1 ? `${i + 1} of ${prepared.parts.length}` : "";
         submissionState = "";
         render();
+        if (i === 0) showHmrc();
         let out: any;
         setAwaiting({
           sentAt: new Date().toISOString(), testInLive,
@@ -3396,17 +3426,21 @@ function renderSubmission(): HTMLElement {
       submittingPart = "";
       recordAcceptance();
       render();
+      showHmrc();
     }
   });
   if (!filed) div.append(btn);
 
   if (submitting) {
-    div.append(h("div", { class: "status" },
+    div.append(h("div", { class: "status", "data-hmrc": "" },
       `${submittingPart ? `Return ${submittingPart}: ` : ""}${progressText(submissionState)}…`));
   }
   for (const o of outcomes) {
     if (o.label) div.append(h("h2", {}, o.label));
-    div.append(renderOutcome(o.outcome));
+    const answer = renderOutcome(o.outcome);
+    // The last is the one that ended the filing.
+    if (!submitting && o === outcomes.at(-1)) answer.setAttribute("data-hmrc", "");
+    div.append(answer);
   }
   if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
     div.append(h("p", { class: "muted" },
@@ -3733,7 +3767,8 @@ const DRAFT_STATE = "Draft — not filed.";
 /** The return's state alone, as the sidebar shows it on every screen (D21). The date is kept on one line. */
 function returnState(): string {
   const filing = state.hmrcFiling;
-  if (!filing) return DRAFT_STATE;
+  // True from File until HMRC answers or CTY stops asking, and while a reply is fetched.
+  if (!filing) return withHmrc() ? "Waiting for HMRC's answer." : DRAFT_STATE;
   const on = longDate(filing.filedOn).replace(/ /g, "\u00a0");
   return `Filed with HMRC on ${on}${filing.source === "hmrc" ? "" : ", as recorded by the company"}.`;
 }
@@ -3973,7 +4008,7 @@ function afterFilingLines(): HTMLElement[] {
 
 function renderFiled(): HTMLElement {
   const filing = state.hmrcFiling!;
-  const card = h("div", { class: "card" }, h("h2", {}, "Filed with HMRC"),
+  const card = h("div", { class: "card", "data-hmrc": "" }, h("h2", {}, "Filed with HMRC"),
     h("div", { class: "status accepted" }, documentStatus()), ...taxToPayLines(), ...afterFilingLines());
   card.append(h("p", {}, "Export the return for the company's records."));
   const exportBtn = h("button", { class: filing.exportedTo ? "secondary" : "primary" }, "Export…") as HTMLButtonElement;

@@ -276,4 +276,30 @@ describe("the bank details on Review", () => {
       await built("OTHER LTD");
     }
   });
+
+  it("makes no document of half a name when the page is drawn again round the box, however long the owner stops", async () => {
+    await fillAll();
+    const box = bank("accountName");
+    box.focus();
+    type(box, "OTH");
+    api.showStep(5);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(bank("accountName")).toBe(box);
+    expect(document.querySelector("[data-documents]")?.getAttribute("data-documents")).toBe("waiting");
+    await leave(box);
+    await built("OTH");
+  });
+
+  it.each(["pointerup", "pointercancel", "contextmenu", "keydown"])("follows the boxes again after a press that ends with %s", async (end) => {
+    await fillAll();
+    const box = bank("accountName");
+    box.focus();
+    type(box, "OTHER LTD");
+    const press = (type: string) => document.querySelector("h1")!.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { button: 0 }));
+    press("pointerdown");
+    await leave(box);
+    expect(ct600()).toBeUndefined();
+    press(end);
+    await built("OTHER LTD");
+  });
 });

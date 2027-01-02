@@ -139,4 +139,38 @@ describe("the Companies House step and the approval date", () => {
       expectOpen();
     }
   });
+
+  it.each([
+    ["company.associatedCompanies", "-1", "0", "company.periodStart", "2024-04-01"],
+    ["income.turnover", "1,0OO", "100,000", "company.periodStart", "2024-04-01"],
+    ["company.associatedCompanies", "-1", "0", "company.periodEnd", "2025-03-31"],
+  ])("gives nothing to copy while the period's dates are wrong, though %s was put right since", (key, wrong, right, date, given) => {
+    const input = wholeReturn();
+    input.income.turnover = 100_000_00;
+    show(input);
+    // Balanced on the figures CTY works out, as an owner leaves it.
+    const { current } = api.state().balanceSheet;
+    current.cashAtBankAndInHand += current.creditorsDueWithinOneYear + current.calledUpShareCapital + current.profitAndLossReserve
+      - current.fixedAssets - current.debtors - current.cashAtBankAndInHand;
+    api.showStep(6);
+    expectOpen();
+    const give = (field: string, value: string) => {
+      api.showStep(field.startsWith("income") ? 2 : 1);
+      const box = document.querySelector<HTMLInputElement>(`[data-field-control="${field}"]`)!;
+      box.value = value;
+      for (const type of ["input", "change"]) box.dispatchEvent(new Event(type, { bubbles: true }));
+      api.showStep(6);
+    };
+    give(key, wrong);
+    expectHeld();
+    give(date, "");
+    give(key, right);
+    // CTY can't work the tax out again without the date: what it has is from the wrong entry.
+    expectHeld();
+    held()!.querySelector("button")!.click();
+    expect(document.activeElement!.getAttribute("data-field-control")).toBe("company.periodStart");
+    give(date, given);
+    expect(validate(api.state()).filter((f) => f.severity === "error")).toEqual([]);
+    expectOpen();
+  });
 });

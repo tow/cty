@@ -248,6 +248,7 @@ describe("inline validation", () => {
     expect(fieldInput("capitalAllowances.disposalProceeds")).toBe(sold);
     expect(fieldInput("capitalAllowances.mainPoolBroughtForward")).toBe(pool);
     expect(box()).toBe(before);
+    sold.blur();
     expect(sold.value).toBe("2,400");
     // The box after "Equipment bought" is there before Tab is pressed.
     const additions = fieldInput("capitalAllowances.additionsQualifyingForAIA");

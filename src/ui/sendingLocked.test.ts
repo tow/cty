@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReturnInput } from "../model/types.ts";
+import { copyViolations } from "../testing/copyRules.ts";
 import { supportedReturnInput } from "../testing/return.ts";
 
 /**
@@ -11,12 +12,12 @@ import { supportedReturnInput } from "../testing/return.ts";
  */
 const AWAITING = "cty-awaiting-hmrc";
 const hmrc = vi.hoisted(() => ({
-  sent: [] as string[], answer: (_: unknown): void => undefined, fetched: (_: unknown): void => undefined,
+  sent: [] as string[], answer: (_: unknown): void => undefined, refuse: (_: unknown): void => undefined, fetched: (_: unknown): void => undefined,
   register: null as null | ((page: unknown) => void),
 }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (command: string, args: { submissionXml: string }) => {
-    if (command === "submit_return") { hmrc.sent.push(args.submissionXml); return new Promise((resolve) => { hmrc.answer = resolve; }); }
+    if (command === "submit_return") { hmrc.sent.push(args.submissionXml); return new Promise((resolve, reject) => { hmrc.answer = resolve; hmrc.refuse = reject; }); }
     if (command === "recover_submissions") return new Promise((resolve) => { hmrc.fetched = resolve; });
     if (command === "companies_house_page") return new Promise((resolve) => { hmrc.register = resolve; });
     return Promise.resolve(null);
@@ -159,5 +160,95 @@ describe("while HMRC's reply is fetched", () => {
     hmrc.fetched([{ correlation_id: "ABC", timestamp: "2026-02-01T00:00:00Z", outcome: { state: "accepted", correlation_id: "ABC" } }]);
     await vi.waitFor(() => expect(api.state().hmrcFiling?.references).toEqual(["ABC"]));
     expectRecorded(pressed, ct600s, hmrc.sent);
+  });
+});
+
+/**
+ * While HMRC has the return, the line that is always in view says so, and
+ * what the owner waits for is brought on screen once: the sending line when
+ * File is pressed, then the answer, or the card that says there is none.
+ */
+describe("what the owner sees while HMRC has the return", () => {
+  const sidebar = () => document.querySelector(".return-state")!.textContent!;
+  let shownNow: Element[] = [];
+  beforeEach(() => {
+    shownNow = [];
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { shownNow.push(this); });
+  });
+  const lastShown = () => { const el = shownNow.at(-1); expect(el?.isConnected).toBe(true); return el!; };
+
+  it.each(["accepted", "rejected"])("says it is waiting, and brings HMRC's answer on screen: %s", async (state) => {
+    await open(false);
+    const draft = sidebar();
+    await pressFile();
+    const waiting = sidebar();
+    expect(waiting).not.toBe(draft);
+    expect(copyViolations("sidebar", waiting)).toEqual([]);
+    expect(lastShown().classList.contains("status")).toBe(true);
+    // Drawn again while HMRC is asked, an owner reading elsewhere is not moved.
+    shownNow = [];
+    api.showStep(5);
+    expect(shownNow).toEqual([]);
+    hmrc.answer({ state, correlation_id: "REF", errors: [{ number: "1", text: "made-up reason" }] });
+    await vi.waitFor(() => expect(document.querySelector(`.status.${state}`)).not.toBeNull());
+    expect(lastShown().querySelector(`.status.${state}`)).not.toBeNull();
+    expect(sidebar() === draft).toBe(state === "rejected");
+    expect(sidebar()).not.toBe(waiting);
+  });
+
+  it("brings the second return's rejection on screen, not the first's acceptance", async () => {
+    await open(true);
+    await pressFile();
+    await vi.waitFor(() => expect(hmrc.sent).toHaveLength(1));
+    hmrc.answer({ state: "accepted", correlation_id: "REF" });
+    await vi.waitFor(() => expect(hmrc.sent).toHaveLength(2));
+    hmrc.answer({ state: "rejected", errors: [{ number: "1", text: "made-up reason" }] });
+    await vi.waitFor(() => expect(document.querySelector(".status.rejected")).not.toBeNull());
+    expect(lastShown().querySelector(".status.rejected")).not.toBeNull();
+  });
+
+  it("says so while it waits for a reply it lost, then brings the card on screen, and again when the reply is fetched", async () => {
+    await open(false);
+    const draft = sidebar();
+    await pressFile();
+    const waiting = sidebar();
+    vi.useFakeTimers();
+    try {
+      hmrc.refuse(new Error("connection lost"));
+      // Asked again and again for some four minutes, with nothing heard.
+      for (let asked = 0; asked < 8; asked++) {
+        await vi.advanceTimersByTimeAsync(1);
+        expect(sidebar()).toBe(waiting);
+        shownNow = [];
+        await vi.advanceTimersByTimeAsync(30_000);
+        hmrc.fetched([{ correlation_id: "ABC", timestamp: "2026-02-01T00:00:00Z", outcome: null }]);
+      }
+      await vi.advanceTimersByTimeAsync(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(button("Get HMRC's reply")).toBeDefined();
+    expect(lastShown().contains(button("Get HMRC's reply"))).toBe(true);
+    expect(sidebar()).toBe(draft);
+    button("Get HMRC's reply").click();
+    await settle();
+    expect(sidebar()).toBe(waiting);
+    hmrc.fetched([{ correlation_id: "ABC", timestamp: "2026-02-01T00:00:00Z", outcome: { state: "accepted", correlation_id: "ABC" } }]);
+    await vi.waitFor(() => expect(api.state().hmrcFiling).toBeDefined());
+    await settle();
+    expect(lastShown().querySelector(".status.accepted")).not.toBeNull();
+  });
+
+  it("draws the CT600 again at the height it had, so the page under it keeps its place", async () => {
+    await open(false);
+    const frame = () => document.querySelector<HTMLIFrameElement>("iframe.ct600")!;
+    const before = frame();
+    Object.defineProperty(before, "contentDocument", { configurable: true, value: { documentElement: { scrollHeight: 2345 } } });
+    before.dispatchEvent(new Event("load"));
+    const height = before.style.height;
+    expect(height).not.toBe("");
+    api.showStep(5);
+    expect(frame()).not.toBe(before);
+    expect(frame().style.height).toBe(height);
   });
 });
