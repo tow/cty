@@ -278,4 +278,4 @@ details.doc iframe.ct600 { height: 32rem; }
 .live { display: contents; }
 .live > .card:first-child { border-top: 1px solid var(--hairline); margin-top: 1.2rem; }
 /* The card's entries Help was opened at. */
-.help .gotchas.arrived { background: var(--accent-tint); border-radius: 6px; padding: 0.1rem 0.8rem 0.8rem; margin: 0.6rem -0.8rem 0; }
+.help .arrived { background: var(--accent-tint); border-radius: 6px; padding: 0.1rem 0.8rem 0.8rem; margin: 0.6rem -0.8rem 0; }

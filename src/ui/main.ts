@@ -38,7 +38,7 @@ import { parseSaved, readSavedReturn } from "../model/savedReturn.ts";
 import { compute, donationsName } from "../engine/compute.ts";
 import { balanceSheetSides, FIGURE_LOST, MICRO_ENTITY_FIELD, microEntityTest, sheetGap, sheetMoney, stopsTax, validate } from "../engine/refusals.ts";
 import { prepare, type PreparedReturn } from "../prepare.ts";
-import { explainError } from "../govtalk/rejections.ts";
+import { explainError, type GovTalkErrorLike } from "../govtalk/rejections.ts";
 import {
   compareWithInput,
   directorNote,
@@ -204,7 +204,7 @@ function progressText(state: string): string {
   if (state === "accepted" || state === "rejected" || state === "gateway-error") return "HMRC has answered";
   return state;
 }
-let outcomes: { label: string; outcome: any }[] = [];
+let outcomes: { label: string; outcome: any; direct?: boolean }[] = [];
 let submittingPart = "";
 let prepared: PreparedReturn | null = null;
 let preparedInputFingerprint: string | null = null;
@@ -676,7 +676,7 @@ function shortInput(input: HTMLInputElement): HTMLInputElement {
 /** Help's entry to open at, once Help is rendered (D34). */
 let helpAnchor: string | null = null;
 /** Where the owner was on the form when Help or About opened, to go back to. */
-let leftForm: { step: number; scroll: number; link: GotchaCard | null } | null = null;
+let leftForm: { step: number; scroll: number; link: string | null } | null = null;
 
 /** The guidance page the browser could not be opened at, so its address is shown instead. */
 let guidanceUnopened: GuidancePage | null = null;
@@ -688,9 +688,14 @@ let guidanceUnopened: GuidancePage | null = null;
 function guidanceLink(page: GuidancePage): HTMLElement {
   const link = h("button", { class: "link guidance", "data-guidance": page }, GUIDANCE[page].link);
   link.addEventListener("click", () => {
+    const update = (failed: GuidancePage | null) => {
+      guidanceUnopened = failed;
+      // The owner may already be typing on the filing screen. Leave that form intact.
+      if (document.querySelector(`button[data-guidance="${page}"]`)) render();
+    };
     invoke("open_guidance_page", { page }).then(
-      () => { if (guidanceUnopened === page) { guidanceUnopened = null; render(); } },
-      () => { guidanceUnopened = page; render(); });
+      () => { if (guidanceUnopened === page) update(null); },
+      () => update(page));
   });
   return guidanceUnopened === page
     ? h("span", {}, link, " ", h("span", { class: "muted" }, "Your browser did not open. The page is:"), " ", h("code", {}, GUIDANCE[page].url))
@@ -705,13 +710,20 @@ function withGuidance(sentence: string, page: GuidancePage): (Node | string)[] {
   return [`${sentence.replace(/\.$/, "")} `, h("span", { class: "guided" }, "(", guidanceLink(page), ").")];
 }
 
+function helpLink(anchor: string, text: string): HTMLElement {
+  const link = h("button", { id: `help-link-${anchor}`, class: "link" }, text);
+  link.addEventListener("click", () => { auxView = "help"; helpAnchor = anchor; render(); });
+  return link;
+}
+
 /** The text of a card's link to its entries in Help: where it goes. */
 const LESS_COMMON_CASES = "Less common cases in Help";
 
 /** The last line of a card with tax gotchas, on its own: its entries in Help (D34). */
 function lessCommonCases(card: GotchaCard): HTMLElement {
-  const link = h("button", { class: "link less-common", "data-gotchas": card }, LESS_COMMON_CASES);
-  link.addEventListener("click", () => { auxView = "help"; helpAnchor = `gotchas-${card}`; render(); });
+  const link = helpLink(`gotchas-${card}`, LESS_COMMON_CASES);
+  link.classList.add("less-common");
+  link.setAttribute("data-gotchas", card);
   return h("p", { class: "card-links" }, link);
 }
 
@@ -3269,7 +3281,7 @@ function renderSubmission(): HTMLElement {
             return;
           }
         }
-        outcomes.push({ label: part.label, outcome: out });
+        outcomes.push({ label: part.label, outcome: out, direct: true });
         if (!testInLive) trackOutcome(out);
         // A failed first return means the figures (or sign-in) need fixing;
         // filing the second regardless would only compound it.
@@ -3281,6 +3293,7 @@ function renderSubmission(): HTMLElement {
       submittingPart = "";
       recordAcceptance();
       render();
+      showAccessError();
     }
   });
   if (!filed) div.append(btn);
@@ -3291,7 +3304,7 @@ function renderSubmission(): HTMLElement {
   }
   for (const o of outcomes) {
     if (o.label) div.append(h("h2", {}, o.label));
-    div.append(renderOutcome(o.outcome));
+    div.append(renderOutcome(o.outcome, o.direct));
   }
   if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
     div.append(h("p", { class: "muted" },
@@ -3547,8 +3560,30 @@ function renderUpdates(): HTMLElement {
   return card;
 }
 
-function renderOutcome(outcome: any): HTMLElement {
+/** The open CT600 above the refusal grows to its full height after render. */
+function showAccessError(): void {
+  const item = document.getElementById("help-link-hmrc-1046")?.closest(".error-item");
+  if (!item) return;
+  const reveal = () => item.scrollIntoView({ block: "center" });
+  reveal();
+  document.querySelector("iframe.ct600")?.addEventListener("load", reveal);
+}
+
+function renderOutcome(outcome: any, direct = false): HTMLElement {
   const div = h("div", {});
+  // GovTalk Number is an XML integer. Keep the original text on screen.
+  const explain = (err: GovTalkErrorLike) => {
+    const access = direct && /^[ \t\r\n]*\+?0*1046[ \t\r\n]*$/.test(err.number ?? "");
+    return { ...explainError(access ? { ...err, number: "1046" } : err), access };
+  };
+  let linked = false;
+  const appendError = (item: HTMLElement, access: boolean) => {
+    if (access && !linked) {
+      item.append(helpLink("hmrc-1046", "Check Corporation Tax access in Help"));
+      linked = true;
+    }
+    div.append(item);
+  };
   if (outcome.state === "accepted") {
     div.append(h("div", { class: "status accepted" },
       testInLive
@@ -3557,7 +3592,7 @@ function renderOutcome(outcome: any): HTMLElement {
   } else if (outcome.state === "rejected") {
     div.append(h("div", { class: "status rejected" }, "HMRC rejected the return. Nothing was filed. The errors:"));
     for (const err of outcome.errors ?? []) {
-      const ex = explainError(err);
+      const ex = explain(err);
       const shownText = err.text || ex.ruleText || "(no message)";
       const item = h("div", { class: "error-item" },
         h("div", {}, `${err.number ? `[${err.number}] ` : ""}${shownText}`));
@@ -3575,7 +3610,7 @@ function renderOutcome(outcome: any): HTMLElement {
         go.addEventListener("click", () => { step = target; prepared = null; outcomes = []; render(); });
         item.append(go);
       }
-      div.append(item);
+      appendError(item, ex.access);
     }
     div.append(h("p", { class: "muted" }, "Fix it and file again. A rejected return is not filed, so filing again is safe."));
   } else {
@@ -3584,9 +3619,9 @@ function renderOutcome(outcome: any): HTMLElement {
     let explained = false;
     for (const err of outcome.errors ?? []) {
       const item = h("div", { class: "error-item" }, `${err.number ? `[${err.number}] ` : ""}${err.text}`);
-      const ex = explainError(err);
+      const ex = explain(err);
       if (ex.guidance) { item.append(h("div", { class: "muted" }, ex.guidance)); explained = true; }
-      div.append(item);
+      appendError(item, ex.access);
     }
     const connection = (outcome.errors ?? []).every((e: { kind?: string }) => e.kind === "connection");
     if (!explained && !connection) div.append(h("p", { class: "muted" },
@@ -4118,6 +4153,13 @@ function renderHelp(): HTMLElement {
       "Did you file a return before CTY kept a record of it? Record it on Review & file with the date it was filed, then export it.",
       "CTY keeps your return as you type, so you can close it and carry on later. Export makes a folder with a copy of the return that Open brings back, on this computer or another. New… starts an empty one."),
 
+    h("section", { id: "hmrc-1046", tabindex: "-1" },
+      h("h2", {}, "HMRC error 1046"),
+      h("p", {}, "Your Government Gateway user ID may be for another company or may not give you access to Corporation Tax for this company."),
+      h("p", {}, "Use the same ID you entered in CTY. ", guidanceLink("businessTaxAccount"), "."),
+      h("p", {}, "Look for Corporation Tax for this company. Compare the 10-digit UTR there with the one in box 3 of the CT600 on Review & file."),
+      h("p", {}, "If Corporation Tax is missing, check which Gateway ID the company uses or whether you need to add or activate the service.")),
+
     section("Companies House",
       "The accounts also need filing at Companies House, with your usual WebFiling sign-in. The last step lays your figures out in WebFiling's order to copy from. A community interest company files through the CIC service instead, with form CIC34, which CTY does not prepare.",
       "A dormant company files dormant company accounts there if it has never traded, otherwise micro-entity accounts."),
@@ -4256,7 +4298,7 @@ function render(): void {
   // opened from: the same scroll position, and the link that was pressed.
   const formWasShown = renderedView.split("/")[1] === "null";
   if (auxView && formWasShown) {
-    leftForm = { step, scroll: scrolled, link: helpAnchor ? helpAnchor.replace("gotchas-", "") as GotchaCard : null };
+    leftForm = { step, scroll: scrolled, link: helpAnchor };
   }
   const returning = !auxView && !formWasShown && leftForm?.step === step ? leftForm : null;
   if (!auxView) leftForm = null;
@@ -4377,7 +4419,7 @@ function render(): void {
   const ask = noticeAccepted && !updatingTo ? renderReportsAsk() : null;
   if (ask) app.append(h("div", { class: "modal-backdrop" }, h("div", { class: "modal", role: "dialog", "aria-modal": "true" }, ask)));
   if (returning?.link) {
-    document.querySelector<HTMLElement>(`button.less-common[data-gotchas="${returning.link}"]`)?.focus({ preventScroll: true });
+    document.getElementById(`help-link-${returning.link}`)?.focus({ preventScroll: true });
   }
   if (focusedKey) {
     const again = document.querySelector(`[data-field-control="${CSS.escape(focusedKey)}"]`) as HTMLElement | null;
@@ -4387,11 +4429,13 @@ function render(): void {
   // After the findings and the Companies House lines are drawn: until then
   // the page is shorter, and the position kept may be past its end.
   content.scrollTop = previousScroll;
+  if (returning?.link === "hmrc-1046") showAccessError();
   if (auxView === "help" && helpAnchor) {
     // The card's entries sit near the end of Help and can't always reach
     // the top of the screen, so they are marked as well as scrolled to.
     const entries = document.getElementById(helpAnchor);
     entries?.classList.add("arrived");
+    entries?.focus({ preventScroll: true });
     entries?.scrollIntoView({ block: "start" });
     helpAnchor = null;
   }

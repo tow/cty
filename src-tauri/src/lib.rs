@@ -134,6 +134,7 @@ async fn open_tip_page() -> Result<(), String> {
 /// webview asks for them by. `src/ui/guidance.ts` holds the same addresses
 /// to show when the browser can't be opened; a test holds the two together.
 const GUIDANCE_PAGES: &[(&str, &str)] = &[
+    ("businessTaxAccount", "https://www.gov.uk/guidance/sign-in-to-your-hmrc-business-tax-account"),
     ("costs", "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim37000"),
     ("entertaining", "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim45000"),
     ("equipment", "https://www.gov.uk/capital-allowances/what-you-can-claim-on"),
