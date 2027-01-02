@@ -196,6 +196,8 @@ let step = 0;
 let confirmedAccuracy = false;
 let confirmedNoLiability = false;
 let submitting = false;
+/** The return being sent, or its reply fetched: nothing in it changes until HMRC answers, so the record is of what was sent (D21). */
+const withHmrc = (): boolean => submitting || recovering;
 let submissionState = "";
 /** What the gateway's progress means to the owner. */
 function progressText(state: string): string {
@@ -229,9 +231,9 @@ function fieldErrorSlot(key: string): HTMLElement {
   return slot;
 }
 
-function markTouched(key: string): void {
+function markTouched(key: string, leaving = false): void {
   touched.add(key);
-  refreshFindings();
+  refreshFindings(leaving);
 }
 
 /**
@@ -239,11 +241,31 @@ function markTouched(key: string): void {
  * visiting and leaving an empty required field surfaces its error even
  * though no change event ever fires.
  */
-function wireTouch(control: HTMLElement, key: string): void {
+function wireTouch(control: HTMLElement, key: string, of: unknown = key): void {
+  const its = state;
   control.setAttribute("data-field-control", key);
+  keepUnread(control, of);
   for (const ev of ["input", "change", "blur"]) {
-    control.addEventListener(ev, () => markTouched(key));
+    control.addEventListener(ev, () => its === state && markTouched(key, ev !== "input" && document.activeElement !== control));
   }
+}
+
+const controlsOf = (key: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(`[data-field-control="${CSS.escape(key)}"]`)];
+
+/**
+ * What the owner typed that CTY couldn't read, for each return, by the box it
+ * is in: its field, or the row it belongs to. So the text is there to correct
+ * when its step is drawn again. Never saved: a reopened return's box is empty.
+ */
+const unreadText = new WeakMap<ReturnInput, Map<unknown, string>>();
+function keepUnread(control: HTMLElement, of: unknown): void {
+  const lost = lostBoxes.get(control);
+  if (!lost || !(control instanceof HTMLInputElement)) return;
+  if (!unreadText.has(state)) unreadText.set(state, new Map());
+  const its = state;
+  const texts = unreadText.get(its)!;
+  if (lost()) control.value = texts.get(of) ?? "";
+  for (const ev of ["input", "change"]) control.addEventListener(ev, () => { if (its !== state) return; if (lost()) texts.set(of, control.value); else texts.delete(of); });
 }
 
 function slotId(key: string): string {
@@ -332,7 +354,7 @@ function findingClass(f: Shown): string {
 
 /** The box a field's finding marks: of several, the one whose figure was lost. */
 function controlOf(field: string): HTMLElement | undefined {
-  const controls = [...document.querySelectorAll<HTMLElement>(`[data-field-control="${CSS.escape(field)}"]`)];
+  const controls = controlsOf(field);
   return controls.find((control) => lostBoxes.get(control)?.()) ?? controls[0];
 }
 
@@ -375,7 +397,14 @@ function liveRegion(says: () => string, build: () => Node[]): HTMLElement {
   liveRegions.push({ el, said: says(), says, build });
   return el;
 }
+/** Once the event at hand is over, and the focus is where it was going. */
+function refreshSoon(): void {
+  setTimeout(() => { if (errorSlots.size > 0 || liveRegions.length > 0) refreshFindings(); }, 0);
+}
+/** A press not yet let go. What is under it stays until then, or the click would be lost. */
+let pressing = false;
 function refreshLiveRegions(): void {
+  if (pressing) return;
   for (const region of liveRegions) {
     if (!region.el.isConnected || region.el.contains(document.activeElement)) continue;
     const says = region.says();
@@ -431,10 +460,14 @@ function typedCreditors(): number {
 }
 function setTypedCreditors(v: number): void {
   const sheet = state.balanceSheet;
-  // By the difference, so the total follows even while the tax can't be worked out.
-  sheet.current.creditorsDueWithinOneYear += v - typedCreditors();
+  // With the tax already there, so the total follows even while the tax can't be worked out.
+  const tax = taxInCreditors();
+  if (Number.isFinite(tax)) taxBeside.set(sheet, tax);
+  sheet.current.creditorsDueWithinOneYear = v + (taxBeside.get(sheet) ?? 0);
   if (sheet.otherCreditorsWithinOneYear !== undefined) sheet.otherCreditorsWithinOneYear = v;
 }
+/** That tax, kept for each sheet while the owner's own figure can't be read, and the total with it. */
+const taxBeside = new WeakMap<object, number>();
 const taxInCreditors = (): number => state.balanceSheet.current.creditorsDueWithinOneYear - typedCreditors();
 
 /**
@@ -560,10 +593,16 @@ function standingFindings(): ReturnType<typeof validate> {
 /** Where each year's column is told it does not balance. */
 const BALANCE_KEYS = new Set(["balanceSheet", "balanceSheet.prior.profitAndLossReserve"]);
 
+/** What else an error at must be put right before the accounts' figures are copied, besides what stops the tax: what is filed, and the approval (D32). */
+const ACCOUNTS_HELD_BY = new Set([...BALANCE_KEYS, "company.accountsApprovedOn", "company.averageEmployees"]);
+
 /** Re-run validation and update every slot in place — no re-render, no lost focus. */
-function refreshFindings(): void {
+function refreshFindings(leaving = false): void {
   syncDerivedFigures();
-  refreshLiveRegions();
+  // As a box is left, the focus is not yet where it is going, and a part
+  // drawn again now could take that place away.
+  if (leaving) refreshSoon();
+  else refreshLiveRegions();
   const findings = standingFindings().filter(isVisible);
   trackFindings(findings);
   // The sheet is checked once the owner has left it: mid-entry, with half
@@ -610,7 +649,7 @@ function refreshFindings(): void {
     b.classList.toggle("done", idx < step && !anyErrors.has(idx));
   });
   const next = document.querySelector<HTMLButtonElement>("button[data-next]");
-  if (next) next.disabled = step === 0 && registerRefusedEntity();
+  if (next) next.disabled = withHmrc() || (step === 0 && registerRefusedEntity());
   // Keep the Companies House panel current: refetch on a changed number,
   // re-evaluate the comparison when the name or period fields change.
   if (chPanel?.isConnected || chBoxSlotsShown()) {
@@ -629,9 +668,11 @@ function poundsToDisplay(pence: number): string {
 
 const countToDisplay = (n: number): string => (Number.isFinite(n) ? String(n) : "");
 
+/** An amount as typed, in pence. An empty box is 0. What can't be read is Infinity, never a guess: `validate` asks for it again. */
 function displayToPence(v: string): number {
-  const n = Number(v.replace(/[,£\s]/g, ""));
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+  if (v.trim() === "") return 0;
+  const typed = v.replace(/\s/g, "");
+  return /^£?[+-]?£?[\d,]*\.?\d*$/.test(typed) && /\d/.test(typed) ? Math.round(Number(typed.replace(/[£,]/g, "")) * 100) : Infinity;
 }
 
 function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElement {
@@ -641,30 +682,54 @@ function h(tag: string, attrs: Record<string, string> = {}, ...children: (Node |
   return e;
 }
 
-/** Each box for money, and whether its figure was too large to hold. */
+/** The box the owner is in: it has the focus, or is out while the page is drawn again around it. */
+const inUse = (box: Element): boolean => (typingIn ?? document.activeElement) === box;
+
+/**
+ * Reads a box as it is typed in, and shows it as CTY reads it once the owner
+ * has left it, never while they are in it. The engine Windows uses reports a
+ * change when only the window is left, and nothing more if the box then is,
+ * so being left counts too. It also reports one for a box taken off the page,
+ * which another return may by then have replaced: that box is no longer heard.
+ */
+function wireBox(input: HTMLInputElement, read: () => void, tidied: () => string | null): void {
+  const its = state;
+  for (const ev of ["input", "change"]) input.addEventListener(ev, () => { if (its === state) read(); });
+  for (const ev of ["change", "blur"]) input.addEventListener(ev, () => {
+    const shown = its !== state || inUse(input) ? null : tidied();
+    if (shown !== null && input.value !== shown) input.value = shown;
+  });
+}
+
+/** Each box for money, and whether its figure is one CTY couldn't read or hold. */
 const lostBoxes = new WeakMap<Element, () => boolean>();
 function moneyInput(get: () => number, set: (pence: number) => void): HTMLInputElement {
   const input = h("input", { type: "text", inputmode: "decimal", placeholder: "0.00" }) as HTMLInputElement;
   lostBoxes.set(input, () => !Number.isFinite(get()));
   input.value = poundsToDisplay(get());
   // State tracks every keystroke so inline validation sees the current text;
-  // the display only reformats on change (i.e. when the user leaves).
-  input.addEventListener("input", () => set(displayToPence(input.value)));
-  input.addEventListener("change", () => {
-    set(displayToPence(input.value));
-    input.value = poundsToDisplay(get());
-  });
+  // the display only reformats once the box is left, and what can't be read
+  // stays as typed, to be corrected.
+  wireBox(input, () => set(displayToPence(input.value)), () => (Number.isFinite(get()) ? poundsToDisplay(get()) : null));
   return input;
+}
+
+/** A box for a number of things. An empty one is 0, and text is held as unreadable, as in a box for money. */
+function countInput(get: () => number, set: (n: number) => void): HTMLInputElement {
+  const input = h("input", { type: "number" }) as HTMLInputElement;
+  input.value = countToDisplay(get());
+  // A number box gives no value for text, and says so: that is not an empty box.
+  const read = (): number => input.validity.badInput ? Infinity
+    : input.value.trim() === "" ? 0
+    : /^-?\d+(\.\d+)?$/.test(input.value.trim()) ? Number(input.value) : Infinity;
+  wireBox(input, () => set(read()), () => (Number.isFinite(get()) ? countToDisplay(get()) : null));
+  return shortInput(input);
 }
 
 function textInput(get: () => string, set: (v: string) => void, type = "text"): HTMLInputElement {
   const input = h("input", { type }) as HTMLInputElement;
   input.value = get();
-  input.addEventListener("input", () => set(input.value.trim()));
-  input.addEventListener("change", () => {
-    set(input.value.trim());
-    input.value = get();
-  });
+  wireBox(input, () => set(input.value.trim()), get);
   return input;
 }
 
@@ -820,9 +885,16 @@ async function runChCheck(): Promise<void> {
   }
   chCheck = { crn, pending: true };
   updateChPanel();
+  // The user has moved on, or the return is with HMRC and the register may
+  // not change it: it is asked again when a step next needs it.
+  const moot = (): boolean => {
+    if (crnNormalized() !== crn) return true;
+    if (withHmrc()) chCheck = null;
+    return withHmrc();
+  };
   try {
     const page = await invoke<{ status: number; body: string }>("companies_house_page", { crn });
-    if (crnNormalized() !== crn) return; // the user has moved on
+    if (moot()) return;
     chCheck = {
       crn,
       pending: false,
@@ -838,7 +910,7 @@ async function runChCheck(): Promise<void> {
     if (chCheck.profile?.lastAccountsMadeUpTo !== undefined) {
       try {
         const history = await invoke<{ status: number; body: string }>("companies_house_filing_history", { crn });
-        if (crnNormalized() !== crn) return;
+        if (moot()) return;
         const type = history?.status === 200 ? lastAccountsType(history.body, chCheck.profile.lastAccountsMadeUpTo) : undefined;
         if (type !== undefined) {
           const last = chCheck.profile.lastAccountsMadeUpTo;
@@ -861,6 +933,7 @@ async function runChCheck(): Promise<void> {
     if (chCheck.profile) {
       try {
         const off = await invoke<{ status: number; body: string }>("companies_house_officers", { crn });
+        if (moot()) return;
         if (chCheck?.crn === crn && off.status === 200) {
           chCheck.officers = parseOfficersPage(off.body);
           // One active director is the answer to "who approves"; fill it in
@@ -879,7 +952,7 @@ async function runChCheck(): Promise<void> {
       }
     }
   } catch (e) {
-    if (crnNormalized() !== crn) return;
+    if (moot()) return;
     chCheck = { crn, pending: false, error: String(e), failedAt: Date.now() };
     markRegisterUnavailable(crn);
   }
@@ -1333,11 +1406,7 @@ function renderEligibility(): HTMLElement {
 function renderCompany(): HTMLElement {
   const c = state.company;
   const dormant = isDormant(state);
-  const associated = shortInput(textInput(
-    () => countToDisplay(c.associatedCompanies),
-    (v) => (c.associatedCompanies = Math.max(0, Math.floor(Number(v) || 0))),
-    "number",
-  ));
+  const associated = countInput(() => c.associatedCompanies, (n) => (c.associatedCompanies = n));
   // The register's checks on this step's boxes need the lookup; a return
   // opened here has made none yet, so it is made when the step opens.
   const crn = crnNormalized();
@@ -1370,11 +1439,8 @@ function renderCompany(): HTMLElement {
     liveRegion(() => String(c.associatedCompanies > 0), () => (c.associatedCompanies > 0
       ? [h("p", { class: "muted" }, "Leave out a company that did no business at all in the period, such as a dormant one.")]
       : [])),
-    labelled("Average employees during the period", shortInput(textInput(
-      () => countToDisplay(c.averageEmployees),
-      (v) => (c.averageEmployees = Math.max(0, Math.floor(Number(v) || 0))),
-      "number",
-    )), "company.averageEmployees"),
+    labelled("Average employees during the period", countInput(
+      () => c.averageEmployees, (n) => (c.averageEmployees = n)), "company.averageEmployees"),
     liveRegion(microSays, microRefusal),
     // A dormant company's return goes alone (D15): no accounts for the
     // director to approve, and nothing that carries a date or an activity.
@@ -1578,7 +1644,8 @@ function renderIncome(): HTMLElement {
     const fieldKey = `expenses.${key}`;
     const total = moneyInput(() => entry.total, (v) => (entry.total = v));
     const disallowable = moneyInput(() => entry.disallowable, (v) => (entry.disallowable = v));
-    for (const inp of [total, disallowable]) wireTouch(inp, fieldKey);
+    wireTouch(total, fieldKey);
+    wireTouch(disallowable, fieldKey, `${fieldKey}.disallowable`);
     grid.append(
       h("div", {}, h("span", { class: "row-label" }, label), fieldErrorSlot(fieldKey)),
       total,
@@ -1871,7 +1938,7 @@ function renderAllowances(): HTMLElement {
         "capitalAllowances.fixturesInSecondPeriod"),
       // Owned before, given, or brought in from a sole trade: the main pool
       // at its value then, with no AIA (CAA 2001 ss13, 14, 218, 265; D28).
-      labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began. Enter what they would have sold for then, or what they first cost if that was less (£)",
+      labelled("Things a director or the company owned before the business started using them, such as a van or laptop brought in when it began. Enter the lowest of what they would have sold for then, what the director or company first paid for them and, if the company bought them, what it paid (£)",
         broughtIn, "capitalAllowances.equipmentBroughtIn"),
       // Read only by an owner who has something brought in (D34). Past the
       // first period the figure could be last year's equipment, already in
@@ -2084,10 +2151,12 @@ function renderLosses(): HTMLElement | "" {
  * carried back makes a repayment, so with a carry-back the card is open;
  * otherwise a repayment comes only from tax already paid that CTY cannot
  * see, and the card stays folded for the owner who paid more. Details
- * already given keep it open. Self-contained: Review calls it, and nothing
- * else on Review depends on it.
+ * already given keep it open. What is below it on Review follows what is
+ * typed here (renderReviewBelow); the card itself is not redrawn for it.
  */
 let repaymentDisclosureOpen = false;
+/** The bank box last typed in. While the owner is still in it, the documents below wait. */
+let bankBoxTyped: HTMLElement | null = null;
 
 function renderRepayment(): HTMLElement | string {
   if (cascReturn() || state.hmrcFiling || refusedEntity() !== undefined) return "";
@@ -2115,11 +2184,16 @@ function renderRepayment(): HTMLElement | string {
     card.addEventListener("toggle", () => { repaymentDisclosureOpen = (card as HTMLDetailsElement).open; });
   }
   if (rep) {
+    const bankBox = (key: keyof typeof rep): HTMLInputElement => {
+      const input = textInput(() => rep[key], (v) => (rep[key] = v));
+      input.addEventListener("input", () => { bankBoxTyped = input; });
+      return input;
+    };
     card.append(
-      labelled("Bank or building society name", textInput(() => rep.bankName, (v) => (rep.bankName = v)), "repayment.bankName"),
-      labelled("Sort code (6 digits)", shortInput(textInput(() => rep.sortCode, (v) => (rep.sortCode = v))), "repayment.sortCode"),
-      labelled("Account number (8 digits)", shortInput(textInput(() => rep.accountNumber, (v) => (rep.accountNumber = v))), "repayment.accountNumber"),
-      labelled("Name on the account", textInput(() => rep.accountName, (v) => (rep.accountName = v)), "repayment.accountName"),
+      labelled("Bank or building society name", bankBox("bankName"), "repayment.bankName"),
+      labelled("Sort code (6 digits)", shortInput(bankBox("sortCode")), "repayment.sortCode"),
+      labelled("Account number (8 digits)", shortInput(bankBox("accountNumber")), "repayment.accountNumber"),
+      labelled("Name on the account", bankBox("accountName"), "repayment.accountName"),
     );
   }
   card.append(fieldErrorSlot("repayment"));
@@ -2199,7 +2273,7 @@ function renderParticipatorLoans(): HTMLElement {
     const row = `participatorLoans.loans[${i}]`;
     const nameInput = textInput(() => loan.name, (v) => (loan.name = v));
     const amountInput = moneyInput(() => loan.amount, (v) => (loan.amount = v));
-    for (const c of [nameInput, amountInput]) wireTouch(c, row);
+    for (const c of [nameInput, amountInput]) wireTouch(c, row, loan);
     const remove = h("button", { class: "secondary" }, "Remove");
     remove.addEventListener("click", () => { pl.loans.splice(i, 1); render(); });
     // The date is this company's period end (D14); the figure is read off
@@ -2228,7 +2302,7 @@ function renderParticipatorLoans(): HTMLElement {
     const nameInput = textInput(() => r.name, (v) => (r.name = v));
     const amountInput = moneyInput(() => r.amount, (v) => (r.amount = v));
     const dateInput = textInput(() => r.date, (v) => (r.date = v), "date");
-    for (const c of [nameInput, amountInput, dateInput]) wireTouch(c, row);
+    for (const c of [nameInput, amountInput, dateInput]) wireTouch(c, row, r);
     const kind = h("select", {}) as HTMLSelectElement;
     kind.append(
       h("option", { value: "repaid" }, "Repaid"),
@@ -2654,9 +2728,7 @@ const NOT_DORMANT_OWES = "If the company was not dormant, its accounts go with t
 
 function renderReview(): HTMLElement {
   // A filed return shows as filed and nothing else.
-  const findings = standingFindings();
-  const errors = findings.filter((f) => f.severity === "error");
-  const refusals = findings.filter(isRefusal);
+  const refusals = standingFindings().filter(isRefusal);
   const container = h("div", {});
   let dormantHere = false;
   // Confirmed here, at the point of filing (D14); CTY files original returns
@@ -2692,6 +2764,20 @@ function renderReview(): HTMLElement {
   // Where HMRC pays a repayment (D14): above the findings, so its own
   // errors never hide it. Not asked of a return CTY will not prepare.
   if (refusals.length === 0) container.append(renderRepayment());
+  container.append(liveRegion(() => JSON.stringify(standingFindings()), () => renderReviewBelow(dormantHere)));
+  return container;
+}
+
+/**
+ * Review below the bank card: what is still wrong, or the tax and the
+ * documents. Drawn again on its own when that changes, so the bank boxes
+ * are never replaced while the owner types in them.
+ */
+function renderReviewBelow(dormantHere: boolean): Node[] {
+  const findings = standingFindings();
+  const errors = findings.filter((f) => f.severity === "error");
+  const refusals = findings.filter(isRefusal);
+  const container = h("div", {});
 
   // A refusal stands alone: CTY will not prepare this return, so no input
   // error sends the owner off to fix a figure, and no check questions one.
@@ -2711,7 +2797,7 @@ function renderReview(): HTMLElement {
       container.append(h("p", { class: "muted", "data-review": "refused" },
         "CTY can't prepare this return. If a figure or answer above is wrong, correct it. Otherwise there is nothing to fix."));
     }
-    return container;
+    return [...container.childNodes];
   }
 
   // A question asked right here, not yet answered, is the next thing to do,
@@ -2738,7 +2824,7 @@ function renderReview(): HTMLElement {
     // Questions waiting on other steps are answered, not fixed.
     const listed = errors.filter((f) => !askedHere(f));
     // What waits on the dormant box says for itself what to do.
-    if (listed.length > 0 && listed.every(waitsOnDormant)) return container;
+    if (listed.length > 0 && listed.every(waitsOnDormant)) return [...container.childNodes];
     // Errors stop filing, not the steps: say what they block, counted as listed.
     const toFix = listed.filter((f) => !isUnanswered(f) && !waitsOnDormant(f)).length;
     container.append(h("p", { ...(toFix > 0 ? {} : { class: "muted" }), "data-review": "continue" }, listed.length === 0
@@ -2747,18 +2833,47 @@ function renderReview(): HTMLElement {
       : toFix > 1 ? "Fix the errors above to file the return."
       : listed.length === 1 ? "Answer the question above to continue."
       : "Answer the questions above to continue."));
-    return container;
+    return [...container.childNodes];
   }
 
   container.append(state.hmrcFiling ? renderFiled() : renderTaxToPay());
 
   container.append(renderTaxWorking());
 
-  // The documents are built on arrival, and rebuilt when a figure has
-  // changed since; a filed return's are built once, from the figures it was filed with.
+  documentsRegion = liveRegion(documentsStand, renderDocuments);
+  container.append(documentsRegion);
+  return [...container.childNodes];
+}
+
+/** The part of Review holding the documents and the filing card. */
+let documentsRegion: HTMLElement | null = null;
+
+/**
+ * The documents are built on arrival, and rebuilt when a figure has changed
+ * since; a filed return's are built once, from the figures it was filed with.
+ * Those out of date because of what is being typed in a bank box wait for the
+ * owner to leave it.
+ */
+function documentsStand(): "current" | "waiting" | "out of date" {
   const filedAlready = askAfterFiling(testInLive, outcomes, prepared?.parts.length ?? 0);
-  const stale = prepared !== null && preparedInputFingerprint !== JSON.stringify(state) && !filedAlready && !state.hmrcFiling;
-  if (!prepared || stale) {
+  const stale = preparedInputFingerprint !== JSON.stringify(state) && !filedAlready && !state.hmrcFiling;
+  if (prepared && !stale) return "current";
+  return bankBoxTyped && inUse(bankBoxTyped) ? "waiting" : "out of date";
+}
+
+/** How tall each document was when last shown, by its title. */
+const frameHeights = new Map<string, string>();
+
+function renderDocuments(): Node[] {
+  const container = h("div", {});
+  const stand = documentsStand();
+  if (stand === "waiting") {
+    container.append(h("p", { class: "muted", "data-documents": "waiting" }, "Leave the box you are typing in to see the documents and file the return."));
+    // HMRC's reasons for a rejection stay in sight while they are put right.
+    for (const o of outcomes) container.append(renderOutcome(o.outcome));
+    return [...container.childNodes];
+  }
+  if (!prepared || stand === "out of date") {
     const tried = prepareError !== null && prepareErrorFor === JSON.stringify(state);
     if (!preparing && !tried) {
       preparing = true;
@@ -2772,7 +2887,12 @@ function renderReview(): HTMLElement {
           prepared = p; preparedInputFingerprint = fingerprint; sentSubmissions = undefined; prepareError = null;
         })
         .catch((e) => { prepareError = String(e); prepareErrorFor = fingerprint; reportError(new Error(NOT_BUILT)); })
-        .finally(() => { preparing = false; render(); });
+        .finally(() => {
+          preparing = false;
+          // Drawn in place, or begun again if a figure changed meanwhile.
+          const region = liveRegions.find(({ el }) => el === documentsRegion);
+          if (region) { region.said = ""; refreshFindings(); }
+        });
     }
     // A filed return whose documents can't be built again says only that:
     // the reason is about figures that are kept as filed.
@@ -2781,7 +2901,7 @@ function renderReview(): HTMLElement {
       : state.hmrcFiling
         ? `CTY can't show this return's documents again.${state.hmrcFiling.files ? " The copies kept when it was filed are in the export." : ""}`
         : `CTY could not build the documents: ${prepareError}`));
-    return container;
+    return [...container.childNodes];
   }
 
   // Document previews in sandboxed iframes: no scripts, no IPC. The frame
@@ -2789,9 +2909,12 @@ function renderReview(): HTMLElement {
   // document; without allow-scripts nothing in it runs.
   const docs = h("div", { class: "card" }, h("h2", {}, "Documents"));
   const fullHeight = (frame: HTMLIFrameElement, details: HTMLElement) => {
+    const title = details.querySelector("summary")!.textContent!;
+    // Until it has loaded, as tall as it was: the place on the page is put back before then.
+    frame.style.height = frameHeights.get(title) ?? "";
     const fit = () => {
       const height = frame.contentDocument?.documentElement?.scrollHeight ?? 0;
-      if (height > 0) frame.style.height = `${height + 2}px`;
+      if (height > 0) frameHeights.set(title, frame.style.height = `${height + 2}px`);
     };
     frame.addEventListener("load", fit);
     details.addEventListener("toggle", fit);
@@ -2840,7 +2963,7 @@ function renderReview(): HTMLElement {
   }
   container.append(docs);
 
-  if (state.hmrcFiling) return container;
+  if (state.hmrcFiling) return [...container.childNodes];
 
   // Declaration + submit. The record is saved once HMRC has replied (renderSubmission).
 
@@ -2858,7 +2981,7 @@ function renderReview(): HTMLElement {
 
   container.append(h("div", { class: "card" }, h("h2", {}, "File with HMRC"), decl, renderSubmission()));
   if (!submitting && outcomes.length === 0 && awaiting() === null) container.append(renderRecordFiled());
-  return container;
+  return [...container.childNodes];
 }
 
 /**
@@ -2988,16 +3111,24 @@ function renderCompaniesHouse(): HTMLElement {
   container.append(head);
 
   // Figures from a sheet that does not balance, in either column, or with
-  // one lost, are not ones to file. A return already filed has no standing findings, and keeps
-  // its figures.
-  const out = standing.filter((f) => (BALANCE_KEYS.has(f.field) && f.severity === "error") || f.message === FIGURE_LOST);
+  // one CTY couldn't read or a count that can't be one, are not ones to file,
+  // nor are accounts the directors haven't approved (D32). While CTY can't
+  // work out the tax, whatever stops it, the sheet has the last it could. A
+  // return already filed has no standing findings, and keeps its figures.
+  const out = standing.filter((f) => f.severity === "error"
+    && (stopsTax(f) || ACCOUNTS_HELD_BY.has(f.field) || f.message === FIGURE_LOST));
   if (out.length > 0) {
     container.append(h("div", { class: "card", "data-held": "" },
-      h("p", {}, "You can copy the figures once the balance sheet balances."),
+      h("p", {}, `You can copy the figures once ${out.length === 1 ? "this is" : "these are"} ${out.every((f) => waitsOnDormant(f) || isUnanswered(f)) ? "answered" : "put right"}.`),
       ...out.map((f) => {
-        const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(f.field)]}`);
-        go.addEventListener("click", () => goToFinding(f.field));
-        return h("div", { class: `finding ${findingClass(f)}` }, ...findingBody(f), go);
+        // While the dormant box could still answer it, the owner goes there first.
+        const waits = waitsOnDormant(f);
+        const field = waits ? "company.dormant" : f.field;
+        const go = h("button", { class: "secondary" }, `Go to ${STEPS[stepOfField(field)]}`);
+        go.addEventListener("click", () => goToFinding(field));
+        return waits
+          ? h("div", { class: "finding note" }, `If the company was dormant, tick that on “${STEPS[5]}”. If it was not, its accounts need ${ACCOUNTS_ONLY[f.field]!}, on “${STEPS[1]}”.`, go)
+          : h("div", { class: `finding ${findingClass(f)}` }, ...findingBody(f), go);
       })));
     return container;
   }
@@ -3131,11 +3262,11 @@ function renderAwaitingReply(): HTMLElement | null {
   const sent = awaiting() ?? recoveredFrom;
   if (!sent || submitting) return null;
   if (recoveredFrom && !awaiting()) {
-    return h("div", { class: "card" }, h("h2", {}, "HMRC has no reply waiting"),
+    return h("div", { class: "card", "data-hmrc": "" }, h("h2", {}, "HMRC has no reply waiting"),
       h("p", {}, "HMRC has no record of an unanswered return. If you are not sure it was filed, check your HMRC online account before filing again."));
   }
   const when = new Date(sent.sentAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
-  const card = h("div", { class: "card" }, h("h2", {}, "HMRC hasn't replied yet"),
+  const card = h("div", { class: "card", "data-hmrc": "" }, h("h2", {}, "HMRC hasn't replied yet"),
     h("p", {},
       `You sent the return on ${when} and HMRC's reply hasn't arrived. ` +
       (sent.testInLive ? "Sign in to get the result." : "Don't send it again: sign in to get HMRC's reply.")));
@@ -3158,6 +3289,7 @@ function renderAwaitingReply(): HTMLElement | null {
       pass.value = "";
       recovering = false;
       render();
+      showHmrc();
     }
   });
   card.append(get);
@@ -3168,6 +3300,24 @@ function renderAwaitingReply(): HTMLElement | null {
     card.append(h("p", {}, "HMRC has the return but hasn't answered yet. Try again in a few minutes."));
   }
   return card;
+}
+
+/** HMRC answered, or CTY stopped waiting, with Help or About over the form. */
+let hmrcUnseen = false;
+
+/**
+ * Brings on screen what the owner is waiting for: the sending line, then
+ * HMRC's answer, or the card that says there is none. Called once for each,
+ * and moves the page no further than it must. While Help or About is open
+ * there is nothing to bring: it is shown when the form is back.
+ */
+function showHmrc(): void {
+  hmrcUnseen = !app.querySelector("[data-hmrc]");
+  if (hmrcUnseen) return;
+  const show = () => app.querySelector("[data-hmrc]")?.scrollIntoView({ block: "nearest" });
+  show();
+  // Documents drawn for the first time push down what is under them.
+  for (const frame of app.querySelectorAll("iframe")) frame.addEventListener("load", show, { once: true });
 }
 
 /** About four minutes of asking, then the reply card takes over. */
@@ -3239,6 +3389,7 @@ function renderSubmission(): HTMLElement {
         submittingPart = prepared.parts.length > 1 ? `${i + 1} of ${prepared.parts.length}` : "";
         submissionState = "";
         render();
+        if (i === 0) showHmrc();
         let out: any;
         setAwaiting({
           sentAt: new Date().toISOString(), testInLive,
@@ -3281,17 +3432,21 @@ function renderSubmission(): HTMLElement {
       submittingPart = "";
       recordAcceptance();
       render();
+      showHmrc();
     }
   });
   if (!filed) div.append(btn);
 
   if (submitting) {
-    div.append(h("div", { class: "status" },
+    div.append(h("div", { class: "status", "data-hmrc": "" },
       `${submittingPart ? `Return ${submittingPart}: ` : ""}${progressText(submissionState)}…`));
   }
   for (const o of outcomes) {
     if (o.label) div.append(h("h2", {}, o.label));
-    div.append(renderOutcome(o.outcome));
+    const answer = renderOutcome(o.outcome);
+    // The last is the one that ended the filing.
+    if (!submitting && o === outcomes.at(-1)) answer.setAttribute("data-hmrc", "");
+    div.append(answer);
   }
   if (outcomes.length > 0 && prepared && outcomes.length < prepared.parts.length) {
     div.append(h("p", { class: "muted" },
@@ -3618,7 +3773,8 @@ const DRAFT_STATE = "Draft — not filed.";
 /** The return's state alone, as the sidebar shows it on every screen (D21). The date is kept on one line. */
 function returnState(): string {
   const filing = state.hmrcFiling;
-  if (!filing) return DRAFT_STATE;
+  // True from File until HMRC answers or CTY stops asking, and while a reply is fetched.
+  if (!filing) return withHmrc() ? "Waiting for HMRC's answer." : DRAFT_STATE;
   const on = longDate(filing.filedOn).replace(/ /g, "\u00a0");
   return `Filed with HMRC on ${on}${filing.source === "hmrc" ? "" : ", as recorded by the company"}.`;
 }
@@ -3858,7 +4014,7 @@ function afterFilingLines(): HTMLElement[] {
 
 function renderFiled(): HTMLElement {
   const filing = state.hmrcFiling!;
-  const card = h("div", { class: "card" }, h("h2", {}, "Filed with HMRC"),
+  const card = h("div", { class: "card", "data-hmrc": "" }, h("h2", {}, "Filed with HMRC"),
     h("div", { class: "status accepted" }, documentStatus()), ...taxToPayLines(), ...afterFilingLines());
   card.append(h("p", {}, "Export the return for the company's records."));
   const exportBtn = h("button", { class: filing.exportedTo ? "secondary" : "primary" }, "Export…") as HTMLButtonElement;
@@ -4240,6 +4396,10 @@ function submittedFacts(p: PreparedReturn): { kind: "trading" | "dormant" | "clu
   };
 }
 
+/** The return last drawn, and the box being typed in while the page is drawn again around it. */
+let drawnReturn: ReturnInput | null = null;
+let typingIn: HTMLInputElement | null = null;
+
 function render(): void {
   syncDerivedFigures();
   trackView();
@@ -4261,7 +4421,15 @@ function render(): void {
   const returning = !auxView && !formWasShown && leftForm?.step === step ? leftForm : null;
   if (!auxView) leftForm = null;
   const previousScroll = sameView ? scrolled : returning ? returning.scroll : 0;
-  const focusedKey = sameView ? document.activeElement?.getAttribute("data-field-control") ?? null : null;
+  const focused = sameView ? document.activeElement : null;
+  const focusedKey = focused?.getAttribute("data-field-control") ?? null;
+  // Two boxes can share a key (a loan's name and amount): which of them it is.
+  const focusedAt = focusedKey === null ? 0 : controlsOf(focusedKey).indexOf(focused as HTMLElement);
+  // A box being typed in is itself put back, so its text and cursor are as
+  // the owner left them. Not on another return, whose box is its own.
+  typingIn = drawnReturn === state && focused instanceof HTMLInputElement && focused.type !== "checkbox" ? focused : null;
+  const cursor = typingIn?.type === "text" ? [typingIn.selectionStart, typingIn.selectionEnd] as const : null;
+  drawnReturn = state;
   renderedView = `${step}/${auxView}/${noticeAccepted}`;
   keepReturn();
   errorSlots.clear();
@@ -4274,7 +4442,7 @@ function render(): void {
     const attrs: Record<string, string> = { class: i === step && !auxView ? "active" : "", "data-step": String(i) };
     if (i === step) attrs["aria-current"] = "step";
     const b = h("button", attrs, h("span", { class: "n" }, String(i + 1)), name) as HTMLButtonElement;
-    b.disabled = submitting || !noticeAccepted;
+    b.disabled = withHmrc() || !noticeAccepted;
     b.addEventListener("click", () => { step = i; auxView = null; render(); });
     nav.append(b);
   });
@@ -4350,17 +4518,19 @@ function render(): void {
           content.append(h("div", { class: "finding refusal" }, `CTY can't prepare this return. ${target} says why. ${OTHER_SOFTWARE}`, go));
         }
       }
-      content.append(RENDERERS[step]!());
+      const shown = RENDERERS[step]!();
+      content.append(withHmrc() ? h("fieldset", { class: "locked", disabled: "" }, shown) : shown);
     }
     if (step > 0) {
-      const back = h("button", { class: "secondary" }, `Back: ${STEPS[step - 1]}`);
+      const back = h("button", { class: "secondary" }, `Back: ${STEPS[step - 1]}`) as HTMLButtonElement;
+      back.disabled = withHmrc();
       back.addEventListener("click", () => { step--; render(); });
       bar.append(back);
     }
     if (step < STEPS.length - 1) {
       // On Review, filing is the thing to do; Companies House comes after it.
       const filingFirst = step === STEPS.indexOf("Review & file") && !state.hmrcFiling;
-      const next = h("button", { class: filingFirst ? "secondary" : "primary", "data-next": "" }, `Next: ${STEPS[step + 1]}`);
+      const next = h("button", { class: filingFirst ? "secondary" : "primary", "data-next": "" }, `Next: ${STEPS[step + 1]}`) as HTMLButtonElement;
       next.addEventListener("click", () => {
         // Pressing Next shows this step's errors, as leaving each field would;
         // a second press moves on regardless.
@@ -4380,13 +4550,19 @@ function render(): void {
     document.querySelector<HTMLElement>(`button.less-common[data-gotchas="${returning.link}"]`)?.focus({ preventScroll: true });
   }
   if (focusedKey) {
-    const again = document.querySelector(`[data-field-control="${CSS.escape(focusedKey)}"]`) as HTMLElement | null;
-    again?.focus({ preventScroll: true });
+    const again = controlsOf(focusedKey)[focusedAt];
+    if (again && typingIn) {
+      again.replaceWith(typingIn);
+      typingIn.focus({ preventScroll: true });
+      if (cursor) typingIn.setSelectionRange(...cursor);
+    } else again?.focus({ preventScroll: true });
   }
+  typingIn = null;
   refreshFindings();
   // After the findings and the Companies House lines are drawn: until then
   // the page is shorter, and the position kept may be past its end.
   content.scrollTop = previousScroll;
+  if (hmrcUnseen) showHmrc();
   if (auxView === "help" && helpAnchor) {
     // The card's entries sit near the end of Help and can't always reach
     // the top of the screen, so they are marked as well as scrolled to.
@@ -4565,6 +4741,11 @@ if (import.meta.env.MODE === "test") {
 // Every edit is kept as it happens, after the field's own handler has run.
 for (const type of ["input", "change"]) document.addEventListener(type, () => queueMicrotask(keepReturn));
 // Leaving a field can reveal a check held back while it was being typed in.
-document.addEventListener("focusout", () => setTimeout(() => { if (errorSlots.size > 0) refreshFindings(); }, 0));
+document.addEventListener("focusout", refreshSoon);
+document.addEventListener("pointerdown", (e) => { pressing = (e as PointerEvent).button === 0; });
+// A menu, a drag or another window can take the press and never give it back.
+for (const type of ["pointerup", "pointercancel", "contextmenu", "keydown"]) {
+  document.addEventListener(type, () => { if (pressing) { pressing = false; refreshSoon(); } });
+}
 restoreKeptReturn();
 render();

@@ -14,7 +14,7 @@ import {
 type Check = (value: unknown) => boolean;
 type Optional<T> = { [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? K : never }[keyof T];
 
-/** A figure, or Infinity for one in a draft that was too large to hold. */
+/** A figure, or Infinity for one in a draft that CTY couldn't read or hold. */
 const amount: Check = (v) => typeof v === "number";
 const text: Check = (v) => typeof v === "string";
 /** A date CTY wrote itself, not the owner. Any other text in its place stops a step from being drawn. */
@@ -110,8 +110,8 @@ const isReturn = parts<ReturnInput>({
 });
 
 /**
- * A saved return. JSON writes a figure too large to hold as null. In a draft
- * it is read as what it was, so it is never taken for 0. A return already
+ * A saved return. JSON writes a figure CTY couldn't read, or hold, as null. In
+ * a draft it is read as what it was, so it is never taken for 0. A return already
  * filed was filed with it counted as nothing, and says so still: the owner's
  * own part of the creditors, missing, counted as the whole of them.
  */
